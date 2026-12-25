@@ -1,10 +1,9 @@
-// The installed app's bridge: that it covers every `PyWebviewApi` method, what
+// The desktop shells' bridge: that it covers every `DesktopBridgeApi` method, what
 // each sends, how its failures look to the callers, and when `api()` uses it.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import bridgeSource from "./desktopBridge.ts?raw";
-import clipboardSource from "./desktopClipboard.ts?raw";
 import {
   api,
   CANCELLED,
@@ -21,12 +20,13 @@ import {
   pickSaveDestination,
   probe,
   saveProjectTo,
+  shellKind,
 } from "./desktopBridge";
 import { nativeClipboardReady, primeNativeClipboard } from "./desktopClipboard";
 import { httpDesktopBridge } from "./desktopHttpBridge";
 import { createDesktopLockProvider } from "./desktopLockProvider";
 import { useToasts } from "../store/toasts";
-import { shellCookie } from "../test/shellImpls";
+import { shellCookie } from "../test/fakeShell";
 
 /** The method names declared in `interface <name> { ... }`. */
 function members(source: string, name: string): string[] {
@@ -39,7 +39,6 @@ const attach = (cookie = `${shellCookie()}=tauri`): void => {
 };
 const detach = (): void => {
   for (const c of document.cookie.split("; ")) if (c) document.cookie = `${c.split("=")[0]}=; Max-Age=0`;
-  delete (globalThis as { pywebview?: unknown }).pywebview;
 };
 
 interface Sent {
@@ -65,17 +64,13 @@ afterEach(() => {
 });
 
 describe("coverage", () => {
-  // Pywebview-only: the native clipboard is not served over HTTP.
-  const ABSENT = ["clipboard_probe", "copy_figure_clipboard"];
-
-  it("has exactly the PyWebviewApi methods, minus the named absent ones", () => {
-    const declared = [...members(bridgeSource, "PyWebviewApi"), ...members(clipboardSource, "ClipboardBridgeApi")];
-    expect(declared).toEqual(expect.arrayContaining(ABSENT));
+  it("has exactly the DesktopBridgeApi methods", () => {
+    const declared = members(bridgeSource, "DesktopBridgeApi");
     expect(declared.length).toBeGreaterThan(20);
-    expect(Object.keys(httpDesktopBridge).sort()).toEqual(declared.filter((m) => !ABSENT.includes(m)).sort());
+    expect(Object.keys(httpDesktopBridge).sort()).toEqual([...declared].sort());
   });
 
-  it("leaves the native clipboard unavailable", async () => {
+  it("never asks the installed app for a native clipboard", async () => {
     attach();
     expect(await primeNativeClipboard()).toBe(false);
     expect(nativeClipboardReady()).toBe(false);
@@ -87,6 +82,7 @@ describe("request shapes", () => {
   type Args = unknown[];
   const BARE: [keyof typeof httpDesktopBridge][] = [
     ["probe"],
+    ["clipboard_probe"],
     ["revoke_relink_dir"],
     ["pack_status"],
     ["pack_cancel"],
@@ -111,7 +107,7 @@ describe("request shapes", () => {
     ["pick_pack_destination", [], { directory: "" }],
   ];
   const MULTIPART: [keyof typeof httpDesktopBridge, Args, Record<string, unknown>][] = [
-    ["write_project_file", ["/p.dwk", "{µ}\r\n", "tok"], { path: "/p.dwk", lock_token: "tok" }],
+    ["write_project_file", ["/p.dwk", "{µ}\r\n", "tok", true], { path: "/p.dwk", lock_token: "tok", quick: true }],
     ["pack_preview", ["{µ}\r\n", "proj", "/dest"], { project_name: "proj", destination_parent: "/dest" }],
     ["pack_start", ["tok", "{µ}\r\n", true], { token: "tok", include_flagged: true }],
   ];
@@ -123,8 +119,16 @@ describe("request shapes", () => {
     return sent[0].init;
   };
 
+  it("copy_figure_clipboard posts the renders as named file parts", async () => {
+    await call("copy_figure_clipboard", ["cG5n", ""]);
+    const form = only("copy_figure_clipboard").body as FormData;
+    expect([...form.keys()]).toEqual(["png", "svg"]);
+    expect(await (form.get("png") as File).text()).toBe("cG5n");
+    expect((form.get("svg") as File).name).toBe("figure.svg.b64");
+  });
+
   it("is exercised for every method", () => {
-    const listed = [...BARE, ...JSON_BODIES, ...MULTIPART].map(([name]) => name);
+    const listed = [...BARE, ...JSON_BODIES, ...MULTIPART].map(([name]) => name).concat("copy_figure_clipboard");
     expect([...new Set(listed)].sort()).toEqual(Object.keys(httpDesktopBridge).sort());
   });
 
@@ -166,7 +170,7 @@ describe.each([
       throw new TypeError("Failed to fetch");
     },
   ],
-])("%s reads as a rejected pywebview call", (_, failure) => {
+])("%s reads as a rejected bridge call", (_, failure) => {
   beforeEach(() => {
     attach();
     respond = failure;
@@ -236,11 +240,31 @@ describe("shell detection", () => {
     },
   );
 
-  it("prefers pywebview's own object when both are there", () => {
-    attach();
-    const own = {};
-    (globalThis as { pywebview?: unknown }).pywebview = { api: own };
-    expect(api()).toBe(own);
+  it("has one in the qz --desktop window too", () => {
+    attach(`${shellCookie()}=pywebview`);
+    expect(shellKind()).toBe("pywebview");
+    expect(hasDesktopShell()).toBe(true);
+  });
+
+  it("ignores window.pywebview: there is one path, over HTTP", () => {
+    (globalThis as { pywebview?: unknown }).pywebview = { api: { probe: () => null } };
+    try {
+      expect(api()).toBeNull();
+    } finally {
+      delete (globalThis as { pywebview?: unknown }).pywebview;
+    }
+  });
+
+  it("?bridge=0 turns the shell off whatever the cookie says", () => {
+    attach(`${shellCookie()}=pywebview`);
+    history.replaceState(null, "", "/?view=calc&bridge=0");
+    try {
+      expect(shellKind()).toBeNull();
+      expect(api()).toBeNull();
+    } finally {
+      history.replaceState(null, "", "/");
+    }
+    expect(hasDesktopShell()).toBe(true);
   });
 
   it("reports the shell's own name from the probe", async () => {

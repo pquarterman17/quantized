@@ -7,3 +7,5 @@
 // (frontend/scripts/check-bundle-size.mjs), whose guidance is that an
 // over-budget measurement is usually duplicated logic — it was.
 export const plural = (n: number): string => (n === 1 ? "" : "s");
+/** "1 row", "3 rows". */
+export const count = (n: number, noun: string): string => `${n} ${noun}${plural(n)}`;

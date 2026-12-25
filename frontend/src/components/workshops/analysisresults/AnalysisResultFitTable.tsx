@@ -40,7 +40,7 @@ export default function AnalysisResultFitTable({ spec, onExport }: {
         <thead><tr><th>Parameter</th><th>Value</th><th>± 1σ</th><th>State</th></tr></thead>
         <tbody>{rows.map((row, index) => <tr key={`${row.name}-${index}`}>
           <td>{row.name}</td><td>{value(row.value)}</td><td>{value(row.error)}</td>
-          <td>{row.fixed ? "Held" : "Fitted"}</td>
+          <td>{row.tie ? `Tied to ${row.tie}` : row.fixed ? "Held" : "Fitted"}</td>
         </tr>)}</tbody>
       </table>
     </div>

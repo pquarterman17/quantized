@@ -7,6 +7,7 @@ import { useState } from "react";
 import { tableFromRows, tableText } from "../../../lib/graphLayers";
 import type { LayerDraft } from "../../../lib/graphLayerDraft";
 import type { Dataset } from "../../../lib/types";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function TableLayerFields({
   draft,
@@ -55,7 +56,7 @@ export default function TableLayerFields({
           <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
             <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} /> Column names
           </label>
-          <button type="button" className="qz-btn" disabled={!rowsOk} onClick={fill}>Fill</button>
+          <Button type="button" disabled={!rowsOk} onClick={fill}>Fill</Button>
         </fieldset>
       )}
     </>

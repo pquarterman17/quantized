@@ -36,6 +36,7 @@ vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }))
 vi.mock("../lib/desktopBridge", () => ({
   hasDesktopShell: vi.fn(() => false),
   pathState: vi.fn(async () => "unknown"),
+  grantSourceReadPaths: vi.fn(async (paths: string[]) => paths),
 }));
 
 const raw: DataStruct = {
@@ -1301,5 +1302,46 @@ describe("reimport: the dataset changes while its file is being read", () => {
     await done;
     expect(useApp.getState().history).toHaveLength(0);
     expect(useApp.getState().status).toMatch(/re-import failed: .*removed/);
+  });
+});
+
+// In the installed app a project's sources are readable only once they are
+// asked for: a file on another drive or a share is otherwise refused after the
+// project is reopened.
+describe("reimportDataset — desktop read access for a project's own source", () => {
+  const refused = "path is outside the allowed roots (set QZ_DATA_ROOTS to widen)";
+
+  async function desktop(): Promise<Set<string>> {
+    const { hasDesktopShell, pathState, grantSourceReadPaths } = await import("../lib/desktopBridge");
+    vi.mocked(hasDesktopShell).mockReturnValue(true);
+    vi.mocked(pathState).mockResolvedValue("ok");
+    const granted = new Set<string>();
+    vi.mocked(grantSourceReadPaths).mockImplementation(async (paths) => {
+      paths.forEach((p) => granted.add(p));
+      return paths;
+    });
+    vi.mocked(importFile).mockImplementation(async (p) => {
+      if (!granted.has(p)) throw new Error(refused);
+      return fresh;
+    });
+    return granted;
+  }
+
+  it("asks for the source before reading it", async () => {
+    await desktop();
+    useApp.setState({ datasets: [baseDataset({ source: { kind: "path", path: "E:/run.dat" } })] });
+    await useApp.getState().reimportDataset("d1");
+    expect(useApp.getState().datasets[0].data.values).toEqual(fresh.values);
+  });
+
+  it("says what to do, not which environment variable, when access is not given", async () => {
+    await desktop();
+    const { grantSourceReadPaths } = await import("../lib/desktopBridge");
+    vi.mocked(grantSourceReadPaths).mockImplementation(async () => []);
+    useApp.setState({ datasets: [baseDataset()] });
+    await useApp.getState().reimportDataset("d1");
+    expect(useApp.getState().status).toContain("open the project file or import the file again");
+    expect(useApp.getState().status).not.toContain("QZ_DATA_ROOTS");
+    expect(useApp.getState().datasets[0].data).toBe(raw);
   });
 });

@@ -13,6 +13,7 @@ import { resolveSpatialViews } from "../../../lib/panelViews";
 import { setPanelPlaces } from "../../../store/panelArrange";
 import { useApp } from "../../../store/useApp";
 import { usePanelsTabHandle, type PanelsTabProps } from "./panelsTabHandle";
+import { Button } from "../../primitives/ButtonSelect";
 
 /** Gaps under these leave no room for the numbers and titles that stand between two frames (about 6 pt text on a letter page). */
 const MIN_GAP_Y = 0.06;
@@ -147,7 +148,7 @@ function GridForm({ model, session: inSession, handle }: PanelsTabProps & { mode
       {typeof got === "string" && <p className="qzk-analysis-input-issue warning" role="status">{`Cannot lay out: ${got}.`}</p>}
       {issue && <p className="qzk-analysis-input-issue warning" role="alert">{issue}</p>}
       <div>
-        <button type="button" className="qz-btn" title="Read the grid off where the panels stand now" onClick={reset}>From the page</button>
+        <Button type="button" title="Read the grid off where the panels stand now" onClick={reset}>From the page</Button>
       </div>
     </div>
   );

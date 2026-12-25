@@ -20,6 +20,8 @@ import { sameFingerprint } from "./textFingerprint";
 /** Producers that reopen in their tool, with the tool's name. The producer id
  *  doubles as the tool id of the editing session. */
 export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
+  "peak-track": "Peak tracking",
+  "relaxation": "Relaxation time fits",
   "surface-fit": "Surface fit",
   "optical-gap": "Optical gap",
   "sans": "Small-angle scattering",
@@ -79,7 +81,7 @@ const REOPEN_AS: Readonly<Record<string, string>> = { "baseline-batch": "baselin
 export const mayReplaceProducer = (made: string, committing: string): boolean => made === committing || REOPEN_AS[made] === committing;
 
 /** Reopenable producers whose output comes from several source worksheets. */
-const MULTI_SOURCE_TOOLS: ReadonlySet<string> = new Set(["peak-batch", "peak-batch-integrate", "spin-asymmetry", "average-curves", "curve-measure", "math-extras"]);
+const MULTI_SOURCE_TOOLS: ReadonlySet<string> = new Set(["peak-track", "peak-batch", "peak-batch-integrate", "spin-asymmetry", "average-curves", "curve-measure", "math-extras"]);
 
 /** Producers that reopen only from this producer version on: their settings
  *  were not recorded completely before it, so an older result says so and does

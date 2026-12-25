@@ -1,9 +1,9 @@
-// Typed access to the pywebview desktop bridge (MAIN_PLAN #31; P1.1 extends
+// Typed access to the desktop bridge (MAIN_PLAN #31; P1.1 extends
 // it into the shell-agnostic project-file contract, below).
 //
-// `qz --desktop` injects a Python object at `window.pywebview.api` (see
-// quantized/desktop_bridge.py); the installed (Tauri) app serves the same
-// object over HTTP (lib/desktopHttpBridge.ts). When either is there, an import can go through a
+// Both desktop shells (the installed app and `qz --desktop`) serve one Python
+// object (quantized/desktop_bridge.py) over HTTP (lib/desktopHttpBridge.ts).
+// When it is there, an import can go through a
 // NATIVE dialog and carry a real path, so the dataset gets a `source.path` and
 // re-import needs no second picker. When it is not — any browser tab — every
 // call here reports "unavailable" and callers fall back to the file picker.
@@ -11,7 +11,7 @@
 // That asymmetry is deliberate and must stay VISIBLE. A browser genuinely
 // cannot know a path, and quietly pretending otherwise is the "false promise
 // that a path was retained" the plan warns against, so `desktopCapabilities()`
-// is a real probe rather than an assumption: the bridge object can exist while
+// is a real probe rather than an assumption: the bridge can be served while
 // its window is not attached yet, in which case it truthfully reports that it
 // cannot pick files.
 //
@@ -20,8 +20,7 @@
 // `openFiles` / `openProject` / `saveProjectAs` / `saveProjectTo` / `probe`
 // below are the surface every file COMMAND (fileCommands.ts, workspaceIO.ts)
 // is meant to consume going forward — named apart from the shell that backs
-// them today (pywebview) so a future Tauri implementation can drop in behind
-// the SAME five names without any command-layer change. `pickNativeFiles` /
+// them. `pickNativeFiles` /
 // `desktopCapabilities` above and `pickNativeDirectory` / `pathState` (now in
 // desktopPathBridge.ts, re-exported from here) stay exactly as they were
 // (existing callers — importEntry.ts, reopenRecent.ts — are untouched by this slice); `openFiles`/`probe` are now their thin
@@ -74,7 +73,9 @@ export interface SaveProjectResult {
   path: string;
 }
 
-export interface PyWebviewApi {
+export interface DesktopBridgeApi {
+  clipboard_probe?: () => Promise<Record<string, unknown>>;
+  copy_figure_clipboard?: (pngB64: string, svgB64: string) => Promise<Record<string, unknown>>;
   probe?: () => Promise<Record<string, unknown>>;
   pick_files?: (directory?: string, multiple?: boolean) => Promise<Record<string, unknown>>;
   pick_directory?: (directory?: string) => Promise<Record<string, unknown>>;
@@ -82,7 +83,7 @@ export interface PyWebviewApi {
   revoke_relink_dir?: () => Promise<Record<string, unknown>>;
   path_status?: (path: string) => Promise<Record<string, unknown>>;
   save_file_dialog?: (suggestedName?: string, directory?: string) => Promise<Record<string, unknown>>;
-  write_project_file?: (path: string, content: string, lockToken?: string) => Promise<Record<string, unknown>>;
+  write_project_file?: (path: string, content: string, lockToken?: string, quick?: boolean) => Promise<Record<string, unknown>>;
   open_project_file?: (directory?: string) => Promise<Record<string, unknown>>;
   read_project_file?: (path: string) => Promise<Record<string, unknown>>;
   probe_source?: (path: string) => Promise<Record<string, unknown>>;
@@ -103,34 +104,33 @@ export interface PyWebviewApi {
 /** Exported (alongside `str`/`bool`/`num` below) so `lib/desktopLockBridge.ts`
  *  — the PR I2 lock wire calls, split out once this file neared the repo's
  *  general 500-line `.ts` ceiling (architecture.test.ts's RSM_CUTS_PLAN #20
- *  guard) — can reach the SAME `window.pywebview.api` accessor and
- *  type-narrowing helpers instead of duplicating them. */
-export function api(): PyWebviewApi | null {
-  const w = globalThis as { pywebview?: { api?: PyWebviewApi } };
-  return w.pywebview?.api ?? httpBridge();
+ *  guard) — can reach the SAME accessor and type-narrowing helpers instead of
+ *  duplicating them. */
+export function api(): DesktopBridgeApi | null {
+  return httpBridge();
 }
 
-let http: PyWebviewApi | undefined;
+let http: DesktopBridgeApi | undefined;
 
-function shellCookie(): boolean {
-  if (typeof document === "undefined") return false;
-  const port = location.port || (location.protocol === "https:" ? "443" : "80");
-  return document.cookie.split("; ").includes(`qz_shell_${port}=tauri`);
+/** Which desktop shell serves this page, from this port's `qz_shell_<port>`
+ *  cookie (web_guard: a native bridge is attached); null in a browser tab.
+ *  `?bridge=0` (a `qz --desktop` window on another process's server) is null
+ *  too, whatever the cookie says. */
+export function shellKind(): "tauri" | "pywebview" | null {
+  if (typeof document === "undefined") return null;
+  if (new URLSearchParams(location.search).get("bridge") === "0") return null;
+  const name = `qz_shell_${location.port || (location.protocol === "https:" ? "443" : "80")}=`;
+  const value = document.cookie.split("; ").find((c) => c.startsWith(name))?.slice(name.length);
+  return value === "tauri" || value === "pywebview" ? value : null;
 }
 
-/** The installed app (not pywebview, not a browser tab). */
-export function isTauriShell(): boolean {
-  return !(globalThis as { pywebview?: { api?: unknown } }).pywebview?.api && shellCookie();
-}
-
-/** The HTTP bridge, only when the server has set this port's `qz_shell_<port>`
- *  cookie (web_guard: a native bridge is attached). Each method loads
+/** The HTTP bridge, only inside a desktop shell. Each method loads
  *  lib/desktopHttpBridge.ts on first use, so a browser tab never pays for it. */
-function httpBridge(): PyWebviewApi | null {
-  if (!shellCookie()) return null;
-  return (http ??= new Proxy({} as PyWebviewApi, {
+function httpBridge(): DesktopBridgeApi | null {
+  if (shellKind() === null) return null;
+  return (http ??= new Proxy({} as DesktopBridgeApi, {
     get:
-      (_, name: keyof PyWebviewApi) =>
+      (_, name: keyof DesktopBridgeApi) =>
       async (...args: unknown[]) => {
         const { httpDesktopBridge } = await import("./desktopHttpBridge");
         return (httpDesktopBridge[name] as (...a: unknown[]) => Promise<Record<string, unknown>>)(...args);

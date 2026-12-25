@@ -278,7 +278,7 @@ export const RECIPE_VISUAL: Classify<RecipeVisual> = {
   axisBreaks: V, refLines: V, showLegend: V, legendPos: V, legendXY: V, legendSize: V, legendTitle: V,
   legendStatic: V, stackMode: V, waterfall: V, waterfallDx: V, plotTemplate: V, seriesStyles: V, seriesLabels: V,
   seriesOrder: V, hiddenChannels: V, decorations: V, compositionKind: V,
-  yAxes: G, yAxisOf: G,
+  yAxes: G, yAxisOf: G, legendFrameXY: S, // S: an older release applies the recipe with the legend at its corner
 };
 
 import { MAP_ANNOTATION, MAP_VIEW, RECIPE_MAP_VIEW } from "./workspaceForwardCompatMap"; // map views and a recipe's map view

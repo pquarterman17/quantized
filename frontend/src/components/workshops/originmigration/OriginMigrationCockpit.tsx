@@ -278,7 +278,7 @@ export default function OriginMigrationCockpit({
               <Button
                 key={group.id}
                 size="sm"
-                variant={issueGroupId === group.id ? "primary" : "default"}
+                pressed={issueGroupId === group.id}
                 onClick={() => {
                   setIssueGroupId((current) => current === group.id ? null : group.id);
                   setFilter("attention");
@@ -326,9 +326,9 @@ export default function OriginMigrationCockpit({
       )}
 
       <div className="qzk-origin-migration-toolbar" role="group" aria-label="Filter recovered graphs">
-        <Button size="sm" variant={filter === "attention" && !issueGroup ? "primary" : "default"} onClick={() => { setFilter("attention"); setIssueGroupId(null); }}>Needs review ({selected.needsReview})</Button>
-        <Button size="sm" variant={filter === "all" ? "primary" : "default"} onClick={() => { setFilter("all"); setIssueGroupId(null); }}>All graphs ({selected.graphs.length})</Button>
-        <Button size="sm" variant={filter === "recovered" ? "primary" : "default"} onClick={() => { setFilter("recovered"); setIssueGroupId(null); }}>Recovered ({selected.recovered})</Button>
+        <Button size="sm" pressed={filter === "attention" && !issueGroup} onClick={() => { setFilter("attention"); setIssueGroupId(null); }}>Needs review ({selected.needsReview})</Button>
+        <Button size="sm" pressed={filter === "all"} onClick={() => { setFilter("all"); setIssueGroupId(null); }}>All graphs ({selected.graphs.length})</Button>
+        <Button size="sm" pressed={filter === "recovered"} onClick={() => { setFilter("recovered"); setIssueGroupId(null); }}>Recovered ({selected.recovered})</Button>
         <label className="qzk-origin-migration-search">
           <span>Search graph windows</span>
           <input

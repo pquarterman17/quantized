@@ -87,14 +87,13 @@ export default function ModelSetupView({ w }: { w: PeakWizardState }) {
                       />
                     </td>
                     <td>
-                      <button
-                        className="qz-btn qz-ghost qz-sm"
+                      <Button variant="ghost" size="sm"
                         aria-label={`remove peak ${i + 1}`}
                         title="remove this peak from the model (its parameter rows go; later peaks keep their edits)"
                         onClick={() => w.removeModelPeak(i)}
                       >
                         ×
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}

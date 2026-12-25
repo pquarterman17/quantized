@@ -3,6 +3,7 @@
 // server holds the worksheet), the rows on the wire must be the rows the Fit range
 // section states, for a visible, a dragged, a typed X and a typed-rows range alike.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { rememberHandle } from "../../../lib/api/datasetCache";
@@ -80,7 +81,7 @@ describe("Curve Fit sends the rows its Fit range section states (D1)", () => {
   it("zoomed before opening: nothing is set and the whole worksheet goes on the wire", async () => {
     useApp.setState({ xLim: [0.99, 6.99] });
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     expect(header()).toHaveTextContent("Fit range: all data");
     await fit();
     expect(sentRows()).toHaveLength(101);
@@ -88,7 +89,7 @@ describe("Curve Fit sends the rows its Fit range section states (D1)", () => {
 
   it("Use visible range, then refit; the layout's auto-pin for the run keeps it", async () => {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     act(() => useApp.getState().setXLim([0.99, 6.99])); // the Axes limits box's own action
     open();
     fireEvent.click(screen.getByRole("button", { name: "Use visible range" }));
@@ -104,7 +105,7 @@ describe("Curve Fit sends the rows its Fit range section states (D1)", () => {
 
   it("a dragged range, kept through the auto-pin", async () => {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     open();
     fireEvent.click(screen.getByRole("button", { name: "Drag on plot" }));
     act(() => {
@@ -122,7 +123,7 @@ describe("Curve Fit sends the rows its Fit range section states (D1)", () => {
 
   it("a typed row range sends exactly those worksheet rows (1-based, inclusive)", async () => {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     open();
     fireEvent.click(screen.getByRole("button", { name: "Rows" }));
     type("Row from", "20");

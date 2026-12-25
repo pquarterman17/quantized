@@ -62,7 +62,7 @@ describe("RobustSection", () => {
 
   it("quantile mode posts tau and degree, refuses tau outside (0, 1), marks stale on a channel change", async () => {
     render(<RobustSection modelName="Linear" model={MODEL} />);
-    fireEvent.change(screen.getByRole("combobox", { name: "" }), { target: { value: "quantile" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Robust and quantile fit" }), { target: { value: "quantile" } });
     fireEvent.change(screen.getByLabelText("Quantile tau"), { target: { value: "1.2" } });
     fit();
     expect(await screen.findByText(/strictly between 0 and 1/)).toBeInTheDocument();

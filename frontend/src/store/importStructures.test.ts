@@ -84,8 +84,9 @@ describe("CIF import path", () => {
     const ids = await useApp.getState().importFiles([new File(["x"], "bad.cif")]);
     expect(ids).toEqual([]);
     expect(useCrystalStructures.getState().presets).toEqual([]);
-    // UX-C: a plain-language danger toast; the backend's text is on the status line.
+    // UX-C: a plain-language danger toast; the backend's text is behind its Details action, not on the status line.
     expect(toastMsgs().some((m) => m.includes("bad.cif"))).toBe(true);
-    expect(useApp.getState().status).toContain("has no unit cell");
+    expect(useApp.getState().status).toContain("Import failed: bad.cif");
+    expect(useApp.getState().status).not.toContain("has no unit cell");
   });
 });

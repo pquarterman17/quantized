@@ -41,6 +41,7 @@ export function resolvedRecipeView(
     showLegend: visual.showLegend,
     legendPos: visual.legendPos,
     legendXY: visual.legendXY,
+    legendFrameXY: visual.legendFrameXY,
     legendSize: visual.legendSize,
     legendTitle: visual.legendTitle,
     legendStatic: visual.legendStatic,

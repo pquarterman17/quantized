@@ -40,6 +40,7 @@ import QuickMappingPanel from "./QuickMappingPanel";
 import QuickRoleSummary from "./QuickRoleSummary";
 import QuickSeriesXPanel from "./QuickSeriesXPanel";
 import { fmtInt } from "../../../lib/locale";
+import { Button } from "../../primitives/ButtonSelect";
 
 const SCHEMA_SCOPE_LABEL = "This data type and schema";
 const WORKBOOK_SCOPE_LABEL = "This workbook only";
@@ -158,7 +159,7 @@ function BuilderForDataset({ dataset, seed, close }: { dataset: Dataset; seed: Q
         </div>
         <div className="qzk-quick-builder-head-actions">
           <HelpButton topic="Quick Figure Builder" label="Quick Figure Builder" />
-          <button type="button" className="qz-btn" onClick={close}>Cancel</button>
+          <Button type="button" onClick={close}>Cancel</Button>
         </div>
       </header>
 
@@ -216,25 +217,23 @@ function BuilderForDataset({ dataset, seed, close }: { dataset: Dataset; seed: Q
             <div><dt>Value columns</dt><dd>{dataset.data.labels.length}</dd></div>
             <div><dt>Output</dt><dd>Editable figure</dd></div>
           </dl>
-          <button
-            type="button"
-            className="qz-btn qz-primary"
-            disabled={createDisabledReason !== undefined}
+          <Button
+            type="button" variant="primary"
+            disabled={createDisabledReason !== undefined} disabledReason={createDisabledReason}
             title={createDisabledReason}
             aria-describedby={createReasonId}
             onClick={createFigure}
           >
             Create Editable Figure
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="qz-btn"
             disabled={createDisabledReason !== undefined}
             title={createDisabledReason}
             onClick={saveTemplate}
           >
             Save Quick Plot Template…
-          </button>
+          </Button>
         </section>
       </div>
     </section>
@@ -266,7 +265,7 @@ export default function QuickFigureBuilderWorkspace() {
       <section className="qzk-quick-builder" aria-labelledby="quick-builder-title">
         <header className="qzk-quick-builder-head">
           <div><div className="qzk-quick-builder-eyebrow">Quick Figure Builder</div><h1 id="quick-builder-title">Worksheet unavailable</h1></div>
-          <button type="button" className="qz-btn" onClick={close}>Close</button>
+          <Button type="button" onClick={close}>Close</Button>
         </header>
         <p className="qzk-quick-builder-notice">The source worksheet was removed; nothing was changed.</p>
       </section>

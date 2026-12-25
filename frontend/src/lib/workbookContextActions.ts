@@ -26,8 +26,8 @@
 import "../store/moreActionsWarm";
 import { openLibraryNode } from "../components/Library/libraryOpen";
 import type { ContextAction } from "./contextActions";
-import { computeDependencyImpact, formatDependencyImpact, hasDependencyImpact } from "./dependencyImpact";
-import { collapsedSheetOf, type LibraryNode } from "./libraryHierarchy";
+import { requestLibraryDelete } from "./datasetRemoval";
+import type { LibraryNode } from "./libraryHierarchy";
 import { pickConfigureQuickPlotWorksheet, pickQuickPlotWorksheet, quickPlotWorkbookGate } from "./quickPlotWorkbook";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
@@ -148,8 +148,7 @@ export const workbookCoreActions: ContextAction<WorkbookActionTarget>[] = [
   {
     id: "workbook.browse",
     label: "Browse",
-    enabled: (t) => t.onBrowse != null,
-    disabledReason: () => "available in Tiles view",
+    hidden: (t) => t.onBrowse == null, // only the Tiles workspace can browse
     run: (t) => t.onBrowse?.(),
   },
   { id: "workbook.rename", label: "Rename…", run: (t) => t.onRename() },
@@ -230,54 +229,12 @@ export const workbookSourceActions: ContextAction<WorkbookActionTarget>[] = [
 export const workbookDeleteActions: ContextAction<WorkbookActionTarget>[] = [
   {
     id: "workbook.delete",
-    // M8 (provisional, owner to confirm): a lone sheet shown as one row moves
-    // to the trash like any dataset; a real workbook is deleted (its sheets
-    // go to the trash, the grouping does not come back).
-    label: (t) => (collapsedSheetOf(t.node) ? "Move to trash" : "Delete workbook"),
-    destructive: true,
-    // L0.45 (PR M, 2026-08-19): unconditionally enabled — workbookDeleteBlockers
-    // is kept as plumbing but always returns null now (see its doc). The
-    // real L0.45 gate is the confirm message below: it names EVERY
-    // consequence — the workbook grouping loss AND (PR M) the full
-    // downstream dependency impact — so the user chooses with full
-    // information instead of the command being blocked outright.
+    label: "Delete",
+    danger: true,
+    // workbookDeleteBlockers is kept as plumbing and returns null today (L0.45).
     enabled: (t) => workbookDeleteBlockers(useApp.getState(), t.node.entity.id) == null,
     disabledReason: (t) => workbookDeleteBlockers(useApp.getState(), t.node.entity.id) ?? "",
-    confirm: (t) => {
-      const n = memberCount(t);
-      // PR M (L0.45 + L0.55): the full downstream closure of every member
-      // worksheet — bgRef chains, derived worksheets, fits — via the SAME
-      // `downstreamOf` the recalc engine itself uses (lib/dependencyImpact.ts).
-      // `removed: true` (review round P2): these members are DESTROYED, not
-      // reimported — a member's own saved fit goes with it, so it must not
-      // be listed as something that will merely go stale.
-      const impact = computeDependencyImpact(useApp.getState().datasets, memberIds(t), { removed: true });
-      const sheet = collapsedSheetOf(t.node);
-      const impactText = hasDependencyImpact(impact) ? ` ${formatDependencyImpact(impact)}` : "";
-      return {
-        title: `Delete "${t.node.entity.name}"?`,
-        // P1 fix: say exactly what happens. The WORKBOOK GROUPING is gone
-        // for good the moment this runs (deleteWorkbook removes the
-        // WorkbookNode outright) — only the member worksheets are
-        // recoverable, and restoring one later (store/trash.ts's
-        // restoreFromTrash self-heal) gives it a fresh workbook of its own
-        // rather than reconstituting this one.
-        message: `${
-          sheet
-            // An implicit single-sheet wrapper (shown as ONE Library row): the
-            // user sees a plain dataset, so say only what they see.
-            ? `"${sheet.entity.name}" will move to Trash.`
-            : n > 0
-            ? `${n} worksheet${n === 1 ? "" : "s"} will move to Trash and can be restored — but the "${t.node.entity.name}" workbook grouping itself is removed for good; each worksheet restored later becomes its own new workbook.`
-            : "This workbook has no worksheets; the grouping is removed for good."
-        }${impactText}`,
-        confirmLabel: sheet ? "Move to trash" : "Delete workbook",
-      };
-    },
-    run: (t) => {
-      useApp.getState().deleteWorkbook(t.node.entity.id);
-      toast(`deleted "${t.node.entity.name}"`);
-    },
+    run: (t) => requestLibraryDelete({ kind: "workbook", id: t.node.entity.id }),
   },
 ];
 

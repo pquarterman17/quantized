@@ -18,6 +18,7 @@
 // without an import cycle.
 
 import { snapshotOf } from "./historySnapshot";
+import { inTrashGesture } from "./trash";
 import type { AppState } from "./useApp";
 
 export function asOneEditStep<T>(get: () => AppState, label: string, fn: () => T): T {
@@ -25,7 +26,7 @@ export function asOneEditStep<T>(get: () => AppState, label: string, fn: () => T
   const sinceSeq = history[history.length - 1]?.seq;
   const snapshot = snapshotOf(get());
   try {
-    return fn();
+    return inTrashGesture(fn); // one gesture, one Trash timestamp too
   } finally {
     get().foldHistorySince(sinceSeq, label, snapshot);
   }

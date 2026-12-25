@@ -46,7 +46,7 @@ export default function MagIsothermPane({ s }: { s: MagIsothermState }) {
         )}
       </div>
       <div style={{ marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={s.busy || s.problem !== null} onClick={() => void s.run()}>
+        <Button variant="primary" size="sm" disabled={s.busy || s.problem !== null} disabledReason={s.problem ?? (s.busy && "Still working; wait for it to finish.")} onClick={() => void s.run()}>
           {s.busy ? "Working…" : `Create ${entropy ? "ΔS_M(T)" : "Arrott"} worksheet from ${s.count} isotherm${s.count === 1 ? "" : "s"} →`}
         </Button>
       </div>

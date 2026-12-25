@@ -3,7 +3,8 @@
 // model pick, so "→ Report" titled and referenced the CURRENT dataset/model
 // while shipping the previous one's parameters.
 
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed, pickModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listFitModels } from "../../../lib/api/curvefit";
@@ -59,7 +60,7 @@ beforeEach(() => {
 
 async function fitFirst(): Promise<void> {
   render(<CurveFitPanel />);
-  await within(screen.getByLabelText("Model")).findByRole("option", { name: "Exponential" });
+  await modelsListed("Exponential");
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
   });
@@ -76,10 +77,10 @@ describe("CurveFitPanel — a result follows the dataset and model it was fit fo
 
   it("does not offer a Linear fit as an Exponential report", async () => {
     await fitFirst();
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Exponential" } });
+    pickModel("Exponential");
     expect(screen.queryByRole("button", { name: "→ Report" })).toBeNull();
     // Picking the fitted model again brings its result back.
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Linear" } });
+    pickModel("Linear");
     fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
     await act(async () => {});
     expect(vi.mocked(reportEmit).mock.calls[0]![0]).toMatchObject({ model_name: "Linear", title: "Linear fit — first.dat" });
@@ -102,7 +103,7 @@ describe("CurveFitPanel — a result follows the dataset and model it was fit fo
     let land: (v: Record<string, unknown>) => void = () => {};
     vi.mocked(fitModel).mockImplementation(() => new Promise((r) => { land = r; }));
     render(<CurveFitPanel />);
-    await within(screen.getByLabelText("Model")).findByRole("option", { name: "Exponential" });
+    await modelsListed("Exponential");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Fit" }));
     });

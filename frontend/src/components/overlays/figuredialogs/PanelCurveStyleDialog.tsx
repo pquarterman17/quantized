@@ -18,6 +18,7 @@ import SymbolTab from "./curve/SymbolTab";
 import type { CurveContext } from "./curve/useCurveContext";
 import { usePanelScope } from "./usePanelScope";
 import DialogSubject from "./DialogSubject";
+import { Button } from "../../primitives/ButtonSelect";
 
 const OFF = ["Error bars", "Fill and bars", "Marks", "Labels", "Rows"] as const;
 const WHY = "Belongs to the imported layer: not editable on a panel of an imported page.";
@@ -57,7 +58,7 @@ export default function PanelCurveStyleDialog({ channel, panel, onClose }: { cha
       {tab === "Line" ? <LineTab {...props} /> : <SymbolTab {...props} />}</div>
       {issue && <p className="qzk-analysis-input-issue warning" role="alert">{issue}</p>}
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost" title="This curve back to what the import decoded (applies on Apply)" onClick={() => { setStyle({ ...importStyle }); setName(ctx.base.seriesLabels?.[channel] ?? ""); }}>Reset style</button>
+        <Button type="button" variant="ghost" title="This curve back to what the import decoded (applies on Apply)" onClick={() => { setStyle({ ...importStyle }); setName(ctx.base.seriesLabels?.[channel] ?? ""); }}>Reset style</Button>
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} />
       </div>
     </div>

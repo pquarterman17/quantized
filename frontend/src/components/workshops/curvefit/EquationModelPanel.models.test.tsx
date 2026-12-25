@@ -4,6 +4,7 @@
 // records are skipped with ONE warning.
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { openModelPicker } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitEquation, listFitModels, validateEquation } from "../../../lib/api/curvefit";
@@ -125,7 +126,10 @@ describe("saved model description + units (P2.7 slice 3)", () => {
   it("the picker names a saved model with the start of its description", async () => {
     saveCustomModel(DECAY);
     render(<CurveFitPanel />);
-    expect(await screen.findByRole("option", { name: "ƒ Decay — single exponential decay" })).toBeInTheDocument();
+    await waitFor(() => {
+      openModelPicker();
+      expect(screen.getByRole("option", { name: "ƒ Decay — single exponential decay" })).toBeInTheDocument();
+    });
   });
 
   it("skips an unreadable stored model with ONE warning, however often the panel mounts", async () => {
@@ -138,11 +142,17 @@ describe("saved model description + units (P2.7 slice 3)", () => {
     await waitFor(() => expect(useToasts.getState().toasts).toHaveLength(1));
     expect(useToasts.getState().toasts[0].msg).toContain('"Future"');
     const firstModel = within(first.container).getByRole("combobox", { name: /^Model$/ });
-    expect(await within(firstModel).findByRole("option", { name: /Decay/ })).toBeInTheDocument();
+    await waitFor(() => {
+      openModelPicker(firstModel);
+      expect(screen.getAllByRole("option", { name: /Decay/ }).length).toBeGreaterThan(0);
+    });
     first.unmount();
     const second = render(<CurveFitPanel />);
     const secondModel = within(second.container).getByRole("combobox", { name: /^Model$/ });
-    await within(secondModel).findByRole("option", { name: /Decay/ });
+    await waitFor(() => {
+      openModelPicker(secondModel);
+      expect(screen.getAllByRole("option", { name: /Decay/ }).length).toBeGreaterThan(0);
+    });
     expect(useToasts.getState().toasts).toHaveLength(1);
   });
 });

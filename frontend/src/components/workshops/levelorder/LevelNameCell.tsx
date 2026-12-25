@@ -8,6 +8,7 @@
 import { useRef, useState } from "react";
 
 import { renameLevel } from "../../../store/levelRename";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function LevelNameCell({
   datasetId,
@@ -67,15 +68,14 @@ export default function LevelNameCell({
   return (
     <span style={{ display: "flex", gap: 4, alignItems: "center", justifyContent: "space-between" }}>
       <span onDoubleClick={start}>{label}</span>
-      <button
-        type="button"
-        className="qz-btn qz-sm"
+      <Button
+        type="button" size="sm"
         aria-label={`rename ${ariaLabel}`}
         title="Rename this level everywhere it is shown."
         onClick={start}
       >
         ✎
-      </button>
+      </Button>
     </span>
   );
 }

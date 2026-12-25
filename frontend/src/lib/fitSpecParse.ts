@@ -121,6 +121,9 @@ export function parseFitSpec(v: unknown): FitSpec | undefined {
   if (Array.isArray(fs.fixed) && fs.fixed.every((f) => typeof f === "boolean")) {
     spec.fixed = [...(fs.fixed as boolean[])];
   }
+  if (Array.isArray(fs.constraints) && fs.constraints.every((c) => typeof c === "string")) {
+    spec.constraints = [...(fs.constraints as string[])];
+  }
   if (fs.uncertainty === "covariance" || fs.uncertainty === "none") spec.uncertainty = fs.uncertainty;
   // Absent (or anything else) = a pre-2026-11 result: legacy statistics.
   if (fs.statsVersion === 2) spec.statsVersion = 2;

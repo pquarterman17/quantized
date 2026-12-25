@@ -111,6 +111,7 @@ const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels")
 const PanelArrangeLayer = lazyRegion(() => import("./PanelArrangeLayer"), "Arrange panels");
 const StatPanelCell = lazyRegion(() => import("./StatPanelCell"), "Statistics panel");
 const PanelLayers = lazyRegion(() => import("./PanelLayers"), "Layers");
+const AxisGestures = lazyRegion(() => import("./AxisGestures"), "Axis gestures");
 const PanelRangeNotice = lazyRegion(() => import("./PanelRangeNotice"), "Plot"); // a fixed axis range with no point inside it, for the whole view
 
 export interface MultiPanelStageProps {
@@ -279,6 +280,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
           )
         : null}
       <FacetRefusalNote note={textNote} />
+      <AxisGestures plots={plots} mode={spatialPanels ? "spatial" : facetGrid ? "facet" : isBreak ? "break" : "stack"} panelKeys={(spatialPanels ?? []).flatMap((p, i) => (datasets.some((d) => d.id === p.datasetId) ? [panelRangeKey(p, i)] : []))} />
       {!encodedFacets && <PanelRangeNotice composition={spatialWin?.composition ?? drawn} stack={stackPayload?.payload ?? null} stackChannels={stackPayload?.channels ?? []} spatialPanels={spatialPanels ? labelled : null} spatialPayloads={spatialPayloads} defaultTrace={defaultTrace} />}
       <PanelLayers plots={plots} composition={spatialWin?.composition ?? drawn} facetCount={encodedFacets?.panels.length} onNote={setLayerNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}

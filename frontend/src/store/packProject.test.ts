@@ -1,7 +1,7 @@
 // P1.7 "Pack Project" PR 4 state machine (store/packProject.ts +
 // store/packProjectRun.ts). `../lib/desktopPackBridge` is mocked wholesale
 // (the relink.test.ts precedent) so every scenario is driven by controlled
-// bridge responses rather than a real pywebview window.
+// bridge responses rather than a real shell window.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

@@ -220,7 +220,7 @@ export default function CombineWorkbooksDialog() {
         )}
         <div className="qz-btn-row">
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={!canCombine} onClick={runCombine}>
+          <Button variant="primary" disabled={!canCombine} disabledReason={!canCombine && "Choose what to combine and give the workbook a name."} onClick={runCombine}>
             Combine
           </Button>
         </div>
