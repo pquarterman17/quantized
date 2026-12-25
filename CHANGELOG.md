@@ -240,6 +240,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
 - The only graph's close button, which is off, no longer has a dashed box around it.
 - Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
+- Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
+- Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
+- A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
+- Exports now report points a log axis cannot draw in the same words as the plot, counting each point once (line and symbol series).
+- A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
+- An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
+- A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
 
 ## [0.61.0] - 2026-12-24
 
