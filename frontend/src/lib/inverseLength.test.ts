@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { geometryDefaults } from "../components/workshops/combinescans/combineModel";
-import { xIsQ } from "../components/workshops/reductions/reductionRequests";
+import { reflectivityFftBody, xIsQ } from "../components/workshops/reductions/reductionRequests";
 import { detectFftXAxis } from "../components/workshops/reductions/xAxisKind";
 import { defaultXKind } from "../components/workshops/reflectivity/reflFitData";
 import { guessQUnit } from "../components/workshops/sans/sansInput";
@@ -42,6 +42,14 @@ describe("every place that decides whether x is Q", () => {
     expect(detectFftXAxis({ xLabel: "Q", xUnit: u })).toBe("q_inv_nm");
     expect(guessQUnit(u, "Q")).toBe("1/nm");
     expect(JSON.stringify(techniqueSuggestions(ds(u)))).toContain("reflectometry");
+  });
+  it.each(NM)("the reflectivity FFT sends Q and its range in 1/Å for %j", (u) => {
+    const body = reflectivityFftBody(data(u, "Q"), 0, {
+      isNeutron: true, wavelength: 1.54, xMin: 1, xMax: 2, windowFn: "hann", preprocess: "none",
+      maxThicknessNm: 100, peakProminence: 0.1, criticalQ: "off",
+    } as Parameters<typeof reflectivityFftBody>[2]);
+    expect(body.x).toEqual([0.1, 0.2]);
+    expect([body.x_min, body.x_max]).toEqual([0.1, 0.2]);
   });
   it.each(NM)("a reference pattern headed Q (%s) is not read as 2θ", (u) => {
     expect(() => parseReferencePatternText(`Q (${u}),R\n1,100\n2,50\n`, "p.csv", "auto")).toThrow(/non-2θ axis/);

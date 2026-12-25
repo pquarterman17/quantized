@@ -130,7 +130,7 @@ export function reflectivityAxisProblem(d: DataStruct, isNeutron: boolean): stri
 export function reflectivityFftBody(d: DataStruct, col: number, s: ReflectivityFftSettings): ReflectivityFftBody {
   const problem = reflectivityAxisProblem(d, s.isNeutron) ?? criticalQProblem(s);
   if (problem) throw new Error(problem);
-  const k = s.isNeutron && NM.test(unitOf(d)) ? 0.1 : 1;
+  const k = s.isNeutron && (inverseLength(unitOf(d)) === "nm" || NM.test(unitOf(d))) ? 0.1 : 1;
   return {
     x: k === 1 ? d.time : d.time.map((q) => q * k),
     reflectivity: d.values.map((row) => row[col]),
