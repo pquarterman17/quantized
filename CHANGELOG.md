@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- Transition temperature, batch table: the notes on a row with a number (such as a smoothing window too wide for the step) were dropped; they are now in the table's warnings.
 - Local-overlap map correlation refused maps sitting on a large constant offset ("no offset has enough valid overlap").
 - Interpolated map arithmetic: one blank cell in B also blanked neighbouring points that did not use it.
 - Small-angle model fit: when no Guinier region gives a start size, the result now says the fit began at the model's default size and asks for a start radius.
