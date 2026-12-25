@@ -32,6 +32,7 @@ _WIDEST = 1e-2  # most a step may move the curve, as a fraction of its spread
 _WIDEST_BAND = 1e-3  # ... for a band's one-sided step, whose error is of first order
 _CUTS = 8
 _LINEAR = 1e-9  # curvature of a model that is linear in a parameter, to round-off
+_LINEAR_BAND = 1e-7  # ... over a band's shorter step, where terms that cancel leave more
 _ONE_WAY = 0.1  # effect one way over the other, of a step that left where the parameter is
 _FAR_LINEAR = 1e4  # spreads a linear parameter is moved by, to bring out every digit
 _DISTINCT = 1e-5  # least independent part of a non-linear column on x far from zero
@@ -45,11 +46,11 @@ def balanced_effect(size: float, spread: float) -> float:
     return float(spread * (_EPS * max(size / spread, 1.0)) ** (1 / 3))
 
 
-def _straight(above: Arr, below: Arr) -> bool:
+def _straight(above: Arr, below: Arr, tolerance: float = _LINEAR) -> bool:
     """Whether the changes of a curve for steps of a parameter up and down are those of a
     model linear in it, to round-off."""
     first = float(np.linalg.norm(above - below))
-    return 0 < first < math.inf and bool(np.linalg.norm(above + below) <= _LINEAR * first)
+    return 0 < first < math.inf and bool(np.linalg.norm(above + below) <= tolerance * first)
 
 
 @dataclass(frozen=True)
@@ -272,7 +273,7 @@ def band_jacobian(model: Curve, p: Arr, y: Arr, offset: bool) -> Arr:
                 effect = float(np.linalg.norm(above[ok]))
                 if not 0 < _WIDEST_BAND * spread < effect < math.inf:
                     break
-                if _straight(above[ok], change(-h)[0][ok]):
+                if _straight(above[ok], change(-h)[0][ok], _LINEAR_BAND):
                     break
                 h *= balanced_effect(size, spread) / effect
                 (above, up), (below, dn) = change(h), change(-h)

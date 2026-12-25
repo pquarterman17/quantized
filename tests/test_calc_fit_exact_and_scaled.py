@@ -7,7 +7,9 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 from numpy.typing import NDArray
+from scipy import stats
 
+from quantized.calc.fit_stats import fit_bands
 from quantized.calc.fitting import curve_fit
 
 Arr = NDArray[np.float64]
@@ -126,3 +128,33 @@ def test_bounds_and_held_values_reach_the_exact_solve_in_the_callers_units(sy: f
     assert held["params"][1] == 1.1 * slope and np.isnan(held["errors"][1])
     want = np.mean(y - 1.1 * slope * x)
     assert abs(held["params"][0] - want) < 1e-6 * held["errors"][0]
+
+
+@pytest.mark.parametrize("axis", AXES)
+@pytest.mark.parametrize("sy", [1e-9, 1.0, 1e9])
+@pytest.mark.parametrize("degree", [1, 2, 3, 4])
+@pytest.mark.parametrize("held", [False, True])
+def test_the_band_of_a_polynomial_is_right_or_blank_as_a_whole(
+    axis: str, sy: float, degree: int, held: bool
+) -> None:
+    # A quartic on years cancels eight digits: the round-off of its terms passed for
+    # curvature, a column was taken over too small a step, and the band was 60 000 too wide.
+    x, u, y, w = _case(axis, degree, sy)
+    top = sy * [1.0, 2.0, -3.0, 1.5, 0.7][degree] / (np.ptp(x) / 2) ** degree
+    fixed = [held and k == degree for k in range(degree + 1)]
+    start = [0.0] * degree + [top if held else 0.0]
+    out = curve_fit(x, y, _powers, start, weights=w, fixed=fixed)
+    grid = np.linspace(x[0], x[-1], 75)
+    band = fit_bands(grid, _powers, out["params"], out["covar"], out["nPoints"], out["nFree"],
+                     mse=out["MSE"])
+    basis = degree - held
+    q, r = np.linalg.qr(np.vander(u, basis + 1, increasing=True) * np.sqrt(w)[:, None])
+    g = np.vander((grid - x.mean()) / (np.ptp(x) / 2), basis + 1, increasing=True)
+    var = np.sum((g @ np.linalg.inv(r)) ** 2, axis=1) * out["chiSqRed"]
+    t = stats.t.ppf(0.975, out["nPoints"] - out["nFree"])
+    half, half_pi = band["ciHi"] - band["yFit"], band["piHi"] - band["yFit"]
+    for got, want in ((half, var), (half_pi, var + out["MSE"])):
+        assert np.isnan(got).all() or np.max(np.abs(got / (t * np.sqrt(want)) - 1)) < 1e-2
+    assert np.isnan(half).all() == ("warnings" in band)
+    if axis == "ordinary" or (axis == "years" and degree <= 2):
+        assert np.isfinite(half).all()
