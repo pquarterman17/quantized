@@ -46,7 +46,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
 | 5.3 Mini-bars and live Format | not started |
 | 5.4 Undo reaches the view step | in review (branch reviewed, PR pending: `claude/reviewed-gui-undo-view`); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | in review (branch `claude/reviewed-gui-library-rows`): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
+| 5.5 Library | earlier part on `main` (PR #2082); Library browser in review (branch `claude/redesign-library-browser`): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | in review (PR #2039) |
 | 6.2 Curve fit model picker | in review (PR #2039) |
 | 6.3 to 6.7 | not started |
@@ -718,3 +718,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 5.5, the remaining part** (branch `claude/redesign-library-browser`, in review). Decisions taken:
+  search results in the column stay the flat table (L0.26); the browser starts closed each launch and an old Tiles or
+  Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
+  "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
+  a folder or workbook row in the table now deletes it, as in the Tree.

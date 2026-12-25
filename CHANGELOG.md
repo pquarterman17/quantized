@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Library browser.** Browse in the Library header (or View > Library browser) opens the whole project in the main area as a table (name, kind, technique, rows, columns, modified, tags, folder and more) or as tiles. Sort by any column, filter by name, tag or kind, select several rows, drag them, add them to the current graph or delete them. It replaces the Tree / Tiles / Details switch: the Library column is now always the tree, and Esc returns to the plot.
 - **Reflectivity uncertainty says when the model does not fit:** if even the best sample is far from the data (reduced χ² above 4), or many samples are far worse than the best one, the panel, the notes and the report say so beside the convergence statement. When another orientation of the magnetic angles predicts the same data (30° and 150° with spin-flip data alone), the result names it.
 - **Reflectometry: a second magnetic domain with its own magnetic profile.** The second domain can stay a scaled copy of the first (the default) or take a magnetic SLD and angle per magnetic layer, with the structure shared. (#2065)
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
