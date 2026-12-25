@@ -106,3 +106,14 @@ def test_relaxation_refuses_a_bulk_position_on_the_surface_normal(
     r = rsm_strain((0.5, 4.0), (0.48, 3.9), bulk=bulk)
     assert math.isnan(r["relaxation"])
     assert any(w.startswith("relaxation:") for w in r["warnings"])
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1e-158, 1.0, 1e155, 1e200])
+def test_relaxation_does_not_depend_on_the_q_unit(scale: float) -> None:
+    # R is a ratio; from the lattice definition with a ~ 1/Qx it is
+    # (1/0.48 - 1/0.5) / (1/0.45 - 1/0.5) = 3/8 whatever unit Q is in.
+    def q(qx: float, qz: float) -> tuple[float, float]:
+        return qx * scale, qz * scale
+
+    r = rsm_strain(q(0.5, 4.0), q(0.48, 3.9), bulk=q(0.45, 3.8))
+    assert r["relaxation"] == pytest.approx(0.375, rel=1e-12)

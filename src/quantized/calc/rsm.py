@@ -160,14 +160,15 @@ def rsm_strain(
     if bulk is not None and not math.isnan(eps_par):  # same Qx, same degeneracy
         # R = (a_film - a_sub)/(a_bulk - a_sub) with a_par ~ 1/Qx.
         qx_bulk = float(bulk[0])
-        denom = (qx_bulk - qx_sub) * qx_film
+        denom = qx_bulk - qx_sub
         if qx_bulk == 0 or _qx_degenerate(qx_bulk, float(bulk[1])):
             warnings.append(
                 "relaxation: the bulk position is symmetric or near-symmetric, so it "
                 "has no in-plane lattice parameter."
             )
         elif denom != 0:
-            relaxation = (qx_film - qx_sub) * qx_bulk / denom
+            # Two ratios, not two products: Q*Q can overflow or underflow.
+            relaxation = (qx_film - qx_sub) / denom * (qx_bulk / qx_film)
 
     return {
         "eps_parallel": eps_par,
