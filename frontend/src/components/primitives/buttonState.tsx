@@ -64,7 +64,9 @@ export function useButtonState(props: Native & ButtonBehaviour) {
       ? (e: MouseEvent<HTMLButtonElement>) => {
           e.preventDefault();
           e.stopPropagation();
-          if (reason !== null) e.currentTarget.dispatchEvent(new CustomEvent(TIP_NOW, { bubbles: true }));
+          if (reason === null) return;
+          e.currentTarget.dispatchEvent(new CustomEvent(TIP_NOW, { bubbles: true }));
+          void import("../../store/disabledFix").then((m) => m.offerFix(reason)).catch(() => {}); // a link where one step fixes it
         }
       : onClick,
     ...inert,

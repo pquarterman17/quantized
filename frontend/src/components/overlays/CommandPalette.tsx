@@ -217,7 +217,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
 
   const run = (a: Action, keepOpen: boolean) => {
     if (isFooter(a.id)) return a.run();
-    if (unavailable.has(a.id)) return;
+    if (unavailable.has(a.id)) return void import("../../store/disabledFix").then((m) => m.offerFix(unavailable.get(a.id))).catch(() => {});
     if (!keepOpen) close();
     else {
       // The command must see the opener focused, as after a normal run.

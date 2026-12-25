@@ -4,7 +4,7 @@
 
 import { useId } from "react";
 
-import { toast } from "../../store/toasts";
+import { fixFor, offerFix, type DisabledFix } from "../../store/disabledFix";
 import type { ContextMenuItem } from "./contextMenuTypes";
 
 type Row = Extract<ContextMenuItem, { label: string }>;
@@ -13,6 +13,17 @@ type Leaf = Extract<ContextMenuItem, { run: () => void }>;
 /** `aria-keyshortcuts` from a display label ("Ctrl+Shift+Z" -> "Control+Shift+Z"); undefined for Mac glyphs. */
 function keyShortcutsOf(label?: string): string | undefined {
   return label && /^[A-Za-z0-9+]+$/.test(label) ? label.replace(/^Del$/, "Delete").replace(/^Ctrl\b/, "Control").replace(/\+Ctrl\b/, "+Control") : undefined;
+}
+
+/** A menu list with one link row per fixable reason its disabled rows give, so
+ *  the link is reachable with the arrow keys. */
+export function withFixRows(items: ContextMenuItem[]): ContextMenuItem[] {
+  const fixes = new Map<string, DisabledFix>();
+  for (const it of items) {
+    const fix = "label" in it && it.disabled ? fixFor(it.title) : null;
+    if (fix) fixes.set(fix.label, fix);
+  }
+  return fixes.size ? [...items, { separator: true }, ...fixes.values()] : items;
 }
 
 /** How many disabled rows must share a reason before the list says it once, at its top. */
@@ -67,7 +78,7 @@ export default function ContextMenuRow({ item, gutter, banner, group, buttonRef,
       onClick={(e) => {
         // A disabled row is focusable and never silent: activating it says why.
         if (item.disabled) {
-          if (reason) toast(reason, "info");
+          offerFix(reason, true);
           return;
         }
         onActivate(e);
