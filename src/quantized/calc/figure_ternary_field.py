@@ -42,6 +42,8 @@ from quantized.calc.ternary_field import (
     heat_cells,
     normalise_rows,
     ternary_xy,
+    unit_sum_note,
+    unusual_sums,
 )
 
 __all__ = ["KINDS", "render_ternary_field_figure"]
@@ -95,6 +97,8 @@ def render_ternary_field_figure(
     note = rows.warning(arr.shape[0])
     if note:
         note_figure_warning(note)
+    if unusual_sums(arr[rows.kept].sum(axis=1)):
+        note_figure_warning(unit_sum_note())
     x, y = ternary_xy(rows.abc)
     surface = TernarySurface(x, y, rows.z)
     bounds = contour_bounds(surface.z, levels if kind == "contour" else 1, z_limits)

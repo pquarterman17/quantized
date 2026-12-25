@@ -27,8 +27,13 @@ export default function DesirabilityControls({ p }: { p: ProfilerState }) {
         const cur = p.profile?.current;
         const fresh = goal.lower === 0 && goal.upper === 1;
         if (!on || !cur || !fresh) return set({ on });
-        const r = (v: number) => Number(fmtNum(v));
-        set({ on, lower: r(cur.predicted - 3 * p.profile!.rmse), upper: r(cur.predicted + 3 * p.profile!.rmse), target: r(cur.predicted) });
+        const h = 3 * p.profile!.rmse;
+        const exact = [cur.predicted - h, cur.predicted, cur.predicted + h];
+        // Tidy to the display format unless that collapses the limits (a large response with a small
+        // RMSE, or fixed decimals on tiny values): then keep the numbers themselves.
+        const tidy = exact.map((v) => Number(fmtNum(v)));
+        const [lower, target, upper] = tidy[0]! < tidy[1]! && tidy[1]! < tidy[2]! ? tidy : exact;
+        set({ on, lower: lower!, upper: upper!, target: target! });
       }}>Desirability</Checkbox>
       {goal.on && (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>

@@ -62,6 +62,8 @@ export interface ControlChartResult {
   dispersion_mean: Num;
   constants: Record<string, number> | null;
   out_of_control: number;
+  /** The data have no spread, so the limits have no width; absent otherwise. */
+  warnings?: string[];
   /** X-bar charts with unequal sizes or a baseline (calc.spc_varying); absent for equal-size data. */
   subgroup_sizes?: number[];
   /** Input position of each plotted subgroup (differs from 0..k-1 when an empty subgroup was dropped). */

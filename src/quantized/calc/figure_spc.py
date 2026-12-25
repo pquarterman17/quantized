@@ -115,7 +115,8 @@ def draw_spc_chart(
         Line2D([], [], color=_LIMIT, ls="--", label="Control limits (UCL / LCL)"),
         Line2D([], [], color=_SIGNAL, marker="o", ls="none", label="Signal"),
     ]
-    axes[-1].set_xlabel("Subgroup")
+    single = str(panels[0]["name"]).startswith(("Individuals", "EWMA", "CUSUM"))
+    axes[-1].set_xlabel("Observation" if single else "Subgroup")
     if point_labels and len(point_labels) == k and k <= 25:
         axes[-1].set_xticks(x)
         axes[-1].set_xticklabels(
