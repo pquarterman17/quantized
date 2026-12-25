@@ -14,6 +14,7 @@ import { useApp } from "../../store/useApp";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import ContextMenu from "../overlays/ContextMenu";
 import { clickMenuItem, findMenuItem } from "../../test/contextMenuNav";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -31,6 +32,7 @@ const worksheet = (id: string, workbookId: string): Dataset => ({
 });
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   useApp.setState({
     datasets: [],
     folders: [],

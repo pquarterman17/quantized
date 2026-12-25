@@ -8,6 +8,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
+- **New text is typed on the graph itself.** Add text here, the text box tool and a double-click on a map open a box where you clicked: Enter or a click elsewhere keeps the text, Escape or an empty box adds nothing, and More… opens its font, colour and frame.
+- **Library browser.** Browse in the Library header (or View > Library browser) opens the whole project in the main area as a table (name, kind, technique, rows, columns, modified, tags, folder and more) or as tiles. Sort by any column, filter by name, tag or kind, select several rows, drag them, add them to the current graph or delete them. It replaces the Tree / Tiles / Details switch: the Library column is now always the tree, and Esc returns to the plot.
 - **One project model.** File > New > Project starts an empty project and File > Close project returns to the welcome screen; both are one undo step. Opening another project (Open…, Open recent, a dropped .dwk), New and Close now ask **Save, Don't save or Cancel** before anything else, and only when there is unsaved work; this replaces the "Replace the current project?" question on those paths (bringing back recovered work from the status bar still asks it). Opening asks nothing after a save. In the installed app, Save writes the project's own file before going on, and cancelling the Save dialog keeps the project open. Preferences > General > "Confirm before replacing the project" still turns the question off for opening; New and Close project always ask.
 - The status bar says **saved** only when a project file holds every change, and **autosaved** when only the recovery copy does. A project reopened automatically from the autosave (Preferences > General > On startup = Reopen last project) shows a notice that it is the recovery copy, with Save as… and Close project.
 - Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
@@ -17,11 +20,15 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Changed
 
 - The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.
+- **The Format panel changes the graph as you edit.** With a curve, an axis or the legend selected, its settings are in the panel and act at once; a typed value or a dragged colour is one undo step. The full popup is still there: Format curve…, Format axis… and Format legend… (was Edit…), or a double-click.
+- The buttons of the graph popups (axis, curve, legend and the others) now read Apply on the left, then Cancel and OK on the right. When a value cannot be used, OK and Apply say why.
 
 ### Fixed
 
+- Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
+- **Equation system solver:** fewer false "dependent" warnings for systems whose equations or unknowns differ greatly in size (for example `1e-9*(a+b) = 3e-9` with `1e6*(a-b) = 1e6`). Rounding and tangent or double roots can still decide the verdict: a tangent or product root of a badly scaled system may go unwarned (for example `1e-9*x^2 + 1e-9*y^2 = 2e-9` with `1e6*x + 1e6*y = 2e6`), as may a dependent system whose solve did not converge.
 
 ## [0.62.0-rc1] - 2026-12-25
 

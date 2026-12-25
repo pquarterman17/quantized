@@ -40,6 +40,27 @@ describe("InPlaceTextEditor", () => {
     expect(a.onCommit).toHaveBeenCalledWith("X");
     closeInPlaceText();
   });
+  it("stays in the plot window under `within`, though the box itself hangs outside it", () => {
+    // New text typed at a click by the window's right edge: the box stands right of the click, its middle over the next panel.
+    const win = document.createElement("div");
+    win.className = "qzk-stage";
+    win.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 400, right: 300, bottom: 400, x: 0, y: 0, toJSON: () => ({}) });
+    document.body.append(win);
+    const was = document.elementFromPoint;
+    document.elementFromPoint = (x: number) => (x <= 300 ? win : document.body);
+    try {
+      const { input } = open({ box: { left: 296, top: 100, width: 180, height: 18 }, within: { x: 290, y: 118 }, text: "" });
+      const [left, width] = [parseFloat(input.style.left), parseFloat(input.style.width)];
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left + width).toBeLessThanOrEqual(300);
+      const more = screen.getByTestId("inplace-text-more");
+      expect(parseFloat(more.style.left)).toBeGreaterThanOrEqual(0);
+      expect(parseFloat(more.style.left) + 64).toBeLessThanOrEqual(300);
+    } finally {
+      document.elementFromPoint = was;
+      win.remove();
+    }
+  });
   it("unchanged text is not a commit", () => {
     const { onCommit, input } = open();
     fireEvent.keyDown(input, { key: "Enter" });

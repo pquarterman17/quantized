@@ -18,6 +18,7 @@ import { askConfirm } from "../overlays/ConfirmDialog";
 import { askParams } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import { useGlobalShortcuts } from "../../useGlobalShortcuts";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
@@ -65,6 +66,7 @@ const REPEATS: [string, KeyboardEventInit][] = [
 const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 40)));
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   resetLastActionForTests();
   vi.mocked(askParams).mockReset();
   vi.mocked(askParams).mockResolvedValue(false as never); // a prompt is observed, never accepted

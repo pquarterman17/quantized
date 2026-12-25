@@ -421,6 +421,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
   ],
   View: [
     { id: "left", as: "Library" },
+    "library-browser",
     "right",
     "layout-toggle-data",
     // The classic layout has no panels to toggle: its workflow view instead.

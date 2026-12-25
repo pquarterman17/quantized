@@ -23,6 +23,7 @@ export function editAxis(get: Get, axis: MenuAxis, change: (d: AxisDraft) => Axi
 /** "Fit this curve": the fit window takes exactly `channel` of dataset `id`, whatever the Library selection holds. */
 export function fitCurve(get: Get, id: string | undefined, channel: number): void {
   const s = get();
+  if (id && s.activeId !== id) return; // another graph came to the front while this module loaded: `channel` would name one of its columns
   if (id) {
     const selection = captureAnalysisSelection(
       { datasets: s.datasets, activeId: id, selectedIds: [], xKey: s.xKey, yKeys: [channel], seriesOrder: null, errKeys: s.errKeys, selection: null, range: null }, // picked rows are offered by the fit window, never applied on their own

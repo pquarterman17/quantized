@@ -19,7 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { EMPTY_MAP_VIEWS, mapViewFor } from "../../lib/mapView";
 import type { Dataset } from "../../lib/types";
 import { serializeWorkspace } from "../../lib/workspace";
-import { useAnnotationTextDialog } from "../../store/annotationTextDialog";
+import { closeInPlaceText, useInPlaceText } from "../../store/inPlaceText";
 import { useApp } from "../../store/useApp";
 import { shouldAutosave, type AutosaveState } from "../../useWorkspaceAutosave";
 import MapColorLimits from "../Inspector/MapColorLimits";
@@ -88,7 +88,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  useAnnotationTextDialog.getState().close();
+  closeInPlaceText();
   useApp.getState().loadWorkspace({ datasets: [rsm("ds-a"), rsm("ds-b")], activeId: "ds-a" });
   useApp.setState({ mapViews: EMPTY_MAP_VIEWS, mapRes: 100, history: [], future: [], status: "" });
 });
@@ -293,8 +293,13 @@ describe("MapStage — slices survive (P2.8)", () => {
     const view = render(<MapStage />);
     await mapReady();
     fireEvent.doubleClick(view.container.querySelector("canvas")!, { clientX: 200, clientY: 150 });
-    await waitFor(() => expect(useAnnotationTextDialog.getState().resolve).not.toBeNull());
-    act(() => useAnnotationTextDialog.getState().resolve!("film peak"));
+    await waitFor(() => expect(useInPlaceText.getState().spec?.label).toBe("Map label"));
+    act(() => {
+      const spec = useInPlaceText.getState().spec!; // typed where it was clicked, as the editor drives it
+      closeInPlaceText();
+      spec.onCommit("film peak");
+      spec.onDone!();
+    });
     await waitFor(() => expect(viewOf("ds-a").annotations).toHaveLength(1));
     expect(await screen.findByTestId("map-annotation")).toHaveTextContent("film peak");
   });
@@ -304,7 +309,7 @@ describe("MapStage — slices survive (P2.8)", () => {
     await mapReady();
     fireEvent.click(screen.getByTitle(/^H-cut:/));
     fireEvent.doubleClick(view.container.querySelector("canvas")!, { clientX: 200, clientY: 150 });
-    expect(useAnnotationTextDialog.getState().resolve).toBeNull();
+    expect(useInPlaceText.getState().spec).toBeNull();
   });
 
   it("a persisted slice is drawn as soon as the map opens (reopen a saved project)", async () => {

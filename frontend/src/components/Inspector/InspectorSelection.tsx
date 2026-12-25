@@ -6,9 +6,8 @@
 // A curve, axis, annotation or shape also hoists its card to just below this
 // section (Inspector.tsx).
 //
-// Plan item 50 (OG23): while `objectEditorMode` is "popup", a selected axis,
-// curve or legend shows its name and one Edit… button (its popup) instead;
-// the quick fields and legend controls stay in the tree for "panel" mode.
+// Its full popup is one button away (Format curve…, Format axis…). While
+// `objectEditorMode` is "popup" that button is all a curve, axis or legend shows.
 
 import { useMemo } from "react";
 
@@ -32,8 +31,6 @@ import { shapeNoun } from "../../lib/shapeNoun";
 const OBJECT = "object";
 
 export default function InspectorSelection({ active }: { active: Dataset }) {
-  // Popup mode: an axis, a curve and the legend are named here and edited
-  // through Edit… (the popup the double-click and right-click menu open).
   const popup = objectEditorIsPopup();
   const sel = usePlotSelection((s) => s.sel);
   const onCanvas = usePlotSelection((s) => s.onCanvas);
@@ -78,20 +75,21 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
       : []),
   ];
   const value = objectName ? OBJECT : selectionKey(sel);
-  const popupOf: FigureDialog =
-    objectName || !sel
-      ? null
-      : sel.kind === "series"
-        ? { kind: "plotDetails", channel: sel.channel }
-        : sel.kind === "axis"
-          ? { kind: "axis", axis: sel.axis }
-          : { kind: "legend" };
+  const [formatLabel, popupOf]: [string, FigureDialog] = annotation
+    ? ["Format text…", { kind: "note", id: annotation.id }]
+    : shape
+      ? ["Format shape…", { kind: "shape", id: shape.id }]
+      : sel?.kind === "series"
+        ? ["Format curve…", { kind: "plotDetails", channel: sel.channel }]
+        : sel?.kind === "axis"
+          ? ["Format axis…", { kind: "axis", axis: sel.axis }]
+          : ["Format legend…", sel && { kind: "legend" }];
 
   // Short empty-state line; the full sentence is its tooltip.
-  const hintShort = onCanvas ? (popup ? "Click a curve, axis or legend, then Edit…" : "Click a curve, axis or legend.") : "Nothing to select in this view.";
+  const hintShort = onCanvas ? (popup ? "Click a curve, axis or legend, then Format…" : "Click a curve, axis or legend.") : "Nothing to select in this view.";
   const hintLong = onCanvas
     ? popup
-      ? "Click a curve, axis or legend on the graph (Pointer tool), then Edit… (or double-click it)."
+      ? "Click a curve, axis or legend on the graph (Pointer tool), then Format… (or double-click it)."
       : "Click a curve, axis or legend on the graph (Pointer tool) to edit it here."
     : "This view has no on-plot selection; its settings are in the cards below.";
 
@@ -124,17 +122,17 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
           {hintShort}
         </p>
       )}
-      {popup && popupOf && (
-        <Button type="button" title={`Edit ${name} (or double-click it on the graph)`} onClick={() => openFigureDialog(popupOf)}>
-          Edit…
-        </Button>
-      )}
       {!popup && sel?.kind === "legend" && !objectName && (
         <div className="qzk-sel-fields">
           <LegendControls />
         </div>
       )}
       {!popup && sel?.kind === "axis" && !objectName && <AxisQuickFields key={sel.axis} axis={sel.axis} />}
+      {popupOf && (
+        <Button type="button" title={`All settings of ${name} (or double-click it on the graph)`} onClick={() => openFigureDialog(popupOf)}>
+          {formatLabel}
+        </Button>
+      )}
     </section>
   );
 }

@@ -6,6 +6,7 @@
 import { expect, test } from "@playwright/test";
 
 import { classicLayout, gotoApp } from "../utils/harness";
+import { openTiles } from "../utils/libraryBrowser";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
 // (stage tabs, side-column tool windows), so it opts in explicitly and keeps its coverage.
@@ -36,8 +37,8 @@ test("a 400-item Tiles view is windowed, scrolls live, and keyboard-navigates ac
   await gotoApp(page);
   await seedLargeLibrary(page);
 
-  await page.getByRole("button", { name: "Tiles" }).click();
-  const workspace = page.getByLabel("Library browser");
+  await openTiles(page);
+  const workspace = page.getByRole("region", { name: "Library browser" });
   await expect(workspace).toBeVisible();
   await expect(page.getByText(`${TILE_COUNT} items`)).toBeVisible();
 
@@ -82,9 +83,9 @@ test("a 400-item Tiles view is windowed, scrolls live, and keyboard-navigates ac
     .toBe("workbook:w1"); // the seeded librarySelection, revealed in the tree
 });
 
-// The switch clips its corners (overflow: hidden), so as a flex child it may shrink to nothing: a Library list taller
-// than the panel squeezed Tree / Tiles / Details to a 2 px line and no click could reach them.
-test("the Tree / Tiles / Details switch keeps its height over a list taller than the panel @core", async ({ page }) => {
+// The header's controls once shrank to a 2 px line under a tall list; and a windowed table's spacer row must not
+// widen the column count (GUI redesign 5.5: the switch became one Browse button, the table moved to the browser).
+test("Browse keeps its height over a list taller than the panel, and its table rows fill it @core", async ({ page }) => {
   await gotoApp(page);
   await page.evaluate(() => {
     const { useApp } = (window as unknown as { __qz: { useApp: { setState: (s: object) => void } } }).__qz;
@@ -100,16 +101,15 @@ test("the Tree / Tiles / Details switch keeps its height over a list taller than
   await expect(page.getByText("run-0.csv", { exact: true }).first()).toBeVisible();
   const panel = page.locator(".qzk-library");
   expect(await panel.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true); // the list does overflow
-  expect((await page.locator(".qzk-lib-view-switch").boundingBox())!.height).toBeGreaterThan(15);
-  await page.getByRole("button", { name: "Details", exact: true }).click();
+  expect((await page.locator(".qzk-lib-browse").boundingBox())!.height).toBeGreaterThan(15);
+  await page.getByRole("button", { name: "Library browser" }).click();
   await expect(page.locator(".qzk-details-table")).toBeVisible();
 
-  // A windowed table's spacer row must not widen the column count: the rows fill the panel, and a click in the middle
-  // of one reaches it.
+  // The rows fill the table, and a click in the middle of one reaches it.
   const row = page.locator("tr[data-lib-row='worksheet:d3']");
   const [rowBox, tableBox] = [(await row.boundingBox())!, (await page.locator(".qzk-details-table").boundingBox())!];
   expect(rowBox.width).toBeGreaterThan(tableBox.width * 0.95);
-  expect((await row.locator("td").first().boundingBox())!.width).toBeGreaterThan(tableBox.width * 0.4);
+  expect((await row.locator("td").first().boundingBox())!.width).toBeGreaterThan(tableBox.width * 0.15);
   await row.click();
   await expect(row).toHaveAttribute("aria-selected", "true");
 });
@@ -134,7 +134,7 @@ test("an Origin page is one tile: its whole saved picture, with a small kind bad
       librarySelection: { kind: "workbook", id: "w0" },
     });
   });
-  await page.getByRole("button", { name: "Tiles" }).click();
+  await openTiles(page);
   const tile = page.locator("[data-library-tile^='origin-figure:']");
   await expect(tile).toHaveCount(1);
   await expect(tile).toContainText("3 layers");
