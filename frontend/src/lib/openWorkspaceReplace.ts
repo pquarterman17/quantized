@@ -244,6 +244,7 @@ export function hasWorkspaceContent(s: StoreGet): boolean {
     st.savedPlotSpecs.length > 0 ||
     st.macroSteps.length > 0 ||
     st.savedRois.length > 0 ||
+    [st.projectNotes, st.resultsLog, st.collections, st.plotRecipes, st.quickPlotTemplates, st.savedSampleProfiles, st.savedRecodeMappings, st.projectComment].some((v) => v.length > 0) ||
     // Sol follow-up (PR #152): techniqueViewMemory is serialized in the
     // .dwk, restored per project, and overwritten on load — customized
     // plotting behavior is user-owned project content, not disposable

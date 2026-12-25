@@ -112,6 +112,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Opening another project now asks first when the open one holds only notes, results log entries, collections, recipes, templates, sample profiles or recode mappings.
 - Opening a project with damaged reports, figure documents, pages, collections, saved graphs or recipes now says what could not be read, before a save would remove it. A file from a newer release is named as such.
 - Append Project keeps a derived or new-version worksheet linked to its own source; before, a renumbered source could leave it pointing at a different open worksheet.
 - Analysis results with more than 10,000 rows or values no longer lose their saved settings and tables when a project is reopened; anything that cannot be read is now reported.
