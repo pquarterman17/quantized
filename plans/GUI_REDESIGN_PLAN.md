@@ -49,6 +49,8 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 | not started |
+| 6.4 Import surfaces | in review (branch `claude/redesign-import-surfaces`). Left: the problems card can be hidden but not moved, and has no shortcut of its own (it takes focus on appearing only when nothing else holds it) |
+| 6.5 to 6.7 | not started |
 
 ## Design decision
 
