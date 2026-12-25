@@ -75,6 +75,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
 - Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
 - Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
+- Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
+- Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again. A Q axis in any unit other than Å⁻¹ or nm⁻¹ is now refused rather than read as Å⁻¹.
+- DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°. The parameter table, whose numbers are unchanged, now warns when an angle's draws wrap past ±180°.
 
 ### Changed
 
@@ -112,6 +115,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin graphs: one panel of a page of several, opened on its own, exports as it looks on screen** (#@@PR@@). Its figure export was a small plot in a corner of an empty page, with the titles and notes printed over it. It now fills the figure, at the text and symbol sizes the screen shows. The size dialog opens at the preset's size, not the whole Origin page's. A page that is one graph, and a page exported whole, are unchanged. A project saved by 0.61.0 with such a panel open keeps the old export until the panel is opened again from the Library.
 - An Origin graph opened in a window that showed a page of several panels before it is exported at its own page size and shape. It kept the earlier page's, so the same graph could export differently depending on what had been open (#@@PR@@).
 - **X and Y exchanged, or horizontal bars: symbols and lines are drawn where the data is** (#@@PR@@). Square, triangle, diamond, plus, cross and star symbols, Origin's other symbol shapes, steps with the riser at the midpoint, spline and other connect lines, doubled lines and lines with a gap at the symbols, stacked areas and histogram bars were drawn mirrored on a turned plot, so the screen differed from the export and symbols fell outside a small window. Circles, plain lines and bars were already right.
+- **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
+- **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
 - Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
 - Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)
@@ -207,6 +212,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - F2 renames the focused Library folder or item, and New folder opens ready to rename.
 - The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
 - Delete pressed on a button or dialog outside the Library no longer deletes data.
+- The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error. A roughness drift larger than its layers can take is refused there, as in the fit.
+- The fit just run in the reflectivity workspace, if it uses sample broadening, is now marked out of date when the beam divergence changes.
+- Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
+- The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
+- The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
 
 ## [0.61.0] - 2026-12-24
 

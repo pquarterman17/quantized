@@ -41,6 +41,7 @@ from quantized.io.origin_project.opju_graph_pages import (
 from quantized.io.origin_project.opju_legend_presence import apply_legend_listing
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_packed_fit_pages import add_packed_fit_pages
+from quantized.io.origin_project.opju_second_axis import split_second_axis
 from quantized.io.origin_project.progress import ImportProgress, scaled
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
 
@@ -98,6 +99,9 @@ def origin_figures_and_fidelity(
                 books,
                 lambda spliced: opju_figures(spliced, books, primary, _attached(progress))[0],
             )
+            # LAST, so every page rule above saw Origin's own layers: a layer with curves on its
+            # second Y axis becomes one layer per scale (F-1600)
+            raw_figs = split_second_axis(raw_figs)
         figs, fidelity = assess_origin_figures(
             # an empty layer is not imported, its axes are drawn (F-1531); sizes as drawn (F-1540)
             apply_element_scale(lend_box_sides(raw_figs)),

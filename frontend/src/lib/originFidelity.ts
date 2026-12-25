@@ -30,6 +30,7 @@ const LABELS: Record<string, string> = {
   off_page_layer: "off the page in Origin: not drawn as a panel",
   rich_text_run_formatting: "per-run rich-text formatting",
   saved_graph_preview: "saved Origin preview",
+  second_axis_curves_drawn_on_first_scale: "the second Y scale (its curves are drawn on the first scale, so they read wrong there)",
   some_curve_colors: "some curve colors",
   some_curve_styles: "some curve styles",
   symbol_size: "symbol sizes",
