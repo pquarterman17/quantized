@@ -299,6 +299,16 @@ def _in_view(ax: Any, axis: str, value: float) -> bool:
     return bool(a <= value <= b)
 
 
+def _apply_region_shades_under(host: Any, ax: Any, shades: Sequence[Mapping[str, Any]]) -> None:
+    """``ax``'s shades (its limits and scale), painted on ``host``: a twin is
+    drawn over its host, and a shade lies under EVERY curve, as on screen."""
+    before = set(ax.patches)
+    _apply_region_shades(ax, shades)
+    for patch in [p for p in ax.patches if p not in before]:
+        patch.remove()
+        host.add_artist(patch)  # keeps ``ax``'s data transform
+
+
 def _apply_region_shades(ax: Any, shades: Sequence[Mapping[str, Any]] | None) -> None:
     """Draw translucent filled rectangles on ``ax`` at DATA coordinates --
     the export counterpart of ``regionShadePlugin``. Axis routing (which

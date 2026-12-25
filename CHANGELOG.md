@@ -123,6 +123,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Export: a region shade on the right axis lies under the left axis' curves too, as on screen. (#@@PR@@)
 - Detector map to reflectivity: saving a second curve no longer repeats a name in the Library; the new one is named by what differs (sample, map file or setting), or numbered. (#@@PR@@)
 - Reflectometry: after Restore setup the status chip says "Starting values" instead of repeating the saved fit's verdict; it shows a verdict only while the table holds the fitted values. (#@@PR@@)
 - Polarized reflectivity text and CSV files: `dR++`, `dR--`, `dR+-`, `dR-+` (and pp/mm or up/down spellings) open as the error bars of their own R column. When the name does not single out one column, none is chosen. (#@@PR@@)

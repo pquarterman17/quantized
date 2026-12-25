@@ -43,7 +43,7 @@ from quantized.calc.figure_colorscatter import draw_color_scatter
 from quantized.calc.figure_cut_note import Y2_NOTE_PREFIX, apply_line_cut_note
 from quantized.calc.figure_decor import (
     _apply_ref_lines,
-    _apply_region_shades,
+    _apply_region_shades_under,
     _split_region_shades_by_axis,
 )
 from quantized.calc.figure_errorbars import apply_error_bars
@@ -368,7 +368,7 @@ def render_with_secondary_axis(
         apply_axis_style(ax2, "y", y2_fmt, side="right", grid_alpha=st.grid_alpha)
     # After the y2 limits (audit #11): a shade's log-floor clamp and its
     # off-scale warning read the FINAL secondary range.
-    _apply_region_shades(ax2, secondary_shades)
+    _apply_region_shades_under(ax, ax2, secondary_shades)
     if y2_series:
         _apply_ref_lines(ax2, ov.get("ref_lines"), y2=True, first=ax)
     y2_drops: list[DropLine] = []
