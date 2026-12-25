@@ -1,4 +1,4 @@
-// Wave 53, the look of the drop lines, through the real popup: a double-click on the curve opens Plot details, "Marks" is changed, OK applies
+// Wave 53, the look of the drop lines, through the real popup: a double-click on the curve opens Format curves, "Marks" is changed, OK applies
 // it as ONE undo step, and the store and the export request carry it.
 
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -56,7 +56,7 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
@@ -64,7 +64,7 @@ const styles = () => useApp.getState().seriesStyles;
 const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 
-describe("Plot details: the drop line look", () => {
+describe("Format curves: the drop line look", () => {
   it("shows only with drop lines on; colour, width, dash and every n-th are one undo step and ride the export request", async () => {
     await openByDoubleClick(0);
     tab("Marks");

@@ -21,7 +21,7 @@ export default function StatPageMarksControls({ st }: { st: StatStageState }) {
           >
             Origin significance marks
           </Checkbox>
-          <Button title="Delete the imported page's stars from this plot (undo restores them)" onClick={() => st.setDist2Extra({ stars: undefined, starsHidden: undefined })}>
+          <Button title="Delete the imported page's stars from this graph (undo restores them)" onClick={() => st.setDist2Extra({ stars: undefined, starsHidden: undefined })}>
             delete marks
           </Button>
         </>

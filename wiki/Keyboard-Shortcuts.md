@@ -10,8 +10,8 @@ On macOS the modifier is **⌘**; on Windows and Linux read it as **Ctrl**. **�
 |---|---|
 | ⌘K | Command palette |
 | ⌘O | Import data files |
-| ⌘S | Save workspace (in place once a file is chosen) |
-| ⌘⇧S | Save workspace as... |
+| ⌘S | Save project (in place once a file is chosen) |
+| ⌘⇧S | Save project as... |
 | ⌘N | New workbook (desktop window only; browsers reserve it, so use the palette there) |
 | ⌘J | Copy the figure to the clipboard |
 | F2 | Rename the active dataset |

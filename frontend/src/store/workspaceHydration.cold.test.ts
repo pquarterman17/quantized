@@ -48,7 +48,7 @@ describe("loadWorkspace and clearAll on first use", () => {
     expect(ids()).toEqual(["x", "y"]);
     expect(useApp.getState().activeId).toBe("x");
     expect(useApp.getState().docEpoch).toBeGreaterThan(epoch);
-    expect(useApp.getState().status).toMatch(/^loaded workspace — 2 datasets/);
+    expect(useApp.getState().status).toMatch(/^loaded project — 2 datasets/);
   });
 
   it("two loads in a row land in call order", async () => {

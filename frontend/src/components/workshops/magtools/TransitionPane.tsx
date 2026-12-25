@@ -67,7 +67,7 @@ export default function TransitionPane() {
         <>
           <TransitionResult res={t.res} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-            <Button size="sm" onClick={t.markOnPlot} title="Draws a line, a label and an error band at each sweep's temperature">Mark on the plot</Button>
+            <Button size="sm" onClick={t.markOnPlot} title="Draws a line, a label and an error band at each sweep's temperature">Mark on the graph</Button>
             <Button size="sm" onClick={() => t.commit("table")}>Create table worksheet →</Button>
             <Button size="sm" onClick={() => t.commit("curves")}>Create dM/dT worksheet →</Button>
             <AddToReportButton build={() => t.reportSource?.() ?? null} />

@@ -122,7 +122,7 @@ describe("DistributionPanel", () => {
     useApp.setState({ datasets: [{ id: "d1", name: "run.dat", data: DATA }], activeId: "d1" });
     render(<DistributionPanel />);
     await screen.findByLabelText("histogram");
-    fireEvent.click(await screen.findByRole("button", { name: "→ Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(reportEmit).toHaveBeenCalledWith(expect.objectContaining({ kind: "stats_table" }));
   });
@@ -150,14 +150,14 @@ describe("DistributionPanel", () => {
     const save = screen.getByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
     expect(screen.getByRole("button", { name: "Copy table: Distribution fits · ranked by AICc" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Send to report: Histogram" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to report: Histogram" })).toBeDisabled();
     fireEvent.click(save);
     const saved = useApp.getState().analysisResults[0];
     // Every in-tool table action names a table the saved result really has.
     const savedTitles = saved.tables!.map((table) => table.title);
     for (const title of ["Summary", "Histogram", "Distribution fits · ranked by AICc", "Fitted quantiles"]) {
       expect(savedTitles).toContain(title);
-      expect(screen.getByRole("button", { name: `Send to report: ${title}` })).toBeEnabled();
+      expect(screen.getByRole("button", { name: `Add to report: ${title}` })).toBeEnabled();
     }
     expect(screen.getByRole("button", { name: "Open saved result" })).toBeEnabled();
   });
@@ -212,10 +212,10 @@ describe("DistributionPanel — By grouping (JMP_GAP_PLAN J7)", () => {
     for (const level of ["0", "1", "2"]) {
       expect(screen.getByRole("button", { name: `Histogram · ${level}`, expanded: false })).toBeInTheDocument();
     }
-    expect(screen.getByRole("button", { name: "Send to report: Histogram · 1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to report: Histogram · 1" })).toBeDisabled();
     fireEvent.click(save);
     expect(useApp.getState().analysisResults[0].tables!.map((table) => table.title)).toContain("Histogram · 1");
-    expect(screen.getByRole("button", { name: "Send to report: Histogram · 1" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report: Histogram · 1" })).toBeEnabled();
   });
 
   it("picking a By column renders one collapsible section per level", async () => {
@@ -247,7 +247,7 @@ describe("DistributionPanel — By grouping (JMP_GAP_PLAN J7)", () => {
     fireEvent.change(columnSelect(), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("By (optional)"), { target: { value: "0" } });
     await waitFor(() => expect(screen.getAllByText(/n=4/)).toHaveLength(3));
-    fireEvent.click(await screen.findByRole("button", { name: "→ Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(reportEmit).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -1,22 +1,22 @@
 // The layout's arrange commands in the Window menu and the ⌘K palette
 // (WORKSPACE_LAYOUT_PLAN D4), published while the host is mounted (windows
 // mode only) through the shared command registry, the useWindowCommands
-// pattern. "Plot | Data side by side" is bound to Ctrl+Alt+D (Cmd+Option+D on
+// pattern. "Graph and worksheet side by side" is bound to Ctrl+Alt+D (Cmd+Option+D on
 // macOS; owner decision 2026-11-24, D13): the plan's Ctrl+Shift+D is already
 // Duplicate Window. The key is handled in useLayoutKeyboard.
 
 import { useEffect } from "react";
 
 import { useCommands, type Action } from "../../../store/commands";
-import { arrangeBlocker, canPlotBesideData, currentFocusedPlot, dockAllWindows, floatAllWindows, plotBesideDataWindows, tileAllWindows, toggleWindow } from "../../../store/windowLayoutActions";
+import { arrangeBlocker, canPlotBesideData, currentFocusedPlot, dockAllWindows, floatAllWindows, plotBesideDataWindows, tileAllWindows, toggleWindow, windowOpen } from "../../../store/windowLayoutActions";
 import { resetWindowLayout } from "../../../store/windowLayoutReset";
 import { holdAnnouncement } from "./layoutAnnounce";
 import { focusTitleBar } from "./useLayoutKeyboard";
 
 /** What Plot | Data does (the toolbar tooltip and the palette description). */
-export const PLOT_DATA_HINT = "Open the Data window and share the center with the focused plot, side by side.";
+export const PLOT_DATA_HINT = "Open the Data panel and share the center with the focused graph, side by side.";
 /** Why Plot | Data is unavailable: nothing to put Data beside. */
-export const PLOT_DATA_NO_PLOT = "No plot window is focused, so there is nothing to put the Data window beside.";
+export const PLOT_DATA_NO_PLOT = "No graph window is focused, so there is nothing to put the Data panel beside.";
 
 const SOURCE = "windowLayout";
 
@@ -73,7 +73,7 @@ export function layoutCommands(): Action[] {
       id: "layout-plot-data",
       group: "Window",
       section: "Arrange",
-      label: "Plot | Data side by side",
+      label: "Graph and worksheet side by side",
       shortcut: "⌘⌥D",
       description: PLOT_DATA_HINT,
       keywords: "worksheet beside plot split view data next to plot",
@@ -86,7 +86,8 @@ export function layoutCommands(): Action[] {
       group: "Window",
       section: "Arrange",
       label: "Reset layout…",
-      description: "Put every window back in its default place for this screen width (asks first; open windows stay open).",
+      opensDialog: true,
+      description: "Put every window back in its default place for this screen width and every tool window back in its own (asks first; open windows stay open).",
       keywords: "default restore windows dock arrangement",
       // The status line says "done" (a live region); the layout region stays silent, so it is said once.
       run: () => void resetWindowLayout(() => holdAnnouncement("")).then(refocusPlot),
@@ -95,17 +96,19 @@ export function layoutCommands(): Action[] {
       id: "layout-toggle-analysis",
       group: "Window",
       section: "Windows",
-      label: "Analysis window",
-      description: "Open or close the Analysis window: the guide and every analysis tool for the focused plot.",
+      label: "Analysis panel",
+      description: "Open or close the Analysis panel: the guide and every analysis tool for the focused graph.",
       keywords: "guide technique steps tools workflow",
+      checked: () => windowOpen("analysis"),
       run: () => toggleWindow("analysis"),
     },
     {
       id: "layout-toggle-data",
       group: "Window",
       section: "Windows",
-      label: "Data window",
-      description: "Open or close the Data window: the worksheet of the focused plot.",
+      label: "Data panel",
+      description: "Open or close the Data panel: the worksheet of the focused graph.",
+      checked: () => windowOpen("data"),
       run: () => toggleWindow("data"),
     },
   ];

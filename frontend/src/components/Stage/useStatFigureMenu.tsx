@@ -24,13 +24,13 @@ export function statFigureItems(ready: boolean): ContextMenuItem[] {
     {
       label: "Copy figure",
       disabled: !ready,
-      title: ready ? "Copy this plot to the clipboard, rendered like an export" : "Nothing to copy yet",
+      title: ready ? "Copy this graph to the clipboard, rendered like an export" : "Nothing to copy yet",
       run: () => void runLazy("Loading figure copy…", () => import("../../lib/copyFigureCommand")).then((m) => m.runCopyFigureCommand(useApp.getState), onLoadFailure),
     },
     {
       label: "Export figure…",
       disabled: !ready,
-      title: ready ? "Open the Export figure dialog for this plot" : "Nothing to export yet",
+      title: ready ? "Open the Export figure dialog for this graph" : "Nothing to export yet",
       run: () => {
         const cmd = buildFileCommands(useApp.getState).find((a) => a.id === "export-figure");
         if (cmd) runAction(cmd);

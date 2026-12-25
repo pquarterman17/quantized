@@ -36,6 +36,6 @@ describe("damaged and newer files", () => {
   });
 
   it("says a newer version came from a newer release", () => {
-    expect(() => parseWorkspace(doc({ version: 99 }))).toThrow("unsupported workspace version: 99 (saved by a newer release of Quantized)");
+    expect(() => parseWorkspace(doc({ version: 99 }))).toThrow("unsupported project file version: 99 (saved by a newer release of Quantized)");
   });
 });

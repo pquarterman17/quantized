@@ -86,7 +86,7 @@ export default function GridRow({
     : isFilteredOut
       ? "dropped by data filter"
       : "click to select · shift-click a range · right-click for row actions (mask, exclude, row range)";
-  const gutterTitle = inWindow ? `${rowTitle} · in the plot's row window` : rowTitle;
+  const gutterTitle = inWindow ? `${rowTitle} · in the graph's row window` : rowTitle;
 
   // Only ONE cell in the whole grid ever edits at a time (`cellEdit.target`
   // is grid-global — GridViewport owns one `useCellEdit`), so this row-local

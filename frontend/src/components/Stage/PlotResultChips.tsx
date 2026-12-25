@@ -82,7 +82,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
             />
           )}
           {gadget.mode === "fft" && <Suspense fallback={null}><GadgetFftOptions /></Suspense>}
-          {!gadget.roi && !gadget.cursors && !gadget.busy && !gadget.error && <span className="lbl">Drag on the plot to measure</span>}
+          {!gadget.roi && !gadget.cursors && !gadget.busy && !gadget.error && <span className="lbl">Drag on the graph to measure</span>}
           {gadget.busy && <span className="lbl">computing…</span>}
           {!gadget.busy && gadget.error && (
             <span className="lbl" style={{ color: "var(--danger)" }}>
@@ -168,7 +168,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
               }
               onClick={() => void gadget.report()}
             >
-              {gadget.reporting ? "Reporting…" : "→ Report"}
+              {gadget.reporting ? "Adding…" : "Add to report"}
             </Button>
           )}
           <button aria-label="Clear result" className="qzk-chip-reset" title="Clear" onClick={gadget.dismiss}>

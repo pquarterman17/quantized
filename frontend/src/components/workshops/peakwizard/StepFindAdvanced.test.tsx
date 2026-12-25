@@ -105,8 +105,8 @@ describe("Peak analyzer step ② ▸ Advanced", () => {
     fireEvent.click(screen.getByRole("button", { name: "Find again" }));
     expect(findMock.mock.calls.at(-1)![0]).toEqual(expect.objectContaining({ max_peaks: 40 }));
     // Wait on STATE: the find is done once its buttons are live again.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Defaults" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Defaults" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reset to defaults" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
     expect(findMock.mock.calls.at(-1)![0]).toEqual(
       expect.objectContaining({ snr_threshold: 3, min_prominence: 0.03, max_peaks: 9, strict_prominence: true }),
     );

@@ -251,7 +251,7 @@ describe("ridgeline colours, legend and x title", () => {
     expect(texts.slice(-3)).toEqual(["A", "B", "C"]);
   });
 
-  it("the plot's legend setting switches the legend off on screen and in the request", async () => {
+  it("the graph's legend setting switches the legend off on screen and in the request", async () => {
     const { result } = await ridgeline({ ridgeLegend: true });
     const draw = result.current.draw as RidgelineDraw;
     const { ctx, fills, swatches } = recorder();

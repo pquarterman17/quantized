@@ -76,5 +76,5 @@ export async function waitForDatasetCount(page: Page, n: number): Promise<void> 
 /** A launch with an autosaved session shows the welcome screen (owner decision
  *  2026-11-26) instead of loading it: click its "Restore last session" action. */
 export async function restoreLastSession(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /Restore last session/ }).click();
+  await page.getByRole("button", { name: /Restore last project/ }).click();
 }

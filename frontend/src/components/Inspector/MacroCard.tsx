@@ -39,13 +39,13 @@ export default function MacroCard() {
           {recording ? "❚❚ Pause" : "● Record"}
         </Button>
         <Button size="sm" onClick={clearMacro} disabled={steps.length === 0 && !recording}>
-          Clear
+          Clear macro
         </Button>
       </div>
 
       {steps.length === 0 ? (
         <div className="qzk-ds-meta" style={{ fontStyle: "italic" }}>
-          {recording ? "Recording… act on the plot to capture steps." : "No steps recorded."}
+          {recording ? "Recording… act on the graph to capture steps." : "No steps recorded."}
         </div>
       ) : (
         <ol className="qzk-macro-list">
@@ -63,7 +63,7 @@ export default function MacroCard() {
           Copy script
         </Button>
         <Button size="sm" onClick={downloadScript} disabled={steps.length === 0}>
-          Download .py
+          Export script
         </Button>
       </div>
     </Card>

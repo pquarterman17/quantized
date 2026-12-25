@@ -5,7 +5,7 @@
 // ratchet ceiling. Re-exported from lib/types.ts, so every existing import
 // path keeps working.
 
-// ── Import wizard (ORIGIN_GAP_PLAN #40) ─────────────────────────────────────
+// ── Import with options (ORIGIN_GAP_PLAN #40) ─────────────────────────────────────
 
 /** Per-column role (`io/import_preview.DATA_ROLES`): `x` -> axis; `y`/`error` -> DataStruct channels; `categorical` -> a P1.4 categorical channel (string levels preserved); `label`/`ignore` drop from `.values` (`label`'s raw strings still land in `text_columns`, `ignore`'s don't). */
 export type ImportColumnRole = "x" | "y" | "error" | "label" | "ignore" | "categorical";

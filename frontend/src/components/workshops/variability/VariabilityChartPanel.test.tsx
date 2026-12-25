@@ -122,7 +122,7 @@ describe("VariabilityChartPanel", () => {
     ]);
     expect(screen.getByText("Nested ANOVA")).toBeInTheDocument();
     expect(screen.getByText(/Variance components/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Report/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeInTheDocument();
     const save = screen.getByRole("button", { name: "Save result" });
     expect(save).toBeEnabled();
     fireEvent.click(save);
@@ -145,7 +145,7 @@ describe("VariabilityChartPanel", () => {
     expect(screen.getByRole("button", { name: /Cell summaries/, expanded: true })).toBeInTheDocument();
     expect(screen.getByText("Not saved", { selector: ".qz-analysis-status" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy table: Nested ANOVA" })).toBeEnabled();
-    const send = screen.getByRole("button", { name: "Send to report: Nested ANOVA" });
+    const send = screen.getByRole("button", { name: "Add to report: Nested ANOVA" });
     expect(send).toBeDisabled();
     expect(send).toHaveAttribute("title", expect.stringMatching(/^Save the result first/));
     expect(screen.getByRole("button", { name: "Open as worksheet: Cell summaries" })).toBeDisabled();
@@ -153,7 +153,7 @@ describe("VariabilityChartPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save result" }));
     const saved = useApp.getState().analysisResults[0];
     expect(screen.getByText("Saved", { selector: ".qz-analysis-status" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send to report: Nested ANOVA" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report: Nested ANOVA" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Open as worksheet: Cell summaries" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Open saved result" }));
     expect(useApp.getState().openAnalysisResultId).toBe(saved.id);

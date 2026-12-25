@@ -143,7 +143,7 @@ export function transformForm(d: Record<string, unknown>): TransformForm {
         fields: [{ key: "name", label: "column name", type: "text" }, select("as", "factor type", opts(["categorical", "numeric"]))],
       };
     case "metaclean":
-      return { fields: [], note: "Cleanup rules are edited in the Metadata → factors workshop.", workshop: "meta" };
+      return { fields: [], note: "Cleanup rules are edited in the Metadata to factors workshop.", workshop: "meta" };
     case "sims":
     case "simscompare":
     case "simsalign":

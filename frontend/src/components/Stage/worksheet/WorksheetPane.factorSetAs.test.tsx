@@ -62,7 +62,7 @@ describe("Set As Group and Subject from the column menu", () => {
     expect(roles[2]).toBe("y");
   });
 
-  it("is saved in the workspace and read back", async () => {
+  it("is saved in the project and read back", async () => {
     render(<WorksheetPane datasetId="w" />);
     await pick(1, "Group", { 1: "group" });
     const back = parseWorkspace(serializeWorkspace({ datasets: st().datasets }));

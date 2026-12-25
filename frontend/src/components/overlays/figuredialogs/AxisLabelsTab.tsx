@@ -48,7 +48,7 @@ export default function AxisLabelsTab({ axis, draft, set, blocked }: Props) {
     };
   }, []);
   const options = fontOptions(fonts, draft.labelFamily || undefined).filter((o) => o.value === "" || FAMILY.test(o.value));
-  options[0] = { value: "", label: "(as the plot)" };
+  options[0] = { value: "", label: "(as the graph)" };
   const note = fontNote(fonts, draft.labelFamily || undefined);
   const text = (k: "size" | "rotate", label: string, placeholder: string, presets?: SizePresetKind) => (
     <Row label={label}>

@@ -21,7 +21,7 @@ import { runMath, type Card } from "./mathExtrasRun";
 import { formSettings, mathSeed, type MathSeed } from "./mathExtrasSeed";
 
 // Version 2 records the mode, the form fields it reads and the picked columns by name, which "Open in Math extras" needs.
-export const MATH_EXTRAS_PRODUCER = { id: "math-extras", label: "Math extras", version: 2 } as const;
+export const MATH_EXTRAS_PRODUCER = { id: "math-extras", label: "Area, interpolation and solver", version: 2 } as const;
 
 const isMap = (d: { metadata?: Record<string, unknown> } | undefined): boolean => d?.metadata?.["is2D"] === true;
 

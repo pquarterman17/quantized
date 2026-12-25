@@ -76,8 +76,8 @@ beforeEach(() => {
   });
 });
 
-describe("Open workspace — confirms before replacing the library", () => {
-  it("does not replace the workspace when an import starts while confirmation is open", async () => {
+describe("Open project — confirms before replacing the library", () => {
+  it("does not replace the project when an import starts while confirmation is open", async () => {
     vi.mocked(askConfirm).mockImplementation(async () => {
       useImportBatch.setState({ running: true });
       return true;
@@ -121,7 +121,7 @@ describe("Open workspace — confirms before replacing the library", () => {
     openWorkspace();
     await pickWorkspaceFile(WS);
     expect(useApp.getState().history.length).toBeGreaterThan(before);
-    expect(useApp.getState().history.at(-1)?.label).toBe("open workspace");
+    expect(useApp.getState().history.at(-1)?.label).toBe("open project");
   });
 
   it("clears the project identity — a browser-picked file has no durable path (P1.2 box 1)", async () => {
@@ -147,7 +147,7 @@ describe("Open workspace — confirms before replacing the library", () => {
 // `replaceConfirmMessage` even NAMES some of those without ever gating on
 // them. `hasWorkspaceContent` (lib/openWorkspaceReplace.ts) now covers every persisted,
 // user-owned collection `loadWorkspace` resets unconditionally.
-describe("Open workspace — confirms for a dataset-free session that still holds other content", () => {
+describe("Open project — confirms for a dataset-free project that still holds other content", () => {
   beforeEach(() => {
     useApp.setState({
       datasets: [],

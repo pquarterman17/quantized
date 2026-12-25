@@ -62,7 +62,7 @@ describe("AnalysisInputReview", () => {
     ]);
   });
 
-  it("the header follows a range handle dragged on the plot, then the stored range again", () => {
+  it("the header follows a range handle dragged on the graph, then the stored range again", () => {
     useAnalysisSelection.getState().updateItem("d1", { range: { lo: 0, hi: 2, source: "typed" }, rowRange: null }, "curvefit");
     render(<AnalysisInputReview toolId="curvefit" singleY />);
     const before = screen.getAllByRole("button")[0].textContent;
@@ -111,12 +111,12 @@ describe("AnalysisInputReview", () => {
     unmount();
     render(<AnalysisInputReview toolId="curvefit" singleY policy={ROW_POLICY.analysisView} />);
     expect(screen.getByText(/· 3 of 3 rows$/)).toBeInTheDocument();
-    expect(screen.getByText(/Selected rows are not used\. The plot X range is not applied\./)).toBeInTheDocument();
+    expect(screen.getByText(/Selected rows are not used\. The graph X range is not applied\./)).toBeInTheDocument();
     // UX10 P0-1: the target is named, and "current plot" is never claimed.
-    expect(screen.getByText("Follows the focused plot (experiment.csv).")).toBeInTheDocument();
+    expect(screen.getByText("Follows the focused graph (experiment.csv).")).toBeInTheDocument();
   });
 
-  it("names an input that is not on the focused plot, never 'current plot', and Show it puts it there (UX10 P0-1)", () => {
+  it("names an input that is not on the focused graph, never 'current graph', and Show it puts it there (UX10 P0-1)", () => {
     const other: Dataset = { ...dataset, id: "d2", name: "other.csv" };
     useApp.setState({ datasets: [dataset, other], activeId: "d1", selectedIds: ["d1"], stageTab: "worksheet" });
     useAnalysisSelection.setState({
@@ -127,8 +127,8 @@ describe("AnalysisInputReview", () => {
       }, "library"),
     });
     render(<AnalysisInputReview toolId="curvefit" singleY />);
-    expect(screen.getByText(/^other\.csv is not on the focused plot\./)).toBeInTheDocument();
-    expect(screen.queryByText(/current plot/)).toBeNull();
+    expect(screen.getByText(/^other\.csv is not on the focused graph\./)).toBeInTheDocument();
+    expect(screen.queryByText(/current graph/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show it" }));
     expect(useApp.getState().activeId).toBe("d2");
     expect(useApp.getState().stageTab).toBe("plot");

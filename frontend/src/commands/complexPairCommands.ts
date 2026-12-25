@@ -18,7 +18,7 @@ export function buildComplexPairCommands(s: StoreGet): Action[] {
     id: `${kind}-plot`,
     group: "Plot",
     section: "Layout",
-    label: kind === "argand" ? "Argand plot (imaginary vs real)" : "Nyquist plot (−imaginary vs real)",
+    label: kind === "argand" ? "Argand plot" : "Nyquist plot",
     description: `Plot the real / imaginary column pair of a complex formula with ${kind === "argand" ? "Im on Y against Re on X" : "−Im on Y against Re on X, through an added −Im column"}.`,
     keywords: "impedance complex real imaginary phasor re im pair z",
     disabled: none,

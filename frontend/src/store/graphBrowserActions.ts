@@ -56,6 +56,6 @@ export function applyViewFilter(plan: FilterPlan): boolean {
   const s = useApp.getState();
   for (const e of plan.edits) s.setDatasetFilter(e.datasetId, e.filter);
   s.endHistoryRun();
-  s.setStatus(`${plan.summary} (Undo restores them; the Data Filter window edits the range)`);
+  s.setStatus(`${plan.summary} (Undo restores them; the Filter window edits the range)`);
   return true;
 }

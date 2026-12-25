@@ -104,7 +104,7 @@ export async function openResultPlot(
       ? { hiddenChannels: s.hiddenChannels.filter((c) => c !== drawn.binding.yKey) } : {}),
   }));
   // Last, so nothing the open itself reports overwrites it.
-  if (refused) useApp.getState().setStatus(`opened the plot without the fit: ${refused}`);
+  if (refused) useApp.getState().setStatus(`opened the graph without the fit: ${refused}`);
   return { ...prepared, fit: drawn }; // the overlay object drawn (null: none)
 }
 

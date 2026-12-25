@@ -19,15 +19,15 @@ type Row = { label: string; disabled?: boolean; title?: string; run: () => void 
 const rows = (s: TableMenuSpec) => tableMenuItems(s, vi.fn()).filter((i): i is Row => "label" in i && "run" in i);
 
 describe("tableMenuItems", () => {
-  it("offers copy, CSV copy/export, send to report and open as worksheet", () => {
-    expect(rows(spec()).map((r) => r.label)).toEqual(["Copy table", "Copy as CSV", "Export CSV…", "Send to report", "Open as worksheet"]);
+  it("offers copy, CSV copy/export, add to report and open as worksheet", () => {
+    expect(rows(spec()).map((r) => r.label)).toEqual(["Copy table", "Copy as CSV", "Export CSV…", "Add to report", "Open as worksheet"]);
   });
 
   it("carries the reason on every withheld item", () => {
     const why = "Save the result first; this table is then sent from the saved result.";
     const items = rows(spec({ report: { run: vi.fn(), blocked: why }, open: { run: vi.fn(), blocked: why } }));
     const byLabel = Object.fromEntries(items.map((r) => [r.label, r]));
-    expect(byLabel["Send to report"]).toMatchObject({ disabled: true, title: why });
+    expect(byLabel["Add to report"]).toMatchObject({ disabled: true, title: why });
     expect(byLabel["Open as worksheet"]).toMatchObject({ disabled: true, title: why });
     expect(byLabel["Copy table"].disabled).toBe(false);
   });
@@ -43,7 +43,7 @@ describe("tableMenuItems", () => {
 
   it("runs the supplied actions", () => {
     const s = spec();
-    rows(s).find((r) => r.label === "Send to report")!.run();
+    rows(s).find((r) => r.label === "Add to report")!.run();
     expect(s.report.run).toHaveBeenCalledTimes(1);
   });
 });

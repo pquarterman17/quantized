@@ -122,7 +122,7 @@ describe("runTransform", () => {
 
   it("a missing recorded second input fails naming it — never a guess by name", async () => {
     const params = { ...joinParams, with: { id: "gone", name: "old.dat" } };
-    await expect(runTransform(useApp.getState, params, "L")).rejects.toThrow('"old.dat" is not in this workspace');
+    await expect(runTransform(useApp.getState, params, "L")).rejects.toThrow('"old.dat" is not in this project');
     expect(created()).toEqual([]);
   });
 

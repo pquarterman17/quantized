@@ -64,7 +64,7 @@ export default function ChannelsPanel({
           aria-label="X axis channel"
           value={xKey == null ? "" : String(xKey)}
           onChange={(e) => onXKey(e.target.value === "" ? null : Number(e.target.value))}
-          title="Channel to use as the plot's x-axis (default = the dataset's own x column)"
+          title="Channel to use as the graph's x-axis (default = the dataset's own x column)"
           options={[
             { value: "", label: `${xDefaultLabel} (default)` },
             ...labels.map((label, i) => ({ value: String(i), label })),

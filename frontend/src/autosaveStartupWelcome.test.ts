@@ -80,7 +80,7 @@ describe("startup with an autosaved session", () => {
     expect(autosaveHealth().restoreError).toBeUndefined();
   });
 
-  it("Reopen last session: restores silently as before", async () => {
+  it("Reopen last project: restores silently as before", async () => {
     localStorage.setItem("qz.workflowPrefs", JSON.stringify({ onStartup: "reopen" }));
     const setStatus = vi.fn();
     stop = startAutosaveRestore(setStatus);
@@ -107,7 +107,7 @@ describe("startup with an autosaved session", () => {
     expect(useHeldRestore.getState().held?.crashed).toBe(true);
   });
 
-  it("no autosave: nothing held, an empty workspace", async () => {
+  it("no autosave: nothing held, an empty project", async () => {
     setAutosaveBackend(memoryBackend([]));
     stop = startAutosaveRestore(vi.fn());
     await settle();

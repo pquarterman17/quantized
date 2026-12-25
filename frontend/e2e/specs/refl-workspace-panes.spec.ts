@@ -70,7 +70,7 @@ for (const layout of ["classic", "windows"] as const) {
       await open(page);
     });
 
-    test("the plots stay put while the left side scrolls, after a fit and with a mixture", async ({ page }) => {
+    test("the graphs stay put while the left side scrolls, after a fit and with a mixture", async ({ page }) => {
       // The residuals are drawn from the table's values, fit or no fit (the plots are live), so all three plots are there from the start.
       const before = await allInView(page);
       await scrollLeftToEnd(page);
@@ -156,7 +156,7 @@ for (const layout of ["classic", "windows"] as const) {
       await page.screenshot({ path: test.info().outputPath("block.png") });
     });
 
-    test("repeated resizing never grows a plot", async ({ page }) => {
+    test("repeated resizing never grows a graph", async ({ page }) => {
       const sizes = [[1440, 900], [1300, 820], [1440, 900], [1200, 760], [1440, 900]] as const;
       const heights: number[] = [];
       for (const [w, h] of sizes) {

@@ -35,7 +35,7 @@ function offerLater(picked: NonNullable<Picked>, older?: NonNullable<Picked>): v
   void import("./lateRestore").then(
     (m) => m.offerLateRestore(picked, older),
     (e: unknown) => {
-      autosaveRestorePending(`Couldn't show the recovery prompt (${why(e)}) — reload to try again; the previous session is kept`);
+      autosaveRestorePending(`Couldn't show the recovery prompt (${why(e)}) — reload to try again; your unsaved work is kept`);
       report();
     },
   );
@@ -46,7 +46,7 @@ function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean, older
   void import("./lateRestore").then(
     (m) => m.holdForWelcome(picked, crashed, older),
     (e: unknown) => {
-      autosaveRestorePending(`Couldn't hold the previous session (${why(e)}) — reload to try again; it is kept`);
+      autosaveRestorePending(`Couldn't hold your unsaved work (${why(e)}) — reload to try again; it is kept`);
       report();
     },
   );
@@ -59,7 +59,7 @@ function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean, older
 export function applyRestored(picked: Picked, contended: boolean, unclean: boolean, setStatus: (msg: string) => void): void {
   if (autosaveState.unreadable?.news) {
     const one = autosaveState.backend?.kind === "localstorage";
-    toast(`An autosaved session could not be read (saved by a newer version, or damaged). ${one ? "This browser keeps only one autosave, so the next one replaces it." : "It is kept in this browser until you run 'Clear autosaved workspace'."}`, "danger");
+    toast(`Autosaved work could not be read (saved by a newer version, or damaged). ${one ? "This browser keeps only one autosave, so the next one replaces it." : "It is kept in this browser until you run 'Delete recovery copy'."}`, "danger");
   }
   const carried = picked?.carried;
   const onlyCarried = carried !== undefined && carried.at === picked?.at;
@@ -72,7 +72,7 @@ export function applyRestored(picked: Picked, contended: boolean, unclean: boole
   // about: behind a prompt, the older carried one waits its turn (it stays in
   // the marker either way).
   if (older && applied) {
-    holdSession("The previous session's autosave is waiting: choose Append, Replace or Discard", older.at + 1);
+    holdSession("Unsaved work from last time is waiting: choose Append, Replace or Discard", older.at + 1);
     report();
     offerLater(older);
   }
@@ -100,7 +100,7 @@ function restorePicked(picked: Picked, older: Picked | undefined, contended: boo
   // (lib/applyRecoveryChoice.ts); Cancel and Keep leave it.
   if (action === "recovery-dialog") {
     // Pinned and marked while the question is open, so no answer but Recover lets it rotate out.
-    holdSession("The previous session's autosave is waiting: choose what to recover", autosaveAt + 1);
+    holdSession("Unsaved work from last time is waiting: choose what to recover", autosaveAt + 1);
     report();
     useRecoveryChoice.getState().offerRecovery({ workspace: restored, autosaveAt, datasetCount: n, lastProject: lastProject as LastProjectRef });
     return false;

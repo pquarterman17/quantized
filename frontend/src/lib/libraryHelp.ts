@@ -25,7 +25,7 @@ export const LIBRARY_HELP_ITEMS: readonly HelpItem[] = [
   {
     key: "library.workbooks",
     title: "Library workbooks",
-    detail: "A workbook groups the worksheets of one import; right-click it to open, Quick Plot, reimport or move it.",
+    detail: "A workbook groups the worksheets of one import; right-click it to open, Quick Plot, re-import or move it.",
     meta: "Library panel",
     keywords: "library workbook book worksheets sheets reimport quick plot",
   },

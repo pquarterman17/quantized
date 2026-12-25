@@ -45,14 +45,14 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
   const onY2 = (y2Keys ?? []).includes(menu.channel);
   const onlyCurve = plotted.length < 2; // moveOrCopyCurve refuses it too; say so before the click
   const items: ContextMenuItem[] = [
-    { label: "Properties…", run: () => openFigureDialog({ kind: "legend" }) },
+    { label: "Format legend…", run: () => openFigureDialog({ kind: "legend" }) },
     { label: "Move to a new legend", run: () => { const id = addMoreLegend([menu.channel]); if (id) openFigureDialog({ kind: "legend", id }); }, disabled: !!newLegendRefusal(), title: newLegendRefusal() ?? "Takes this curve out of the first legend into a legend of its own" },
     { separator: true },
     { label: "Rename…", run: () => onRename(menu.channel) },
     { label: isHidden ? "Show" : "Hide", run: () => toggleHidden(menu.channel), disabled: !isHidden && visibleCount <= 1, title: !isHidden && visibleCount <= 1 ? "It is the only visible curve." : undefined },
     { separator: true },
-    { label: "Move to window", submenu: toWindow(false), disabled: others.length === 0 || onlyCurve, title: others.length === 0 ? "There is no other plot window." : onlyCurve ? ONLY_CURVE_MOVE : undefined },
-    { label: "Copy to window", submenu: toWindow(true), disabled: others.length === 0, title: others.length === 0 ? "There is no other plot window." : undefined },
+    { label: "Move to window", submenu: toWindow(false), disabled: others.length === 0 || onlyCurve, title: others.length === 0 ? "There is no other graph window." : onlyCurve ? ONLY_CURVE_MOVE : undefined },
+    { label: "Copy to window", submenu: toWindow(true), disabled: others.length === 0, title: others.length === 0 ? "There is no other graph window." : undefined },
     { separator: true },
     { label: onY2 ? "Move to left Y axis" : "Move to right Y axis", run: () => toggleY2(menu.channel) },
     { separator: true },

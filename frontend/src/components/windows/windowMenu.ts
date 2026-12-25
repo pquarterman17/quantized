@@ -31,13 +31,13 @@ export interface WindowActionTarget {
 export const windowCoreActions: ContextAction<WindowActionTarget>[] = [
   {
     id: "window.saveFigure",
-    label: "Save editable figure",
+    label: "Save figure",
     hidden: (t) => t.win.kind !== "plot",
     run: (t) => useApp.getState().saveFigure(t.win.id),
   },
   {
     id: "window.saveFigureAs",
-    label: "Save editable figure as…",
+    label: "Save figure as…",
     hidden: (t) => t.win.kind !== "plot",
     run: (t) => {
       void runLazy("Loading window actions…", () => import("./figureLifecycleUi")).then(

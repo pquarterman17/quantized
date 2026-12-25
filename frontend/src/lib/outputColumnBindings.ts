@@ -70,7 +70,7 @@ export function collectBoundColumns(id: string, s: BindingSlices): BoundColumns 
   const errorsUse = (errors: readonly ErrorBinding[] | null | undefined, who: string): void => {
     for (const e of errors ?? []) { mark(e.channel, who); mark(e.target, who); }
   };
-  for (const w of s.windows) viewUses(w.view, `plot window “${w.title}”`);
+  for (const w of s.windows) viewUses(w.view, `graph window “${w.title}”`);
   if (s.live) viewUses(s.live.view, `plot “${s.live.name}”`);
   for (const doc of s.editableFigures) {
     if (doc.bindings.datasetId !== id) continue;

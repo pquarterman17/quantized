@@ -52,7 +52,7 @@ const activeDataset = (page: Page) =>
     };
   });
 
-test("Error columns ▸ Computed √Y: a linked error column, live on the plot and in the export", async ({ page }) => {
+test("Error columns ▸ Computed √Y: a linked error column, live on the graph and in the export", async ({ page }) => {
   test.setTimeout(60_000);
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));

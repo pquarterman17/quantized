@@ -15,7 +15,7 @@ export function isCalcOnlyView(): boolean {
 
 /** True at the standalone converter's own address (`/convert`, what
  *  `qz convert --gui` and the right-click entry open): the SPA mounts only
- *  the Quick Convert page there, with no shell and none of the app's chunks. */
+ *  the Convert files page there, with no shell and none of the app's chunks. */
 export function isConvertView(): boolean {
   return window.location.pathname.replace(/\/+$/, "") === "/convert";
 }
