@@ -71,6 +71,21 @@
       "kind": "fidelity_omissions_changed",
       "contains": "some_curve_colors",
       "reason": "Graph43 / Graph44 open as histogram pages now: a histogram curve states no colour of its own (the Stat Stage draws its palette), so the page says some_curve_colors (F-1804, F-1805 item 7)."
+    },
+    {
+      "kind": "axis_changed",
+      "contains": "Graph44/L1: y_from 60.0 -> 0.0",
+      "reason": "Graph44/L1 now opens as its histograms on the page's first Y scale, which Origin shows as Count, 0 to 21 (tick 1 minor); the line on the page's second scale (60 to 110, the values before) is left out and named (curve_over_histogram_not_drawn, F-1804)."
+    },
+    {
+      "kind": "axis_changed",
+      "contains": "Graph44/L1: y_to 110.0 -> 21.0",
+      "reason": "Graph44/L1 now opens as its histograms on the page's first Y scale, which Origin shows as Count, 0 to 21 (tick 1 minor); the line on the page's second scale (60 to 110, the values before) is left out and named (curve_over_histogram_not_drawn, F-1804)."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph44/L1: minor_ticks.y None -> 1",
+      "reason": "Graph44/L1 now opens as its histograms on the page's first Y scale, which Origin shows as Count, 0 to 21 (tick 1 minor); the line on the page's second scale (60 to 110, the values before) is left out and named (curve_over_histogram_not_drawn, F-1804)."
     }
   ]
 }

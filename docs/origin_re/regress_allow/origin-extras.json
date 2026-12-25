@@ -4,11 +4,6 @@
       "kind": "fidelity_omissions_changed",
       "contains": "ref_lines_not_drawn",
       "reason": "F-1560: these layers hold a reference line with a filled band (the entry's fill switch, bit 227, is not 1). Origin's format tree says the same of every entry of the corpus: Fill/Next is not -1 on exactly the 10 entries whose switch is not 1, and -1 on the other 873 (COM read; Graph58 L8 lines 3 and 6 looked at one by one: Fill/Next 1 and 2). The lines themselves are now drawn; the band is not, and the layer says so. Graph58 L2, L3 and L6 hold lines whose label object is shown (\"Voltage limit\", \"Current limit\", \"Fixed switch point\", \"Min required SOP\" in Origin's export of the page): the lines are drawn, the labels are not, and the layers say so"
-    },
-    {
-      "kind": "project_omissions_changed",
-      "contains": "ref_lines_not_drawn",
-      "reason": "F-1560: these layers hold a reference line with a filled band (the entry's fill switch, bit 227, is not 1). Origin's format tree says the same of every entry of the corpus: Fill/Next is not -1 on exactly the 10 entries whose switch is not 1, and -1 on the other 873 (COM read; Graph58 L8 lines 3 and 6 looked at one by one: Fill/Next 1 and 2). The lines themselves are now drawn; the band is not, and the layer says so. Graph58 L2, L3 and L6 hold lines whose label object is shown (\"Voltage limit\", \"Current limit\", \"Fixed switch point\", \"Min required SOP\" in Origin's export of the page): the lines are drawn, the labels are not, and the layers say so"
     }
   ],
   "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
