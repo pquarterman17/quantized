@@ -54,3 +54,7 @@ def test_giddings_at_time_zero_is_its_limit() -> None:
     assert y[0] == pytest.approx(y0 + a * xc / w**2 * math.exp(-xc / w), rel=1e-12)
     assert y[0] == pytest.approx(y[1], rel=1e-8)
     assert math.isnan(y[2])
+
+
+def test_pearson_vii_has_no_area_form_below_m_half() -> None:
+    assert np.isnan(evaluate("PearsonVII", [0.0, 1.0], [0.0, 0.0, 1.0, 1.0, 0.3])).all()

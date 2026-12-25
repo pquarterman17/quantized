@@ -60,6 +60,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Tukey bisquare fits depended on the data's magnitude: with Y around 1e-9 the iteration stopped early (not the converged robust line), around 1e-13 the fit was refused, and a polynomial over X with a large offset (time stamps) was refused as rank deficient.
 - Robust-loss fits (soft-L1, Huber, Cauchy) depended on the size of the Y values: around 1e-9 or 1e9 the solver stopped near its starting values and reported that as the fit.
 - Quantile regression depended on the size of the numbers: Y values around 1e-9 (or X around 1e-12) returned coefficients of zero, and a polynomial over X with a large offset was refused as rank deficient. It is now solved in centred, unit-range variables; ordinary data give the same coefficients.
+- **PearsonVII with mu below 0.5** (reachable only with the bounds removed) reported an area for a shape that has none; it is now undefined.
 - **Giddings at x = 0** was undefined (NaN), so a fit to a trace starting at time zero failed; it now takes the function's limit there.
 - **SANS cylinder at negative Q** returned the zero-angle intensity; it now gives the value at |Q|, as the sphere and shell do.
 - **Weibull3 with w2 below 1** drew a flat line at y0 (or an unrelated curve at w2 = 0.5) although the function is undefined there; it is now reported as undefined.
