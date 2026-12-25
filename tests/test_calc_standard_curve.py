@@ -254,3 +254,16 @@ def test_every_good_line_has_its_interval(shift: float, mean_zero: bool) -> None
         assert got["x"] == pytest.approx(x.mean() + x0, rel=1e-9)
         assert got["se"] == pytest.approx(se, rel=1e-7)
         assert got["lower"] == pytest.approx(x.mean() + x0 - t * se, rel=1e-7)
+
+
+def test_a_blank_below_the_lowest_standard_is_read_when_the_curve_turns_near_the_top() -> None:
+    """y = 20 - (x - 9.5)^2 on 0..10: y(-0.1) = y(19.1). The blank is a tenth outside
+    the standards, the other root nine; y(-3) = y(22) stays ambiguous."""
+    x = np.arange(0.0, 10.5, 0.5)
+    y = 20.0 - (x - 9.5) ** 2
+    near, both = standard_curve(
+        x, y, [20.0 - 9.6**2, 20.0 - 12.5**2], model="quadratic")["unknowns"]
+    assert near["x"] == pytest.approx(-0.1, abs=1e-9)
+    assert near["status"] == "extrapolated"
+    assert both["x"] is None
+    assert both["status"] == "ambiguous"

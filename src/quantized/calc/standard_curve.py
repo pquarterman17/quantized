@@ -37,7 +37,8 @@ Fail closed. A response outside the curve (a 4PL ``y0`` not strictly between
 ``A`` and ``D``, a quadratic with no real root) gives ``x = None`` and the
 reason. A root outside the range of the standards is returned but marked
 ``extrapolated``. A quadratic with two roots inside the range is ``ambiguous``, as
-is one that turns within the standards and has both roots outside them.
+is one that turns within the standards and has both roots outside them, neither more
+than ten times nearer than the other.
 """
 
 from __future__ import annotations
@@ -59,6 +60,8 @@ __all__ = ["STANDARD_MODELS", "standard_curve"]
 _Arr = NDArray[np.float64]
 #: A line is trusted for an interval below this value of Draper & Smith's ``g``.
 _G_MAX = 0.1
+#: How much farther outside the standards the other root of a quadratic must lie (provisional).
+_CLEARLY_NEARER = 10.0
 
 
 @dataclass(frozen=True)
@@ -255,9 +258,11 @@ def _unknown(
         out["status"], out["reason"] = "ambiguous", "two concentrations in range give this response"
         return out
     if not inside and len(roots) == 2 and roots[0] < roots[1]:
-        # A curve that turns within the standards reaches this response once on
-        # each side of them: neither root is the better extrapolation.
-        if xlo < 0.5 * (roots[0] + roots[1]) < xhi:
+        # A curve that turns within the standards reaches this response once on each side of
+        # them. Unless one root is far nearer (a blank just below the lowest standard of a
+        # curve that turns near the top), neither is the better extrapolation.
+        near, far = sorted((abs(xlo - roots[0]), abs(roots[1] - xhi)))
+        if xlo < 0.5 * (roots[0] + roots[1]) < xhi and far < _CLEARLY_NEARER * near:
             out["status"], out["reason"] = (
                 "ambiguous", "a concentration on each side of the standards gives this response")
             return out
