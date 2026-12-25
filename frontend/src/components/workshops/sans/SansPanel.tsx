@@ -4,8 +4,9 @@
 // Form-factor models (sphere, shell, cylinder) are in Curve fit, category "SANS".
 // Logic lives in useSans.
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
-import { Button, Select } from "../../primitives";
+import { Select } from "../../primitives";
 import { StatusChips } from "../../primitives/StatusChips";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { useApp } from "../../../store/useApp";
@@ -82,9 +83,6 @@ function SansPanelBody() {
           <SansSettings s={s} />
           <AnalysisRangeSection toolId="sans" active={s.active} noun="Q range" xOnly testId="sans-range"
             xName={columnName(s.active, s.picks.q)} dragDisabled={plotXMismatch(s.active, s.picks.q, plotX)} />
-          <Button variant="primary" size="sm" style={{ marginTop: 10 }} disabled={s.busy} disabledReason={s.busy && "Still working; wait for it to finish."} onClick={() => void s.compute()}>
-            {s.busy ? "Working…" : "Run"}
-          </Button>
           {s.error && (
             <div className="qzk-ds-meta" role="alert" style={{ marginTop: 10, color: "var(--warn)" }}>
               {s.error}
@@ -97,6 +95,7 @@ function SansPanelBody() {
           )}
           <SansResults s={s} />
           <SansBatch s={s} />
+          <ToolFooter primary={{ label: "Run", busy: s.busy, busyLabel: "Working…", run: () => void s.compute() }} />
         </>
       )}
     </ToolWindow>

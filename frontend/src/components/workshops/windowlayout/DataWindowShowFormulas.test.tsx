@@ -1,7 +1,7 @@
 // Show formulas (the palette command) in the default "Plot | Data side by side" layout: the Data window is the
 // worksheet in view, though it is no plot window. Through the real LayoutHost, store and command registry.
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEditDataExtras } from "../../../commands/editDataExtras";
@@ -11,6 +11,7 @@ import type { Dataset } from "../../../lib/types";
 import { dock, emptyLayout } from "../../../lib/windowLayout/ops";
 import { useApp } from "../../../store/useApp";
 import { pinDataWindow } from "../../../store/windowLayoutActions";
+import { pickLayout } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -64,7 +65,7 @@ afterEach(() => void ((window as { innerWidth: number }).innerWidth = 1024));
 describe("Show formulas beside the plot", () => {
   it("toggles the Data window's formula text, and back, with no 'no worksheet in front' warning", async () => {
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
+    pickLayout("Plot | Data side by side");
     await waitFor(() => expect(cell(0, 2)?.textContent).toBe("33.0000"));
     act(() => run());
     await waitFor(() => expect(cell(0, 2)?.textContent).toBe("A + B"));
@@ -75,7 +76,7 @@ describe("Show formulas beside the plot", () => {
 
   it("works while the Data window is pinned to another sheet, and acts on that pane", async () => {
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
+    pickLayout("Plot | Data side by side");
     act(() => pinDataWindow("other"));
     await waitFor(() => expect(cell(0, 2)?.textContent).toBe("90.0000")); // Temp * Field = 3 * 30
     act(() => run());

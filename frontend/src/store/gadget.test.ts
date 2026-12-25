@@ -242,6 +242,29 @@ describe("fft mode (#34)", () => {
     vi.useRealTimers();
   });
 
+  it("refuses an uneven region without sending it, and names the frequency axis of an even one", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fftSpectral).mockResolvedValue({ freq: [0, 1, 2], magnitude: [0, 5, 1], df: 1, nfft: 4, fs: 4, windowName: "hanning" });
+    const uneven = { ...data(), time: [0, 1, 2, 4, 6, 8] };
+    useApp.setState({ gadgetMode: "fft", datasets: [ds("a", { data: uneven })] });
+    useApp.getState().setQfitRoi([0, 8]);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(useApp.getState().gadgetError).toContain("evenly spaced");
+    expect(useApp.getState().gadgetFftPreview).toBeNull();
+    expect(fftSpectral).not.toHaveBeenCalled();
+
+    // Slightly uneven X goes out as the even grid between its end points.
+    const jittered = { ...data(), time: [0, 1.01, 2, 2.99, 4, 5], metadata: { x_column_unit: "s" } };
+    useApp.setState({ datasets: [ds("a", { data: jittered })] });
+    useApp.getState().setQfitRoi([0, 5]);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(fftSpectral).toHaveBeenCalledWith({ x: [0, 1, 2, 3, 4, 5], y: [0, 2, 4, 6, 8, 10] });
+    useApp.getState().commitGadgetFft();
+    await vi.dynamicImportSettled();
+    expect(useApp.getState().datasets[1].data.metadata).toMatchObject({ x_column_name: "Frequency", x_column_unit: "1/s" });
+    vi.useRealTimers();
+  });
+
   // Lane RL2: the shared commit contract.
   async function previewed() {
     vi.useFakeTimers();

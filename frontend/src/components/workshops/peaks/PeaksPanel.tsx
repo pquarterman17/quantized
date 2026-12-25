@@ -28,6 +28,7 @@ import { usePeakReport } from "./usePeakReport";
 import { usePeakSettings } from "./usePeakSettings";
 import { usePeakTableSelection } from "./peakSelection";
 import { usePeaks } from "./usePeaks";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { askParams } from "../../overlays/ParamDialog";
 import { Button } from "../../primitives";
@@ -174,7 +175,7 @@ export default function PeaksPanel() {
   const shown = entries ?? fitResult?.peaks ?? [];
   const metrics = entries && peakTable ? peakTable.provenance : fitResult;
   // Errors are shown only for a table that measured them: a model fit's, or a
-  // polished "Fit all together" (lib/peakTable.ts's UNCERTAINTIES note).
+  // polished "Fit peaks" (lib/peakTable.ts's UNCERTAINTIES note).
   const modelFit = entries !== null && peakTable?.provenance.producer === "model_fit";
   const measured = modelFit || (entries !== null && !!peakTable?.provenance.solver);
   // Quality flags apply only to the rows they were computed for (same length).
@@ -275,7 +276,7 @@ export default function PeaksPanel() {
           Select a dataset to find peaks.
         </div>
       )}
-      {active && busy && <div className="qzk-ds-meta">Finding peaks…</div>}
+      {active && busy && peaks.length > 0 && <div className="qzk-ds-meta">Finding peaks…</div>}
       {active && error && <div className="qzk-ds-meta qzk-msg" style={{ color: "var(--danger)" }}>{error}{connectionHint(error)}</div>}
       {active && !busy && !error && peaks.length === 0 && <div className="qzk-ds-meta" style={faint}>{emptyNote ?? noPeaksText(rejected.length)}</div>}
       {rows.length > 0 && (
@@ -325,14 +326,7 @@ export default function PeaksPanel() {
       )}
 
       {active && (
-        <PeakFitControls
-          disabled={peaks.length === 0}
-          fitting={fitting}
-          opts={fitOpts}
-          onOpts={setFitOpts}
-          onFitTogether={(opts) => void fitTogether(opts)}
-          onFitEach={(opts) => void fitEach(opts)}
-        />
+        <PeakFitControls opts={fitOpts} onOpts={setFitOpts} />
       )}
 
       <PeakWindowButtons onBatch={() => setBatchOpen(true)} onAlign={() => setAlignOpen(true)} />
@@ -369,7 +363,7 @@ export default function PeaksPanel() {
               Remove selected
             </Button>
             <Button size="sm" disabled={reporting || fitOutOfDate} title={fitOutOfDate ? "Fit again: the find settings changed after this fit." : undefined} onClick={() => void toReport()}>
-              {reporting ? "Reporting…" : "→ Report"}
+              {reporting ? "Reporting…" : "Add to report"}
             </Button>
             {!fitOutOfDate && <PeakTableExport peaks={shown} kind="fitted" d={dCtx} flags={flags} verdict={exportVerdict} datasetName={active?.name ?? "peaks"} />}
           </div>
@@ -379,6 +373,17 @@ export default function PeaksPanel() {
       {active && !busy && labelSource.length > 0 && (
         <LabelPeaksSection peaks={labelSource} kind={labelKind} selected={selectedCount} labeling={labeling} outOfDate={fitOutOfDate} onLabel={() => void runLabelPeaks()} />
       )}
+      <ToolFooter
+        primary={peaks.length > 0
+          ? { label: "Fit peaks", run: () => void fitTogether(fitOpts), busy: fitting, busyLabel: "Fitting…", title: "Fit every peak together, sharing one background" }
+          : { label: "Find peaks", run: () => commitFind(draft), busy, busyLabel: "Finding peaks…", disabledReason: active ? null : "Select a dataset first." }}
+      >
+        {peaks.length > 0 && (
+          <Button size="sm" disabled={fitting} title="Fit each peak on its own" onClick={() => void fitEach(fitOpts)}>
+            Fit each
+          </Button>
+        )}
+      </ToolFooter>
     </ToolWindow>
     {/* A sibling, not a child: a window nested in this one's body would be clipped by it. */}
     {batchOpen && <BatchIntegrateWindow seedPeaks={fitOutOfDate ? peaks : labelSource} point={find.params.point} onClose={() => setBatchOpen(false)} />}

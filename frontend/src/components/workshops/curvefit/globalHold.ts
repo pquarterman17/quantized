@@ -10,6 +10,7 @@
 // non-finite residual (Compare datasets) or an unexplained "did not converge" (Fit globally).
 
 import type { FitParamRow, ParsedFitParams } from "../../../lib/fitParams";
+import { holdsChosen } from "../../../lib/fitHolds";
 import { collapsedRowError, readParamNumber } from "../../../lib/paramRowCheck";
 
 export interface HoldWire {
@@ -18,8 +19,8 @@ export interface HoldWire {
 }
 
 /** `p0` / `fixed` for the one-model request. `edited[i]`: the user typed row i's start. */
-export function holdWire(rows: readonly FitParamRow[], parsed: ParsedFitParams, edited: readonly boolean[]): HoldWire {
-  if (!parsed.fixed.some(Boolean)) return edited.some(Boolean) ? { p0: parsed.p0 } : {};
+export function holdWire(rows: readonly FitParamRow[], parsed: ParsedFitParams, edited: readonly boolean[], modelHold?: readonly boolean[]): HoldWire {
+  if (!holdsChosen(parsed.fixed, modelHold)) return edited.some(Boolean) ? { p0: parsed.p0 } : {};
   return { p0: parsed.p0.map((v, i) => (rows[i]?.fixed || edited[i] ? v : null)), fixed: parsed.fixed };
 }
 

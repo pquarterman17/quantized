@@ -70,6 +70,7 @@ import { createPortal } from "react-dom";
 import type { Composition } from "../../lib/composition";
 import { breakPanelsOf, facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
+import { useInBar } from "../../lib/barPlacement";
 import { usePublishDockClearance } from "./useDockClearance";
 import FacetRefusalNote, { facetGridRefusal, NOTE_STRIP, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
@@ -125,6 +126,7 @@ export interface MultiPanelStageProps {
 
 export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const dockRef = useRef<HTMLDivElement>(null);
+  const inBar = useInBar(); // View as and Layout carry these there
   usePublishDockClearance(dockRef); // the plot title starts below the floating toolbar, not under it
   const setStackMode = useApp((s) => s.setStackMode);
   const active = useActiveDataset();
@@ -302,7 +304,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
             ),
           )
         : null}
-      <div ref={dockRef} className="qzk-glass qzk-float-tools">
+      {!inBar && <div ref={dockRef} className="qzk-glass qzk-float-tools">
         <button
           aria-label="Single plot"
           className="qzk-tool-btn active"
@@ -375,7 +377,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
             )}
           </>
         )}
-      </div>
+      </div>}
       {tool === "cursor" && readout && (
         <div className="qzk-glass qzk-readout">
           <div style={{ color: "var(--text-dim)" }}>x = {readout.x.toPrecision(5)}</div>

@@ -36,7 +36,8 @@ import { mergeDatasets } from "./merge";
 import type { AppendMatch } from "./mergeByName";
 import { runMetaStep, type MetaStepParams } from "./metadataRun";
 import { measuredAnalysisData } from "./measuredCut";
-import { filledBlankWarning, sheetOf, simsRowsOf } from "./transformFilled";
+import { filledBlankWarning, simsRowsOf } from "./transformFilled";
+import { stepRows, xKept } from "./transformCompat";
 import { dataXUnit } from "./signalRecipe";
 import { secondaryRecipeInputData } from "./spectralSecondaryWindow";
 import { assertStepXUnit } from "./signalXUnit";
@@ -94,17 +95,17 @@ export interface DatasetRef {
 
 export type TransformParams =
   | { op: "transpose" }
-  | { op: "stack"; channels: number[] }
-  | { op: "unstack"; key: number; category: JoinKey; value: number; aggregate: AggregateMode }
+  | { op: "stack"; channels: number[]; xMeta?: true } // no `xMeta` / `rows`: an older step (lib/transformCompat.ts)
+  | { op: "unstack"; key: number; category: JoinKey; value: number; aggregate: AggregateMode; xMeta?: true }
   // `keyMode` absent = a step recorded before a categorical key joined by its
   // LEVEL TEXT (worksheetJoin.ts module doc) — it replays with the OLD
   // numeric-code semantics instead, never the new one silently.
-  | { op: "join"; leftKey: JoinKey; rightKey: JoinKey; mode: JoinMode; keyMode?: JoinKeyMode; with: DatasetRef }
+  | { op: "join"; leftKey: JoinKey; rightKey: JoinKey; mode: JoinMode; keyMode?: JoinKeyMode; xMeta?: true; with: DatasetRef }
   // `match` absent = by position (every step recorded before P2.5's preview).
   // `sourceFactor`: the name of an added column saying which input each row
   // came from (P2.5 "Metadata → factors"); absent = no such column.
-  | { op: "merge"; with: DatasetRef[]; match?: AppendMatch; sourceFactor?: string }
-  | { op: "algebra"; operation: string; interp: string; with: DatasetRef }
+  | { op: "merge"; with: DatasetRef[]; match?: AppendMatch; sourceFactor?: string; rows?: "analysis" }
+  | { op: "algebra"; operation: string; interp: string; with: DatasetRef; rows?: "analysis" }
   | { op: "split"; col: number; colName?: string; tolerance: number | null }
   | ResampleParams
   | SigopParams
@@ -145,11 +146,10 @@ export type ReviewFn = (preview: TransformPreview) => Promise<boolean>;
 
 const stem = (name: string): string => name.replace(EXTENSION, "");
 
-/** The dataset's ANALYSIS rows (exclusion ∪ filter pruned) — the reshape
- *  commands have always derived from these (architecture-guards #11) — with the cells a SIMS element never measured left blank
- *  (lib/measuredCut): a filled row is not a measurement, so no transform may carry it as one. Merge and algebra have always used
- *  `.data`, kept as they were (`sheetOf`). Exported for `lib/transformPreviewCompute.ts`,
- *  whose bounded live preview must read the SAME rows the full compute does. */
+/** The dataset's ANALYSIS rows (exclusion ∪ filter pruned) — every transform that reads worksheets derives from these
+ *  (docs/analysis_range_contract.md) — with the cells a SIMS element never measured left blank (lib/measuredCut): a filled
+ *  row is not a measurement, so no transform may carry it as one. Exported for `lib/transformPreviewCompute.ts`, whose
+ *  bounded live preview must read the SAME rows the full compute does. */
 export const rowsOf = (ds: Dataset): DataStruct => measuredAnalysisData(ds) ?? ds.data;
 /** One transform's result, before anything is committed. */
 export interface TransformComputed {
@@ -215,11 +215,11 @@ async function computeTransformRaw(
       return { data, name: `${primary.name} (transposed)`, preview: preview("Transpose", data, analyzeTranspose(src), [[primary.name, src]]), datasetPatch: complexPatch(data) };
     }
     case "stack": {
-      const data = stackWorksheet(src, p.channels);
+      const data = xKept(stackWorksheet(src, p.channels), p);
       return { data, name: `${primary.name} (stacked)`, preview: preview("Stack columns", data, analyzeStack(src, p.channels), [[primary.name, src]]), datasetPatch: complexPatch(data) };
     }
     case "unstack": {
-      const data = unstackWorksheet(src, p.key, p.category, p.value, p.aggregate);
+      const data = xKept(unstackWorksheet(src, p.key, p.category, p.value, p.aggregate), p);
       const w = analyzeUnstack(src, p.key, p.category, p.value, p.aggregate);
       return { data, name: `${primary.name} (unstacked)`, preview: preview("Unstack", data, w, [[primary.name, src]]), datasetPatch: complexPatch(data) };
     }
@@ -230,34 +230,35 @@ async function computeTransformRaw(
       // existed (module doc on the TransformParams union above): replay it
       // with the OLD numeric-code semantics, not today's default.
       const keyMode = p.keyMode ?? "code";
-      const data = joinWorksheets(src, rsrc, p.leftKey, p.rightKey, p.mode, keyMode);
+      const data = xKept(joinWorksheets(src, rsrc, p.leftKey, p.rightKey, p.mode, keyMode), p);
       const w = analyzeJoin(src, rsrc, p.leftKey, p.rightKey, p.mode, primary.name, right.name, keyMode);
       return { data, name: `${primary.name} + ${right.name} (joined)`, preview: preview(`Join (${p.mode})`, data, w, [[primary.name, src], [right.name, rsrc]]), datasetPatch: complexPatch(data) };
     }
     case "merge": {
       const all = [primary, ...others];
       const names = all.map((d) => d.name);
-      const sheets = all.map(sheetOf);
+      const sheets = all.map(stepRows(p, rowsOf));
       const data = mergeDatasets(sheets, names, p.match, p.sourceFactor);
       const w = analyzeMerge(sheets, names, p.match);
       return { data, name: `merged (${all.length})`, preview: preview(`Append ${all.length} datasets`, data, w, all.map((d, i) => [d.name, sheets[i]])) };
     }
     case "algebra": {
       const b = others[0];
+      const [asrc, bsrc] = [primary, b].map(stepRows(p, rowsOf));
       // A non-finite result (a divide by zero, log/sqrt of an out-of-domain
       // value) arrives as JSON null; stored as NaN so the `.dwk` reopens --
       // the same fix `transformSims.ts`/`transformResample.ts` apply
       // (lib/blankCells.ts).
       const data = blanksToNaN(await datasetAlgebra({
-        dataset_a: sheetOf(primary),
-        dataset_b: sheetOf(b),
+        dataset_a: asrc,
+        dataset_b: bsrc,
         operation: p.operation,
         interp_method: p.interp,
       }));
       const sym = ALGEBRA_SYMBOL[p.operation] ?? p.operation;
-      const w = analyzeAlgebra(sheetOf(primary), sheetOf(b), p.operation, primary.name, b.name);
+      const w = analyzeAlgebra(asrc, bsrc, p.operation, primary.name, b.name);
       const stamped = { ...data, metadata: { ...data.metadata, algebra_operands: [primary.name, b.name] } };
-      return { data: stamped, name: `${stem(primary.name)} ${sym} ${stem(b.name)}`, preview: preview("Dataset math", data, w, [[primary.name, sheetOf(primary)], [b.name, sheetOf(b)]]) };
+      return { data: stamped, name: `${stem(primary.name)} ${sym} ${stem(b.name)}`, preview: preview("Dataset math", data, w, [[primary.name, asrc], [b.name, bsrc]]) };
     }
     case "resample": {
       // One compute for the workshop's live preview and this commit/replay.

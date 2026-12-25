@@ -49,6 +49,7 @@ from quantized.calc.figure_category_ticks import (
     apply_category_axis,
     pad_category_limits,
 )
+from quantized.calc.figure_drawn_ticks import apply_drawn_ticks
 from quantized.calc.figure_tick_hint import HintLocator
 from quantized.calc.number_pattern import ParsedPattern, parse_number_pattern, tick_number_text
 from quantized.calc.number_pattern import decimals_for_increment as _decimals_for_increment  # noqa: F401 (re-exported)
@@ -241,6 +242,14 @@ class _AxisTickFormatter(Formatter):
             )
         return self._fit
 
+    def labelled_count(self, locs: Sequence[float]) -> int | None:
+        """How many of ``locs`` (all in view) would keep a label on this date axis, or None where
+        the shared thinning does not apply or the axis cannot be measured."""
+        if self.mode not in ("date", "time", "datetime"):
+            return None
+        fit = self._fitted(tuple(float(v) for v in locs)) if len(locs) > 1 else None
+        return None if fit is None else sum(1 for v in locs if fit.get(float(v)))
+
     def texts(self, ticks: Sequence[float]) -> list[str | None]:
         """The labels of ``ticks`` as one axis' set (a calendar axis' spacing measures them)."""
         if self.time_pattern is not None:
@@ -373,6 +382,8 @@ def apply_tick_formats(
                     axis.set_major_locator(dates)
     # Figures-audit #6: the Axis dialog's extras ride the same mapping.
     apply_axis_extras(ax, x_fmt, y_fmt)
+    apply_drawn_ticks(ax.xaxis, x_fmt)  # the screen's date / probability tick positions
+    apply_drawn_ticks(ax.yaxis, y_fmt)
 
 
 def apply_tick_steps(

@@ -130,6 +130,42 @@ def multiple_regression(
     }
 
 
+def _intercept_only(y: NDArray[np.float64], *, alpha: float = 0.05) -> dict[str, Any] | None:
+    """The constant model ``y = b0``, in :func:`multiple_regression`'s shape.
+
+    The overall F test compares a model with the constant one, so it is absent
+    (None) here. None when fewer than 2 rows leave no error estimate.
+    """
+    n = y.size
+    if n < 2:
+        return None
+    mean = float(np.mean(y))
+    residuals = np.asarray(y - mean, dtype=float)
+    mse = float(np.sum(residuals**2)) / (n - 1)
+    coeffs = np.array([mean])
+    se = np.array([math.sqrt(mse / n)])
+    t_stats = np.asarray(coeffs / np.maximum(se, _EPS), dtype=float)
+    half = _t_inv(1.0 - alpha / 2.0, n - 1) * se
+    return {
+        "coeffs": coeffs,
+        "se": se,
+        "tStats": t_stats,
+        "pValues": np.asarray(_t_p2(t_stats, n - 1), dtype=float),
+        "ciLow": np.asarray(coeffs - half, dtype=float),
+        "ciHigh": np.asarray(coeffs + half, dtype=float),
+        "R2": 0.0,
+        "R2adj": 0.0,
+        "fStat": None,
+        "fPvalue": None,
+        "RMSE": math.sqrt(mse),
+        "residuals": residuals,
+        "yFit": np.full(n, mean),
+        "N": n,
+        "df": n - 1,
+        "alpha": alpha,
+    }
+
+
 def _rankdata(x: NDArray[np.float64]) -> NDArray[np.float64]:
     """Average ranks (ties share the mean rank) — Spearman's transform."""
     order = np.argsort(x, kind="stable")
@@ -286,7 +322,8 @@ def stepwise_regression(
     full model and drops the worst; ``'both'`` is forward with a drop pass
     after every addition. Stops when no single move improves the criterion.
     Returns the selected column indices (original order), the search history,
-    and the refitted final model (empty selection = intercept-only, model None).
+    and the refitted final model. An empty selection gives the intercept-only
+    model (None only when there are fewer than 2 complete rows).
     """
     if criterion not in ("aic", "bic"):
         raise ValueError(f'criterion must be "aic" or "bic", got "{criterion}"')
@@ -348,7 +385,7 @@ def stepwise_regression(
             selected = [i for i in selected if i != j]
         history.append({"action": action, "index": j, "criterion": current})
 
-    model = multiple_regression(xmat[:, selected], yv) if selected else None
+    model = multiple_regression(xmat[:, selected], yv) if selected else _intercept_only(yv)
     return {
         "selected": selected,
         "criterion": criterion,

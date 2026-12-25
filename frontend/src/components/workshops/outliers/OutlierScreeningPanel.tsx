@@ -8,6 +8,7 @@
 import { useState } from "react";
 
 import { lazyRegion } from "../../../lib/lazyRegion";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { NumberField } from "../../primitives/NumberField";
 import { Select } from "../../primitives";
@@ -128,6 +129,7 @@ export default function OutlierScreeningPanel() {
 
           <OutlierByLevel o={o} />
           <OutlierBatchSection o={o} />
+          <ToolFooter live />
         </>
       )}
     </ToolWindow>

@@ -21,11 +21,16 @@ from __future__ import annotations
 from quantized.io.origin_project.opju_auto_titles import auto_code
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
-__all__ = ["TitleVisibility"]
+__all__ = ["TitleVisibility", "object_hidden"]
 
 _FLAG_OFFSET = 40
 _HIDDEN = 0x10
 _AXIS = {"XB": "x", "YL": "y", "YR": "y2"}
+
+
+def object_hidden(header: bytes) -> bool:
+    """Whether the graph-child object of this header block is hidden (bit ``0x10`` of byte 40)."""
+    return len(header) > _FLAG_OFFSET and bool(header[_FLAG_OFFSET] & _HIDDEN)
 
 
 class TitleVisibility:

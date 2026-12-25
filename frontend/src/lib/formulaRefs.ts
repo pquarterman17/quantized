@@ -63,6 +63,7 @@ import { channelLetter } from "./formula";
 import { AGGREGATE_NAMES, computeAggregate, type AggregateName } from "./formulaAggregates";
 import { registerFormulaExtension } from "./formulaExt";
 import { COMPLEX_OPS, REAL_COMPLEX_FUNCS } from "./formulaComplex";
+import { letBoundTokens } from "./formulaLet";
 import { tokenize } from "./formulaTokenize";
 import type { FormulaFn, FormulaRowContext, SheetBinding, Tok } from "./formulaTypes";
 import type { ParserOps } from "./formulaRowFns";
@@ -130,7 +131,9 @@ export function resolveColumnNames(expr: string, labels: readonly string[], prop
  *  column. Two columns with the name: THROWS, like col("Name"). */
 function bareNameEdits(toks: readonly Tok[], labels: readonly string[], props?: ColumnShorts): { from: number; to: number; text: string }[] {
   const out: { from: number; to: number; text: string }[] = [];
+  const bound = letBoundTokens(toks);
   toks.forEach((t, i) => {
+    if (bound.has(i) || isOp(toks[i - 1], ".")) return; // a let() name, or fit(…).param
     if (t.t !== "name" || t.p === undefined || /^[A-Z]+$/.test(t.v) || ["x", "and", "or", "not"].includes(t.v) || Object.hasOwn(CONSTS, t.v)) return;
     if (isOp(toks[i + 1], "(") || (isOp(toks[i - 1], ",") && toks[i - 2]?.t === "str" && isOp(toks[i - 3], "(") && toks[i - 4]?.v === "sheet")) return;
     const short = shortIndex(props, labels.length, t.v); // a short name is the user's own choice for the column: it wins over a long name

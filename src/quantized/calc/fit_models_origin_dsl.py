@@ -75,12 +75,14 @@ _PENDING: list[tuple[str, str, Callable[..., FloatArray], list[str], list[float]
 # the pre-existing Origin library exclude these; the default model scan lists
 # them as "not in the default scan".
 NEW_ORIGIN_MODELS: list[str] = []
+# Notes the Curve Fit window shows under the model (FIT_MODELS[...]["note"]).
+_UI_NOTES: dict[str, str] = {}
 
 
 def register_all(register: Callable[..., None]) -> None:
     """Move every declared function into the registry via ``register_model``."""
     for entry in _PENDING:
-        register(*entry)
+        register(*entry, note=_UI_NOTES.get(entry[0], ""))
     _PENDING.clear()
 
 
@@ -93,7 +95,7 @@ def define(
     name: str, category: str, params: str, fn: Formula, *,
     lin: str = "", kinds: str = "", lb: dict[str, float] | None = None,
     ub: dict[str, float] | None = None, p0: dict[str, float] | None = None,
-    positive_x: bool = False, polish: bool = True, note: str = "",
+    positive_x: bool = False, polish: bool = True, note: str = "", ui_note: str = "",
     guess: Callable[[FloatArray, FloatArray], list[float] | None] | None = None,
     start_ok: Callable[[FloatArray, FloatArray], bool] | None = None,
     alt_kinds: str = "",
@@ -110,6 +112,7 @@ def define(
     ``p0``      registry default start values (sparse by name; 1.0 otherwise).
     ``positive_x``  the guess uses only the x > 0 points.
     ``note``    a convention a user must know, appended to the model's description.
+    ``ui_note`` one the Curve Fit window must show with the model.
     ``guess``   a hand-written ``(x, y) -> params`` guess that replaces the generic
                 grid (equation-error linearisations of rational forms).
     ``start_ok``  ``(x, p) -> bool`` vetoing grid points the automatic start may not use
@@ -150,4 +153,6 @@ def define(
     SPECS[name] = Spec(name, category, names, fn, lin_names, kind_map, lo, hi, positive_x,
                        polish, guess, start_ok, _pairs(alt_kinds) if alt_kinds else None,
                        columns, fused)
+    if ui_note:
+        _UI_NOTES[name] = ui_note
     NEW_ORIGIN_MODELS.append(name)

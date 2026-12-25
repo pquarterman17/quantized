@@ -45,7 +45,7 @@ beforeEach(() => {
 
 const parts = () => useApp.getState().fitOverlay?.band;
 
-describe("Fit all together: Show peak components", () => {
+describe("Fit peaks: Show peak components", () => {
   it("is off by default: the composite alone", async () => {
     const { result } = renderHook(() => usePeaks());
     await waitFor(() => expect(result.current.peaks).toHaveLength(2));
