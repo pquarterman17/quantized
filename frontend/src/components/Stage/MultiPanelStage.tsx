@@ -215,7 +215,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
     panelFit: arranging ? "page" : panelFit,
-    pageSetup,
+    pageSetup, showLegend,
     yScale,
     xScale,
     xLim,
@@ -298,6 +298,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
                 entries={legend.entries}
                 title={legend.title}
                 frameXY={legend.frameXY}
+                columns={legend.columns}
                 isDarkBg={isDarkBg}
                 inkColor={inkColor}
               />,

@@ -1167,7 +1167,7 @@ describe("useFigureBuilder", () => {
       expect(result.current.shapes).toHaveLength(2);
       expect(result.current.shapeRows).toEqual([
         { id: "s1", kind: "arrow", label: "arrow 1" },
-        { id: "s2", kind: "rect", label: "rect 1" },
+        { id: "s2", kind: "rect", label: "rectangle 1" },
       ]);
     });
 

@@ -1,4 +1,4 @@
-import { splitNameTail } from "../../lib/nameTail";
+import { splitNameTail } from "../../lib/nameSplit";
 
 /** A one-line name that, when the row is too narrow, is cut in the MIDDLE so its
  *  last characters (the part that distinguishes look-alike file names) stay

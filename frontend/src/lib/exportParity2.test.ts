@@ -214,13 +214,14 @@ describe("6. Decor: annotations, shapes, legend, grid/spines, log ticks", () => 
     expect(body.overrides?.legend).toEqual({ show: true, loc: "lower left" });
   });
 
-  it("a free legendXY maps to loc:custom + anchor, carrying the legend title along", async () => {
+  it("a free legendXY maps to loc:hand, carrying the legend title along", async () => {
     useApp.setState({ legendXY: [0.3, 0.7], legendTitle: "Nb/Au" });
     const body = await exportBody();
     expect(body.overrides?.legend).toEqual({
       show: true,
-      loc: "custom",
+      loc: "axes",
       anchor: [0.3, 0.7],
+      pin: [0, 0],
       title: "Nb/Au",
     });
   });

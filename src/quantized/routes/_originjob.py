@@ -65,7 +65,9 @@ def origin_import_job_response(
             release()
 
     try:
-        job_id = jobs.submit(run, interactive=True, on_discard=release)
+        job_id = jobs.submit(
+            run, interactive=True, on_discard=release, label="Origin project import"
+        )
     except JobQueueFullError as exc:
         release()
         raise HTTPException(status_code=503, detail=str(exc)) from exc

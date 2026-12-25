@@ -11,6 +11,7 @@
 // through `setCanonicalView`, not the publication-overrides delta bridge.
 
 import type { Shape } from "../../../lib/types";
+import { shapeNoun } from "../../../lib/shapeNoun";
 
 export const SHAPE_KIND_GLYPH: Record<Shape["kind"], string> = {
   arrow: "↗", // matches Inspector/ShapesCard.tsx's KIND_GLYPH exactly
@@ -44,7 +45,7 @@ export function deriveShapeRows(shapes: readonly Shape[]): ShapeRow[] {
   return shapes.map((shape) => {
     const n = (seen.get(shape.kind) ?? 0) + 1;
     seen.set(shape.kind, n);
-    return { id: shape.id, kind: shape.kind, label: `${shape.kind} ${n}` };
+    return { id: shape.id, kind: shape.kind, label: `${shapeNoun(shape.kind)} ${n}` };
   });
 }
 

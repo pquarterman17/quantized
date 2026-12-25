@@ -26,7 +26,8 @@ import { isOriginBookDataset } from "../../lib/grouping";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import type { Dataset } from "../../lib/types";
 import { originSheetName } from "../../lib/grouping";
-import { splitNameTail, EXTENSION } from "../../lib/nameTail";
+import { splitNameTail } from "../../lib/nameSplit";
+import { EXTENSION } from "../../lib/nameTail";
 import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 import { useApp } from "../../store/useApp";
 

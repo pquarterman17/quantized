@@ -55,7 +55,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "⌘ K", desc: "Open the command palette" },
       ...chordRows,
       { keys: "⌘ S", desc: "Save project (in place once a file is chosen: its project file, or in Chromium the file you picked)" },
-      { keys: "⌘ ⇧ S", desc: "Save project as… (always asks where)" },
+      { keys: "⌘ ⇧ S", desc: "Save project as… (always asks where). In a browser choose a new name: it empties a file as soon as you pick it; only the desktop app fully protects imported files" },
       { keys: "⌘ J", desc: "Copy the figure to the clipboard" },
       { keys: "F2", desc: "Rename the active dataset" },
       { keys: "⌘ Z", desc: "Undo the last change" },

@@ -99,7 +99,7 @@ describe("openProject", () => {
 
   it("Open…: a picked data file comes back as its path, unread", async () => {
     setShell({ open_project_file: async () => ({ path: null, data_path: "/p/a.csv" }) });
-    expect(await openProject(undefined, true)).toEqual({ dataPath: "/p/a.csv" });
+    expect(await openProject(undefined, undefined, false, true)).toEqual({ dataPath: "/p/a.csv" });
   });
 
   it("returns CANCELLED (not null) when the dialog reports no path", async () => {

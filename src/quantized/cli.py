@@ -2,7 +2,9 @@
 
     qz                  serve http://127.0.0.1:8000, open a browser tab, and
                         exit when the last tab closes (app-like run model;
-                        pre-set QZ_AUTO_SHUTDOWN=0 to opt out)
+                        pre-set QZ_AUTO_SHUTDOWN=0 to opt out). A tab that
+                        drops without closing is waited for 24 h
+                        (QZ_AUTO_SHUTDOWN_IDLE_HOURS; quantized.presence)
     qz --port 9000      use a different port
     qz --no-browser     don't open a browser (headless / CI; never auto-exits);
                         open the printed launch URL yourself
@@ -49,6 +51,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from functools import partial
 from pathlib import Path
 
 import uvicorn
@@ -57,6 +60,7 @@ from quantized import __version__
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.build_info import checkout_root, stale_warning
 from quantized.desktop_shell_channel import claim_stdio
+from quantized.desktop_window_process import end_process_soon, wait_for_jobs
 from quantized.heavy_import import heavy_imports
 from quantized.server_launch import (
     _foreign_listener,
@@ -66,6 +70,7 @@ from quantized.server_launch import (
     _run_dev,
     check_bind_host,
 )
+from quantized.server_ports import bare_host, url_host
 
 # Same resolution as quantized.app._WEB_DIR (kept as a separate constant here
 # rather than importing app.py, so this pre-uvicorn check stays cheap — it
@@ -73,14 +78,24 @@ from quantized.server_launch import (
 _WEB_DIR = Path(__file__).parent / "web"
 
 
+# Set only while `main_calc()` runs as the console script: see `main`.
+_AS_PROGRAM = False
+
+
 def main(argv: list[str] | None = None) -> None:
     """Dispatch: ``qz plugin ...`` / ``qz upload-cache ...`` / ``qz convert
     ...`` / ``qz run ...`` to their CLIs, else launch the server."""
+    # Whether this call IS the program (a console script calls with no
+    # arguments), not a caller of it: only the program may end the process.
+    as_program = _AS_PROGRAM or argv is None
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] == "convert":
         from quantized.cli_convert import convert_command
 
-        sys.exit(convert_command(args[1:]))
+        status = convert_command(args[1:])
+        if as_program and status == 0 and "webview" in sys.modules:  # --gui --desktop
+            _end_after_window()
+        sys.exit(status)
     if args and args[0] == "run":
         with heavy_imports("quantized.cli_run"):
             from quantized.cli_run import run_command
@@ -92,7 +107,7 @@ def main(argv: list[str] | None = None) -> None:
     if args and args[0] == "upload-cache":
         _upload_cache_command(args[1:])
         return
-    _serve(args)
+    _serve(args, as_program)
 
 
 def main_calc(argv: list[str] | None = None) -> None:
@@ -101,12 +116,43 @@ def main_calc(argv: list[str] | None = None) -> None:
     Injects ``--calc`` ahead of the caller's args and delegates to ``main``;
     ``--desktop``/``--port``/etc. all still compose normally (e.g.
     ``diraculator --desktop``)."""
+    global _AS_PROGRAM
     args = list(sys.argv[1:] if argv is None else argv)
-    main(["--calc", *args])
+    was, _AS_PROGRAM = _AS_PROGRAM, _AS_PROGRAM or argv is None
+    try:
+        main(["--calc", *args])
+    finally:
+        _AS_PROGRAM = was
 
 
-def _serve(argv: list[str]) -> None:
+def _line_buffer_output() -> None:
+    """Show each printed line at once. Output sent to a file or a pipe is
+    block-buffered, so a line printed before the server starts (the launch
+    link, "port busy", "no native file features") would appear only at exit."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)  # None: no console at all
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(line_buffering=True)
+        except (OSError, ValueError):  # a closed or replaced stream: leave it
+            pass
+
+
+def _end_after_window() -> None:
+    """The window has closed: do not linger on threads that were still serving
+    a request. A running job (a conversion writing files) is finished first; a
+    project write already was (the bridge)."""
+    with heavy_imports("quantized.jobs"):
+        from quantized.jobs import jobs
+
+    wait_for_jobs(jobs)
+    end_process_soon()
+
+
+def _serve(argv: list[str], as_program: bool = False) -> None:
     """Parse serve args, (optionally) schedule the browser, and run the server."""
+    _line_buffer_output()
     parser = argparse.ArgumentParser(prog="qz", description="Launch the quantized app.")
     parser.add_argument(
         "--version",
@@ -152,6 +198,7 @@ def _serve(argv: list[str]) -> None:
             parser.error("--shell-channel cannot be combined with --dev or --desktop")
         # Before anything can print: stdout belongs to the protocol from here.
         shell_streams = claim_stdio()
+    args.host = bare_host(args.host)  # "[::1]" and "::1" are the same host
     host_error = check_bind_host(args.host, allow_remote=args.allow_remote)
     if host_error:
         parser.error(host_error)
@@ -188,6 +235,8 @@ def _serve(argv: list[str]) -> None:
     if shell_streams is None and (stale := stale_warning(_WEB_DIR, checkout_root())):
         print(stale, flush=True)
     if args.desktop:
+        # An explicit port that is taken is an error; a default one moves.
+        launch = partial(_run_desktop, explicit_port=True) if explicit_port else _run_desktop
         if args.calc:
             # 600x860 (owner report, 2026-08-02): 520x680 was too small — the
             # calc-only shell centers content in a 480px column
@@ -196,11 +245,11 @@ def _serve(argv: list[str]) -> None:
             # (e.g. Electrical's 5 cards) to be visible without a manual
             # resize first. Matches the Tauri --calc window (src-tauri/src/
             # main.rs), which hits the identical CSS.
-            _run_desktop(
-                args.host, port, title="DiraCulator", width=600, height=860, path=calc_path
-            )
+            launch(args.host, port, title="DiraCulator", width=600, height=860, path=calc_path)
         else:
-            _run_desktop(args.host, port)
+            launch(args.host, port)
+        if as_program:
+            _end_after_window()
         return
 
     if shell_streams is not None:
@@ -213,11 +262,16 @@ def _serve(argv: list[str]) -> None:
 
     # The launch URL carries the token once; the index trades it for the
     # HttpOnly cookie and redirects it out of the address bar.
-    url = launch_url(f"http://{args.host}:{port}", token, calc_path)
+    path = calc_path
+    if not explicit_port and port != 8000:
+        # Browser storage is per port: the page says why it holds other work.
+        path += ("&" if path else "/?") + "port_busy=8000"
+    url = launch_url(f"http://{url_host(args.host)}:{port}", token, path)
     if not _WEB_DIR.is_dir():
         print(
             f"[qz] UI not built ({_WEB_DIR} missing). "
-            "Run: cd frontend && npm run build  (or use the run launcher)."
+            "Run: cd frontend && npm run build  (or use the run launcher).",
+            flush=True,
         )
 
     if not args.no_browser:
@@ -231,7 +285,8 @@ def _serve(argv: list[str]) -> None:
         # numpy/scipy/matplotlib import); daemon thread, so Ctrl+C still exits.
         _open_when_healthy(url, args.host, port)
 
-    print(f"[qz] quantized -> {url}   (press Ctrl+C to stop)")
+    # Flushed: redirected output is block-buffered, and the link is the only way in.
+    print(f"[qz] quantized -> {url}   (press Ctrl+C to stop)", flush=True)
     uvicorn.run("quantized.app:app", host=args.host, port=port, log_level="warning")
 
 

@@ -101,7 +101,7 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
   };
   const resetPosition = () => {
     inSession(() => asOneEditStep(useApp.getState, "reset legend position", () => {
-      if (v.legendXY) v.setLegendPos(nearestLegendCorner(v.legendXY[0], v.legendXY[1]));
+      if (v.legendXY?.length === 2) v.setLegendPos(nearestLegendCorner(v.legendXY[0], v.legendXY[1]));
       else v.recordHistory("reset legend position");
       v.setLegendXY(null);
     }));

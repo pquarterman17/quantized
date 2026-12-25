@@ -9,48 +9,47 @@ recommended defaults unless the owner says otherwise.
 review ran against a stale v0.39 bundle; their findings were cross-checked against the current source where
 they shaped this plan, and each implementation step must confirm the problem on the current build first.
 
-## Status (2026-12-24)
+## Status (2026-12-25)
 
-"Merged" means on `main`. "In review" means an open PR, or a pushed `claude/reviewed-gui-*` branch whose PR is
-not open yet; nothing in it is on `main`. A branch may cover only part of a step.
+"Merged" means on `main`. A pull request may cover only part of a step; what is left is named in its row.
 
 | Step | State |
 |---|---|
 | 1.1 Build honesty | merged (PR #2038); the re-check of the stale-bundle findings is not recorded |
 | 1.2 Menu bugs and enablement | merged (PR #2037) |
-| 1.3 Library bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
-| 1.4 Button bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 1.5 Missing feedback and copy | merged (PR #2038); the toast on undo and redo is on `claude/reviewed-gui-undo-view`, the Undo toast on a workbook delete came with the one delete path |
+| 1.3 Library bugs | merged (PR #2044) |
+| 1.4 Button bugs | merged (PR #2043) |
+| 1.5 Missing feedback and copy | merged (PR #2038); the toast on undo and redo came with PR #2077, the Undo toast on a workbook delete with the one delete path (PR #2044) |
 | 1.6 Paste intake | merged (PR #2038) |
-| 1.7 Label pass 1 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
-| 1.8 Toolbar order | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
+| 1.7 Label pass 1 | merged (PR #2067) |
+| 1.8 Toolbar order | merged (PR #2067) |
 | 1.9 Tool-window basics | merged (PR #2038) |
 | 2.1 Menu engine | merged (PR #2037) |
 | 2.2 State rows | merged (PR #2037) |
-| 2.3 Button v2 and ratchets | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 2.4 Dialog footer | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 2.5 Tool frame | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
-| 3.1 Vocabulary pass 2 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
-| 3.2 Menu tree | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
-| 3.3 Context menus | in review (branch reviewed, PR pending: `claude/reviewed-gui-context-menus`). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
-| 3.4 Project model | not started as a step; the labels branch renames the document to "project" and regroups File |
-| 3.5 Delete model | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
-| 3.6 Export | not started as a step; the labels branch has one Export data group |
-| 4.1 Action bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
-| 4.2 Window title bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
-| 4.3 Status bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
-| 4.4 Right dock tabs | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
-| 4.5 Results tab | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
+| 2.3 Button v2 and ratchets | merged (PR #2043) |
+| 2.4 Dialog footer | merged (PR #2043) |
+| 2.5 Tool frame | merged (PR #2057) |
+| 3.1 Vocabulary pass 2 | merged (PR #2067) |
+| 3.2 Menu tree | merged (PR #2067) |
+| 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
+| 3.4 Project model | not started as a step; PR #2067 renamed the document to "project" and regrouped File |
+| 3.5 Delete model | merged (PR #2044) |
+| 3.6 Export | not started as a step; PR #2067 made one Export data group |
+| 4.1 Action bar | merged (PR #2052) |
+| 4.2 Window title bar | merged (PR #2052) |
+| 4.3 Status bar | merged (PR #2052) |
+| 4.4 Right dock tabs | merged (PR #2057) |
+| 4.5 Results tab | merged (PR #2057) |
 | 4.6 Top bar merge | not started |
-| 5.1 Axis drag and wheel | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
-| 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
+| 5.1 Axis drag and wheel | merged (PR #2046) |
+| 5.2 Legend and title | merged (PR #2046) |
 | 5.3 Mini-bars and live Format | not started |
-| 5.4 Undo reaches the view step | in review (branch reviewed, PR pending: `claude/reviewed-gui-undo-view`); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | in review (branch `claude/reviewed-gui-library-rows`): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
-| 6.1 Palette | in review (PR #2039) |
-| 6.2 Curve fit model picker | in review (PR #2039) |
+| 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
+| 5.5 Library | the row part is merged (PR #2082): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
+| 6.1 Palette | merged (PR #2039) |
+| 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 to 6.5 | not started |
-| 6.6 Shortcuts, Help, Preferences | in review (branch `claude/redesign-shortcuts-help`): chords, Ctrl+O also takes data files, searchable shortcut sheet, "?" popovers. Preferences already had a fixed tab order and a search box. Left: check in Firefox (the spec is in the cross-browser CI set), real pywebview and Tauri windows and macOS; per-parameter "typical values" in the popovers |
+| 6.6 Shortcuts, Help, Preferences | in review (branch reviewed, PR pending: `claude/reviewed-redesign-shortcuts-help`) |
 | 6.7 Icons | not started |
 
 ## Design decision
@@ -714,11 +713,6 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
-- 2026-12-25 **Step 6.6** (branch `claude/redesign-shortcuts-help`, in review): F1, Ctrl+O/I/N/E/Shift+E/D/A/F/Shift+F/
-  Shift+C from one table (`lib/chords.ts`) that also generates the sheet rows. Decisions: Ctrl+Shift+E is Export
-  worksheet (the step's "Export data…"), not "Export figure again as PDF"; Ctrl+N is New project (Delete all's confirm
-  and undo under its own words) until step 3.4 builds Close project; Ctrl+A selects datasets only from the Library or
-  the empty page. Printed chords are those the page can intercept; only Ctrl+N is hidden in a browser tab.
 - 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
   a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
   are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.

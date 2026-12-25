@@ -133,8 +133,11 @@ const INSTANCE_ID = `qz-${Date.now().toString(36)}-${++_instanceSeq}-${Math.rand
 export interface OpenResult {
   status: LockStatus;
   readOnly: boolean;
+  /** Set when the lock could not be verified: nothing says another window has it. */
+  refused?: LockCasResult;
 }
 
+const UNREAD: LockCasResult = { acquired: false, record: null, unverifiable: true };
 const SUPERSEDED_OPEN: OpenResult = { status: "unlocked", readOnly: false };
 interface ProjectLockState {
   status: LockStatus;
@@ -228,16 +231,16 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
     const now = Date.now();
     // Every non-acquiring outcome: never assume success, and always zero the streak (a PRIOR
     // path's leftover count must not keep the heartbeat alive against a record that isn't ours).
-    const failClosed = (status: LockStatus, record: LockRecord | null): OpenResult => {
+    const failClosed = (status: LockStatus, record: LockRecord | null, refused?: LockCasResult): OpenResult => {
       if (!isCurrentProjectLockOperation(myEpoch)) return SUPERSEDED_OPEN;
       set({ ...DETACHED_LOCK, status, record, path, needsSaveDialog: status !== "held-by-me" });
-      return { status, readOnly: isReadOnly(status) };
+      return { status, readOnly: isReadOnly(status), refused: refused?.unverifiable ? refused : undefined };
     };
     let current: LockRecord | null;
     try {
       current = await provider.read(path);
     } catch {
-      return failClosed("held-by-other-live", null);
+      return failClosed("held-by-other-live", null, UNREAD);
     }
     if (!isCurrentProjectLockOperation(myEpoch)) return SUPERSEDED_OPEN;
     const status = classifyLock(current, instanceId, now);
@@ -248,7 +251,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
     try {
       result = normalizeCasResult(await provider.tryAcquire(path)); // F1
     } catch {
-      return failClosed("held-by-other-live", current);
+      return failClosed("held-by-other-live", current, UNREAD);
     }
     if (!isCurrentProjectLockOperation(myEpoch)) {
       if (result.acquired && result.record !== null) {
@@ -257,7 +260,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
       return SUPERSEDED_OPEN;
     }
     if (!result.acquired) {
-      return failClosed(statusFromRefusal(result, instanceId, Date.now()), result.record); // lost the read->acquire race: report what the CAS saw
+      return failClosed(statusFromRefusal(result, instanceId, Date.now()), result.record, result); // lost the read->acquire race: report what the CAS saw
     }
     set({
       status: "held-by-me",

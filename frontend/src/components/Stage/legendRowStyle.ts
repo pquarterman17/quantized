@@ -23,6 +23,8 @@ const FIT_SAMPLE: SeriesStyle = { width: 1.2, line: "dashed" };
 const PREVIEW_SAMPLE: SeriesStyle = { width: 1.2, line: "dotted" };
 /** The canvas' selected-row companion: line-free 7px accent-filled circles. */
 const SELECTED_SAMPLE: SeriesStyle = { width: 0, marker: true, markerShape: "circle", markerSize: 7 };
+/** The peak markers: line-free 8px filled circles, as the canvas draws them and the export's legend. */
+const PEAK_SAMPLE: SeriesStyle = { width: 0, marker: true, markerShape: "circle", markerSize: 8 };
 
 /** Row `i`'s swatch colour and sample style. Keep the CSS token for default
  *  series (re-themes); use the resolved override colour when one is set, so
@@ -58,6 +60,8 @@ export function legendRowStyle(
     ? SELECTED_SAMPLE
     : s.muted
       ? EXCLUDED_SAMPLE
+      : s.kind === "points"
+        ? PEAK_SAMPLE
       : s.band
         ? s.band >= 3
           ? PREDICTION_BAND_SAMPLE

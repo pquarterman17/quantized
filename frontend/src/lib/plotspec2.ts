@@ -83,7 +83,7 @@ import { validateSeriesDisplay } from "./plotspecSeriesDisplay";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRampRead";
 import { PANEL_FITS, type PanelFit } from "./panelLayout";
 import { sanitizePageSetup, type PageSetup } from "./pagesetup";
-import { LEGEND_POS, legendXYOrNull, sanitizeAnnotations, sanitizeShapes, type LegendPos } from "./plotview";
+import { LEGEND_POS, legendFrameXYOrNull, legendPlaceOrNull, type LegendXY, sanitizeAnnotations, sanitizeShapes, type LegendPos } from "./plotview";
 import { axisFmtParam } from "./types";
 // ── Display block ───────────────────────────────────────────────────────
 
@@ -164,7 +164,7 @@ export interface AxesBlock {
  *  push it back through (documented there, not silently dropped). */
 export interface LegendBlock {
   pos?: LegendPos;
-  xy?: [number, number];
+  xy?: LegendXY;
   frameXY?: [number, number];
   title?: string;
 }
@@ -329,9 +329,9 @@ function validateLegendBlock(v: unknown): LegendBlock | null {
   if (typeof o.pos === "string" && (LEGEND_POS as readonly string[]).includes(o.pos)) {
     out.pos = o.pos as LegendPos;
   }
-  const xy = legendXYOrNull(o.xy);
+  const xy = legendPlaceOrNull(o.xy);
   if (xy) out.xy = xy;
-  const frameXY = legendXYOrNull(o.frameXY);
+  const frameXY = legendFrameXYOrNull(o.frameXY);
   if (frameXY) out.frameXY = frameXY;
   if (typeof o.title === "string") out.title = o.title;
   return out;
@@ -551,7 +551,7 @@ export function buildAxesBlock(args: AxesBlockArgs): AxesBlock | undefined {
  *  doc for why `legendStatic`/`legendSize` aren't part of v2). */
 export interface DecorLegendArgs {
   pos: LegendPos;
-  xy: [number, number] | null;
+  xy: LegendXY | null;
   frameXY?: [number, number] | null;
   title: string | null;
 }

@@ -17256,6 +17256,11 @@ export interface components {
              * @description `bg` is the app's default face, not the user's: the export may fit it.
              */
             bg_auto?: boolean | null;
+            /**
+             * By Row
+             * @description Columns read row by row, as an imported Origin legend's.
+             */
+            by_row?: boolean | null;
             /** Color */
             color?: string | null;
             /** Columns */
@@ -17493,6 +17498,11 @@ export interface components {
         };
         /** OpenProjectBody */
         OpenProjectBody: {
+            /**
+             * Append
+             * @default false
+             */
+            append?: boolean;
             /**
              * Data
              * @default false
@@ -19358,12 +19368,33 @@ export interface components {
                 number
             ] | null;
             /**
+             * Columns
+             * @description Dragged: the columns on screen.
+             */
+            columns?: number | null;
+            /**
              * Loc
-             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.
+             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left; with `pin`, a dragged one: the pinned point), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle (with anchor = [align, -1]: above the frame).
              * @default auto
              * @enum {string}
              */
             loc?: "auto" | "upper right" | "upper left" | "lower right" | "lower left" | "axes" | "custom";
+            /**
+             * Pin
+             * @description Dragged: the pinned edges.
+             */
+            pin?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Point
+             * @description Dragged: the pinned point (`anchor` is then the top left).
+             */
+            point?: [
+                number,
+                number
+            ] | null;
             /**
              * Show
              * @description The plot's legend switch.
@@ -19375,6 +19406,11 @@ export interface components {
              * @description A bold heading above the rows.
              */
             title?: string | null;
+            /**
+             * Width
+             * @description Dragged, names wrapped: the box's width, a share of the frame's.
+             */
+            width?: number | null;
         };
         /**
          * PolarMapSpec
@@ -23922,6 +23958,11 @@ export interface components {
             bg_auto?: boolean | null;
             /** Bold */
             bold?: boolean | null;
+            /**
+             * By Row
+             * @description Columns read row by row, as an imported Origin legend's.
+             */
+            by_row?: boolean | null;
             /**
              * Color
              * @description Title colour `#rrggbb`; absent keeps the axis ink.

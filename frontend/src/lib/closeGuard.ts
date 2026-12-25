@@ -1,4 +1,4 @@
-// The desktop shells' unsaved-changes guard: the page decides, the shell
+// The desktop shells' close guard (unsaved work, running jobs): the page decides, the shell
 // enforces (src-tauri/src/close_guard.rs, quantized/desktop_close_guard.py;
 // plans/TAURI_NATIVE_BRIDGE_PLAN.md). The page arms the guard and answers over
 // `POST /api/desktop/window/*`, and the shell asks by dispatching the DOM
@@ -9,6 +9,7 @@ import { toast } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
 import { autosaveBusy } from "../useWorkspaceAutosave";
 import { postJSON } from "./api/http";
+import { jobsLine, runningJobs, stopJobs } from "./closeJobs";
 import { hasDesktopShell } from "./desktopBridge";
 import { workflowPrefsSlot } from "./workflowPrefs";
 
@@ -53,6 +54,8 @@ export function needsCloseQuestion(s: AppState = useApp.getState()): boolean {
  *  after the user chose "Keep open", when the shell ignores the decision, and
  *  the project must then still be writable. */
 async function leave(): Promise<void> {
+  // Ends what the question said closing stops; the shell kills the server.
+  await stopJobs();
   window.dispatchEvent(new Event("pagehide"));
   for (let waited = 0; autosaveBusy() && waited < AUTOSAVE_WAIT_MS; waited += 50) await pause(50);
   await decide(true).catch((e: unknown) => toast(`Could not close the window: ${why(e)}`, "danger"));
@@ -80,13 +83,17 @@ export function installCloseGuard(): () => void {
   let refocus: (() => void) | null = null;
 
   async function answer(): Promise<void> {
-    if (!needsCloseQuestion()) return leave();
+    const jobs = await runningJobs();
+    const unsaved = needsCloseQuestion();
+    if (!unsaved && !jobsLine(jobs)) return leave();
     const { openUnsavedCloseDialog } = await import("../components/overlays/UnsavedCloseDialog");
     const s = useApp.getState();
-    const dialog = openUnsavedCloseDialog(s.currentProject?.name ?? s.browserFileName);
+    const dialog = openUnsavedCloseDialog({ unsaved, name: s.currentProject?.name ?? s.browserFileName, jobs });
     refocus = dialog.focus;
     const choice = await dialog.choice;
     refocus = null;
+    // Work that arrived behind a prompt with no save question was never asked about.
+    if (choice === "discard" && !unsaved && needsCloseQuestion()) return answer();
     if (choice === "discard" || (choice === "save" && (await save()))) return leave();
     await stay();
   }

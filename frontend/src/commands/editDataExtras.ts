@@ -30,7 +30,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
       id: "save-workspace-quick",
       group: "File",
       label: "Save",
-      description: "Save the project in place once a project file is chosen (otherwise ask where), like Ctrl+S.",
+      description: "Save the open project in place (a project with no file yet asks where), like Ctrl+S.",
       keywords: "save project dwk write",
       shortcut: "⌘S",
       run: () => void s().saveWorkspace(),

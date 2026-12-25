@@ -15,7 +15,7 @@ export function lookKeys(l: LegendLook): Record<string, unknown> {
   return clean({
     family: l.family, color: l.color ?? legendAutoText(l), frame_color: l.frameColor, bg: l.bg, bg_alpha: l.bgOpacity,
     frame_width: l.frameWidth === undefined ? undefined : l.frameWidth * 0.75,
-    columns: l.oneRow ? undefined : l.columns, one_row: l.oneRow, swatch_len: l.swatch, row_gap: l.gap,
+    columns: l.oneRow ? undefined : l.columns, one_row: l.oneRow, by_row: l.byRow, swatch_len: l.swatch, row_gap: l.gap,
   });
 }
 
