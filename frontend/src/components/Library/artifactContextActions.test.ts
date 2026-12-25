@@ -101,8 +101,10 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
     const items = buildArtifactMenu(node);
 
     expect(action(items, "Open").disabled).toBe(true);
-    // What can never apply to a recovered figure is not listed at all.
-    for (const off of ["Rename…", "Duplicate", "Delete"]) expect(items.map((i) => ("label" in i ? i.label : ""))).not.toContain(off);
+    for (const off of ["Rename…", "Duplicate", "Delete"]) {
+      expect(action(items, off).disabled).toBe(true);
+      expect(action(items, off).title).toMatch(/source (project|import)/);
+    }
   });
 });
 

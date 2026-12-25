@@ -110,16 +110,18 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
   {
     id: "artifact.rename",
     label: "Rename…",
-    hidden: (target) => !canRename(target), // a recovered Origin figure never can
     enabled: canRename,
+    disabledReason: () => "recovered Origin figure names come from the source project",
     run: renameArtifact,
   },
   {
     id: "artifact.duplicate",
     label: "Duplicate",
-    hidden: (target) => target.node.kind === "report" || target.node.kind === "origin-figure", // never possible
+    hidden: (target) => target.node.kind === "report", // nothing to offer
     enabled: canDuplicate,
-    disabledReason: (target) => analysisDuplicateBlock(target) ?? "",
+    disabledReason: (target) => target.node.kind === "origin-figure"
+      ? "recovered Origin figures are recreated from their source project"
+      : analysisDuplicateBlock(target) ?? "",
     run: (target) => {
       const state = useApp.getState();
       if (target.node.kind === "editable-figure") state.duplicateEditableFigure(target.node.entityId);
@@ -151,8 +153,8 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
     id: "artifact.delete",
     label: "Delete",
     danger: true,
-    hidden: (target) => !canDelete(target), // recovered Origin figures are managed by their source import
     enabled: canDelete,
+    disabledReason: () => "recovered Origin figures are managed by their source import",
     run: (target) => {
       const { kind, entityId, name } = target.node;
       if (kind !== "origin-figure") requestLibraryDelete({ kind: "artifact", type: kind, id: entityId, name });
