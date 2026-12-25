@@ -54,6 +54,47 @@ def _row(
     return row
 
 
+def _wide_window_note(
+    an: Analyzer, method: str, point: Point, err: dict[str, float], h_set: float
+) -> str:
+    """Words for a hand-set window that moves the result by more than its stated error.
+
+    Smoothing a step with a window several times its width broadens it: the tangent onset
+    moves up and the 10-90 % width grows with the window (a 0.33 K wide step read 0.63 K at a
+    1 K window and 0.95 K at 1.5 K, each more than the stated error away). The method is run
+    again at the narrowest window that still finds the step; if a number moves by more than the
+    error quoted for it, the note says so. The number itself is reported as asked for.
+    """
+    if method not in ("two_tangent", "sc_step"):
+        return ""
+    needed = an.narrowest_window(method, h_set)
+    if not needed < h_set:
+        return ""
+    narrow = an.locate(method, an.m, needed)
+    if not isinstance(narrow, Point):
+        return ""
+    here, there = {"t": point.t, **point.extras}, {"t": narrow.t, **narrow.extras}
+    names = {"t": "onset" if method == "two_tangent" else "midpoint", **_EXTRA_LABELS}
+    moved = [
+        names[k]
+        for k in here
+        if k in there
+        and np.isfinite(here[k])
+        and np.isfinite(there[k])
+        and np.isfinite(err.get(k, np.nan))
+        and abs(here[k] - there[k]) > err[k]
+    ]
+    if not moved:
+        return ""
+    return (
+        f"The smoothing window set by hand ({h_set:.3g} K) is wide for this step: at "
+        f"{needed:.3g} K, the narrowest that still finds it, the {', '.join(moved)} "
+        f"move{'s' if len(moved) == 1 else ''} by more than the stated error. A wide window "
+        "broadens a step (the onset reads high, the width wide). Use the automatic window to "
+        "check."
+    )
+
+
 def _too_few(br: Branch, methods: list[str]) -> dict[str, Any]:
     reason = (
         f"Only {br.t.size} distinct temperatures ({br.n_rows} rows; repeats at one temperature "
@@ -109,8 +150,16 @@ def _branch_rows(br: Branch, methods: list[str], window: float | None, seed: int
                     "so it is not reproducible at this noise. No number is reported.",
                 )
                 err = None
-            elif method != suggested:
-                notes.append(f"For this curve the suggested method is: {METHOD_LABELS[suggested]}.")
+            else:
+                if method != suggested:
+                    notes.append(
+                        f"For this curve the suggested method is: {METHOD_LABELS[suggested]}."
+                    )
+                wide = (
+                    _wide_window_note(an, method, point, err, h_base) if window is not None else ""
+                )
+                if wide:
+                    notes.append(wide)
         row = _row(method, point, err, notes)
         row["chosen_automatically"] = "auto" in methods and method == suggested
         row["window_k"] = h_deriv

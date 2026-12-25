@@ -27,6 +27,9 @@ __all__ = ["cylinder_intensity", "shell_intensity", "sphere_intensity", "sphere_
 
 F64 = NDArray[np.float64]
 _UNITS = 1e-4  # (1e-6 1/A^2)^2 * A^3  ->  1/cm
+_PD_NODES = 61  # radius-average nodes for a curve with few rings across the size spread
+_PD_NODES_PER_CYCLE = 6.0  # ... and per ring of sin^2(q r) across it beyond that
+_PD_NODES_MAX = 6000
 
 
 def sphere_amplitude(x: ArrayLike) -> F64:
@@ -64,15 +67,30 @@ def sphere_intensity(
             scale * _UNITS * contrast**2 * v * sphere_amplitude(qa * radius) ** 2 + background,
             dtype=float,
         )
-    # number-weighted Gaussian in R, 3 sigma either side (R > 0), 61 Gauss-Legendre nodes
+    # number-weighted Gaussian in R, 3 sigma either side (R > 0), Gauss-Legendre in R. The
+    # integrand rings as sin^2(q r): q (hi - lo) / pi periods across the range, and a fixed 61
+    # nodes under-sampled them for a large particle at high Q (R = 2000 A, 2 % wide, Q = 0.5 1/A
+    # read 14 % off). The node count now follows the number of periods; 61 is kept where it was
+    # already exact, so those curves do not change.
     lo, hi = max(radius * (1 - 3 * pd), radius * 1e-3), radius * (1 + 3 * pd)
-    t, wt = np.polynomial.legendre.leggauss(61)
+    flat = qa.ravel()
+    qmax = float(np.max(np.abs(flat[np.isfinite(flat)]), initial=0.0))
+    cycles = qmax * (hi - lo) / math.pi
+    n = int(min(max(_PD_NODES, math.ceil(_PD_NODES_PER_CYCLE * cycles) + 24), _PD_NODES_MAX))
+    t, wt = np.polynomial.legendre.leggauss(n)
     rr = 0.5 * (hi - lo) * t + 0.5 * (hi + lo)
     w = 0.5 * (hi - lo) * wt * np.exp(-0.5 * ((rr - radius) / (pd * radius)) ** 2)
     vols = _vol_sphere(rr)
-    num = (w * vols**2 * sphere_amplitude(qa[..., None] * rr) ** 2).sum(axis=-1)
+    wv2 = w * vols**2
+    num = np.empty(flat.shape)
+    chunk = max(1, int(4e6 // n))
+    for a in range(0, flat.size, chunk):
+        num[a : a + chunk] = (wv2 * sphere_amplitude(flat[a : a + chunk, None] * rr) ** 2).sum(
+            axis=-1
+        )
     den = float((w * vols).sum())
-    return np.asarray(scale * _UNITS * contrast**2 * num / den + background, dtype=float)
+    res = scale * _UNITS * contrast**2 * num.reshape(qa.shape) / den + background
+    return np.asarray(res, dtype=float)
 
 
 def shell_intensity(

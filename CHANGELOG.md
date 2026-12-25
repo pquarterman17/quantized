@@ -26,6 +26,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Small-angle model fit: data with Q in 1/nm were fitted as if Q were in 1/Å, so the radius came back ten times too small under its Å label and the scale a thousand times too large. Q, dQ, the slit length and the range are now converted first.
+- Small-angle sphere with a spread of radii: the size average used too few points for a large particle at high Q (radius 1000 Å, 10 % wide, Q to 0.3 Å⁻¹ read up to 1.7 % off; radius 2000 Å, 2 % wide, Q to 0.5 Å⁻¹ up to 14 %). Curves of smaller particles are unchanged.
+- Small-angle power law without an error column: one point at or below zero decided the whole fit (a clean Q⁻⁴ curve read an exponent of 22). Such points are now left out of that fit, with a warning that counts them.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
@@ -75,6 +78,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- Transition temperature: when a smoothing window set by hand moves the onset, the 10 % and 90 % points or the width by more than their stated error, the result row says so. The numbers are not changed.
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
 - The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).

@@ -6,7 +6,8 @@ or (``background=0``) left out. ``n_fixed=4`` is the classic Porod fit.
 
 Weights come from ``dI`` (absolute sigma). Without errors the fit is done on
 ``ln I`` (every point counts alike in relative terms) and the errors are scaled
-from the scatter of the residuals.
+from the scatter of the residuals; points with ``I <= 0`` have no logarithm and
+are left out of that fit, with a warning that counts them.
 """
 
 from __future__ import annotations
@@ -76,7 +77,8 @@ def power_law_fit(
     ``fit_background=False`` with
     ``background=None`` holds B at zero. ``n_fixed`` holds the exponent (4 = Porod).
     Points with ``I <= B`` are kept when B is fitted (they are data); they are
-    left out only of the log-log start guess.
+    left out only of the log-log start guess. The one exception is a fit without
+    errors, where ``I <= 0`` cannot go on the log scale: those are left out.
     """
     q = np.asarray(q, dtype=float)
     i = np.asarray(i, dtype=float)
@@ -93,6 +95,12 @@ def power_law_fit(
         ok &= q >= q_min
     if q_max is not None:
         ok &= q <= q_max
+    # Without errors the fit is on ln I, which a point with I <= 0 does not have. Such a point
+    # used to be given ln(1e-300) = -691, and one of them decided the whole fit (a clean Q^-4
+    # curve with one negative point read an exponent of 22). They are left out, and counted.
+    n_nonpos = int(np.count_nonzero(ok & (i <= 0))) if d is None else 0
+    if n_nonpos:
+        ok &= i > 0
     idx = np.flatnonzero(ok)
     idx = idx[np.argsort(q[idx], kind="stable")]
     free_b = bool(fit_background)
@@ -184,6 +192,12 @@ def power_law_fit(
     p = math.exp(lp)
     # covariance of ln P and n separately matters for the constant: report P error from ln P
     warnings: list[str] = []
+    if n_nonpos:
+        warnings.append(
+            f"{n_nonpos} point{'s' if n_nonpos != 1 else ''} with I at or below zero "
+            f"{'were' if n_nonpos != 1 else 'was'} left out: without an error column the fit "
+            "is on ln I, which they do not have. Give an error column to keep them."
+        )
     span = float(np.log10(qv[-1] / qv[0]))
     if span < 1.0:
         warnings.append(
