@@ -215,6 +215,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- `qz` now stops quickly only when you close the last tab or quit the browser. A tab the browser put to sleep or discarded, a crash, or a suspended computer no longer stops the server: it waits 24 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`), so the server also stays that long if you close an already discarded tab. Reloading a crashed tab no longer opens it read-only. Checked in Chromium browsers, not yet in Firefox. If a new launch finds port 8000 still taken, the page now says why its autosave is empty.
 - **Combine scans of a polarized measurement uses one scale per scan for all cross sections** ("One scale for all cross sections", on for ++/-- and the like; untick it for one per column). Saved steps keep the scales they were made with. A project saved with the option on opens only in this version or later. (#2068)
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
