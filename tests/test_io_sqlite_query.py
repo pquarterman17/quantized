@@ -184,10 +184,14 @@ def test_large_blob_column_does_not_block_import(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("call", ["instr(b, 'y')", "replace(b, 'x', 'y')"])
 def test_searching_functions_keep_the_small_value_limit(tmp_path: Path, call: str) -> None:
-    db = _empty_db(tmp_path)
-    size = sqlite_query._MAX_SEARCHED_VALUE_BYTES + 1
+    # A stored value: older SQLite versions answer an over-long printf with NULL, not an error.
+    db = tmp_path / "long.db"
+    value = "x" * (sqlite_query._MAX_SEARCHED_VALUE_BYTES + 1)
+    with sqlite3.connect(db) as con:
+        con.execute("create table t (b text)")
+        con.execute("insert into t values (?)", (value,))
     with pytest.raises(ValueError, match="too big"):
-        query_sqlite(db, f"select 1 as a, {call} as c from (select printf('%.*c', {size}, 'x') b)")
+        query_sqlite(db, f"select 1 as a, {call} as c from t")
 
 
 @pytest.mark.parametrize(

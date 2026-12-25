@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from quantized.app import app
 from quantized.io import prefs_store
+from quantized.routes import _offloop
 
 
 def _nested(depth: int) -> str:
@@ -45,11 +46,41 @@ def test_prefs_file_already_too_deep_still_loads(client: TestClient, depth: int)
     assert response.json()["slots"] == {}
 
 
-@pytest.mark.parametrize("depth", [990, 5000])
-def test_rejected_nested_input_is_a_422(client: TestClient, depth: int) -> None:
-    response = client.post(
+def _fit(client: TestClient, depth: int):  # type: ignore[no-untyped-def]
+    return client.post(
         "/api/fitting/fit",
         content='{"x":[' + "[" * depth + "]" * depth + "]}",
         headers={"content-type": "application/json"},
     )
-    assert response.status_code == 422
+
+
+def _unparsed(response) -> bool:  # type: ignore[no-untyped-def]
+    """The framework's answer when the JSON decoder itself gives up on the body."""
+    detail = {"detail": "There was an error parsing the body"}
+    return bool(response.status_code == 400 and response.json() == detail)
+
+
+def test_rejected_nested_input_is_a_422(client: TestClient) -> None:
+    assert _fit(client, 600).status_code == 422
+
+
+@pytest.mark.parametrize("depth", [980, 990, 5000, 400_000])
+def test_input_near_or_past_the_decoder_limit_is_a_client_error(
+    client: TestClient, depth: int
+) -> None:
+    """How deep the decoder reads depends on the interpreter: Python 3.11 stops
+    before 990, Windows before 5000."""
+    response = _fit(client, depth)
+    assert response.status_code == 422 or _unparsed(response)
+
+
+def test_input_the_decoder_gives_up_on_is_a_400(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The decoder's own refusal, forced, so that every platform checks it."""
+
+    def too_deep(_body: bytes | str) -> object:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(_offloop, "_loads", too_deep)
+    assert _unparsed(_fit(client, 1))
