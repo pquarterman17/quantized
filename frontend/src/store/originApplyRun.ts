@@ -53,7 +53,7 @@ import type { AxisLabelStyles, Dataset, OriginFigure } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { applyMapPage } from "./originApplyMapPage";
-import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
+import { applyFamily, applySpatialPanels, layerOverlays } from "./originApplyPanels";
 import { stageCategoryDataset } from "./originApplyCategories";
 import { stageStatTextDataset } from "./originApplyStatText";
 import { figureWindow, pairWindow } from "./originApplyWindow";
@@ -182,7 +182,7 @@ export function runOriginFigureApply(
   // the clicked layer id or display name), so every layer and entry point
   // rebuilds the same overlay without colliding across imports.
   const allFigures = get().originFigures;
-  const layerFamily = figureLayerFamily(entry, allFigures);
+  const layerFamily = applyFamily(entry, allFigures, prepare, siblings, get().datasets, libs);
   const familyIds = new Set(layerFamily.map((member) => member.id));
   // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
   // (lib/originSamePage); over any other page or plot the apply starts from the page's own, as it always did for notes.
@@ -239,7 +239,7 @@ export function runOriginFigureApply(
   // F-480: Origin's plot range rides the overlay as blanked rows; a window the sheet cannot hold builds none (refused below)
   const bookWin = y2Pair || topPair || multiY ? pairWindow([main, right, top, ...(yExtra ?? [])].filter((f): f is OriginFigure => !!f), bookDs) : figureWindow(fig, bookDs, false);
   if (bookWin.refusal && (y2Pair || topPair || multiY)) toast(bookWin.refusal, "info");
-  const overlay = bookWin.refusal || fig.bar_categories ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange, !statFold, hostedGroup?.hosted.map((m) => m.figure), yExtra);
+  const overlay = bookWin.refusal || fig.bar_categories ? null : buildOverlayDataset(main, siblings, right ?? top, ownX || (!!y2Pair && !!fig.second_y_pair && !!bookWin.rowRange) /* a split layer's window: from either half */, top && topXMap(main, top), bookWin.rowRange, !statFold, hostedGroup?.hosted.map((m) => m.figure), yExtra);
   if (overlay) {
     const maskedHidden = overlay.metadata?.origin_masked_hidden as Record<string, number> | undefined;
     if (maskedHidden) toast(`${fig.name}: ${Object.entries(maskedHidden).map(([c, n]) => `${n} masked cell${n === 1 ? "" : "s"} of ${c}`).join(", ")} not drawn, as in Origin (the worksheet keeps the values)`, "info");
@@ -320,8 +320,7 @@ export function runOriginFigureApply(
   // primary Y axis, layer-2 curves on the secondary (y2) axis — instead
   // of just the clicked layer's own curves. Axis range/log come from the
   // LOWER layer number (Origin draws layer 1's axis as the "main" one).
-  const mappedFigures = get().originFigures.map(prepare);
-  const partner = libs.doubleYPartner(resolvedEntry, mappedFigures);
+  const partner = libs.doubleYPartner(resolvedEntry, layerFamily.map(prepare));
   const dsForPartner = partner ? get().datasets.find((d) => d.id === entry.datasetId) : null;
   if (partner && dsForPartner) {
     const resolvedPartner = prepare(partner);
@@ -339,6 +338,7 @@ export function runOriginFigureApply(
       set({
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_AXIS,
+        ...(fig.second_y_pair ? { rowRange: bookWin.rowRange } : {}), // F-480: a split layer keeps its plot range
         ...withOriginScales(lower.figure, upper.figure, originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt))),
         xKey: baseSel.xKey,
         // The plotted-channel list derives from yKeys ALONE (y2Keys only tags
@@ -356,6 +356,7 @@ export function runOriginFigureApply(
           libs.figureCurveErrKeys(upper.figure, dsForPartner),
         ),
         y2Keys: partnerSel.yKeys,
+        ...(fig.second_y_pair && bookWin.refusal ? { yKeys: [], y2Keys: [] } : {}), // a range the sheet cannot hold: empty, told above
         // Layer 2's own axis state -> the secondary axis (13.2 #6): range,
         // scale (withOriginScales), and title (falls back to auto when undecoded).
         y2AxisLabel: rightTitleLabel(upper.figure, false),
@@ -393,7 +394,7 @@ export function runOriginFigureApply(
   // to a dataset + plotted channels (all-or-nothing). Falls through to the
   // clicked layer's own single-layer apply below, with a status note, when
   // any layer doesn't resolve.
-  const family = figureLayerFamily(entry, get().originFigures).map(prepare);
+  const family = layerFamily.map(prepare);
   // F-480: a layer with a plot range draws only through its own overlay (`layerOverlays`); plain panels have no window
   if (family.length >= 2 && family.some((member) => member.figure.row_range)) {
     toast(`${fig.name}: a layer's plot range cannot be drawn on the panels here — showing this layer only`, "info");

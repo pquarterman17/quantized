@@ -22,6 +22,7 @@ import { originSheetName } from "./grouping";
 import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type OverlayBound } from "./originOverlay";
 import { stampFillBetween } from "./originOverlayFill";
 import { framesCoincide } from "./originPanels";
+import { sameAxisRange } from "./originSameRange";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
 import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
@@ -313,11 +314,6 @@ export function overlayY2Columns(data: DataStruct | null | undefined): number[] 
   return Array.isArray(arr) ? arr.filter((v): v is number => Number.isInteger(v)) : [];
 }
 
-function rangesEqual(aFrom: number, aTo: number, bFrom: number, bTo: number): boolean {
-  const tol = 1e-6 * Math.max(1, Math.abs(aTo - aFrom));
-  return Math.abs(aFrom - bFrom) <= tol && Math.abs(aTo - bTo) <= tol;
-}
-
 /** [lower, upper] when `family` (one graph window's layers) is a double-Y
  *  window, whichever datasets its layers use (`doubleYPartner` takes only a
  *  same-dataset pair), so a cross-book main layer no longer drops its right-axis layer
@@ -330,8 +326,8 @@ export function overlayDoubleYPair<T extends { figure: OriginFigure }>(family: T
   const [lower, upper] = [...family].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
   const [a, b] = [lower.figure, upper.figure];
   if (!(a.curves ?? []).length || !(b.curves ?? []).length) return null;
-  if (!rangesEqual(a.x_from, a.x_to, b.x_from, b.x_to)) return null;
-  if (rangesEqual(a.y_from, a.y_to, b.y_from, b.y_to)) return null;
+  if (!sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
+  if (sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log)) return null;
   // Frames must be DECODED and coincide: two stacked panels with undecoded
   // frames keep the spatial multi-panel apply (fail closed toward it).
   if (!a.frame || !b.frame || !framesCoincide(a.frame, b.frame)) return null;
@@ -380,8 +376,8 @@ export function overlayTopXPair<T extends { figure: OriginFigure }>(family: T[])
   if (!(a.curves ?? []).length || !(b.curves ?? []).length) return null;
   if (a.x_log || b.x_log || a.y_log !== b.y_log) return null;
   if (!(a.x_to !== a.x_from && b.x_to !== b.x_from)) return null;
-  if (!rangesEqual(a.y_from, a.y_to, b.y_from, b.y_to)) return null;
-  if (rangesEqual(a.x_from, a.x_to, b.x_from, b.x_to)) return null;
+  if (!sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log)) return null;
+  if (sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
   if (!a.frame || !b.frame || !framesCoincide(a.frame, b.frame)) return null;
   return [lower, upper];
 }
