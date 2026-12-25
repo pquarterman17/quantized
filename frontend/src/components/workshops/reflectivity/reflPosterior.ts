@@ -153,6 +153,7 @@ function decodeMisfit(v: unknown): { misfit?: ReflMisfit } {
       n_points: num(v.n_points) ?? 0,
       reduced_chi2: num(v.reduced_chi2) ?? 0,
       limit: num(v.limit) ?? 0,
+      ...(str(v.channel) ? { channel: str(v.channel) as string } : {}),
       message: str(v.message) as string,
     },
   };

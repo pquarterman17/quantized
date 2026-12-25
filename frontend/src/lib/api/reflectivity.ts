@@ -262,6 +262,8 @@ export interface ReflMisfit {
   n_points: number;
   reduced_chi2: number;
   limit: number;
+  /** Set when one channel is far off; the numbers above are then that channel's. */
+  channel?: string;
   message: string;
 }
 

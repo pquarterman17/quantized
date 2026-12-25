@@ -38,6 +38,11 @@ describe("a run that does not fit the data", () => {
     expect(screen.getByTestId("ws-dream-verdict").textContent).toBe(line);
   });
 
+  it("names the channel when only one is far off", () => {
+    const s = posteriorSummary(dreamResult({ misfit: { ...misfit, channel: "+-" } }), DREAM_DEFAULTS, RAN);
+    expect(misfitLine(decodePosterior(s)!)).toMatch(/^Channel \+- is far from the data/);
+  });
+
   it("marks the band datasets made from it", () => {
     const out = bandDatasets(converged(), makeRecord({}, ["a"]), [makeDataset("a")], RAN);
     expect(JSON.stringify(out.map((d) => d.data.metadata))).toContain(misfit.message);

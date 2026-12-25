@@ -173,6 +173,20 @@ def test_bounds_of_0_to_360() -> None:
     np.testing.assert_allclose(angles, 180.0, atol=2.0)
 
 
+@pytest.mark.parametrize(("offset", "moved"), [(1.0, True), (3.0, True), (4.0, False)])
+def test_chains_move_only_toward_something_that_nearly_fits(offset: float, moved: bool) -> None:
+    """Every residual off by ``offset`` at the best angle: reduced chi-squared about its square."""
+    params = _params("L1.mangle")
+    x0, pop = _ball(params)
+
+    def residuals(x: np.ndarray) -> np.ndarray:
+        a = np.radians(params.lo[0] + x[0] * params.span[0])
+        return np.r_[30.0 * (np.cos(a) + 1.0), 30.0 * np.sin(a), np.full(100, offset)]
+
+    out = seed_orientations(params, x0, pop, residuals, lambda x: None)
+    assert (out is not pop) == moved
+
+
 def test_many_angles_try_a_bounded_number_of_orientations() -> None:
     sizes = [2, 4, 4, 4, 4]
     combos = refl_dream_start._combinations(sizes)
@@ -260,7 +274,11 @@ def test_every_chain_starts_at_the_truth_or_its_mirror_image(
 def test_one_bad_channel_is_not_hidden_by_the_good_ones() -> None:
     assert misfit(1400.0, 402, 2) is None
     off = misfit(1400.0, 402, 2, [("a", 400.0, 400), ("b", 1000.0, 2)])
-    assert off is not None and " in b " in str(off["message"]) and off["n_points"] == 2
+    assert off is not None and off["channel"] == "b" and off["n_points"] == 2
+    assert "channel b" in str(off["message"])
+    # error bars 1.5 times too small everywhere: a small channel's scatter is no misfit
+    assert misfit(2.25 * 430, 430, 4, [("a", 2.25 * 400, 400), ("b", 6.0 * 15, 15),
+                                       ("c", 2.25 * 15, 15)]) is None
 
 
 # ── end to end ───────────────────────────────────────────────────────────────

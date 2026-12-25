@@ -19,7 +19,8 @@ that one table does not hold two mirror images whose median describes neither. A
 polish found is used as it is: changing one angle of it would be another model.
 
 Only the starting population changes, so DREAM's stationary distribution does not. With no
-free magnetic angle, or when the fit's own orientation is the only one with any weight, the
+free magnetic angle, when the fit's own orientation is the only one with any weight, or when
+nothing found comes near to fitting, the
 given population is returned as it is and nothing is drawn from the random stream, so the
 run is draw for draw what it would be without this module.
 
@@ -38,6 +39,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import least_squares
 
+from quantized.calc.refl_fit_verdict import chi2_limit
 from quantized.calc.refl_model import ReflParams
 
 __all__ = ["MAX_ORIENTATIONS", "MAX_POLISH", "POLISH_EVALUATIONS", "screening_cost",
@@ -64,6 +66,11 @@ _TWIN = 1e-2
 #: ball is up to 0.1 of the bounds wide where the slope vanishes: kept, it would straddle 0
 #: or 180 and climb into the twin on the other side.
 _TIGHT = 0.1
+#: Chains move only when the best solution found has a reduced chi-squared no larger than
+#: this (error bars about three times too small). Past it the screen has found nothing that
+#: fits, and dealing every chain into its least bad peak would take away the wider ball's
+#: chance of finding something better.
+_TRUSTED = 10.0
 
 Residuals = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 Jacobian = Callable[[NDArray[np.float64]], "NDArray[np.float64] | None"]
@@ -249,7 +256,11 @@ def seed_orientations(params: ReflParams, x0: NDArray[np.float64], pop: NDArray[
         return pop
     angles = _Angles(params, x0)
     found = _screen(angles, residuals, jacobian)
-    counts = _shares(np.array([_chi2(r) for _, r in found]), len(pop))
+    chi2 = np.array([_chi2(r) for _, r in found])
+    dof = max(found[0][1].size - x0.size, 1)
+    if not chi2.min() <= dof * max(_TRUSTED, chi2_limit(dof, 1e-6)):
+        return pop
+    counts = _shares(chi2, len(pop))
     # The fit's own orientation keeps the ball it was given only while its polish stayed by
     # the fit: one that travelled found somewhere the ball is not.
     home = found[0][0]

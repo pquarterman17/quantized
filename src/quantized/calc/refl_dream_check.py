@@ -32,25 +32,30 @@ def misfit(chi2: float, n_points: int, n_free: int,
     """What to say when even the best draw is far from the data, else None.
 
     ``channels`` holds ``(name, chi2, points)`` of each channel at that draw: one that is not
-    described at all can hide among many good points, so each is also judged on its own."""
+    described at all can hide among many good points, so each is also judged on its own,
+    against its chance limit scaled by the pooled reduced chi-squared: error bars that are
+    too small everywhere are the pooled test's business, not one channel's."""
     dof = max(n_points - n_free, 1)
-    judged = [("", chi2, n_points, dof)]
+    pooled = max(chi2 / dof, 1.0) if math.isfinite(chi2) else 1.0
+    judged = [("", chi2, n_points, dof, max(MISFIT_REDUCED, chi2_limit(dof, MISFIT_P)))]
     if len(channels) > 1:
-        judged += [(f" in {name}", c, n, n) for name, c, n in channels]
-    for where, total, count, free in judged:
-        limit = max(MISFIT_REDUCED, chi2_limit(max(free, 1), MISFIT_P))
-        reduced = total / max(free, 1)
+        judged += [(name, c, n, n, max(MISFIT_REDUCED, pooled * chi2_limit(n, MISFIT_P)))
+                   for name, c, n in channels if n > 0]
+    for name, total, count, free, limit in judged:
+        reduced = total / free
         if math.isfinite(total) and reduced > limit:
+            where = f"At the best draw of this run, channel {name}" if name else (
+                "The best draw this run found")
             return {
                 "chi2": float(total), "n_points": count, "reduced_chi2": float(reduced),
-                "limit": float(limit),
+                "limit": float(limit), **({"channel": name} if name else {}),
                 "message": (
-                    f"The best chi-squared this run found{where} is {total:.4g} on {count} "
-                    f"points (reduced {reduced:.3g}; about 1 is expected, {limit:.3g} is the "
-                    "limit here). No draw describes the data within its error bars, so these "
-                    "intervals are not the uncertainty of a model that fits it: the model or a "
-                    "starting value is wrong, the sampler is in a wrong solution, or the error "
-                    "bars are far too small."
+                    f"{where} has chi-squared {total:.4g} on {count} points (reduced "
+                    f"{reduced:.3g}; about 1 is expected, {limit:.3g} is the limit here). No "
+                    "draw describes the data within its error bars, so these intervals are not "
+                    "the uncertainty of a model that fits it: the model or a starting value is "
+                    "wrong, the sampler is in a wrong solution, or the error bars are far too "
+                    "small."
                 ),
             }
     return None
