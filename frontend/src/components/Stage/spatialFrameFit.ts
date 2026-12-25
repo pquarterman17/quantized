@@ -29,6 +29,7 @@ import { resolvePlotBg } from "../../lib/uplotOpts";
 import type { PixelRect } from "../../lib/panelLayout";
 import { placeSpatialPanel } from "./spatialPanelDiv";
 import { plotRatio } from "../../lib/plotRatio";
+import { titledRects } from "./spatialPanelTitles";
 
 export type { Outsets };
 
@@ -62,6 +63,31 @@ export function plotOutsets(u: uPlot): Outsets {
   };
 }
 
+/** The bands that hold something DRAWN, for a caption over the panel below. An x axis whose numbers are left to that panel (`BandPlan.lost`,
+ *  a shared axis) keeps its band but draws only its tick marks in it, and one whose title Origin leaves blank keeps an empty title band. */
+export function textOutsets(u: uPlot, p: Pick<SpatialPanel, "xAxisLabel">): Outsets {
+  const o = plotOutsets(u);
+  const a = u.axes?.[0] as (uPlot.Axis & { _values?: unknown; _size?: number }) | undefined;
+  if (!a || a.label) return o; // an uPlot title fills its band
+  const marks = Math.max(a.ticks?.size ?? 10, a.gap ?? 0); // Origin's own ticks are painted in the gap
+  const blank = Array.isArray(a._values) && a._values.every((v) => v == null || !String(v).trim());
+  if (blank) return { ...o, b: Math.min(o.b, marks) };
+  return p.xAxisLabel === null && a._size ? { ...o, b: Math.min(o.b, a._size) } : o; // any other title the app draws itself, in its band
+}
+
+/** A plot whose size changed may pick other numbers, and with them another band (a number at the top edge needs a margin): on a page with panel
+ *  titles, which stand right on the frames, lay the page out again when that happened. uPlot settles in a microtask queued by its `setSize`,
+ *  so this one runs after it. At most twice. */
+export function placeAgain(panels: readonly SpatialPanel[], plots: () => readonly (uPlot | undefined)[], turn: number, redo: () => void): void {
+  if (turn >= 2 || !panels.some((p) => p.title)) return;
+  const now = plots();
+  const key = (): string => JSON.stringify(now.map((u) => u && plotOutsets(u)));
+  const was = key();
+  queueMicrotask(() => {
+    if (plots().every((u, i) => u === now[i]) && key() !== was) redo();
+  });
+}
+
 /** Lay the panels' PLOT AREAS on the decoded frame rects inside a `w` x `h` host
  *  (`spatialPixelRects`). Returns false, touching nothing, when the frames are
  *  untrusted (null rects); else every panel's plot area in host pixels. */
@@ -75,6 +101,8 @@ export function placeFramedPanels(
   plots: readonly (uPlot | undefined)[],
   bg?: PlotBg,
   plan: BandPlan | null = null,
+  /** The app's tick size, px: a page whose panels have titles makes room for them (`lib/panelTitles`). */
+  textPx = 16,
 ): PixelRect[] | null {
   const inset = panels.map((p) => !!p.inset);
   const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? statOutsets(plan, i) : { l: 0, t: 0, r: 0, b: 0 }));
@@ -90,7 +118,8 @@ export function placeFramedPanels(
     if (!grown) break;
     placed = grown;
   }
-  const { rects, ml, mt, page } = placed;
+  const { ml, mt, page } = placed;
+  const rects = titledRects(panels, placed, plots.map((u, i) => (u ? textOutsets(u, panels[i]) : out[i])), w, textPx, plan?.scale ?? 1, divs);
   // a layer that stands partly over an earlier one (an Origin inset hanging past its parent's frame) is painted above it
   // on the same opaque face as a contained inset; frames that only touch are not (the export's `rect_overlaps`)
   const over = rects.map((r, i) => inset[i] || rects.some((q, j) => {
@@ -141,13 +170,17 @@ export function framedBandPlanFor(
   base: readonly Outsets[],
   info: readonly ReturnType<typeof panelBandInfo>[],
   blankX: ReadonlySet<number> = new Set(),
+  textPx = 16,
 ): BandPlan | null {
   const planFor = (blank: ReadonlySet<number>) => framedBandPlan(
     panels.map((p, i) => {
       const off = blank.has(i) && !p.stat;
       return { inset: !!p.inset, out: { ...base[i], b: off ? 0 : base[i].b }, ...info[i], ...(off ? { xTitleLen: 0 } : {}) };
     }),
-    (out) => framedRects(w, h, panels, fit, pageSetup, out)?.rects ?? null,
+    (out, s) => {
+      const at = framedRects(w, h, panels, fit, pageSetup, out);
+      return at && titledRects(panels, at, out, w, textPx, s);
+    },
   );
   // The panels that would share the X axis of the one below if the gap between them were not counted. Where the plan
   // cannot keep such a panel's numbers, they are left to the panel below and the rest of the page is planned without

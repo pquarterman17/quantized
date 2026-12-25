@@ -6,15 +6,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { annotationsSettled } from "../../lib/annotationsLoader";
 import { shapesSettled } from "../../lib/shapesLoader";
+import { useAnnotationTextDialog } from "../../store/annotationTextDialog";
 import { useApp } from "../../store/useApp";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatDrawData } from "./statRender";
 
-const created = vi.hoisted(() => [] as unknown[]);
-vi.mock("./objectMenusLoader", async (orig) => ({
-  ...(await orig<typeof import("./objectMenusLoader")>()),
-  withObjectMenus: (run: (m: { createAnnotationFromDialog: (a: unknown) => void }) => void) => run({ createAnnotationFromDialog: (a) => created.push(a) }),
-}));
+// The real module, at once: how it loads is objectMenus.cold.test.tsx.
+vi.mock("./objectMenusLoader", async (orig) => {
+  const actions = await import("./annotationShapeActions");
+  return { ...(await orig<typeof import("./objectMenusLoader")>()), withObjectMenus: (run: (m: typeof actions) => void) => run(actions) };
+});
 
 const box = (label: string, q: [number, number, number], lo: number, hi: number) =>
   ({ label, q1: q[0], median: q[1], q3: q[2], iqr: q[2] - q[0], whislo: lo, whishi: hi, mean: q[1], n: 9, fliers: [] });
@@ -33,7 +34,8 @@ describe("drawing on a statistics plot", () => {
   beforeEach(async () => {
     (globalThis as { ResizeObserver?: unknown }).ResizeObserver = NoopObserver;
     await Promise.all([annotationsSettled, shapesSettled]);
-    created.length = 0;
+    useAnnotationTextDialog.getState().close();
+    useApp.setState({ annotations: [] });
     act(() => useApp.setState({ annotations: [], shapes: [], selectedShapeId: null, plotTool: "pointer", xLim: null, drawShapeKind: null }));
   });
 
@@ -105,14 +107,21 @@ describe("drawing on a statistics plot", () => {
     expect(useApp.getState().shapes[0]?.look?.pin).toBe("2|label:b"); // the move was one step
   });
 
-  it("a text box commits through the same pin and opens the same dialog", async () => {
+  it("a text box commits through the same pin and asks for its text the same way", async () => {
     const { commitDrawn } = await import("./useShapeDraw");
+    const answer = (text: string) => {
+      expect(useAnnotationTextDialog.getState().title).toBe("Text box"); // no press was seen here, so the dialog asks
+      act(() => useAnnotationTextDialog.getState().resolve!(text));
+    };
     act(() => commitDrawn("textbox", 1.9, 6, 1.9, 6, undefined, "2|label:b"));
-    expect(created).toHaveLength(1);
-    expect(created[0]).toMatchObject({ x: 1.9, y: 6, title: "Text box", look: { pin: "2|label:b" } });
-    expect(created[0]).not.toHaveProperty("size"); // the plot sizes its own notes
+    answer("on b");
+    await waitFor(() => expect(useApp.getState().annotations).toHaveLength(1));
+    expect(useApp.getState().annotations[0]).toMatchObject({ x: 1.9, y: 6, text: "on b", look: { pin: "2|label:b" } });
+    expect(useApp.getState().annotations[0]).not.toHaveProperty("size"); // the plot sizes its own notes
     act(() => commitDrawn("textbox", 1, 2, 1, 2));
-    expect(created[1]).toHaveProperty("size"); // the X-Y plot's text box keeps its size
-    expect(created[1]).not.toHaveProperty("look");
+    answer("free");
+    await waitFor(() => expect(useApp.getState().annotations).toHaveLength(2));
+    expect(useApp.getState().annotations[1]).toHaveProperty("size"); // the X-Y plot's text box keeps its size
+    expect(useApp.getState().annotations[1]).not.toHaveProperty("look");
   });
 });

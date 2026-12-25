@@ -10,6 +10,7 @@
 // this module imports that one, so a barrel there would close a cycle and put
 // the Stage routing into the graph of every importer of the builders.
 
+import { withImportedTitle } from "./importedTitle";
 import { emptyGraphReason } from "./linkedCurvesLite";
 import type { FigureSpec } from "./api/figures";
 import type { StoreGet } from "./exportActive";
@@ -200,6 +201,6 @@ export function buildStageFigureSpec(
   // An x-break row or a facet grid draws each layer on its own panel, and says which ones it leaves out (lib/layerPanels).
   const paneled = withPanelLayers(withLiveLegendCorner(placed.spec), view.layers, st.datasets); // an "auto" legend where the screen put it
   if (paneled.note) extra.onLeftOut?.(paneled.note);
-  const overlaid = paneled.spec;
+  const overlaid = focused?.pageId ? withImportedTitle(paneled.spec, focused.pageId, st.originFigures) : paneled.spec;
   return extra.transparent === undefined ? overlaid : { ...overlaid, transparent: extra.transparent };
 }

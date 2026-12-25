@@ -14,6 +14,7 @@ import type { Dataset } from "../../lib/types";
 import { pressEscape } from "../../test/pressEscape";
 import { useApp } from "../../store/useApp";
 import { useGlobalShortcuts } from "../../useGlobalShortcuts";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -35,6 +36,7 @@ const seed = (count: number): void => {
 const renderedTiles = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("[data-library-tile]")];
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   useApp.setState({
     datasets: [], folders: [], workbooks: [], originFigures: [], editableFigures: [],
     figureDocs: [], pages: [], reports: [], selectedIds: [], librarySelection: null,

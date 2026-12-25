@@ -111,8 +111,9 @@ function badPick(get: SliceGet, destination: Awaited<ReturnType<typeof pickSaveD
   return source ? `save refused — "${baseName(destination)}" is the data source of "${source.name}". Choose another name.` : null;
 }
 
-/** `drive`: where the open project's drive stands, when the caller has just asked. */
-export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck, at = get().dirtyRevision): Promise<void> {
+/** `drive`: where the open project's drive stands, when the caller has just asked.
+ *  `nameFirst` (a first Save with no picker): ask the name before the download. */
+export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck, at = get().dirtyRevision, nameFirst = false): Promise<void> {
   // A save that waited goes on only if the document it was pressed on is still open.
   const { docEpoch: pressedOn, currentProject: pressed } = get();
   const moved = (): boolean => get().docEpoch !== pressedOn;
@@ -288,7 +289,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck, a
   const browser = await import("./browserSave");
   const name = projectSaveName(get());
   if (await browser.browserSaveAs(content, name, browserReport(get, () => snap), snap.doc)) return;
-  browser.browserDownload(content, name, snap.doc);
+  if (!(await browser.browserDownload(content, name, snap.doc, nameFirst))) return;
   markClean(get, snap); // the downloaded file IS this workspace
   sayOk(get, snap);
 }
@@ -337,7 +338,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     let saved: Written | undefined;
     return browser.quickSave(
       () => serializeCurrentWorkspace(get, undefined, (w) => (saved = w)),
-      () => runSaveWorkspaceToFile(get),
+      () => runSaveWorkspaceToFile(get, undefined, undefined, get().browserFileName === null),
       browserReport(get, () => saved),
     );
   }

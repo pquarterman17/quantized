@@ -95,7 +95,7 @@ export default function StackCurvesDialog({ onClose }: { onClose: () => void }) 
         {refusal ?? (bad ? "Type a number (or numbers separated by commas)." : `${channels.length} curves${measures.length < channels.length ? ` in ${measures.length} measurements` : ""}: the first stays, each next sits above the one before it. Only the drawing moves; the data keep their values.`)}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", marginTop: 4 }}>
-        <ApplyButtons onOk={() => { write(); onClose(); }} onApply={write} onCancel={onClose} disabled={!!refusal || bad} />
+        <ApplyButtons onOk={() => { write(); onClose(); }} onApply={write} onCancel={onClose} disabledReason={refusal ?? (bad && "Type a number (or numbers separated by commas).")} />
       </div>
     </div>
   );

@@ -88,6 +88,10 @@ def _edge_width(record: bytes) -> float | None:
     return max(round(size500 / 500.0 * n / 200.0, 4), HAIRLINE_PT)
 
 
+# glyphs that are only a stroke: with no edge they would not show at all
+_STROKE_ONLY = frozenset({"plus", "cross", "star", "hbar", "vbar"})
+
+
 def symbol_look_fields(
     record: bytes, out: dict[str, str | float], palette: Sequence[str]
 ) -> None:
@@ -110,6 +114,8 @@ def symbol_look_fields(
     seen = out.get("markerFill") == "hollow" or "markerFillColor" in out or "markerInterior" in out
     if seen and kind != _SPHERE and (width := _edge_width(record)) is not None:
         out["markerEdgeWidth"] = width
+    if "markerAlpha" in out and not seen and out.get("symbol") not in _STROKE_ONLY:
+        out["markerEdgeWidth"] = 0.0  # the whole symbol is see-through: no opaque edge (F-1612)
     sym = out.get("color")
     if out.get("style") != "line_symbol" or not isinstance(sym, str):
         return

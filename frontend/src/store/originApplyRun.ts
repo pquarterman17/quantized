@@ -21,8 +21,7 @@ import { lit } from "../lib/macro";
 import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
 import { originRefLines, refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { barsBeneath } from "../lib/originPanelPairs";
-import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
-import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
+import { figureLabel, type OriginFigureEntry } from "../lib/originFigures";
 import {
   buildOverlayDataset,
   originOverlayDataset,
@@ -62,7 +61,10 @@ import { applyFamily, applySpatialPanels, layerOverlays } from "./originApplyPan
 import { stageCategoryDataset } from "./originApplyCategories";
 import { stageStatTextDataset } from "./originApplyStatText";
 import { figureWindow, pairWindow } from "./originApplyWindow";
-import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
+import { startOriginView } from "./originApplyReset";
+import { withOwnStatMarks } from "./originOwnMarks";
+import { listed, ownValueNames, pageHere, pageLayers, showPage } from "./originPageHere";
+import { ORIGIN_FIGURE_AXIS } from "./originApplyState";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { bookErrorLayer } from "./windowDefaults";
@@ -75,34 +77,9 @@ const titleLabels = (styles: AxisLabelStyles, l: { x: string; y: string; y2?: st
 };
 
 export { originFigureWithSourceMappings } from "../lib/originSources";
+export { originFigureSourceDatasetIds } from "./originPageHere";
 export { runOriginFigureApplyTitled } from "./originApplyTitle"; // names the window an applied page lands on
 export { reportOriginNotOpened } from "./originApplyNotOpened"; // says why a page that cannot open did not
-
-/** Import-scoped source datasets the complete graph family may read. Kept in
- * the apply chunk because discovery is only needed after an apply gesture. */
-export function originFigureSourceDatasetIds(
-  entry: OriginFigureEntry,
-  figures: OriginFigureEntry[],
-  datasets: Dataset[],
-): string[] {
-  const siblingSet = new Set(entry.siblingIds);
-  const family = figureLayerFamily(entry, figures);
-  const ids = new Set<string>();
-  const books = new Set<string>();
-  for (const member of family.length ? family : [entry]) {
-    if (member.datasetId && siblingSet.has(member.datasetId)) ids.add(member.datasetId);
-    for (const mappedId of Object.values(member.sourceOverrides ?? {})) {
-      if (siblingSet.has(mappedId)) ids.add(mappedId);
-    }
-    for (const curve of member.figure.curves ?? []) books.add(curve.book);
-  }
-  for (const ds of datasets) {
-    if (!siblingSet.has(ds.id)) continue;
-    const book = String((ds.data.metadata ?? {}).origin_book ?? "");
-    if (books.has(book)) ids.add(ds.id);
-  }
-  return [...ids];
-}
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
@@ -140,7 +117,7 @@ export function runOriginFigureApply(
   label: string,
   entry: OriginFigureEntry & { datasetId: string },
   id: string,
-  opts: { newWindow?: boolean } | undefined,
+  opts: { newWindow?: boolean; keepOwn?: boolean } | undefined,
   libs: OriginApplyLibs,
 ): void {
   if (!entry.figure.pie) libs.dropFigurePie(); // a page that is no pie takes the Pie window of the page before it away (every path below)
@@ -159,7 +136,12 @@ export function runOriginFigureApply(
   // item 9's "window title from figureLabel / doc name". (A Library OPEN
   // asks for this itself when the focused window carries edits for other
   // data — figures audit B1, `components/Library/libraryOpen.ts`.)
-  if (opts?.newWindow) {
+  // A window that holds what only the user can have made is left alone too when it cannot say which page it shows (a file saved before a
+  // window named its page), and, on a Library open (`keepOwn`), when it shows another one: nothing is thrown away or carried onto this page.
+  const here = opts?.newWindow ? "same" : pageHere(get(), entry);
+  const kept = here === "unknown" || (here === "other" && opts?.keepOwn) ? ownValueNames(get()) : [];
+  if (kept.length) toast(`${figureLabel(entry)}: opened in its own window, so the graph that was here keeps your ${listed(kept)}.`, "info");
+  if (opts?.newWindow || kept.length) {
     const s = get();
     const title = dedupeWindowTitle(
       figureLabel(entry),
@@ -194,7 +176,8 @@ export function runOriginFigureApply(
   const noteLines = (drawn: OriginFigure[]) => { const note = refLinesLeftOut(fig.name, layerFamily.map((m) => prepare(m).figure), drawn); if (note) toast(note, "info"); };
   // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
   // (lib/originSamePage); over any other page or plot the apply starts from the page's own, as it always did for notes.
-  const samePage = windowShowsPage(get(), familyIds);
+  const samePage = pageHere(get(), entry) === "same";
+  const page = samePage ? pageLayers(entry, get().originFigures) : null;
   const own = <T extends { id: string }>(cur: readonly T[], prefix: string, fresh: T[]): T[] => (samePage ? keepOwnObjects(cur, prefix, fresh) : fresh);
   const marks = (f: OriginFigure) => samePage
     ? originDataMarkPatch(get().shapes, f, entry.id)
@@ -266,7 +249,7 @@ export function runOriginFigureApply(
       toast(`built overlay — ${overlay.labels.length} curves`, "ok");
     }
     if (targetId) {
-      get().setActive(targetId);
+      startOriginView(set, get, targetId, page);
       const src = refreshed.data;
       const n = src?.labels.length ?? 0;
       const y2 = overlayY2Columns(src);
@@ -275,19 +258,6 @@ export function runOriginFigureApply(
       const yn = overlayYnColumns(src); // F-1174: Y3+ columns
       const errs = overlayErrorState(src); // Origin error-bar columns: whiskers only
       set({
-        // F4.4 review L1: every branch below that installs a plot onto an
-        // ALREADY-active dataset must clear the durable `facetKey`
-        // binding explicitly -- `setActive` only resets it on a GENUINE
-        // dataset switch (`datasetViewDefaults`), so re-applying a figure
-        // onto the dataset that's already showing would otherwise leave a
-        // prior `facetByColumn`'s binding in place, and a later focus
-        // round-trip would resurrect that REPLACED facet grid instead of
-        // this plain/spatial one (`useEffectiveComposition`'s fallback).
-        // `composition` itself needs no matching explicit clear here --
-        // `setActive`'s `focusTransientReset()` already nulls it
-        // UNCONDITIONALLY, genuine switch or not.
-        ...ORIGIN_FIGURE_MODE_RESET,
-        ...ORIGIN_FIGURE_Y2_RESET,
         ...(yn.length && yExtra ? { yAxes: yExtra.map(extraYOf), yAxisOf: Object.fromEntries(yn.flatMap(([n, cols]) => cols.map((c) => [c, +n]))) } : {}),
         ...ORIGIN_FIGURE_AXIS,
         // B2: the top layer's own X; each axis' Origin "Divide by" (lib/originTickDivide).
@@ -321,7 +291,7 @@ export function runOriginFigureApply(
       });
       noteLines(layers);
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
-      recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
+      showPage(set, get, overlaySource);
       get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
@@ -346,9 +316,8 @@ export function runOriginFigureApply(
         ...baseSel.yKeys,
         ...partnerSel.yKeys.filter((k) => !baseSel.yKeys.includes(k)),
       ];
-      get().setActive(entry.datasetId);
+      startOriginView(set, get, entry.datasetId, page);
       set({
-        ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_AXIS,
         ...(fig.second_y_pair ? { rowRange: bookWin.rowRange } : {}), // F-480: a split layer keeps its plot range
         ...withOriginScales(lower.figure, upper.figure, originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt))),
@@ -388,7 +357,7 @@ export function runOriginFigureApply(
       noteLines([lower.figure, upper.figure]);
       const meta = dsForPartner.data.metadata ?? {};
       applyFigureErrors(set, get, [lower.figure, upper.figure].flatMap((f) => figureCurveErrorBindings(f, meta)), dsForPartner, prior);
-      recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
+      showPage(set, get, overlaySource);
       get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
@@ -424,7 +393,7 @@ export function runOriginFigureApply(
   const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id);
   const category = statTextId ? null : stageCategoryDataset(set, get, fig, overlayName, familyIds, overlaySource, entry.id);
   const stageId = statTextId ?? category?.id ?? entry.datasetId;
-  get().setActive(stageId);
+  startOriginView(set, get, stageId, page);
   // Decoded curve bindings (partial recall, 100% precision) select the
   // actually-plotted channels; without them the default view stands.
   const ds = get().datasets.find((d) => d.id === stageId);
@@ -442,8 +411,6 @@ export function runOriginFigureApply(
   if (categoryFailed) toast(`${fig.name}: its text categories no longer join (a column, its text X or an error column is missing) — drawn empty, not guessed`, "info");
   noteLines([fig]);
   set({
-    ...ORIGIN_FIGURE_MODE_RESET,
-    ...ORIGIN_FIGURE_Y2_RESET,
     ...ORIGIN_FIGURE_AXIS,
     ...withOriginScales(fig, null, originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt))),
     ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", fig), y: axisTitleLabel("y", fig) }), // a title Origin hides stays blank (F-330)
@@ -458,6 +425,7 @@ export function runOriginFigureApply(
     rowRange: win.rowRange, // Origin's plot range, or none (F-480)
     // An all-histogram figure opens on the Stat Stage's histogram.
     ...statState,
+    ...withOwnStatMarks(get().statMarks, statState.statMarks), // the user's marks over the same page stay
     ...libs.figurePolarState(fig),
     ...libs.figurePieState(fig),
     // A heatmap / contour opens the Map tab on its matrix / XYZ columns.
@@ -492,7 +460,7 @@ export function runOriginFigureApply(
     // The plot turns on its side (lib/uplotOrient): say what that switches off.
     toast(`${fig.name}: horizontal bars — pan, region and analysis tools and dragging lines, labels or shapes are off on this turned plot`, "info");
   }
-  recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
+  showPage(set, get, overlaySource);
   get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
 }
 

@@ -86,7 +86,7 @@ def special_points(b: bytes, start: int, end: int) -> Iterator[SpecialPoint | No
     for m in _NAME.finditer(b, start, end):
         name = m.group(1)
         for _, head, body, _ in object_blocks(
-            b, max(start, m.start() - _HEADER_REACH), m.start(), (_TYPE,), _BODY_SIZES, end
+            b, max(start, m.start() - _HEADER_REACH), m.start(), (_TYPE,), _BODY_SIZES, stop=end
         ):
             if head[70 : 71 + len(name)] == name + b"\0":
                 plot, row = struct.unpack_from("<II", body)

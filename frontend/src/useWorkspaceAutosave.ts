@@ -83,7 +83,7 @@ import { reportAutosaveHealth } from "./store/autosaveStatus";
 import { useProjectLock } from "./store/projectLock";
 import { BROWSER_AUTOSAVE_LOCK_PATH } from "./store/projectLockPaths";
 import { toast } from "./store/toasts";
-import { applyingRestore, shouldAutosave } from "./store/autosaveTrigger";
+import { applyingRestore, isProjectEdit, shouldAutosave } from "./store/autosaveTrigger";
 import { useApp } from "./store/useApp";
 import { workflowPrefsSlot } from "./lib/workflowPrefs";
 
@@ -351,7 +351,7 @@ export function useWorkspaceAutosave(): void {
       // right back to false in the SAME synchronous tick via its own
       // setCurrentProject call, which runs after this subscriber fires (see
       // store/project.ts's header on why ordering there is safe).
-      useApp.getState().markProjectDirty();
+      if (isProjectEdit(state, prev)) useApp.getState().markProjectDirty(); // navigation is saved, not an edit
       stashedNow = false;
       clearTimeout(timer);
       timer = setTimeout(flushPending, workflowPrefsSlot.load().autosaveDebounceSec * 1000);

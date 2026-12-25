@@ -1,7 +1,8 @@
 // UX-A: the selection-driven Inspector, in a real browser. With the Pointer
 // tool, a click ON the curve (the real canvas hit target, at every DPI scale
-// of the @core matrix) selects it: the Inspector names it and offers Edit…
-// (item 50), which opens the curve's popup where one swatch recolours it. A
+// of the @core matrix) selects it: the Format panel names it and opens its live
+// controls (GUI redesign 5.3), where one swatch recolours the curve at once;
+// Format curve… opens the full popup. A
 // legend row click selects that curve WITHOUT hiding it (visibility is the
 // swatch toggle), and Esc clears. `linear-ramp.csv` is a monotonic diagonal.
 
@@ -35,8 +36,8 @@ async function clickOnTheCurve(page: Page): Promise<void> {
   }).toPass({ timeout: 15_000 });
 }
 
-test.describe("Click a curve, edit it through Edit… @core", () => {
-  test("canvas click selects the curve, Edit… opens its popup, a swatch recolours it; a legend row selects without hiding", async ({ page }) => {
+test.describe("Click a curve, edit it in the Format panel @core", () => {
+  test("canvas click selects the curve, a swatch in the panel recolours it live, Format curve… opens the popup; a legend row selects without hiding", async ({ page }) => {
     await gotoApp(page);
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("linear-ramp.csv"));
     await waitForDatasetCount(page, 1);
@@ -49,18 +50,33 @@ test.describe("Click a curve, edit it through Edit… @core", () => {
     // Click 1: ON the curve.
     await clickOnTheCurve(page);
     await expect(selection.getByRole("status")).toContainText("Curve:");
-    // Item 50: the panel names the curve and offers Edit…; the Series style
-    // card is not hoisted and no curve field is in the panel.
-    await expect(page.locator(".qzk-inspector details[data-card-id='Series style']")).toHaveCount(0);
-    await expect(selection.getByRole("button", { name: "Edit…" })).toBeVisible();
+    const channel = Number(await selection.getByLabel("Select plot object").inputValue().then((v) => v.replace("series:", "")));
+    type Live = { seriesStyles: Record<number, { color?: string; width?: number }>; history: unknown[] };
+    const live = () =>
+      page.evaluate((ch) => {
+        const s = (window as unknown as { __qz: { useApp: { getState: () => Live } } }).__qz.useApp.getState();
+        return { color: s.seriesStyles[ch]?.color, width: s.seriesStyles[ch]?.width, steps: s.history.length };
+      }, channel);
 
-    // Click 2: Edit… opens the curve's popup; a colour, then Apply.
-    await selection.getByRole("button", { name: "Edit…" }).click();
+    // Click 2: the curve's own row is open in the panel, and a swatch acts at once.
+    const row = page.locator(`.qzk-inspector #series-style-${channel}`);
+    const { steps } = await live();
+    await row.getByTitle("Series 6").click();
+    await expect.poll(live).toEqual({ color: "--series-6", width: undefined, steps: steps + 1 });
+    // A typed width: drawn as it is typed, one undo step.
+    await row.locator('input[aria-label="Line width"]').pressSequentially("3.5");
+    await expect.poll(live).toEqual({ color: "--series-6", width: 3.5, steps: steps + 2 });
+    await page.locator(".qzk-stage").hover();
+    await row.locator('input[aria-label="Line width"]').blur();
+    await page.keyboard.press("Control+z");
+    await expect.poll(live).toEqual({ color: "--series-6", width: undefined, steps: steps + 1 });
+
+    // The full popup is one button away; a colour, then OK.
+    await selection.getByRole("button", { name: "Format curve…" }).click();
     const dialog = page.getByRole("dialog", { name: "Format curves" });
     await expect(dialog).toBeVisible();
     await dialog.getByTitle("Series 4").click();
     await applyPopup(dialog);
-    const channel = Number(await selection.getByLabel("Select plot object").inputValue().then((v) => v.replace("series:", "")));
     await expect
       .poll(() => page.evaluate((ch) => (window as unknown as Qz).__qz.useApp.getState().seriesStyles[ch]?.color, channel))
       .toBe("--series-4");

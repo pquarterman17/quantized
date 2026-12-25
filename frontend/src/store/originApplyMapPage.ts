@@ -13,6 +13,8 @@
 import { lit } from "../lib/macro";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import type { OriginApplyLibs } from "./originApplyLibs";
+import { startOriginView } from "./originApplyReset";
+import { pageHere, pageLayers } from "./originPageHere";
 import { dedupeWindowTitle, displayedWindowTitle, isDefaultWindowTitle } from "../lib/plotWindows";
 import type { Dataset } from "../lib/types";
 import { toast } from "./toasts";
@@ -99,7 +101,8 @@ export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEn
   set({ contourOn: kind === "contour" });
   if (get().layoutMode !== "windows") {
     get().recordHistory(label);
-    get().setActive(ds.id); // classic: the one stage shows the Map tab
+    const page = pageHere(get(), entry) === "same" ? pageLayers(entry, get().originFigures) : null;
+    startOriginView(set, get, ds.id, page); // classic: the one stage shows the Map tab, its Plot tab starts plain
     set({ stageTab: "map" });
     return true;
   }

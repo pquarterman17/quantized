@@ -63,6 +63,8 @@ PART_KINDS = ("layer", "dead_layers", "gradient", "domain", "own_value", "zero")
 STARTS = 4
 #: Screened draws per starting point of the smaller model (``calc.refl_multistart`` uses 300).
 SCREEN = 40
+#: Times a fit that ran out of evaluations is carried on from where it stopped.
+CONTINUE = 3
 
 
 def reduce_part(parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
@@ -90,8 +92,30 @@ def _objective(fit: dict[str, Any]) -> float:
 
 
 def _values(fit: dict[str, Any], params: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``params`` at the fitted values, a varied one kept inside its limits (rounding can put it
+    one digit outside, and a fit does not start there)."""
     got = {p["name"]: float(p["value"]) for p in fit["parameters"]}
-    return [{**p, "value": got.get(str(p["name"]), p["value"])} for p in params]
+    out = []
+    for p in params:
+        v = got.get(str(p["name"]), p["value"])
+        if p.get("vary") and p.get("min") is not None and p.get("max") is not None:
+            v = min(max(float(v), float(p["min"])), float(p["max"]))
+        out.append({**p, "value": v})
+    return out
+
+
+def _finish(fit: dict[str, Any], params: list[dict[str, Any]], channels: list[dict[str, Any]],
+            kw: dict[str, Any], abort_check: Callable[[], bool] | None) -> dict[str, Any]:
+    """``fit`` carried on from where it stopped when it ran out of evaluations: creeping along a
+    limit can use them all up, and a fresh start from there ends in a few. Never a worse fit."""
+    for _ in range(CONTINUE):
+        if fit["success"]:
+            break
+        more = fit_reflectivity(_values(fit, params), channels, abort_check=abort_check, **kw)
+        if _objective(more) > _objective(fit):
+            break
+        fit = {**fit, **more}
+    return fit
 
 
 def refit(red: Reduced, channels: list[dict[str, Any]], kw: dict[str, Any], *, starts: int,
@@ -110,6 +134,7 @@ def refit(red: Reduced, channels: list[dict[str, Any]], kw: dict[str, Any], *, s
                                         abort_check=abort_check, **kw)
         runs.append(("several starting points", multi))
     label, best = min(runs, key=lambda r: _objective(r[1]))
+    best = _finish(best, red.starts[0][1], channels, kw, abort_check)
     rivals = 0
     if multi is not None:
         rivals = sum(1 for s in multi["multistart"]["solutions"][1:] if s["equivalent"])
@@ -177,7 +202,8 @@ def check_part(
     kw_red = {**kw, "graded": red.graded, "repeats": red.repeats}
     say(0.05, "fitting the model with the part")
     try:
-        full = fringe_seed_fit(parameters, channels, abort_check=abort_check, **kw)
+        full = _finish(fringe_seed_fit(parameters, channels, abort_check=abort_check, **kw),
+                       parameters, channels, kw, abort_check)
         say(0.2, f"fitting the model without {what}")
         small, rep = refit(red, channels, kw_red, starts=starts, seed=seed, screen=screen,
                          abort_check=abort_check)

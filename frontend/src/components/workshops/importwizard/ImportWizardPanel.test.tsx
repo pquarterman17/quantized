@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DataStruct, ImportFilterWire, ImportPreviewResponse, ImportSettingsWire } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
-import { useWizardHandoff } from "../../../lib/importFailureToast";
+import { useWizardHandoff } from "../../../lib/wizardHandoff";
 import { HttpError } from "../../../lib/api/http";
 import ParamDialog from "../../overlays/ParamDialog";
 import ImportWizardPanel from "./ImportWizardPanel";

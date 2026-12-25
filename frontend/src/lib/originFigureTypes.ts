@@ -330,9 +330,9 @@ export interface OriginFigure {
    *  (`figure_geometry.opj_page_size`, `opju_page_record`). null/absent = not
    *  decoded/implausible — never guessed. Shared by every layer of one page. */
   page?: { width: number; height: number; resx?: number; resy?: number } | null;
-  /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471).
+  /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471) and title (`plot_title`; F-1614).
    *  A key is there only when its object states a size. Origin's unit: `text_pt` over the page's `resx` is the text's true size. */
-  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number; tick_y?: number; tick_y2?: number };
+  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; plot_title?: number; tick?: number; tick_y?: number; tick_y2?: number };
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */

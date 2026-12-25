@@ -202,7 +202,7 @@ export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hi
     // lives in exactly one place alongside useShapeDraw's textbox path.
     const addTextHere = () => {
       if (dataX == null || dataY == null) return;
-      void createAnnotationFromDialog({ x: dataX, y: dataY, title: "Add text", flipToPointer: true });
+      void createAnnotationFromDialog({ x: dataX, y: dataY, title: "Add text", at: { x, y }, flipToPointer: true });
     };
 
     // Audit P2.4 "Peak Fitting ▸ Fit this range": the selected x-range (Gadget

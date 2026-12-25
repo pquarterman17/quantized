@@ -21,6 +21,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { openTiles } from "../utils/libraryBrowser";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
 // (stage tabs, side-column tool windows), so it opts in explicitly and keeps its coverage.
@@ -47,8 +48,8 @@ async function openWorkshopOverTiles(page: Page): Promise<{ builder: ReturnType<
   const builder = page.locator(".qzk-win").filter({ has: page.getByText("Graph builder", { exact: true }) });
   await expect(builder).toBeVisible();
 
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByLabel("Library browser")).toBeVisible();
+  await openTiles(page);
+  await expect(page.getByRole("region", { name: "Library browser" })).toBeVisible();
   await expect(page.getByLabel(/Data preview for dataset-a\.csv/)).toBeVisible();
 
   return { builder };
@@ -56,7 +57,7 @@ async function openWorkshopOverTiles(page: Page): Promise<{ builder: ReturnType<
 
 test("Escape closes the focused workshop first, the Tiles project second @core", async ({ page }) => {
   const { builder } = await openWorkshopOverTiles(page);
-  const workspace = page.getByLabel("Library browser");
+  const workspace = page.getByRole("region", { name: "Library browser" });
 
   // Click into the panel, the way a user returning to it does. Focus decides
   // which surface owns the key: a workshop claims Escape only while the user
@@ -84,7 +85,7 @@ test("with a workshop open, Escape from outside it still closes Tiles @core", as
   // Tiles toggle is what put focus outside the panel — no extra step needed,
   // and it is exactly where a real user's focus sits at this moment.
   const { builder } = await openWorkshopOverTiles(page);
-  const workspace = page.getByLabel("Library browser");
+  const workspace = page.getByRole("region", { name: "Library browser" });
 
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.closest(".qzk-win") == null))

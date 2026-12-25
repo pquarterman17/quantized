@@ -21,6 +21,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { useApp } from "../../store/useApp";
 import { loadObjectMenus, objectMenus, subscribeObjectMenus } from "./objectMenusLoader";
+import { shapeTitle } from "../../lib/shapeNoun";
 
 /** The object-menu module, re-rendering once it lands, whoever started the
  *  load (this strip, a right-click, a warm-up). While it is missing, each new
@@ -53,6 +54,6 @@ export default function SelectionMiniToolbar() {
 
   if (annotation) return <m.AnnotationStrip id={annotation.id} />;
   if (!shape) return null;
-  const kind = `${shape.kind[0].toUpperCase()}${shape.kind.slice(1)}`;
+  const kind = shapeTitle(shape.kind);
   return <m.ShapeStrip id={shape.id} kind={kind} />;
 }

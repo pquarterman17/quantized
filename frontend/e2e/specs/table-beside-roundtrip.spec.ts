@@ -128,7 +128,7 @@ test("a results table beside the graph survives autosave, a saved .dwk and a dra
   await classicLayout(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), dwk);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), dwk);
   await waitForDatasetCount(fresh, 1);
   await expect.poll(async () => (await look(fresh)).room, { timeout: 15_000 }).toBe(before.room);
   await fresh.context().close();

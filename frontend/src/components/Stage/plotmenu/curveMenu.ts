@@ -6,7 +6,7 @@ import { choice, joinGroups, submenuItem } from "../../Library/rowMenuGroups";
 import { curveActions, orderActions } from "../../../lib/curveContextActions";
 import { buildMenuItems } from "../../../lib/contextActions";
 import { MARKER_SHAPES } from "../../../lib/markerShapes";
-import { markerDecision, seriesTrace } from "../../../lib/markers";
+import { curveModeOf, curveModePatch, type CurveMode } from "../../../lib/curveMode";
 import { PALETTE, type MenuSeries, type PlotMenuContext } from "../../../lib/plotMenu";
 import { hasPickedPoints, peakRangeRow, pointRows } from "./pointsMenu";
 import type { LineStyle } from "../../../lib/types";
@@ -32,20 +32,16 @@ function swatches(s: MenuSeries, ctx: PlotMenuContext): Swatch[] {
 function styleRows(s: MenuSeries, ctx: PlotMenuContext, overridden: boolean): ContextMenuItem[] {
   const drawn = s.drawn?.style ?? s.style;
   const auto = (label: string, isAuto: boolean | undefined) => (isAuto ? `${label} (auto)` : label);
-  const symbols = markerDecision(s.style, ctx.defaultTrace).show;
-  const width = s.style.width ?? (seriesTrace(s.style, ctx.defaultTrace) === "Scatter" ? 0 : undefined);
-  const lines = width !== 0;
-  const mode = !symbols ? "line" : lines ? "both" : "scatter";
-  const set = (marker: boolean, line: boolean) => () =>
-    // `explicit` so the Preferences default trace cannot add back what was just turned off.
-    ctx.setStyle(s.channel, { marker, explicit: true, width: line ? (s.style.width === 0 ? undefined : s.style.width) : 0 });
+  const mode = curveModeOf(s.style, ctx.defaultTrace);
+  const symbols = mode !== "line";
+  const set = (to: CurveMode) => () => ctx.setStyle(s.channel, curveModePatch(s.style, to));
   const line = drawn.line ?? "solid";
   return joinGroups(
     [
       { header: "Draw as" },
-      choice("Line", mode === "line", set(false, true)),
-      choice("Scatter", mode === "scatter", set(true, false)),
-      choice("Line + symbol", mode === "both", set(true, true)),
+      choice("Line", mode === "line", set("line")),
+      choice("Scatter", mode === "scatter", set("scatter")),
+      choice("Line + symbol", mode === "both", set("both")),
     ],
     [
       { header: "Line style" },
@@ -58,7 +54,7 @@ function styleRows(s: MenuSeries, ctx: PlotMenuContext, overridden: boolean): Co
       {
         label: "Marker",
         submenu: [
-          { label: "None", run: set(false, true), checked: !symbols },
+          { label: "None", run: set("line"), checked: !symbols },
           ...MARKER_SHAPES.map((m) => {
             const on = symbols && (drawn.markerShape ?? "circle") === m.value;
             return { label: auto(m.label, on && s.drawn?.autoMarkerShape), run: () => ctx.setMarker(s.channel, true, m.value), checked: on };

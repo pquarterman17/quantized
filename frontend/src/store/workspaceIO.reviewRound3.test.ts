@@ -15,7 +15,6 @@ import { replaceWorkspace } from "../lib/openWorkspaceReplace";
 import { readFileNames } from "../lib/readFileNames";
 import type { DataStruct } from "../lib/types";
 import type { LoadedWorkspace } from "../lib/workspace";
-import { useConfirm } from "./confirmDialog";
 import { useProjectLock } from "./projectLock";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
@@ -44,25 +43,28 @@ afterEach(() => {
 });
 
 describe("an Open that is not loaded is withdrawn", () => {
-  function bridge(content = "{}") {
+  /** `onRead`: what happens while the file is being read (the project is edited, say). */
+  function bridge(content = "{}", onRead: () => void = () => {}) {
     const releases: [string, string][] = [];
     const release = async (path: string, token: string) => {
       releases.push([path, token]);
       return { released: false };
     };
+    const read = async () => (onRead(), { path: P.path, content });
     setShell({
       path_status: async () => ({ state: "ok" }),
       project_lock_release: release,
-      read_project_file: async () => ({ path: P.path, content }),
-      open_project_file: async () => ({ path: P.path, content }),
+      read_project_file: read,
+      open_project_file: read,
     });
     return releases;
   }
-  const answer = async (ok: boolean) => {
-    await vi.waitFor(() => expect(useConfirm.getState().title).not.toBeNull(), PATIENCE);
-    const { resolve, close } = useConfirm.getState();
-    resolve?.(ok);
-    close();
+  // The project model: the question is Save / Don't save / Cancel (it was a Replace confirm).
+  const question = () => document.querySelector('[role="alertdialog"]');
+  const answer = async (choice: "Cancel" | "Don't save") => {
+    await vi.waitFor(() => expect(question()).not.toBeNull(), PATIENCE);
+    [...question()!.querySelectorAll("button")].find((b) => b.textContent === choice)!.click();
+    await vi.waitFor(() => expect(question()).toBeNull(), PATIENCE);
   };
   const withdrawn = async (releases: ReturnType<typeof bridge>) => {
     await vi.waitFor(() => expect(releases).toContainEqual([P.path, ""]), PATIENCE);
@@ -70,8 +72,10 @@ describe("an Open that is not loaded is withdrawn", () => {
 
   it("on Cancel at File > Open", async () => {
     const releases = bridge();
-    await confirmReplaceWorkspace(useApp.getState, WORKSPACE, P);
-    await answer(false);
+    const opening = confirmReplaceWorkspace(useApp.getState, WORKSPACE, P);
+    await answer("Cancel");
+    await opening;
+    expect(state().datasets.map((d) => d.id)).toEqual(["a"]);
     await withdrawn(releases);
   });
 
@@ -81,12 +85,30 @@ describe("an Open that is not loaded is withdrawn", () => {
     await withdrawn(releases);
   });
 
-  it.each(["not json", JSON.stringify({ format: "quantized-workspace", version: 4, datasets: [] })])("on a recent project that is not loaded (%s)", async (content) => {
-    const releases = bridge(content);
+  it("on a recent project that does not parse", async () => {
+    const releases = bridge("not json");
     const reopening = openRecentProject(P.name, P.path);
-    if (content !== "not json") await answer(false);
+    await answer("Don't save"); // asked before the read
     expect(await reopening).not.toBe("applied");
     await withdrawn(releases);
+  });
+
+  it("on a recent project that is read and then not loaded: the project was edited meanwhile, and the second question is cancelled", async () => {
+    const releases = bridge(JSON.stringify({ format: "quantized-workspace", version: 4, datasets: [] }), () => state().markProjectDirty());
+    const reopening = openRecentProject(P.name, P.path);
+    await answer("Don't save");
+    await answer("Cancel");
+    expect(await reopening).toBe("cancelled");
+    expect(state().datasets.map((d) => d.id)).toEqual(["a"]);
+    await withdrawn(releases);
+  });
+
+  it("a recent project is not read at all when the question is cancelled", async () => {
+    const releases = bridge();
+    const reopening = openRecentProject(P.name, P.path);
+    await answer("Cancel");
+    expect(await reopening).toBe("cancelled");
+    expect(releases).toEqual([]); // nothing was read, so nothing to withdraw
   });
 });
 

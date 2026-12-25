@@ -339,6 +339,7 @@ describe("menu trees", () => {
   it("View", () => {
     expect(tree("View")).toMatchInlineSnapshot(`
       "Library
+      Library browser
       Format panel
       Data panel
       Analysis panel
@@ -436,11 +437,12 @@ describe("menu trees", () => {
   it("File", () => {
     expect(tree("File")).toMatchInlineSnapshot(`
       "New >
+        Project
         Workbook
         Graph window
         Note
         Folder
-      Open project…
+      Open…
       ---
       Save
       Save as…
@@ -487,6 +489,7 @@ describe("menu trees", () => {
         Trash…
       Preferences…
       ---
+      Close project
       Delete all…"
     `);
   });

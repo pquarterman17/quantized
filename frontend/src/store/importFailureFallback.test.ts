@@ -1,7 +1,7 @@
-// When the lazy failure-toast chunk will not load, the plain toast still says why the import failed.
+// When the lazy problems-card chunk will not load, the plain toast still says why the import failed.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../lib/importFailureToast", () => {
+vi.mock("../lib/importProblems", () => {
   throw new Error("chunk failed to load");
 });
 vi.mock("../lib/api", async (original) => ({

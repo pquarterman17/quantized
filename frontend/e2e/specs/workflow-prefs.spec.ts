@@ -121,13 +121,14 @@ test("replace-workspace confirm: Cancel keeps it; off in Preferences opens witho
 
   const open = async () => {
     await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    await chooseFiles(page, () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(), saved);
+    await chooseFiles(page, () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(), saved);
   };
-  // ON by default: the confirm appears; Cancel changes nothing.
-  await open();
-  const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog", { name: "Replace the current project?" }));
-  await expect(confirm.getByText("Replace the current project?")).toBeVisible();
-  await confirm.getByRole("button", { name: "Cancel" }).click();
+  // ON by default: with unsaved work the question comes before the picker; Cancel changes nothing.
+  // (The project model replaced the "Replace the current project?" confirm.)
+  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+  await page.getByRole("menuitem", { name: "Open…", exact: true }).click();
+  const question = page.getByRole("alertdialog", { name: /Save changes to/ });
+  await question.getByRole("button", { name: "Cancel" }).click();
   await waitForDatasetCount(page, 2);
 
   // Off: the same Open replaces straight away (2 datasets -> the saved 1).
@@ -138,7 +139,7 @@ test("replace-workspace confirm: Cancel keeps it; off in Preferences opens witho
   await page.evaluate(() => (window as unknown as { __qz: { useApp: Store } }).__qz.useApp.getState().setPrefsOpen(false));
   await open();
   await waitForDatasetCount(page, 1);
-  await expect(page.getByText("Replace the current project?")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
 test("unsaved-changes guard: absent under ?harness; armed outside it only while there is unsaved work and the pref is on", async ({ page, browser, baseURL }) => {

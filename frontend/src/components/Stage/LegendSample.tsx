@@ -27,7 +27,8 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
   // Gap audit 2 #6: the canvas' open / solid interior (`markers.seriesPoints`).
   const face = interior === "hollow" ? "none" : css(style?.markerFillColor) ?? color;
   const cy = 6;
-  const common = { stroke: css(style?.markerEdge) ?? color, strokeWidth: 1.5, fillOpacity: style?.markerAlpha };
+  const edgeless = style?.markerEdgeWidth === 0 && !["plus", "cross", "star"].includes(shape); // no edge on the canvas, none here (F-1612)
+  const common = { stroke: css(style?.markerEdge) ?? color, strokeWidth: edgeless ? 0 : 1.5, fillOpacity: style?.markerAlpha };
   // One of Origin's other shapes (`lib/symbolGeometry.ts`, the outline the canvas and the export draw): once the marks chunk is in.
   const look = (style?.markerKind || style?.markerInterior) && marks()?.lookSwatch(style, shape, cx, cy, radius, face, common);
   if (look) return look;

@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { openTiles } from "../utils/libraryBrowser";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
 // (stage tabs, side-column tool windows), so it opts in explicitly and keeps its coverage.
@@ -25,9 +26,9 @@ test("Tiles occupies the main project and Escape restores the unchanged plot @co
   const before = await activeId(page);
   expect(before).not.toBeNull();
 
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByLabel("Library browser")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await openTiles(page);
+  await expect(page.getByRole("region", { name: "Library browser" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute("aria-pressed", "true");
   // The narrow Library remains mounted as navigation while the former Stage
   // area contains a genuine wide tile grid.
   await expect(page.locator(".qzk-library")).toBeVisible();
@@ -40,7 +41,7 @@ test("Tiles occupies the main project and Escape restores the unchanged plot @co
   ).__qz.useApp.getState().setPlotTool("zoom"));
 
   await page.keyboard.press("Escape");
-  await expect(page.getByLabel("Library browser")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Library browser" })).toHaveCount(0);
   await expect(page.locator(".qzk-stage-cell")).toBeVisible();
   expect(await activeId(page)).toBe(before);
   expect(await page.evaluate(() => (
@@ -51,15 +52,15 @@ test("Tiles occupies the main project and Escape restores the unchanged plot @co
   // to the plot — the open must be visible, not hidden behind the workspace.
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-b.csv"));
   await waitForDatasetCount(page, 2);
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByLabel("Library browser")).toBeVisible();
+  await openTiles(page);
+  await expect(page.getByRole("region", { name: "Library browser" })).toBeVisible();
   // The workspace opens INSIDE the freshly-imported (selected) dataset-b
   // workbook — breadcrumb to the project root, then browse into dataset-a's
   // workbook tile and OPEN its worksheet.
   await page.getByRole("navigation", { name: "Library location" }).getByRole("button", { name: "Project" }).click();
   await page.getByRole("listitem", { name: /^dataset-a\.csv, Workbook/ }).click();
   await page.getByRole("listitem", { name: /dataset-a\.csv, Worksheet/ }).dblclick();
-  await expect(page.getByLabel("Library browser")).toHaveCount(0); // back at the plot…
+  await expect(page.getByRole("region", { name: "Library browser" })).toHaveCount(0); // back at the plot…
   await expect(page.locator(".qzk-stage-cell")).toBeVisible();
   // …with the OPENED sheet active (not the auto-activated dataset-b import).
   const openedIsActive = await page.evaluate(() => {
