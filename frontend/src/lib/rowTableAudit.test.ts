@@ -33,15 +33,15 @@ describe("append and dataset math leave excluded and filtered rows out", () => {
   beforeEach(() => { algebra.body = null; });
 
   it("append", async () => {
-    const r = await computeTransform({ op: "merge", with: [{ id: "b", name: "b" }] }, A, [B]);
+    const r = await computeTransform({ op: "merge", with: [{ id: "b", name: "b" }], rows: "analysis" }, A, [B]);
     expect(r.data.time).toEqual([1, 3, 4]);
     expect(r.data.values).toEqual([[10], [30], [40]]);
-    const pv = await computeTransformPreview({ op: "merge", with: [{ id: "b", name: "b" }] }, A, [B]);
+    const pv = await computeTransformPreview({ op: "merge", with: [{ id: "b", name: "b" }], rows: "analysis" }, A, [B]);
     expect(pv.data.time).toEqual([1, 3, 4]);
   });
 
   it("dataset math", async () => {
-    await computeTransform({ op: "algebra", operation: "A-B", interp: "linear", with: { id: "b", name: "b" } }, A, [B]);
+    await computeTransform({ op: "algebra", operation: "A-B", interp: "linear", with: { id: "b", name: "b" }, rows: "analysis" }, A, [B]);
     const body = algebra.body as { dataset_a: DataStruct; dataset_b: DataStruct };
     expect(body.dataset_a.time).toEqual([1, 3]);
     expect(body.dataset_b.time).toEqual([4]);
@@ -49,7 +49,7 @@ describe("append and dataset math leave excluded and filtered rows out", () => {
 
   it("an input with nothing left out is passed through unchanged", async () => {
     const plain = ds("p", { time: [1], values: [[1]] });
-    await computeTransform({ op: "algebra", operation: "A-B", interp: "linear", with: { id: "p", name: "p" } }, plain, [plain]);
+    await computeTransform({ op: "algebra", operation: "A-B", interp: "linear", with: { id: "p", name: "p" }, rows: "analysis" }, plain, [plain]);
     expect((algebra.body as { dataset_a: DataStruct }).dataset_a).toBe(plain.data);
   });
 });

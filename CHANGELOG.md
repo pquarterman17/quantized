@@ -85,7 +85,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A spectrogram added after changing the signal range held the previous rows while recording the new range.
 - **Region stats, Integrate and FWHM on plots of more than 10,000 points** read a thinned copy of the data. They now use every point (a 100,000-point exponential: mean 2.42 was really 0.997, area 242.9 was 99.7).
 - Integrate, FWHM and region statistics on waterfall or offset curves report the data's values, not the shifted ones.
-- Append and Dataset math leave out excluded and filtered rows.
+- Append and Dataset math leave out excluded and filtered rows (a step recorded in a pipeline before this replays with every row, as recorded).
 - Remove duplicates no longer drops rows that differ only in a text column or an imaginary part; Append by name keeps imaginary parts, text, masks and notes with the right column; Fill right no longer writes category codes as numbers.
 - Derivative and integral units of `a/b` and `a*b` columns (such as `emu/g`) are now correct; units with brackets are unchanged.
 - Derivative and log-log derivative with repeated X values (also log-spaced ones, and a sweep turning on a repeated X), and reference-background subtraction with descending X, gave wrong values. Clearly different X values, such as a short run plus one distant point, are no longer averaged together as repeats.

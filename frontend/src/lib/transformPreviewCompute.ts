@@ -41,7 +41,7 @@
 import { analyzeMerge } from "./appendWarnings";
 import { mergeDatasets } from "./merge";
 import { sidecarRowCount, sliceRowMetadata } from "./rowSidecars";
-import { xKept } from "./transformCompat";
+import { stepRows, xKept } from "./transformCompat";
 import {
   computeTransform,
   preview,
@@ -127,7 +127,7 @@ export async function computeTransformPreview(p: TransformParams, primary: Datas
     case "merge": {
       const all = [primary, ...others];
       const names = all.map((d) => d.name);
-      const fulls = all.map(rowsOf);
+      const fulls = all.map(stepRows(p, rowsOf));
       const capped = fulls.map((d) => headOfDataStruct(d, PREVIEW_CAP));
       const data = mergeDatasets(capped, names, p.match, p.sourceFactor);
       const pv = preview(`Append ${all.length} datasets`, data, analyzeMerge(fulls, names, p.match), all.map((d, i) => [d.name, fulls[i]]));

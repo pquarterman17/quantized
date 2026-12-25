@@ -40,6 +40,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
     return { id: item.id, name: typeof item.name === "string" ? item.name : item.id };
   };
   const xMeta = raw.xMeta === true ? { xMeta: true as const } : {};
+  const rows = raw.rows === "analysis" ? { rows: "analysis" as const } : {};
   switch (op) {
     case "transpose": return { op };
     case "stack": {
@@ -87,7 +88,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
       const sourceFactor = typeof raw.sourceFactor === "string" && raw.sourceFactor.trim()
         ? { sourceFactor: raw.sourceFactor }
         : {};
-      return { op, with: raw.with.map(ref), ...(match === "name" ? { match } : {}), ...sourceFactor };
+      return { op, with: raw.with.map(ref), ...(match === "name" ? { match } : {}), ...sourceFactor, ...rows };
     }
     case "algebra":
       return {
@@ -95,6 +96,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
         operation: String(raw.operation ?? ""),
         interp: String(raw.interp ?? "pchip"),
         with: ref(raw.with),
+        ...rows,
       };
     case "resample": return resampleParamsOf(raw);
     case "sigop": return sigopParamsOf(raw);

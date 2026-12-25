@@ -48,3 +48,23 @@ describe("a derived unit recorded in its older spelling", () => {
     expect(() => bindSignalRecipe(recipe("M", "emu*g/Oe", ""), data)).toThrow(/changed units/);
   });
 });
+
+describe("Append steps and excluded rows", () => {
+  const a: Dataset = { id: "a", name: "a", excludedRows: [2], data: { time: [1, 2, 3, 4], values: [[1], [2], [300], [4]], labels: ["v"], units: [""], metadata: {} } };
+  const b: Dataset = { id: "b", name: "b", data: { time: [5], values: [[10]], labels: ["v"], units: [""], metadata: {} } };
+  const step = { op: "merge" as const, with: [{ id: "b", name: "b" }] };
+
+  it("an unmarked (older) step keeps the rows it was recorded with", async () => {
+    const out = await computeTransform(transformParamsOf(step), a, [b]);
+    expect(out.data.values.map((r) => r[0])).toEqual([1, 2, 300, 4, 10]);
+  });
+
+  it("a new step leaves excluded rows out, on commit and on replay", async () => {
+    useApp.setState({ datasets: [a, b], activeId: "a" });
+    await commitTransformOutput(useApp.getState, step, "a");
+    const recorded = useApp.getState().macroSteps[0]!.params as Record<string, unknown>;
+    expect(recorded.rows).toBe("analysis");
+    const replay = await computeTransform(transformParamsOf(recorded), a, [b]);
+    expect(replay.data.values.map((r) => r[0])).toEqual([1, 2, 4, 10]);
+  });
+});
