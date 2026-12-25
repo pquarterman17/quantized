@@ -48,6 +48,6 @@ export function untile(layout: WindowLayoutV1): WindowLayoutV1 {
     if (p.open && !saved?.open) out = reopen(out, r); // opened while narrow: where it was, or its default
     else if (!p.open && saved?.open) out = close(out, r);
   }
-  const restored: WindowLayoutV1 = { v: 1, placements: out.placements, z: out.z, edges: out.edges, centre: out.centre, data: layout.data };
+  const restored: WindowLayoutV1 = { v: 1, placements: out.placements, z: out.z, edges: out.edges, centre: out.centre, data: layout.data, ...(out.tabs ? { tabs: out.tabs } : {}) };
   return layout.pins ? { ...restored, pins: layout.pins } : restored;
 }

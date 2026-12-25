@@ -15,6 +15,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .fit_equation import EquationSyntaxError, parse_equation
+from .fit_equation_syntax import MAX_EQUATION_CHARS
 
 __all__ = [
     "compile_expression",
@@ -271,6 +272,8 @@ def compile_expression(
     if len(set(names)) != len(names):
         raise ValueError("each quantity needs its own name")
     index = {n: i for i, n in enumerate(names)}
+    if len(expression) > MAX_EQUATION_CHARS:
+        raise ValueError(f"expression: longer than {MAX_EQUATION_CHARS} characters")
 
     def token(m: re.Match[str]) -> str:
         return f"qzp{index[m.group(0)]}" if m.group(0) in index else m.group(0)
@@ -287,7 +290,7 @@ def compile_expression(
     if re.search(r"(?<![A-Za-z0-9_.])x(?![A-Za-z0-9_])", rewritten):
         raise ValueError('"x" is used in the expression but is not one of the quantities')
     try:
-        fcn, used = parse_equation(rewritten)
+        fcn, used = parse_equation(rewritten, max_chars=len(rewritten))
     except EquationSyntaxError as exc:
         raise ValueError(f"expression: {exc.detail}") from exc
     unknown = [u for u in used if not re.fullmatch(r"qzp\d+", u)]

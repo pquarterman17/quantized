@@ -9,7 +9,10 @@ import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
-import { trapz } from "./integrate";
+import { readAff } from "./hostedOwnY";
+import { toolMap, trapz, trueColumn } from "./integrate";
+import type { PlotPayload } from "./plotdata";
+import { buildDecimatedData } from "./plotDecimateRows";
 import { resolvePeakDirection } from "./peakDirection";
 import { fwhm, type FwhmResult } from "./peakwidth";
 import { pointerVal } from "./uplotPointerPx";
@@ -23,6 +26,33 @@ function firstVisibleCol(u: uPlot): number {
     if (u.series[s]?.show !== false) return s;
   }
   return u.series.length > 1 ? 1 : 0;
+}
+
+type Drawn = Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows" | "xStep"> & { data?: PlotPayload["data"] };
+
+/** The rows a result is computed from: the payload's own, never `u.data`, whose values <= 0 are blanked on a log axis. */
+const rowsOf = (u: uPlot, drawn?: Drawn) => (drawn?.data ?? u.data) as never;
+
+/** Drawn column `col` in the data's own values (lift / offset / factor / decade offset / per-curve X map undone, lib/curveStage.ts),
+ *  with the maps that put a data value back on screen. */
+function trueCurve(data: readonly (readonly (number | null | undefined)[])[], col: number, drawn?: Drawn) {
+  const meta = drawn?.series[col - 1];
+  const a = toolMap(readAff(meta), meta?.decades);
+  const src = meta?.selected ? col - (drawn?.series.length ?? 0) / 2 : col; // a selected-row mark takes its curve's lift
+  const ys = trueColumn(data, col, a, drawn?.yShift, meta?.muted, src);
+  const block = drawn?.blockRows ? Math.floor(Math.max(0, ys.findIndex((v) => v != null)) / drawn.blockRows) : 0;
+  const [f, o] = drawn?.xAff?.[block] ?? [1, block * (drawn?.xStep ?? 0)]; // as the cursor read-out does
+  const raw = data[0] as (number | null)[];
+  const xs = f === 1 && o === 0 ? raw : raw.map((v) => (v == null ? v : (v - o) / f));
+  const i = ys.findIndex((v) => v != null);
+  const [k, c] = a ?? [1, i < 0 ? 0 : (data[col][i] as number) - (ys[i] as number)];
+  return { xs, ys, x: (v: number) => (v - o) / f, sx: (v: number) => v * f + o, sy: (v: number) => v * k + c };
+}
+
+/** The area of drawn column `col` over the dragged band [x0, x1] (screen x), in the data's own values. */
+function trueArea(data: readonly (readonly (number | null | undefined)[])[], col: number, x0: number, x1: number, drawn?: Drawn): number {
+  const t = trueCurve(data, col, drawn);
+  return trapz(t.xs, t.ys, t.x(x0), t.x(x1));
 }
 
 /**
@@ -42,10 +72,23 @@ export function integratePlugin(
   opts?: {
     onIntegrate?: (r: { xlo: number; xhi: number; area: number }) => void;
     interactive?: boolean;
+    /** The drawn payload: its waterfall lift and curve offsets/factors are taken back off before integrating. */
+    drawn?: Drawn;
   },
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
   let band: { x0: number; x1: number } | null = null;
+  // The shaded curve thinned to the plot's width, once per view: a path through 1,000,000 rows took a second per mouse step.
+  let thin: { key: string; from: unknown; xs: (number | null)[]; ys: (number | null)[] } | null = null;
+  const shadeRows = (u: uPlot, col: number) => {
+    const { min, max } = u.scales.x;
+    const key = `${min}|${max}|${u.bbox.width}|${col}`;
+    if (thin?.key !== key || thin.from !== u.data) {
+      const [xs, ys] = buildDecimatedData([u.data[0], u.data[col]] as never, min ?? -Infinity, max ?? Infinity, u.bbox.width);
+      thin = { key, from: u.data, xs, ys };
+    }
+    return thin;
+  };
 
   return {
     hooks: {
@@ -64,7 +107,7 @@ export function integratePlugin(
                 u.redraw();
                 const onMove = (ev: MouseEvent) => {
                   band = { x0, x1: pointerVal(u, rect, ev, "x") };
-                  u.redraw();
+                  u.redraw(false); // keep the series paths
                 };
                 const onUp = (ev: MouseEvent) => {
                   ownerDoc(u.over).removeEventListener("mousemove", onMove);
@@ -76,16 +119,14 @@ export function integratePlugin(
                     u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true),
                   );
                   const col = firstVisibleCol(u);
-                  const xs = u.data[0] as (number | null)[];
-                  const ys = (col ? u.data[col] : null) as (number | null)[] | null;
-                  if (!ys || dpx < 6) {
+                  if (!col || dpx < 6) {
                     u.redraw(); // a click, not a region
                     return;
                   }
                   onIntegrate({
                     xlo: Math.min(x0, x1),
                     xhi: Math.max(x0, x1),
-                    area: trapz(xs, ys, x0, x1),
+                    area: trueArea(rowsOf(u, opts.drawn), col, x0, x1, opts.drawn),
                   });
                 };
                 ownerDoc(u.over).addEventListener("mousemove", onMove);
@@ -111,8 +152,7 @@ export function integratePlugin(
         const lo = Math.min(b.x0, b.x1);
         const hi = Math.max(b.x0, b.x1);
         const col = firstVisibleCol(u);
-        const xs = u.data[0] as (number | null)[];
-        const ys = (col ? u.data[col] : null) as (number | null)[] | null;
+        const { xs, ys } = col ? shadeRows(u, col) : { xs: [], ys: null };
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);
@@ -171,7 +211,7 @@ export function fwhmPlugin(
   result: FwhmResult | null,
   color: string,
   bandColor: string,
-  opts?: { onFwhm?: (r: FwhmResult) => void; interactive?: boolean },
+  opts?: { onFwhm?: (r: FwhmResult) => void; interactive?: boolean; drawn?: Drawn; plotted?: readonly number[] },
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
   let band: { x0: number; x1: number } | null = null;
@@ -205,12 +245,11 @@ export function fwhmPlugin(
                     u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true),
                   );
                   const col = firstVisibleCol(u);
-                  const xs = u.data[0] as (number | null)[];
-                  const ys = (col ? u.data[col] : null) as (number | null)[] | null;
+                  const t = col ? trueCurve(rowsOf(u, opts.drawn), col, opts.drawn) : null;
                   // the series' own name decides whether its band is a dip (a transmittance), as everywhere in Peaks
                   const dir = resolvePeakDirection("auto", { labels: [String(u.series[col]?.label ?? "")] }, 0).direction;
-                  const r = ys && dpx >= 6 ? fwhm(xs, ys, x0, x1, dir) : null;
-                  if (r) onFwhm(r);
+                  const r = t && dpx >= 6 ? fwhm(t.xs, t.ys as (number | null)[], t.x(x0), t.x(x1), dir) : null;
+                  if (r) onFwhm({ ...r, curve: String(u.series[col]?.label ?? ""), col, channel: opts.plotted?.[col - 1] });
                   else u.redraw();
                 };
                 ownerDoc(u.over).addEventListener("mousemove", onMove);
@@ -246,13 +285,19 @@ export function fwhmPlugin(
           return;
         }
         if (!result) return;
-        const col = firstVisibleCol(u);
+        // The curve it was measured on: its column while that still shows the same channel, else wherever the channel is now.
+        const { channel, col: was } = result;
+        const named = () => u.series.findIndex((s, i) => i > 0 && String(s.label ?? "") === result.curve);
+        const col = channel == null ? (result.curve == null ? firstVisibleCol(u) : named())
+          : was && opts?.plotted?.[was - 1] === channel ? was : (opts?.plotted?.indexOf(channel) ?? -1) + 1;
+        if (col < 1 || !u.data[col]) return; // that curve is no longer plotted
         const scale = u.series[col]?.scale ?? "y";
-        const cx = u.valToPos(result.center, "x", true);
-        const apexY = u.valToPos(result.height, scale, true);
-        const halfY = u.valToPos(result.half, scale, true);
-        const px1 = u.valToPos(result.x1, "x", true);
-        const px2 = u.valToPos(result.x2, "x", true);
+        const t = trueCurve(rowsOf(u, opts?.drawn), col, opts?.drawn); // the result is in data values
+        const cx = u.valToPos(t.sx(result.center), "x", true);
+        const apexY = u.valToPos(t.sy(result.height), scale, true);
+        const halfY = u.valToPos(t.sy(result.half), scale, true);
+        const px1 = u.valToPos(t.sx(result.x1), "x", true);
+        const px2 = u.valToPos(t.sx(result.x2), "x", true);
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

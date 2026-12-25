@@ -142,7 +142,7 @@ describe("Peak analyzer over a chosen range", () => {
     step("Fit & review");
     await screen.findByLabelText("fit metrics");
     expect(fitBodies.at(-1)!.x).toEqual(rowsIn(10, 50).map((r) => T[r]));
-    fireEvent.click(screen.getByRole("button", { name: "Publish to peak table" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to peak table" }));
     await screen.findByText(/published 2 peaks/);
     const table = useApp.getState().datasets[0]!.peakTable!;
     expect(table.provenance.fitRange).toEqual({ x: [1, 5] });
@@ -158,7 +158,7 @@ describe("Peak analyzer over a chosen range", () => {
     await waitFor(() => expect(screen.getAllByRole("checkbox", { name: /include peak/ })).toHaveLength(2));
     step("Fit & review");
     await screen.findByLabelText("fit metrics");
-    fireEvent.click(screen.getByRole("button", { name: "Publish to peak table" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to peak table" }));
     await screen.findByText(/published 2 peaks/);
     const prov = useApp.getState().datasets[0]!.peakTable!.provenance;
     expect(prov.fitRange).toBeUndefined();

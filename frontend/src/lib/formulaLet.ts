@@ -66,3 +66,28 @@ export function parseLet(ops: ParserOps): FormulaFn {
     unbind.forEach((u) => u());
   }
 }
+
+/** Token indices of names that belong to a let(): each declaration and every
+ *  use inside its scope (later values and the final expression). A column's long
+ *  name must never be substituted for one (lib/formulaRefs.ts). */
+export function letBoundTokens(toks: readonly Tok[]): Set<number> {
+  const out = new Set<number>();
+  toks.forEach((t, i) => {
+    if (t.v !== "let" || !isOp(toks[i + 1], "(")) return;
+    const starts = [i + 2];
+    let end = i + 2;
+    for (let depth = 0; end < toks.length; end++) {
+      if (isOp(toks[end], "(") || isOp(toks[end], "[")) depth++;
+      else if (isOp(toks[end], ")") || isOp(toks[end], "]")) {
+        if (depth-- === 0) break;
+      } else if (depth === 0 && isOp(toks[end], ",")) starts.push(end + 1);
+    }
+    for (let k = 0; k + 2 < starts.length; k += 2) {
+      const name = toks[starts[k]];
+      if (name?.t !== "name" || starts[k + 1] !== starts[k] + 2) continue;
+      out.add(starts[k]);
+      for (let j = starts[k + 2]; j < end; j++) if (toks[j].t === "name" && toks[j].v === name.v) out.add(j);
+    }
+  });
+  return out;
+}

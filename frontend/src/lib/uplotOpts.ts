@@ -782,32 +782,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     plugins.push(t.measurePlugin(args.onMeasure, cssVar("--accent") || "#8b5cf6"));
   }
   if (t) plugins.push(...t.gesturePlugins(tool, args, accentColor)); // Lasso Mask and Pick points
-  if (t && tool === "stats" && args.onStats) {
-    plugins.push(t.statsPlugin(args.onStats, accentColor, payload.series));
-  }
-  // Integrate / FWHM: when the tool is active, the plugin owns the drag AND draws
-  // the committed result; otherwise a draw-only instance keeps a prior result
-  // shaded across tool switches (it clears only on dataset change / chip clear).
-  if (t && tool === "integ") {
-    plugins.push(
-      t.integratePlugin(args.integral ?? null, accentColor, accentSoftColor, {
-        onIntegrate: args.onIntegrate,
-        interactive: true,
-      }),
-    );
-  } else if (t && args.integral) {
-    plugins.push(t.integratePlugin(args.integral, accentColor, accentSoftColor));
-  }
-  if (t && tool === "fwhm") {
-    plugins.push(
-      t.fwhmPlugin(args.fwhmResult ?? null, accentColor, captureSoftColor, {
-        onFwhm: args.onFwhm,
-        interactive: true,
-      }),
-    );
-  } else if (t && args.fwhmResult) {
-    plugins.push(t.fwhmPlugin(args.fwhmResult, accentColor, captureSoftColor));
-  }
+  if (t) plugins.push(...t.regionPlugins(tool, args, payload, accentColor, accentSoftColor, captureSoftColor)); // Region stats, Integrate, FWHM
   // Gadget frame (#33 fit → #34 the rest): only draws/drags while its tool is active (the gadget
   // is cleared on tool switch — see PlotStage — so there is no draw-only branch). Cursors mode
   // swaps the ROI band for two draggable lines; every other mode shares the band, and the

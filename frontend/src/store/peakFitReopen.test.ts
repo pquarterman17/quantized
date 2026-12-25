@@ -51,7 +51,7 @@ async function saveAndReopen(ds: Dataset): Promise<void> {
   useApp.getState().loadWorkspace(parseWorkspace(content, { width: 5000, height: 5000 }));
 }
 
-describe("reopening a project with a Fit all together table", () => {
+describe("reopening a project with a Fit peaks table", () => {
   it("redraws the named model curve, and Undo of the fit would take it away again", async () => {
     await saveAndReopen(DS);
     await expect.poll(() => useApp.getState().fitOverlay).not.toBeNull();

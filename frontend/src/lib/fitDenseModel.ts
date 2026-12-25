@@ -6,7 +6,7 @@
 // Lazy: only workshops and the reopen path import it.
 
 import { fitBands } from "./api/fitStats";
-import { buildDense, denseMatchesRows, type DenseValues } from "./fitDense";
+import { buildDense, denseContradictsRows, denseMatchesRows, type DenseValues } from "./fitDense";
 import type { FitOverlay } from "./fitTypes";
 
 /** What a curve is evaluated from: a library model by name or an own equation, at the fitted parameters. */
@@ -26,18 +26,13 @@ export async function modelOnGrid(src: DenseModel, grid: readonly number[]): Pro
   return Array.isArray(got.yFit) ? { y: got.yFit } : null;
 }
 
-/** A polynomial from its coefficients, lowest power first (the robust bisquare and quantile fits): as an equation, so the
- *  backend's evaluator draws it (`c0 + c1*x + c2*x^2`). Null when it has no finite coefficient list. */
-export function polynomialModel(coefficients: readonly (number | null)[] | undefined): DenseModel | null {
-  if (!coefficients?.length || !coefficients.every((c) => typeof c === "number" && Number.isFinite(c))) return null;
-  return { equation: coefficients.map((_, k) => (k === 0 ? "c0" : k === 1 ? "c1*x" : `c${k}*x^${k}`)).join(" + "), params: coefficients as number[] };
-}
-
 /** `overlay` with its dense curve, or `overlay` itself when it keeps its rows (many rows, no span) or the model cannot be
  *  evaluated. `rowX`: the X column the overlay's rows are on (`fullPlottedX`). Any band / component entries the overlay
  *  already carries are dropped from the dense curve's edges: the caller that builds them gives them theirs. */
 export async function withDenseModel(overlay: FitOverlay, rowX: readonly (number | null)[], src: DenseModel): Promise<FitOverlay> {
-  return withDenseGrid(overlay, rowX, (grid) => modelOnGrid(src, grid));
+  const next = await withDenseGrid(overlay, rowX, (grid) => modelOnGrid(src, grid));
+  // Parameters that cannot rebuild the fitted rows (offset X) are not drawn between them: the rows are right.
+  return next.dense && denseContradictsRows(next.dense) ? overlay : next;
 }
 
 /** `withDenseModel` for a fit whose curve is not a registry model or an equation (ODE, convolution): `evaluate` answers the

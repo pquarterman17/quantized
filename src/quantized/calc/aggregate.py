@@ -13,7 +13,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from ..datastruct import DataStruct
-from .resample import _interp_column, _sanitize_xy
+from .resample import _METHODS, _interp_column, _sanitize_xy
 from .transform_units import unit_product, unit_quotient
 
 __all__ = ["confidence_band", "dataset_algebra"]
@@ -109,7 +109,7 @@ def _product_unit(a: str, b: str) -> str:
     """``V`` x ``V`` is ``V²`` (the MATLAB port's rule); unlike units multiply (``V*s``), and a
     unitless factor leaves the other's unit (it used to read ``²``)."""
     a, b = a.strip(), b.strip()
-    if a and a == b:
+    if a and a == b and not any(c in a for c in "/*^·"):  # "V/s²" would read as V/s^2
         return f"{a}²"
     return unit_product(a, b)
 
@@ -140,6 +140,8 @@ def dataset_algebra(
     """
     if operation not in _ALGEBRA_OPS:
         raise ValueError(f"operation must be one of {_ALGEBRA_OPS}")
+    if interp_method not in _METHODS:  # anything else used to run as makima
+        raise ValueError(f"interp_method must be one of {_METHODS}")
     xa = np.asarray(ds_a.time, dtype=float).ravel()
     xb = np.asarray(ds_b.time, dtype=float).ravel()
     va = np.asarray(ds_a.values, dtype=float)

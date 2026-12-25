@@ -17,7 +17,8 @@ const row = { display: "flex", gap: 6, alignItems: "center", marginTop: 6, flexW
 function NameRow({ initial, label, onSubmit, onCancel }: { initial: string; label: string; onSubmit: (name: string) => boolean | Promise<boolean>; onCancel: () => void }) {
   const [name, setName] = useState(initial);
   return (
-    <div style={row}>
+    // data-enter="own": Enter here saves the name; a tool footer must not also run its primary.
+    <div style={row} data-enter="own">
       <input
         className="qz-input"
         value={name}
