@@ -54,24 +54,15 @@ def surface_auto_guess(
     xa = np.asarray(x, dtype=float).ravel()
     ya = np.asarray(y, dtype=float).ravel()
     za = np.asarray(z, dtype=float).ravel()
-    n = za.size
 
     x_rng = max(float(xa.max() - xa.min()), _EPS)
     y_rng = max(float(ya.max() - ya.min()), _EPS)
     z_min = float(za.min())
     z_rng = max(float(za.max() - z_min), _EPS)
-    z_mean = float(za.mean())
 
     name = mdl.name
-    if name == "Plane":
-        amat = np.column_stack([xa, ya, np.ones(n)])
-        return _lstsq_or(amat, za, [0.0, 0.0, z_mean])
-    if name == "Paraboloid":
-        amat = np.column_stack([xa**2, ya**2, xa * ya, xa, ya, np.ones(n)])
-        return _lstsq_or(amat, za, [0.0, 0.0, 0.0, 0.0, 0.0, z_mean])
-    if name == "Polynomial 2D":
-        amat = np.column_stack([np.ones(n), xa, ya, xa**2, xa * ya, ya**2])
-        return _lstsq_or(amat, za, [z_mean, 0.0, 0.0, 0.0, 0.0, 0.0])
+    if name in _LINEAR_DESIGN:
+        return _linear_solve(name, xa, ya, za)[0]
     if name in ("2D Gaussian", "2D Lorentzian", "2D Pseudo-Voigt"):
         amp = float(za.max()) - z_min
         x0, y0 = _weighted_centroid(xa, ya, za, z_min)
@@ -95,17 +86,6 @@ def surface_auto_guess(
     for i, val in enumerate(defaults[: mdl.n_params]):
         out[i] = val
     return out
-
-
-def _lstsq_or(
-    amat: NDArray[np.float64], z: NDArray[np.float64], fallback: list[float]
-) -> NDArray[np.float64]:
-    """Least-squares solve (MATLAB ``A \\ z``), falling back on a singular system."""
-    try:
-        coeffs, *_ = np.linalg.lstsq(amat, z, rcond=None)
-        return np.asarray(coeffs, dtype=float).ravel()
-    except np.linalg.LinAlgError:
-        return np.asarray(fallback, dtype=float)
 
 
 def _move_off_bounds(
@@ -364,20 +344,67 @@ def _linear_solve(
     name: str, x: NDArray[np.float64], y: NDArray[np.float64], z: NDArray[np.float64]
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], bool]:
     """Exact least squares for the linear surface models (parameter order as
-    in the catalog). Returns ``(params, unit-variance standard errors, ok)``."""
+    in the catalog). Returns ``(params, unit-variance standard errors, ok)``.
+
+    Solved in centred, unit-spread coordinates and mapped back: the raw powers
+    of an offset or small-unit x lose the fit (truncated singular values) and
+    its errors. Data that do not determine every parameter keep the minimum-norm
+    solution in the raw coordinates, with NaN errors."""
+    (mx, sx), (my, sy) = _centre_scale(x), _centre_scale(y)
+    u, v = (x - mx) / sx, (y - my) / sy
+    bmat = _design(name, u, v)
+    n_p = bmat.shape[1]
+    q, r = np.linalg.qr(bmat)
+    if bmat.shape[0] < n_p or np.linalg.matrix_rank(r) < n_p:
+        coef, *_ = np.linalg.lstsq(_design(name, x, y), z, rcond=None)
+        return np.asarray(coef, dtype=float), np.full(n_p, np.nan), True
+    rinv = np.linalg.inv(r)
+    t = _uncentre(name, mx, sx, my, sy)
+    half = t @ rinv
+    coef = t @ (rinv @ (q.T @ z))
+    se = np.sqrt(np.sum(half**2, axis=1))
+    return np.asarray(coef, dtype=float), np.asarray(se, dtype=float), True
+
+
+def _centre_scale(a: NDArray[np.float64]) -> tuple[float, float]:
+    mid = float(np.mean(a))
+    spread = float(np.max(np.abs(a - mid)))
+    # A constant column centres to (rounding) zero and reads as rank deficient.
+    return mid, spread if spread > 4 * _EPS * abs(mid) else 1.0
+
+
+def _design(name: str, x: NDArray[np.float64], y: NDArray[np.float64]) -> NDArray[np.float64]:
     one = np.ones_like(x)
     cols = {
         "Plane": [x, y, one],
         "Paraboloid": [x**2, y**2, x * y, x, y, one],
         "Polynomial 2D": [one, x, y, x**2, x * y, y**2],
     }[name]
-    amat = np.column_stack(cols)
-    coef, *_ = np.linalg.lstsq(amat, z, rcond=None)
-    try:
-        se = np.sqrt(np.diag(np.linalg.inv(amat.T @ amat)))
-    except np.linalg.LinAlgError:
-        se = np.full(amat.shape[1], np.nan)
-    return np.asarray(coef, dtype=float), np.asarray(se, dtype=float), True
+    return np.column_stack(cols)
+
+
+def _uncentre(name: str, mx: float, sx: float, my: float, sy: float) -> NDArray[np.float64]:
+    """``T`` with raw coefficients = T @ coefficients in u = (x-mx)/sx, v = (y-my)/sy."""
+    if name == "Plane":
+        return np.asarray(
+            [[1 / sx, 0, 0], [0, 1 / sy, 0], [-mx / sx, -my / sy, 1]], dtype=float
+        )
+    # Polynomial 2D order: 1, x, y, x^2, xy, y^2.
+    t = np.asarray(
+        [
+            [1, -mx / sx, -my / sy, (mx / sx) ** 2, mx * my / (sx * sy), (my / sy) ** 2],
+            [0, 1 / sx, 0, -2 * mx / sx**2, -my / (sx * sy), 0],
+            [0, 0, 1 / sy, 0, -mx / (sx * sy), -2 * my / sy**2],
+            [0, 0, 0, 1 / sx**2, 0, 0],
+            [0, 0, 0, 0, 1 / (sx * sy), 0],
+            [0, 0, 0, 0, 0, 1 / sy**2],
+        ],
+        dtype=float,
+    )
+    if name == "Paraboloid":  # the same terms, ordered x^2, y^2, xy, x, y, 1
+        order = [3, 5, 4, 1, 2, 0]
+        return np.asarray(t[np.ix_(order, order)], dtype=float)
+    return t
 
 
 def _param_errors(

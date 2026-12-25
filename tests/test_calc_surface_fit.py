@@ -138,3 +138,33 @@ def test_r2_does_not_depend_on_the_units_of_z(scale: float) -> None:
 def test_r2_of_constant_z_is_not_a_number() -> None:
     x, y = (a.ravel() for a in np.meshgrid(np.arange(4.0), np.arange(4.0)))
     assert np.isnan(surface_fit(x, y, np.full(16, 3.0), "Plane", linear=True)["r2"])
+
+
+_TERMS = {
+    "Plane": lambda u, v: [u, v, u**0],
+    "Paraboloid": lambda u, v: [u**2, v**2, u * v, u, v, u**0],
+    "Polynomial 2D": lambda u, v: [u**0, u, v, u**2, u * v, v**2],
+}
+
+
+@pytest.mark.parametrize("model", list(_TERMS))
+@pytest.mark.parametrize(("x0", "sx"), [(0.0, 1e-9), (1e5, 1.0)])
+def test_linear_surface_fit_of_offset_or_small_x(model: str, x0: float, sx: float) -> None:
+    """The reference fits in u, v (well conditioned); the same data in x = x0 + sx*u
+    has the same fitted surface and RMSE. Raw powers of x lost both."""
+    u, v = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 8)))
+    z = 1 + 2 * u - 3 * v + 4 * u**2 + 0.01 * np.random.default_rng(1).normal(size=64)
+    amat = np.column_stack(_TERMS[model](u, v))
+    coef = np.linalg.lstsq(amat, z, rcond=None)[0]
+    res = z - amat @ coef
+    out = surface_fit(x0 + sx * u, v, z, model, linear=True)
+    # z is rebuilt from raw coefficients (up to 4e10 here), so round-off limits the match.
+    assert out["rmse"] == pytest.approx(np.sqrt(np.mean(res**2)), rel=1e-2)
+    assert np.all(np.isfinite(out["errors"]))
+    if x0 == 0.0:  # pure unit change: coefficients and errors rescale by powers of sx
+        power = {"Plane": [1, 0, 0], "Paraboloid": [2, 0, 1, 1, 0, 0],
+                 "Polynomial 2D": [0, 1, 0, 2, 1, 0]}[model]
+        unit = sx ** -np.asarray(power, dtype=float)
+        se = np.sqrt(np.diag(np.linalg.inv(amat.T @ amat)) * (res @ res) / (64 - amat.shape[1]))
+        assert out["params"] == pytest.approx(coef * unit, rel=1e-8)
+        assert out["errors"] == pytest.approx(se * unit, rel=1e-8)
