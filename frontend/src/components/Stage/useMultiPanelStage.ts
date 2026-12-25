@@ -56,7 +56,7 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
-import { reserveAbove } from "../../lib/legendAboveRoom";
+import { onPageRoom, reserveAbove } from "../../lib/legendAboveRoom";
 import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS } from "./spatialFrameFit";
 import { DROP_TITLE, panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { panelSeriesStyles } from "./spatialPanelStyles";
@@ -310,7 +310,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         linkPanelZoom(byPanel(), panels); // a zoom of a linked panel moves its group
         place(width, height);
       };
-      build(null, w, h);
+      build(null, w, h); onPageRoom(host, () => place(host.clientWidth || w, host.clientHeight || h));
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
       const baseOut = byPanel().map((u) => (u ? plotOutsets(u) : STAT_OUTSETS));
       const replan = (width: number, height: number) =>

@@ -2,7 +2,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { aboveRoom, fitPolarInside, publishFrame, seatPolarAbove } from "./polarLegendRoom";
+import { legendEl, rect, said, standIn } from "../../lib/legendDom.testkit";
+import { aboveRoom, publishFrame, seatPolarAbove, settlePolar } from "./polarLegendRoom";
 
 function stage(style: string) {
   const el = document.createElement("div");
@@ -27,36 +28,52 @@ describe("room for a polar legend above the circle", () => {
 });
 
 describe("a polar legend with no room above", () => {
-  /** A 400 x 400 canvas and a legend `tall(n)` by `wide(n)` px in `n` columns. */
-  function sized(tall: (n: number) => number, wide: (n: number) => number) {
+  /** A 400 x 400 canvas, a circle of 300 px that gives way, and a legend of `rows` rows, 3 columns stated, each `col` px wide. */
+  function sized(rows: number, col: number, row = 20) {
     const el = document.createElement("div");
-    el.innerHTML = `<div></div><div class="qzk-legend" style="--lg-a: 0"><div class="qzk-legend-grid" style="--lg-n: 3"></div></div>`;
-    const host = el.firstElementChild as HTMLElement;
-    const box = el.lastElementChild as HTMLElement;
-    const n = () => Number(el.style.getPropertyValue("--qz-lg-n") || 3);
-    vi.spyOn(box, "offsetHeight", "get").mockImplementation(() => tall(n()));
-    vi.spyOn(box, "offsetWidth", "get").mockImplementation(() => wide(n()));
-    vi.spyOn(box, "getBoundingClientRect").mockImplementation(() => ({ width: wide(n()), height: tall(n()) }) as DOMRect);
+    el.innerHTML = `<div></div>`;
+    const host = el.firstElementChild as HTMLElement, box = legendEl(rows, 3, "--lg-a: 0");
+    el.appendChild(box);
+    el.getBoundingClientRect = () => rect(0, 0, 400, 400);
+    standIn(box, el, rows, 3, col, row, () => [50, 60]);
     vi.spyOn(host, "clientHeight", "get").mockReturnValue(400);
     vi.spyOn(host, "clientWidth", "get").mockReturnValue(400);
-    return { el, host };
+    const circle = (room: number) => ({ cx: 200, radius: 150 - room / 2 });
+    return { el, host, circle };
   }
 
-  // round four, finding 8: the room was capped but the legend stayed above, off the top of the stage
   it("goes inside and takes no room", () => {
-    const { el, host } = sized(() => 260, () => 150);
-    seatPolarAbove(host);
+    const { el, host, circle } = sized(30, 60);
+    seatPolarAbove(host, circle);
     expect(el.hasAttribute("data-lg-in")).toBe(true);
     expect(aboveRoom(host)).toBe(0);
-    fitPolarInside(host, 300);
-    expect(el.hasAttribute("data-lg-wrap")).toBe(false);
   });
 
-  it("takes fewer columns above when too wide", () => {
-    const { el, host } = sized(() => 40, (n) => n * 180);
-    seatPolarAbove(host);
-    expect(el.style.getPropertyValue("--qz-lg-n")).toBe("2");
+  it("takes fewer columns above when it would leave the canvas", () => {
+    const { el, host, circle } = sized(3, 130);
+    seatPolarAbove(host, circle);
+    expect(said(el, 3).columns).toBe(2);
     expect(el.hasAttribute("data-lg-in")).toBe(false);
     expect(aboveRoom(host)).toBe(44);
+  });
+
+  it("leaves the circle 60 % of its size", () => {
+    const { el, host } = sized(3, 60);
+    seatPolarAbove(host, (room) => ({ cx: 200, radius: 150 - 4 * room }));
+    expect(el.hasAttribute("data-lg-in")).toBe(true);
+  });
+
+  // the labels are on the canvas: what it drew is remembered, and a legend put on one steps off it
+  it("a legend put on an angle label by hand steps off it", () => {
+    const { el, host } = sized(1, 60);
+    const box = el.querySelector<HTMLElement>(".qzk-legend")!, canvas = document.createElement("canvas");
+    box.setAttribute("style", "--lg-k: 0,0,0,0");
+    host.appendChild(canvas);
+    canvas.getBoundingClientRect = () => rect(0, 0, 400, 400);
+    vi.spyOn(canvas, "getContext").mockReturnValue({ save() {}, restore() {}, measureText: () => ({ width: 30 }) } as never);
+    publishFrame(host, 200, 200, 100);
+    settlePolar(host, canvas, [["135°", 80, 65, "12px x", "center", "middle"]]);
+    const b = box.getBoundingClientRect();
+    expect(b.left >= 95 || b.right <= 65 || b.top >= 71 || b.bottom <= 59).toBe(true);
   });
 });

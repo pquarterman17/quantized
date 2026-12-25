@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { NOTE_PAD_PX, shiftInto } from "../../lib/noteKeepInFrame";
 import { resolveDrawColor } from "../../lib/contrastColor";
 import { inGrid } from "../../lib/legendColumns";
-import { fitPanelLegend } from "../../lib/legendAboveRoom";
+import { fitPanelLegend, seatPage } from "../../lib/legendAboveRoom";
 import type { SeriesStyle } from "../../lib/types";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { RichText } from "../primitives";
@@ -58,7 +58,8 @@ export default function SpatialPanelLegend({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || (!columns && !above)) return;
-    const run = () => fitPanelLegend(el, columns ?? 1, above);
+    const page = above ? el.closest<HTMLElement>(".qzk-spatial-panel")?.parentElement : null;
+    const run = () => (page ? seatPage(page) : fitPanelLegend(el, columns ?? 1));
     run();
     const ro = observeResize([el, el.parentElement ?? el], run); // the panel may be laid out again, and the legend narrowed, after this
     return () => ro();
@@ -74,8 +75,8 @@ export default function SpatialPanelLegend({
       const b = el.getBoundingClientRect();
       const f = over.getBoundingClientRect();
       if (b.left < f.left - 1 || b.left > f.right || b.top < f.top - 1 || b.top > f.bottom) return;
-      const dx = shiftInto(b.left, b.width, f.left + NOTE_PAD_PX, f.right - NOTE_PAD_PX);
-      const dy = shiftInto(b.top, b.height, f.top + NOTE_PAD_PX, f.bottom - NOTE_PAD_PX);
+      const dx = above ? 0 : shiftInto(b.left, b.width, f.left + NOTE_PAD_PX, f.right - NOTE_PAD_PX); // (one with no room above is settled by `seatPage`)
+      const dy = above ? 0 : shiftInto(b.top, b.height, f.top + NOTE_PAD_PX, f.bottom - NOTE_PAD_PX);
       if (dx || dy) el.style.translate = `${dx}px ${dy}px`;
       // the plot's notes keep clear of this legend: they are drawn again once it stands (or moves)
       const key = `${b.left}${b.top}${b.width}${b.height}${dx}${dy}`;
@@ -107,7 +108,7 @@ export default function SpatialPanelLegend({
           <RichText text={title} />
         </div>
       ) : null}
-      {columns && columns > 1 ? inGrid(rows, columns) : rows}
+      {above || (columns && columns > 1) ? inGrid(rows, columns ?? 1) : rows}
     </div>
   );
 }

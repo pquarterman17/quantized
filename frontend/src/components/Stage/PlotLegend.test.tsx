@@ -174,7 +174,7 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     fireEvent.mouseDown(el, { clientX: 50, clientY: 50, button: 0 });
     fireEvent.mouseMove(document, { clientX: 100, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 100, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.8, expect.closeTo(1.2), 1, 1]); // the box's pinned edges (lib/legendHand)
+    expect(useApp.getState().legendXY).toEqual([0.8, 1, 1, 1]); // the box's pinned edges (lib/legendHand)
   });
 
   it("moves an enlarged legend from empty space in its content body", () => {
@@ -460,7 +460,7 @@ describe("PlotLegend frame anchor (decode #52 — faithful in-frame placement)",
     fireEvent.mouseDown(el, { clientX: 50, clientY: 50, button: 0 });
     fireEvent.mouseMove(document, { clientX: 100, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 100, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.8, expect.closeTo(1.2), 1, 1]);
+    expect(useApp.getState().legendXY).toEqual([0.8, 1, 1, 1]);
     expect(useApp.getState().legendFrameXY).toBeNull();
   });
 });
@@ -532,7 +532,7 @@ describe("PlotLegend static mode (decode #52 — applied Origin figure)", () => 
     fireEvent.mouseDown(el, { clientX: 50, clientY: 50, button: 0 });
     fireEvent.mouseMove(document, { clientX: 100, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 100, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.8, expect.closeTo(1.2), 1, 1]);
+    expect(useApp.getState().legendXY).toEqual([0.8, 1, 1, 1]);
     vi.unstubAllGlobals();
   });
 });

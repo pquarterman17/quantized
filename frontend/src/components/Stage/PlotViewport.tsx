@@ -389,7 +389,7 @@ export default function PlotViewport(props: PlotViewportProps) {
   useCanvasPointLabels(plotRef, pointLabelLayout ?? NO_LABELS, args.plotted ?? []); // gap audit 8: point labels
   const kb = usePlotKeyboard({ plotRef, payload: displayPayload, hidden: args.hidden, onViewChange: args.onViewChange, onReadout: args.onReadout, xLabel: args.xAxisLabel, yLabel: args.yAxisLabel });
   return (
-    <div ref={hostRef} {...kb.hostProps} style={{ position: "absolute", inset: 8, top: insetTop === undefined ? 8 : `max(${insetTop}px, var(--qz-dock-clear, 0px))`, right: "calc(var(--qz-plot-right,8px) + var(--qz-table-room,0px))" }}>
+    <div ref={hostRef} {...kb.hostProps} style={{ position: "absolute", inset: 8, top: `calc(${insetTop === undefined ? "8px" : `max(${insetTop}px, var(--qz-dock-clear, 0px))`} + var(--qz-lg-room, 0px))`, right: "calc(var(--qz-plot-right,8px) + var(--qz-table-room,0px))" }}>
       <span className="qz-sr-only" aria-live="polite" data-plot-kb-live="">{kb.live}</span>
     </div>
   );

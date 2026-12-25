@@ -24,7 +24,8 @@ import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import { figureFont, textSizes } from "../../lib/niceTicks";
 import { textPlan, titleLine, titleSpot, type PolarText } from "../../lib/polarText";
-import { aboveRoom, fitPolarInside, legendRoom, publishFrame, seatPolarAbove, watchLegend } from "./polarLegendRoom";
+import type { Word } from "../../lib/plotWords";
+import { aboveRoom, legendRoom, publishFrame, seatPolarAbove, settlePolar, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
 import { pxRatioOf } from "../../lib/ownDocument";
 
@@ -98,7 +99,7 @@ export default function PolarStageCore({
     paint();
     const stopResize = observeResizePaint(host, paint);
     // The legend beside the circle (an auto legend) takes room on the right: repaint when it comes, goes or changes size.
-    const stopLegend = watchLegend(host, () => host.clientWidth || 600, paint);
+    const stopLegend = watchLegend(host, () => host.clientWidth || 600, paint, () => settlePolar(host));
     return () => { stopResize(); stopLegend(); };
   }, [data, filled, yKeys, seriesStyles, showGrid, options, text, theme, accent]);
 
@@ -161,10 +162,11 @@ function draw(
   // Room round the circle for the angle labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
   const band = titleLine(text, t.title);
-  seatPolarAbove(host); // above the circle, or inside it
+  seatPolarAbove(host, (taken) => polarLayout(W, H, legendRoom(host, W), band + taken)); // above the circle, or inside it
   const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), band + aboveRoom(host));
   publishFrame(host, cx, cy, radius, t.tick + 12); // the circle's square is the legend's frame
-  fitPolarInside(host, 2 * radius);
+  const words: Word[] = []; // what is drawn, for the legend to stand clear of
+  const word = (s: string, x: number, y: number) => { ctx.fillText(s, x, y); words.push([s, x, y, ctx.font, ctx.textAlign, ctx.textBaseline]); };
   const angle = data.time;
   const plotted = polarChannels(yKeys, data.labels.length);
 
@@ -183,7 +185,7 @@ function draw(
       ctx.arc(cx, cy, rr, 0, 2 * Math.PI);
       ctx.stroke();
     }
-    if (g.labelAt !== null) ringLabel(ctx, g, fmt(t), cx, cy, rr, radius);
+    if (g.labelAt !== null) ringLabel(ctx, g, fmt(t), cx, cy, rr, radius, word);
   }
   // Outer circle (always).
   ctx.beginPath();
@@ -206,7 +208,7 @@ function draw(
     const [lx, ly] = polarToXY(screen, 1 + off / radius, cx, cy, radius);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(angleLabel(deg, g.radians), lx, ly);
+    word(angleLabel(deg, g.radians), lx, ly);
   }
 
   // Series curves.
@@ -250,25 +252,26 @@ function draw(
   ctx.font = cap.font;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(polarCaption(g.radians), cx, cy + radius + t.tick + 22);
+  word(polarCaption(g.radians), cx, cy + radius + t.tick + 22);
   if (band > 0 && text) { // the plot title, in its own look, under the toolbar and above the circle
     const spot = titleSpot(text.titleFont, W), plan = textPlan(text.titleFont, t.title, ink);
     ctx.fillStyle = plan.color;
     ctx.font = plan.font;
     ctx.textAlign = spot.align;
-    ctx.fillText(text.title, spot.x + spot.dx, POLAR_TOOLBAR + 6 + spot.dy);
+    word(text.title, spot.x + spot.dx, POLAR_TOOLBAR + 6 + spot.dy);
   }
+  settlePolar(host, canvas, words);
 }
 
 /** One ring's value at the radius labels' ray (the top by default: the value of the outermost ring goes under its line, where
  *  above it it would stand on the 90° label). */
-function ringLabel(ctx: CanvasRenderingContext2D, g: PolarGeometry, text: string, cx: number, cy: number, rr: number, radius: number) {
+function ringLabel(ctx: CanvasRenderingContext2D, g: PolarGeometry, text: string, cx: number, cy: number, rr: number, radius: number, word: (s: string, x: number, y: number) => void) {
   const at = g.labelAt ?? 90;
   if (at === 90) {
     ctx.textAlign = "left";
     const outer = rr >= radius - 1;
     ctx.textBaseline = outer ? "top" : "bottom";
-    ctx.fillText(text, cx + 4, outer ? cy - rr + 2 : cy - rr - 1);
+    word(text, cx + 4, outer ? cy - rr + 2 : cy - rr - 1);
     return;
   }
   const [x, y] = polarToXY(at, 1, cx, cy, 1); // the ray's direction
@@ -279,5 +282,5 @@ function ringLabel(ctx: CanvasRenderingContext2D, g: PolarGeometry, text: string
   const sx = c >= 0 ? side : -side;
   ctx.textAlign = sx > 0 ? "left" : "right";
   ctx.textBaseline = (s >= 0) !== outer ? "bottom" : "top"; // the outer ring's text is on the inner side of the line, the others' on the outer
-  ctx.fillText(text, cx + c * rr + sx * 4, cy - s * rr);
+  word(text, cx + c * rr + sx * 4, cy - s * rr);
 }

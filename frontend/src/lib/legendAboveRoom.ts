@@ -1,8 +1,13 @@
-// The room of a page panel's legend ABOVE its frame: added to the panel's top band for the layout, and checked again on the drawn
-// legend, which takes fewer columns, then smaller text (to 70 %), and then stands inside its frame (`data-lg-in`) rather than on
-// another panel, another legend or off the page. Only the lazy multi-panel stage, the above-frame seats and the polar stage import this.
+// The legends of a page's panels that stand ABOVE their frames: the room they get in the page's layout, and where each ends up. One
+// decision for the whole page, the export's for placed panels (`figure_legend_seat`): a legend is no wider than its own panel's frame
+// and takes at most 30 % of its height; it stands over its panel's top band, beside a page letter there if one is in the way, and on
+// no number, title, letter, frame or other legend of the page. Else it takes fewer columns, then smaller text (to 70 %), and then
+// stands inside its frame (`data-lg-in`), fitted by the rule of every placed legend (lib/legendSettle), and its room is given back.
+// Only the lazy multi-panel stage, the single plot's seat and the polar stage import this.
 
 import type { Outsets } from "./framedLayout";
+import { flag, GAP, nameOf, drawnTexts, say, settleBox, statedColumns, toBox } from "./legendSettle";
+import { freeSpot, type Box } from "./legendSpot";
 import type { SpatialPanel } from "./multipanel";
 import { ownerDoc } from "./ownDocument";
 
@@ -20,25 +25,24 @@ export function ladder(stated: number, set: (columns: number, scale: number) => 
   return false;
 }
 
-/** Say on `stage` how many columns its above-frame legend of `stated` takes and how small (the above-frame rules read them). */
-export const stageSet = (stage: HTMLElement, stated: number) => (columns: number, scale: number): void => {
-  if (columns < stated) stage.style.setProperty("--qz-lg-n", String(columns));
-  else stage.style.removeProperty("--qz-lg-n");
-  if (scale < 1) stage.style.setProperty("--qz-lg-fit", String(scale));
-  else stage.style.removeProperty("--qz-lg-fit");
-};
+type AboveSpec = Pick<SpatialPanel, "legendFrameXY" | "legendColumns" | "legendTitle">;
 
-/** Write on a panel's element the height its above-frame legend needs (lines of text at `fs` px), where its `slot` has that room:
- *  at most `SHARE` of its height. A taller one gets none, and then stands inside its frame. */
-export function reserveAbove(div: HTMLElement, p: Pick<SpatialPanel, "legendFrameXY" | "legendColumns" | "legendTitle">, entries: readonly { label: string }[], fs: number, slot: { width: number; height: number }): void {
-  delete div.dataset.lgAbove;
-  if (!p.legendFrameXY || p.legendFrameXY[1] >= 0) return;
-  const shown = entries.filter((e) => e.label !== "");
-  const widest = Math.max(1, ...shown.map((e) => e.label.length)) * 0.55 * fs + 3 * fs; // a name, its swatch and the gap
-  const columns = Math.max(1, Math.min(p.legendColumns ?? 1, shown.length, Math.floor(slot.width / widest)));
+/** The height a panel's above-frame legend of these `labels` needs at text size `fs` over a frame `width` wide, in the same unit (an
+ *  estimate: the names are not measured yet). 0 for a legend that does not stand above. */
+export function aboveHeight(p: AboveSpec, labels: readonly string[], fs: number, width: number): number {
+  if (!p.legendFrameXY || p.legendFrameXY[1] >= 0) return 0;
+  const shown = labels.filter((l) => l !== "");
+  const widest = Math.max(1, ...shown.map((l) => l.length)) * 0.55 * fs + 3 * fs; // a name, its swatch and the gap
+  const columns = Math.max(1, Math.min(p.legendColumns ?? 1, shown.length, Math.floor(width / widest)));
   const lines = Math.ceil(shown.length / columns) + (p.legendTitle ? 1 : 0);
-  const height = lines ? Math.ceil(lines * fs * 1.1 + (lines - 1) * fs * 0.27) + 2 : 0;
-  if (height && height <= SHARE * slot.height) div.dataset.lgAbove = String(height);
+  return lines ? lines * fs * 1.1 + (lines - 1) * fs * 0.27 : 0;
+}
+
+/** Write on a panel's element the height its above-frame legend needs, where its `slot` has that room. A taller one gets none. */
+export function reserveAbove(div: HTMLElement, p: AboveSpec, entries: readonly { label: string }[], fs: number, slot: { width: number; height: number }): void {
+  const height = aboveHeight(p, entries.map((e) => e.label), fs, slot.width);
+  if (height && height + GAP <= SHARE * slot.height) div.dataset.lgAbove = String(Math.ceil(height) + GAP);
+  else delete div.dataset.lgAbove;
 }
 
 /** `out` with each panel's above-frame legend added to its top band; `out` itself when there is none. */
@@ -47,68 +51,107 @@ export function withAboveLegends(out: readonly Outsets[], divs: readonly (HTMLEl
   return room.some(Boolean) ? out.map((o, i) => ({ ...o, t: o.t + room[i]! })) : out;
 }
 
-/** Whether an above-frame panel legend is inside the page's host and on no other panel. */
-function clear(el: HTMLElement): boolean {
-  const panel = el.closest<HTMLElement>(".qzk-spatial-panel");
-  const host = panel?.parentElement;
-  if (!panel || !host) return true;
-  const b = el.getBoundingClientRect();
-  let box: HTMLElement | null = host; // the panels' host can be 0 wide (they are all absolute): the page is what holds it
+interface Page {
+  /** What was decided for: the page's size, its legends and its letters. */
+  key: string;
+  /** The panels whose legend found no place above for this key: they stay inside, so the page comes to rest. */
+  inside: Set<HTMLElement>;
+  passes: number;
+  /** The boxes as the last pass left them. */
+  seen: string;
+}
+const pages = new WeakMap<HTMLElement, Page>();
+const layouts = new WeakMap<HTMLElement, () => void>();
+const MAX_PASSES = 8; // a page is laid out again for its legends' real heights, and its letters settle twice: bounded
+
+/** `lay` lays the panels of `host` out again after the room of a legend changed. */
+export const onPageRoom = (host: HTMLElement, lay: () => void): void => void layouts.set(host, lay);
+
+/** The box the page's panels stand in, client px (their host can be 0 wide: they are all absolute). */
+function pageBox(host: HTMLElement): Box {
+  let box: HTMLElement | null = host;
   while (box && !(box.getBoundingClientRect().width > 0)) box = box.parentElement;
-  const s = (box ?? ownerDoc(host).body).getBoundingClientRect();
-  if (b.left < s.left - 1 || b.right > s.right + 1 || b.top < s.top - 1) return false;
-  const legends = [...host.querySelectorAll<HTMLElement>(".qzk-spatial-legend:not([data-lg-in])")];
-  if (legends.some((other) => {
-    const o = other.getBoundingClientRect();
-    return other !== el && b.left < o.right - 1 && b.right > o.left + 1 && b.top < o.bottom - 1 && b.bottom > o.top + 1;
-  })) return false;
-  return ![...host.querySelectorAll<HTMLElement>(":scope > .qzk-spatial-panel")].some((other) => {
-    const o = other.getBoundingClientRect();
-    return other !== panel && !other.contains(panel) && b.left < o.right - 1 && b.right > o.left + 1 && b.top < o.bottom - 1 && b.bottom > o.top + 1 && o.top < b.top;
-  });
+  return toBox((box ?? ownerDoc(host).body).getBoundingClientRect());
 }
 
-/** A legend with no room above, now inside its `frame`: the export's ladder (`figure_legend_seat._inside`). Fewer columns, then
- *  smaller text (to 70 %), until it is no wider and no taller than the frame; names wrap when even one small column is too wide. */
-export function fitInside(box: HTMLElement, frame: DOMRect, stated: number, set: (columns: number, scale: number) => void, wrap: (on: boolean) => void): void {
-  let low: { n: number; scale: number; height: number } | null = null; // narrow enough though too tall: the lowest
-  for (const scale of [1, 0.9, 0.8, 0.7]) {
-    for (let n = stated; n > 0; n--) {
-      set(n, scale);
-      const b = box.getBoundingClientRect();
-      if (b.width > frame.width - 4) continue;
-      if (b.height <= frame.height - 4) return;
-      if (!low || b.height < low.height) low = { n, scale, height: b.height };
+const round = (b: readonly number[]): number[] => b.map(Math.round);
+
+/** Seat every above-frame legend of the page in `host`; a call that finds nothing changed writes nothing. */
+export function seatPage(host: HTMLElement): void {
+  const panels = [...host.querySelectorAll<HTMLElement>(":scope > .qzk-spatial-panel")].map((div) => ({
+    div, box: div.querySelector<HTMLElement>('.qzk-spatial-legend[style*="--lg-a"]'), frame: div.querySelector<HTMLElement>(".u-over")?.getBoundingClientRect(),
+  }));
+  const held = panels.flatMap(({ div, box, frame }) => (box && frame && frame.height > 0 && box.getBoundingClientRect().width > 0 ? [{ div, box, frame: toBox(frame) }] : []));
+  if (!held.length) return;
+  const page = pageBox(host);
+  const letters = [...host.querySelectorAll<HTMLElement>("[data-page-label]")];
+  const key = JSON.stringify([Math.round(page[2] - page[0]), Math.round(page[3] - page[1]), held.map((h) => nameOf(h.box)), letters.map((l) => l.textContent)]);
+  const state = () => JSON.stringify([held.map((h) => [round(toBox(h.box.getBoundingClientRect())), round(h.frame)]), letters.map((l) => round(toBox(l.getBoundingClientRect())))]);
+  let at = pages.get(host);
+  if (at?.key === key) {
+    if (at.seen === state() || at.passes >= MAX_PASSES) return;
+    at.passes += 1;
+  } else pages.set(host, (at = { key, inside: new Set(), passes: 1, seen: "" }));
+
+  const texts = drawnTexts(host);
+  const frames = panels.flatMap((p) => (p.frame ? [toBox(p.frame)] : []));
+  const taken: Box[] = [];
+  let moved = false;
+  for (const { div, box, frame } of held) {
+    const layer = box.parentElement!;
+    const stated = Math.min(statedColumns(box), box.querySelectorAll(".it[data-display]").length || 1);
+    const set = (n: number, scale: number) => say(layer, n < statedColumns(box) ? n : null, scale);
+    const room = Number(div.dataset.lgAbove) || 0;
+    flag(layer, "data-lg-in", false);
+    // up to the page's top, or the frame over this one: never over another panel
+    const top = Math.max(page[1], ...frames.filter((f) => f[3] <= frame[1] && f[0] < frame[2] && f[2] > frame[0]).map((f) => f[3]));
+    const spot: [number, number][] = []; // how far it moves to stand clear
+    let need = 0, first = true; // the height of the first that is small enough, and whether it is still that one's turn
+    const above = !at.inside.has(div) && ladder(stated, set, () => {
+      const b = toBox(box.getBoundingClientRect()), w = b[2] - b[0], h = b[3] - b[1];
+      if (w > frame[2] - frame[0] + 1 || h + GAP > SHARE * (frame[3] - frame[1])) return false;
+      first = !need;
+      need ||= Math.ceil(h) + GAP;
+      const [x, y, covers] = freeSpot([b[0], b[1]], [w, h], [frame[0], top, Math.max(frame[2], frame[0] + w), b[3]], [...texts, ...frames, ...taken], [], GAP);
+      if (covers === 0) spot.push([x - b[0], y - b[1]]);
+      return covers === 0;
+    });
+    if (need > room + 1 && !(above && first) && outermost(frame, frames)) {
+      div.dataset.lgAbove = String(need); // the page can make it the room it lacks: judged again when it has
+      moved = true;
+      say(layer, null);
+      continue;
     }
+    if (above) {
+      const [dx, dy] = spot[0]!;
+      const b = box.getBoundingClientRect(), n = Number(layer.style.getPropertyValue("--qz-lg-n")) || null;
+      say(layer, n, Number(layer.style.getPropertyValue("--qz-lg-fit")) || 1, dx, dy);
+      taken.push([b.left + dx, b.top + dy, b.right + dx, b.bottom + dy]);
+      continue;
+    }
+    at.inside.add(div);
+    flag(layer, "data-lg-in", true);
+    if (room) { delete div.dataset.lgAbove; moved = true; } // nothing stands there: the frames take it back
+    const own = texts.concat(taken);
+    settleBox(box, { region: frame, texts: letters.map((l) => toBox(l.getBoundingClientRect())), beyond: { region: page, texts: own } });
   }
-  set(low?.n ?? 1, low?.scale ?? 0.7);
-  if (!low) wrap(true);
+  at.seen = state();
+  if (moved) {
+    layouts.get(host)?.();
+    queueMicrotask(() => seatPage(host)); // the plots take their new size in a microtask of their own, before this one
+  }
 }
 
-/** Fit a page panel's legend of `stated` columns: no name breaks, and above its frame it is clear of the page's edge and other panels. */
-export function fitPanelLegend(el: HTMLElement, stated: number, above: boolean): void {
-  const grid = el.querySelector<HTMLElement>(".qzk-legend-grid");
+/** Whether a frame is in the page's top row: the one the layout gives room over (`framedRects`). */
+const outermost = (frame: Box, all: readonly Box[]): boolean => frame[1] <= Math.min(...all.map((f) => f[1])) + 1;
+
+/** Fit a page panel's legend that is not above its frame and has `stated` columns: fewer until no name breaks. */
+export function fitPanelLegend(el: HTMLElement, stated: number): void {
+  const layer = el.parentElement!;
   const most = Math.min(stated, el.querySelectorAll(".it[data-display]").length || 1);
   const wraps = () => [...el.querySelectorAll<HTMLElement>(".it")].some((it) => it.offsetHeight > 1.7 * parseFloat(getComputedStyle(it).fontSize));
-  const panel = el.closest<HTMLElement>(".qzk-spatial-panel");
-  const small = () => !panel || el.getBoundingClientRect().height <= SHARE * panel.getBoundingClientRect().height + 1;
-  const fits = () => !wraps() && (!above || (small() && clear(el)));
-  const set = (n: number, scale: number) => {
-    if (scale < 1) el.style.setProperty("--qz-lg-fit", String(scale));
-    else el.style.removeProperty("--qz-lg-fit");
-    grid?.style.setProperty("--lg-n", String(n));
-  };
-  el.removeAttribute("data-lg-in");
-  el.removeAttribute("data-lg-wrap");
-  if (!above) {
-    for (let n = most; n > 0; n--) {
-      set(n, 1);
-      if (fits()) return;
-    }
-    return;
+  for (let n = most; n > 0; n--) {
+    say(layer, n < stated ? n : null);
+    if (!wraps()) return;
   }
-  if (ladder(most, set, fits)) return;
-  el.setAttribute("data-lg-in", "");
-  const frame = panel?.querySelector<HTMLElement>(".u-over") ?? panel;
-  if (frame) fitInside(el, frame.getBoundingClientRect(), most, set, (on) => el.toggleAttribute("data-lg-wrap", on));
 }

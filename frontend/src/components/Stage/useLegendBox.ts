@@ -45,9 +45,9 @@ export function useLegendBox(tool: PlotTool) {
 /** A free position's CSS: a hand placement pins the box's recorded edge to the plot frame (the stage where there is none). */
 function freeStyle(xy: LegendXY): CSSProperties {
   const [x, y, px, py] = xy;
-  const style: Record<string, string | number> = { left: "auto", right: "auto", top: "auto", bottom: "auto" };
-  // An older save is drawn as the release that wrote it drew it; `--lg-k`: the export measures this box.
-  if (px === undefined) return { ...style, left: `${x * 100}%`, top: `${y * 100}%`, "--lg-k": String(xy) } as CSSProperties;
+  // `--lg-k`: its place, for the settle (lib/legendSettle) and the export of an older save, which measures this box.
+  const style: Record<string, string | number> = { left: "auto", right: "auto", top: "auto", bottom: "auto", "--lg-k": String(xy) };
+  if (px === undefined) return { ...style, left: `${x * 100}%`, top: `${y * 100}%` } as CSSProperties; // drawn as the release that wrote it drew it
   style.width = "max-content"; // a hand-placed box is as wide as its rows wherever it stands (a saved size wins)
   const at = (near: string, far: string, size: string, f: number, p: number) => {
     const v = `calc(var(--qz-frame-${near}, 0px) + var(--qz-frame-${size}, 100%) * ${f})`;

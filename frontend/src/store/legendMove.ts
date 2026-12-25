@@ -1,19 +1,20 @@
 // Moving the legend box by hand: a drag that starts anywhere on it that is not a draggable row (rows move it through
 // their own drag, store/legendDragTargets), and Shift+arrows on a focused row. Dropped near a corner position, it takes
 // that corner; anywhere else, inside the plot frame or out of it, it is kept as a hand placement against the frame
-// (lib/legendHand). The first placement can re-lay the plot out, so every way of moving the box ends in `settle`. A drag
-// is ONE undo step, Escape puts the box back. Lazy: loaded through lib/legendDrag.
+// (lib/legendHand), whole on the stage and on no number, title or angle label (lib/legendSettle). The first placement
+// can re-lay the plot out, so every way of moving the box ends in `settle`. A drag is ONE undo step, Escape puts the box
+// back. Lazy: loaded through lib/legendMoveLoader.
 
 import { setActiveGestureCancel } from "../lib/gestureCancel";
 import { handPlace } from "../lib/legendHand";
 import { pastFrame, placeLegend, SNAP_PX, type Box } from "../lib/legendPlace";
+import { dropSpot } from "../lib/legendSettle";
 import { ownerDoc } from "../lib/ownDocument";
 import { useApp, type AppState } from "./useApp";
 
 const DRAG_PX = 3;
 /** Where the classic layout's floating plot toolbar makes a north corner start, px from the stage top (styles/shell.css). */
 const BELOW_TOOLS_PX = 72;
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 type Place = Pick<AppState, "legendPos" | "legendXY" | "legendFrameXY">;
 const current = (): Place => {
   const { legendPos, legendXY, legendFrameXY } = useApp.getState();
@@ -21,8 +22,8 @@ const current = (): Place => {
 };
 
 /** The store fields that put `box`'s top-left at client point `(left, top)`, and where it then stands (client px). A
- *  box reaching more than `slack` px out of the plot frame is not snapped to anything; one off the stage is brought back
- *  to it. `legendPos`: the corner setting to leave as it is (a free place never changes it). */
+ *  box reaching more than `slack` px out of the plot frame is not snapped to anything; it stands whole on the stage, on
+ *  the nearest spot clear of the plot's texts. `legendPos`: the corner setting to leave as it is (a free place never changes it). */
 export function legendPlaceAt(box: HTMLElement, left: number, top: number, slack = SNAP_PX, legendPos = current().legendPos): { patch: Place; rect: Box } | null {
   const stage = box.parentElement;
   const over = stage?.querySelector(".u-over")?.getBoundingClientRect(); // none on a polar plot
@@ -31,7 +32,7 @@ export function legendPlaceAt(box: HTMLElement, left: number, top: number, slack
   const { width, height } = box.getBoundingClientRect();
   let at = { left, top };
   if (!over?.width || pastFrame({ left, top, width, height }, over, slack)) {
-    at = { left: outer.left + clamp01((left - outer.left) / outer.width) * outer.width, top: outer.top + clamp01((top - outer.top) / outer.height) * outer.height };
+    at = dropSpot(stage, left, top, width, height);
   } else {
     const to = placeLegend({ left, top, width, height }, over);
     at = { left: to.left, top: to.top };
@@ -79,8 +80,11 @@ export function dragLegend(press: { x: number; y: number }, box: HTMLElement): v
   const move = (e: MouseEvent) => {
     // A click with a little hand jitter is not a drag (it must not spoil the double-click that opens the popup).
     if (!at && Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_PX) return;
-    const [left, top] = [e.clientX - gx, e.clientY - gy];
-    at = () => legendPlaceAt(box, left, top, SNAP_PX, before.legendPos)?.patch;
+    // a box laid out smaller on the way is still held under the pointer
+    at = () => {
+      const r = box.getBoundingClientRect();
+      return legendPlaceAt(box, e.clientX - Math.min(gx, r.width), e.clientY - Math.min(gy, r.height), SNAP_PX, before.legendPos)?.patch;
+    };
     const next = at();
     if (!next) return;
     useApp.setState(next);
