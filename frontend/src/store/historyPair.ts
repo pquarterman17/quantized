@@ -30,7 +30,19 @@ export const pairedStep = (snap: HistorySnapshot): ViewHistoryEntry | undefined 
 
 /** The steps already taken back that a new one ended: out of both stacks, yet a snapshot may still hold their ranges. */
 const replaced = new WeakMap<ViewHistoryEntry, ViewHistoryEntry[]>();
-const withReplaced = (steps: readonly ViewHistoryEntry[]): ViewHistoryEntry[] => steps.flatMap((e) => [e, ...withReplaced(replaced.get(e) ?? [])]);
+const withReplaced = (steps: readonly ViewHistoryEntry[]): ViewHistoryEntry[] => steps.flatMap((e) => [e, ...(replaced.get(e) ?? [])]);
+
+/** Of the ended steps (oldest first), those an edit can still tell apart: of steps with no edit made between them the first
+ *  stands for all. So zooming and going back, however often, keeps no more of them than there are edits. */
+function distinct(steps: ViewHistoryEntry[], edits: readonly HistoryEntry[]): ViewHistoryEntry[] {
+  const at = edits.flatMap((e) => [e.seq, editMade(e)]);
+  const kept: ViewHistoryEntry[] = [];
+  for (const e of steps) {
+    const from = kept.length ? madeAt(kept.at(-1)!) ?? 0 : -1;
+    if (at.some((n) => n > from && n < stampOf(e)) || !kept.length) kept.push(e);
+  }
+  return kept;
+}
 
 // Steps made before this module was in.
 for (const e of [...useApp.getState().viewHistory, ...useApp.getState().viewFuture]) noteMade(e, stampOf(e));
@@ -42,7 +54,8 @@ useApp.subscribe((s, prev) => {
   if (!step || s.viewHistory === prev.viewHistory) return;
   if (prev.viewHistory.includes(step) || prev.viewFuture.includes(step)) return; // Back / Next view, not a new step
   noteMade(step, stampOf(step));
-  replaced.set(step, prev.viewFuture.filter((e) => !s.viewFuture.includes(e)));
+  const ended = withReplaced(prev.viewFuture.filter((e) => !s.viewFuture.includes(e))).sort((a, b) => (madeAt(a) ?? 0) - (madeAt(b) ?? 0));
+  replaced.set(step, distinct(ended, [...s.history, ...s.future]));
   if (pairing) return;
   const live = (e: HistoryEntry): boolean => paired.get(e.snapshot)?.win !== step.win;
   if (s.history.every(live) && s.future.every(live)) return;

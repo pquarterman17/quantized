@@ -138,6 +138,19 @@ describe("one order per graph", () => {
     expect([off("view-back"), off("view-forward")]).toEqual([true, false]);
   });
 
+  it("zooming and going back thousands of times leaves an older edit undoable", () => {
+    app().setCellValue("b", 0, 0, 99);
+    for (let i = 0; i < 5000; i++) {
+      zoom([1, 2 + i], [3, 4], [5, 6]);
+      app().backView();
+    }
+    zoom([1, 2], [3, 4], [5, 6]);
+    undoLast();
+    undoLast();
+    expect(app().datasets[1].data.values[0][0]).toBe(10);
+    expect(app().y2Lim).toEqual([0, 5]); // as drawn: what Previous view left
+  });
+
   it("edits and view steps come back newest first, and go again in the same order", () => {
     const seen = [picture()];
     const step = (fn: () => void) => (fn(), seen.push(picture()));
