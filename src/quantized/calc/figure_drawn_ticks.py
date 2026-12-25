@@ -59,13 +59,13 @@ class DrawnLocator(Locator):
         if not span > 0:
             return False
         gaps = [abs(b - a) for a, b in zip(z[1:-2], z[2:-1], strict=True)]
-        # bare axis at an end past one interval AND the export's own padding (a Y range is
-        # padded, the canvas' date Y is not): not the screen's view
-        widest = max(max(gaps) * 1.05, 0.15 * span)
-        if abs(z[1] - z[0]) > widest or abs(z[-1] - z[-2]) > widest:
-            return False
         axes = self.axis.axes  # type: ignore[union-attr]
         box, vertical = axes.bbox, self.axis is axes.yaxis
+        # bare axis at an end past one interval (on Y, also the export's padding, which the
+        # canvas' date Y has none of): not the screen's view
+        widest = max(max(gaps) * 1.05, 0.15 * span if vertical else 0.0)
+        if abs(z[1] - z[0]) > widest or abs(z[-1] - z[-2]) > widest:
+            return False
         px = (box.height if vertical else box.width) / span
         font = FontProperties(size=rcParams["ytick.labelsize" if vertical else "xtick.labelsize"])
         need = self.labelled_px * font.get_size_in_points() * axes.figure.dpi / 72.0

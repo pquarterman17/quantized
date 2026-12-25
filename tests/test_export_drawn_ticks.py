@@ -219,3 +219,11 @@ def test_a_blank_x_still_counts_its_hidden_y(monkeypatch: pytest.MonkeyPatch) ->
     body = {"dataset": _data([None, 1, 2, 3], [-1, 0, 1, 2]), "y_keys": [0], "y_log": True}
     _, warnings = _render(monkeypatch, body)
     assert "2 non-positive points hidden on the log axis" in warnings, warnings
+
+
+def test_a_widened_date_x_gets_its_own_ticks(monkeypatch: pytest.MonkeyPatch) -> None:
+    drawn = [T0 + i * 4 * DAY for i in range(10)]
+    lim = {"overrides": {"x_lim": [T0 - 6 * DAY, T0 + 45 * DAY]}}
+    own = _ticks(_render(monkeypatch, _dates(**lim))[0].axes[0].xaxis)
+    got = _ticks(_render(monkeypatch, _dates(x_ticks_at=drawn, **lim))[0].axes[0].xaxis)
+    assert got == own
