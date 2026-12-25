@@ -31690,6 +31690,11 @@
           "scanned": {
             "title": "Scanned",
             "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
           }
         },
         "required": [

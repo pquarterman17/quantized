@@ -16,7 +16,7 @@
 import type { StatsTestRequest } from "./api/statsTests";
 import { baselineRequest, baselineSettings, DEFAULT_SPC_BASELINE, restoreSpcBaseline, type SpcBaseline } from "./statsTestsSpcBaseline";
 import type { SpcChartKind } from "./api/statsTestsSpc";
-import { capabilityRefusal, emptyNamedTrace, fixedSubgroups, gapsMoveSubgroups, type SubgroupRows, type SubgroupTrace, type TestRows } from "./spcSubgroups";
+import { capabilityRefusal, emptyNamedTrace, fixedSubgroups, gapsMoveSubgroups, pointRowTrace, type SubgroupRows, type SubgroupTrace, type TestRows } from "./spcSubgroups";
 import { measurementOf } from "./spcFrozenMatch";
 import { columnDisplayName } from "./statschooser";
 import { groupLevelName, groupNaming, orderedSubgroups, subgroupNames } from "./textGroupNames";
@@ -226,6 +226,9 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
   }
   const rules = (Object.keys(p.rules) as SpcRuleId[]).filter((r) => p.rules[r]);
   const common = { chart: p.chart, rules, run_length: p.runLength };
+  // Charts with one point per row say which row each point is (X-bar traces its subgroups instead).
+  const pointTrace = p.chart === "xbar-r" || p.chart === "xbar-s" ? undefined : pointRowTrace(cols.map((c) => col(data, c)), source ?? wholeSheet(data.time.length));
+  const at = pointTrace ? { trace: pointTrace } : {};
   if (SPC_MEMORY_CHARTS.has(p.chart)) {
     const bad = memoryProblem(p);
     if (bad) return fail(bad);
@@ -233,17 +236,17 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
       chart: p.chart, values: x, ewma_lambda: p.ewmaLambda, ewma_width: p.ewmaWidth, cusum_k: p.cusumK, cusum_h: p.cusumH,
       ...(p.chartTarget != null ? { target: p.chartTarget } : {}), ...(p.chartSigma != null ? { sigma: p.chartSigma } : {}),
     };
-    return { ok: true, request: { id: "control-chart", body } as StatsTestRequest, labels };
+    return { ok: true, request: { id: "control-chart", body } as StatsTestRequest, labels, ...at };
   }
   if (p.chart === "xbar-r" || p.chart === "xbar-s") {
     const phase = baselineRequest(p.baseline, p.chart, measurementOf(data, sel.x, source?.sheet));
     if ("error" in phase) return fail(phase.error);
     return { ok: true, request: { id: "control-chart", body: { ...common, subgroups, ...phase.fields } } as StatsTestRequest, labels, ...groups };
   }
-  if (p.chart === "imr") return { ok: true, request: { id: "control-chart", body: { ...common, values: x } } as StatsTestRequest, labels };
-  if (p.chart === "c") return { ok: true, request: { id: "control-chart", body: { ...common, counts: x } } as StatsTestRequest, labels };
+  if (p.chart === "imr") return { ok: true, request: { id: "control-chart", body: { ...common, values: x } } as StatsTestRequest, labels, ...at };
+  if (p.chart === "c") return { ok: true, request: { id: "control-chart", body: { ...common, counts: x } } as StatsTestRequest, labels, ...at };
   const sizes = p.sizeMode === "column" ? rows[1] : x.map(() => p.sampleSize);
-  return { ok: true, request: { id: "control-chart", body: { ...common, counts: x, sizes } } as StatsTestRequest, labels };
+  return { ok: true, request: { id: "control-chart", body: { ...common, counts: x, sizes } } as StatsTestRequest, labels, ...at };
 }
 
 const fmt = (v: number | null): string => (v == null ? "not set" : String(v));

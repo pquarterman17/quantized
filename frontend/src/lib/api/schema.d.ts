@@ -21173,6 +21173,11 @@ export interface components {
             roots: number[];
             /** Scanned */
             scanned: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated?: boolean;
         };
         /** RosnerRequest */
         RosnerRequest: {

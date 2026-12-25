@@ -16,6 +16,12 @@ export interface MeasureLabels {
 const DIRECTION_CODE = { rising: 1, falling: -1 } as const;
 const DIRECTION_LABEL = "Direction (+1 rising, -1 falling, 0 none)";
 
+/** An intersection compares the two curves' numbers as they are; say so when their units differ. */
+export function curveUnitNote(a: readonly [string, string], b: readonly [string, string]): string | null {
+  const parts = ["X", "Y"].flatMap((axis, i) => (a[i] && b[i] && a[i] !== b[i] ? [`${axis}: A in ${a[i]}, B in ${b[i]}`] : []));
+  return parts.length ? `The curves' units differ (${parts.join("; ")}); their numbers were compared without conversion.` : null;
+}
+
 /** Rows the result would write; 0 means there is nothing to commit. */
 export function measureRows(m: MeasureResult): number {
   if (m.mode === "intersect") return m.r.intersections.length;

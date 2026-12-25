@@ -47,6 +47,7 @@ describe("buildTernaryRequest", () => {
       [0.5, 0.25, 0.25],
     ]);
     expect(built.spec?.values).toEqual([10, 11]);
+    expect(built.spec?.z_label).toBe("Tc (K)"); // the colour bar names its column
     expect(built.dropped).toBe(4);
   });
 
@@ -78,6 +79,14 @@ describe("buildTernaryRequest: composition maps", () => {
     const scatter = buildTernaryRequest(data, { a: 0, b: 1, c: 2, colorBy: 3 }, { title: "", filename: "t", field: { ...field, kind: "scatter" } });
     expect(scatter.spec).not.toHaveProperty("kind");
     expect(scatter.spec).not.toHaveProperty("cmap");
+  });
+});
+
+describe("the X column as a colour", () => {
+  it("keeps its unit on the colour bar", () => {
+    const d = { time: [300, 400], values: [[0.2, 0.3, 0.5], [0.5, 0.25, 0.25]], labels: ["A", "B", "C"], units: ["", "", ""], metadata: { x_column_name: "Anneal T", x_column_unit: "K" } };
+    const built = buildTernaryRequest(d, { a: 0, b: 1, c: 2, colorBy: -1 }, { title: "", filename: "t" });
+    expect(built.spec?.z_label).toBe("Anneal T (K)");
   });
 });
 

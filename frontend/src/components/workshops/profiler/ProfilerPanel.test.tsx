@@ -48,6 +48,18 @@ beforeEach(() => {
 });
 
 describe("ProfilerPanel", () => {
+  it("seeds desirability limits that stay apart for a large response with a small RMSE", async () => {
+    vi.mocked(statsProfile).mockImplementation((body) => {
+      const p = profileFor(body.current);
+      return Promise.resolve({ ...p, rmse: 0.001, current: { ...p.current, predicted: 1234567.5 } });
+    });
+    render(<ProfilerPanel />);
+    await screen.findByTestId("profiler-readout");
+    await screen.findByLabelText("T prediction trace");
+    fireEvent.click(screen.getByLabelText("Desirability"));
+    expect(screen.getByRole("button", { name: "Maximize desirability" })).toBeEnabled();
+  });
+
   it("shows the prediction readout, one panel per factor, and updates it from a keyboard-operable slider", async () => {
     render(<ProfilerPanel />);
     const readout = await screen.findByText(/a = 3\.6 ± 0\.1/);

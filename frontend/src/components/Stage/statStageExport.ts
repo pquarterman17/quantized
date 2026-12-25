@@ -462,8 +462,9 @@ export async function exportStatStage(
     const finiteIndexed = o.indexedGroups.filter((g) => g.points.length > 0);
     pointRowIndices = finiteIndexed.map((g) => g.points.map((p) => p.rowIndex));
   }
+  const drawnAs = mode === "violin" && draw?.mode === "box" ? "box" : mode; // a violin with no density is DRAWN as boxes (`computeViolinDraw`)
   const spec = buildExportSpec(
-    mode, o.data, o.groups, o.valueCol, o.valueLabel, o.groupLabel, o.dist, o.bins, o.fit, fmt,
+    drawnAs, o.data, o.groups, o.valueCol, o.valueLabel, o.groupLabel, o.dist, o.bins, o.fit, fmt,
     m?.points === "all", pointRowIndices, m?.summary === "mean", m?.connectMeans ?? false, m,
   );
   if (!spec) return;

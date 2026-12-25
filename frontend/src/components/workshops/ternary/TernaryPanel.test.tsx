@@ -61,6 +61,15 @@ beforeEach(() => {
 });
 
 describe("TernaryPanel", () => {
+  it("shows what the render reported beside the picture", async () => {
+    postBlobMock.mockImplementation(async (_path, _body, _signal, onHeaders) => {
+      onHeaders?.(new Headers({ "X-Figure-Warnings": '["Some rows did not sum to 1 or 100; each was divided by its own sum."]' }));
+      return new Blob(["png"], { type: "image/png" });
+    });
+    render(<TernaryPanel />);
+    expect(await screen.findByText(/Some rows did not sum to 1 or 100/)).toBeInTheDocument();
+  });
+
   it("opens from the Plot ▸ Charts command", () => {
     useAuxFigureStore.setState({ ternaryOpen: false });
     const cmd = buildAnalysisCommands(useApp.getState).find((c) => c.id === "ternary-figure");
