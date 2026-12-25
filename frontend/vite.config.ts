@@ -79,7 +79,7 @@ const DECLARATIONS_ONLY = [
   "lib/clipboardExtras.ts",
   "lib/plotviewDecor.ts",
 ];
-const declarationsOnly = new RegExp(`[\\\\/]src[\\\\/](?:${DECLARATIONS_ONLY.map((p) => p.replace(/\./g, "\\.").replace(/\//g, "[\\\\/]")).join("|")})$`);
+const declarationsOnly = (id: string): boolean => DECLARATIONS_ONLY.some((p) => id.split("\\").join("/").endsWith(`/src/${p}`));
 
 // Bundle diet slice 8: drop already-loaded chunks from every dynamic import's
 // preload list (see scripts/preloadPrune.mjs for why that is a pure no-op at
@@ -127,7 +127,7 @@ export default defineConfig({
     // list the same sources before and after), and lazy chunks import from
     // the entry chunk exactly as they imported from its 86 siblings.
     rolldownOptions: {
-      treeshake: { moduleSideEffects: [{ test: declarationsOnly, sideEffects: false }] },
+      treeshake: { moduleSideEffects: (id) => (declarationsOnly(id) ? false : undefined) }, // undefined: the bundler decides, as without this line
       output: {
         codeSplitting: { includeDependenciesRecursively: false, groups: [{ name: "app", tags: ["$initial"] }] },
       },
