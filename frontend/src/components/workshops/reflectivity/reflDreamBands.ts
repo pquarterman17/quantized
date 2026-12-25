@@ -29,14 +29,14 @@ const nan = (v: number | null | undefined): number => v ?? Number.NaN;
 /** The library datasets for a run's bands: one per channel (Q, then
  *  `R_BAND_LABELS`) and one per spin state's SLD profile. */
 export function bandDatasets(
-  res: Pick<ReflPosteriorResult, "r_bands" | "sld_bands" | "convergence"> & Partial<Pick<ReflPosteriorResult, "magnetic_bands">>,
+  res: Pick<ReflPosteriorResult, "r_bands" | "sld_bands" | "convergence"> & Partial<Pick<ReflPosteriorResult, "magnetic_bands" | "misfit">>,
   record: ReflFitRecord,
   datasets: readonly Dataset[],
   ranAt: string,
 ): CurveDataset[] {
   const out = curveDatasetFor(record, datasets);
   const c = res.convergence;
-  const band = { percentiles: [2.5, 16, 50, 84, 97.5], draws: c.n_band_draws, ranAt, converged: c.converged, rhatMax: c.rhat_max };
+  const band = { percentiles: [2.5, 16, 50, 84, 97.5], draws: c.n_band_draws, ranAt, converged: c.converged, rhatMax: c.rhat_max, ...(res.misfit ? { misfit: res.misfit.message } : {}) };
   const many = res.r_bands.length > 1;
   return [
     ...res.r_bands.map((b, i) => ({

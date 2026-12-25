@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Reflectivity uncertainty says when the model does not fit:** if even the best sample is far from the data (reduced χ² above 4), or many samples are far worse than the best one, the panel, the notes and the report say so beside the convergence statement. When another orientation of the magnetic angles predicts the same data (30° and 150° with spin-flip data alone), the result names it.
 - **Reflectometry: a second magnetic domain with its own magnetic profile.** The second domain can stay a scaled copy of the first (the default) or take a magnetic SLD and angle per magnetic layer, with the structure shared. (#2065)
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
@@ -40,6 +41,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Reflectivity uncertainty with a free magnetic angle** could report the wrong orientation (for example 0° for an antiparallel layer) as converged. Re-estimate the uncertainty of fits that have a free angle, and check that the fit's own χ² is good: the least-squares fit can stop at the wrong orientation too. From a start far from any solution, or with a model far from the data, a run can still end in a wrong orientation; it then normally warns that the draws or the best fit are far from the data. A run with a free angle now shows one of several orientations that predict the same data instead of a mix of them, so its median and intervals can differ from before.
 - ARIMA could stop short of the best fit, sometimes without a warning: with d of 1 or 2 on a trending or drifting series (for example an innovation variance of 30 instead of 1.3), with d = 2 or several AR and MA terms on any series, and with d = 0 on a clean ramp or another smooth series (variance 0.93 instead of 0.02). Parameters, forecasts and limits change. Refit differenced models, and undifferenced ones of a series with a strong trend.
 - ARIMA on a strongly drifting series: in rare cases rounding alone decided whether the best fit broke down, and a much worse one was then reported, or none. Such a fit is now repeated in a nearby unit.
 - Kaplan-Meier median (the Kaplan-Meier test and Life distribution) was one failure time too late for many samples whose survival reaches exactly one half, for example 11 instead of 10 for 20 units failing at 1 to 20. Recheck reported medians. Where the curve stays at one half, the median is the start of that interval.
@@ -307,6 +309,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
 - Rise/fall time no longer fails when a given reference level is reached but never passed.
 - Profiler desirability limits no longer collapse for a large response with a small spread.
+- A reflectivity uncertainty run with a fixed seed no longer stops with a numba error in a script that imported bumps before quantized.
 - Curve intersection now says when the two curves' units differ.
 - SPC point tables show the worksheet row of each point when rows are skipped.
 - Math extras result cards are removed when their input data changes.
@@ -361,6 +364,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Batch integration leaves a spectrum unshifted, and says it is not aligned, when no feature matching the reference can be found.
 - A custom fit equation such as a*x + (-8)^(1/3) no longer fails with an internal error.
 - The GaussMod model no longer turns undefined on data far to the right of the peak.
+- Opening another project now asks first when the open one holds only notes, results log entries, collections, recipes, templates, sample profiles or recode mappings.
+- Opening a project with damaged figures, pages, reports, analysis results, collections, smart folders, saved graphs, plot recipes, sample profiles, recode mappings or notes now says what could not be read, before a save would remove it. A file from a newer release is named as such.
+- Append Project keeps a derived or new-version worksheet linked to its own source; before, a renumbered source could leave it pointing at a different open worksheet.
+- Analysis results with more than 10,000 rows or values no longer lose their saved settings and tables when a project is reopened; settings or tables that cannot be read are now reported.
+- Crash recovery: a previous session still waiting for an answer is no longer deleted by further work, age or size limits, by restoring a newer one, or by choosing Keep or Cancel; it stays behind the status bar's label. At most three sessions wait: the oldest and the two newest. An autosave this version cannot read is kept and reported once (the browser's one-slot fallback storage cannot keep it).
+- Pack Project now keeps the focused window's latest remembered view for its technique, as Save does.
+- A packed project opened without its folder (browser file picker, drag and drop, crash recovery) no longer loses the links to its source files when saved again.
 - ODE model fits of very small signals stopped short of the optimum while reporting success.
 - A surface fit could silently leave a parameter at its start value when the start lay midway between its bounds.
 - A linear standard curve whose responses average zero has its standard errors and intervals; they were blank with no reason given.

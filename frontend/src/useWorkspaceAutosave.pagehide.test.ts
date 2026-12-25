@@ -13,18 +13,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  autosaveHealth,
-  autosaveRestorePending,
-  autosaveRestoreSettled,
-  clearAutosave,
-  listAutosaveGenerations,
-  loadAutosaveGeneration,
-  resetAutosaveStashState,
-  saveAutosave,
-  setAutosaveBackend,
-  stashAutosave,
-} from "./lib/autosave";
+import { autosaveHealth, autosaveRestorePending, clearAutosave, listAutosaveGenerations, loadAutosaveGeneration, resetAutosaveStashState, saveAutosave, setAutosaveBackend, stashAutosave } from "./lib/autosave";
+import { autosaveRestoreSettled } from "./lib/autosavePins";
 import { QUEUE_TIMEOUT_MS, STASH_KEY, STASH_MAX_CHARS } from "./lib/autosaveCore";
 import { localStorageBackend, memoryBackend, type AutosaveBackend } from "./lib/autosaveBackend";
 import type { Generation } from "./lib/autosaveGenerations";
