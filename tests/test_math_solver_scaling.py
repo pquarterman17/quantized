@@ -100,3 +100,21 @@ def test_box_minimum_is_found_in_a_very_wide_range(
     res = optimize_box(expr, {"x": bounds})
     assert res.point[0] == pytest.approx(at, abs=1e-4)
     assert res.converged
+
+
+def test_a_steep_equation_beside_larger_ones_still_converges() -> None:
+    # The solution is (416, -158, 49, 337); hybr stops 6e-8 of it away, which the third
+    # equation (size 1.3e4, slope 7e2) sees as a residual above its own 1e-8.
+    r = solve_system(
+        [
+            "0.39*x+0.93*a+0.66*b-0.83*c+0.1*x^3=7198897.53",
+            "1.19*x+0.5*a-0.11*b-1.73*c+0.1*a^3=-394603.56",
+            "2.68*x-2.67*a+1.73*b-0.82*c+0.1*b^3=13110.07",
+            "0.75*x+0.77*a+0.33*b+2.69*c+0.1*c^3=3828388.34",
+        ],
+        {"x": 0.5, "a": 0.5, "b": 0.5, "c": 0.5},
+    )
+    want = {"x": 416.0, "a": -158.0, "b": 49.0, "c": 337.0}
+    assert r.converged, r.message
+    for name, value in zip(r.variables, r.point, strict=True):
+        assert value == pytest.approx(want[name], rel=1e-10)
