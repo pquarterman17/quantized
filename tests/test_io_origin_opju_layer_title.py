@@ -183,4 +183,7 @@ def test_realdata_every_panel_has_its_title(graph: str, titles: list[str]) -> No
     if not has_project(path):
         pytest.skip("corpus absent")
     figs = figures_opju.extract_figures_opju(path.read_bytes())
-    assert [f.get("plot_title") for f in figs if f["name"] == graph] == titles
+    layers = [f for f in figs if f["name"] == graph]
+    assert [f.get("plot_title") for f in layers] == titles
+    if graph == "42PO":  # its legend stands in the corner of the first panel (F-1615)
+        assert layers[0]["legend_pos"] is not None

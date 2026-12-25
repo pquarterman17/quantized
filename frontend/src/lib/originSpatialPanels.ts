@@ -65,7 +65,7 @@ export function resolveFigurePanels(
     if (!datasetId || (!found && !empty && !statPicks)) return null;
     const sel = found ?? EMPTY_SELECTION;
     const fig = entry.figure;
-    const legend = originLegendState(fig);
+    const legend = originLegendState(fig, sel.curveChannels);
     out.push({
       sourceFigureIds: [entry.id],
       datasetId,
@@ -90,6 +90,7 @@ export function resolveFigurePanels(
       seriesLabels: sel.labels,
       ...(legend.legendTitle ? { legendTitle: legend.legendTitle } : {}),
       ...(legend.legendFrameXY ? { legendFrameXY: legend.legendFrameXY } : {}),
+      ...(legend.legendLook?.order ? { legendOrder: legend.legendLook.order } : {}),
       errKeys: sel.errKeys,
       ...(sel.errors?.length ? { errors: sel.errors } : {}),
       hiddenChannels: sel.hiddenChannels,
@@ -276,6 +277,7 @@ function mergePanelWithY2(
 ): Omit<SpatialPanel, "row" | "col"> {
   const legendTitle = host.legendTitle ?? y2.legendTitle;
   const legendFrameXY = host.legendFrameXY ?? y2.legendFrameXY;
+  const legendOrder = [...(host.legendOrder ?? host.yKeys), ...(y2.legendOrder ?? y2.yKeys)]; // the host's rows first, as without an order
   const { fmt: _alone, ...rest } = host; // the host's sides alone: the pair's are in `fmt`
   const shapes = pairShapes(host, y2);
   return {
@@ -289,6 +291,7 @@ function mergePanelWithY2(
     seriesLabels: { ...host.seriesLabels, ...y2.seriesLabels },
     ...(legendTitle ? { legendTitle } : {}),
     ...(legendFrameXY ? { legendFrameXY } : {}),
+    ...(host.legendOrder || y2.legendOrder ? { legendOrder } : {}),
     y2Keys: y2.yKeys,
     y2Lim: y2.yLim,
     y2Log: y2.yLog,

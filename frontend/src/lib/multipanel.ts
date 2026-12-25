@@ -6,6 +6,7 @@ import { panelTimeFlags } from "./panelTimeFlags";
 import type uPlot from "uplot";
 
 import type { AxisFormat } from "./axisFormat";
+import { legendRowOrder } from "./legendLookRead";
 import type { NormalizedFrameRect } from "./originPanels";
 import type { PlotPayload } from "./plotdata";
 import { cyclesPastPalette, displayPositions, resolveSeriesStyle, type SeriesCycle } from "./seriesStyleCycle";
@@ -79,6 +80,8 @@ export interface SpatialPanel {
    *  and the renderer uses its ordinary north-east fallback. */
   legendTitle?: string;
   legendFrameXY?: [number, number];
+  /** The channels in the order Origin's legend text lists them (F-872); a curve it does not name follows. Absent = drawing order. */
+  legendOrder?: number[];
   /** This panel's Origin Y-error pairings (value channel -> error channel),
    *  from `originFigures.figureChannelSelection`'s dataset-level
    *  `errorbars.originErrKeys` — draws whiskers via `buildErrorColumns`
@@ -273,7 +276,7 @@ export function xZoomSyncHook(
  *  cycle engages without the preference (`cyclesPastPalette`), as on a flat
  *  plot; `pastPalette: false` is for a caller whose styles are already final. */
 export function spatialCellStyling(
-  panel: Pick<SpatialPanel, "yKeys" | "hiddenChannels" | "seriesStyles" | "seriesLabels">,
+  panel: Pick<SpatialPanel, "yKeys" | "hiddenChannels" | "seriesStyles" | "seriesLabels" | "legendOrder">,
   autoSeriesStyles: boolean | number,
   pastPalette = true,
 ): {
@@ -295,7 +298,8 @@ export function spatialCellStyling(
       return s?.sizeBy != null ? { ...s, sizeBy: undefined } : s;
     }),
     cellLabels: plottedChannels.map((ch) => panel.seriesLabels?.[ch]),
-    legendEntries: plottedChannels.flatMap((ch, displayIndex) => {
+    legendEntries: legendRowOrder(panel.legendOrder && { order: panel.legendOrder }, plottedChannels, plottedChannels.map((_, i) => i)).flatMap((displayIndex) => {
+      const ch = plottedChannels[displayIndex];
       const label = panel.seriesLabels?.[ch];
       const style = resolveSeriesStyle(panel.seriesStyles?.[ch], displayIndex, cellCycle);
       return label ? [{ label, style, displayIndex }] : [];

@@ -60,7 +60,7 @@ import { annotationSizePt, compactOverrides, gateY2Overrides, type FigureOverrid
 import { spatialGridSize, spatialPlottedChannels, type SpatialPanel } from "./multipanel";
 import { pageValidRects, suppressedXIndices } from "./panelLayout";
 import { lookKeys } from "./legendLookWire";
-import { readLegendLook } from "./legendLookRead";
+import { legendRowOrder, readLegendLook } from "./legendLookRead";
 import { originTextWire, withOriginSized, type OriginPageRef } from "./originPageScale";
 import { withPageGreyscale } from "./pageGreyscale";
 import { pageSizeInches } from "./pageGeometry";
@@ -317,7 +317,7 @@ function spatialPanelFigure(
         legends,
       ) ?? undefined,
     // a panel's legend sits on a background, so a row over a curve of its own colour stays readable (`legendFace`)
-    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: legendFace(appearance?.legendLook) } } : {}),
+    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: { ...legendFace(appearance?.legendLook), ...(panel.legendOrder ? { rows: legendRowOrder({ order: panel.legendOrder }, plotted, plotted.map((_, i) => i)) } : {}) } } } : {}),
     // The bars the cell canvas draws (`spatialPanelFetch`): Origin's
     // asymmetric / X spans and the symmetric `errKeys` whiskers.
     ...(errors.length ? { error_spans: exportErrorSpans(dataset, plotted, errors) } : {}),

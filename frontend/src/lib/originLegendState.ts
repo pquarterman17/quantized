@@ -32,6 +32,9 @@ export function originLegendPos(
   return `${fy >= 0.5 ? "n" : "s"}${fx >= 0.5 ? "e" : "w"}` as "ne" | "nw" | "se" | "sw";
 }
 
+/** The decoder's own margin (`opju_text_marks._MARGIN`), as a fraction of the frame. */
+const EDGE = 0.02;
+
 /** Origin's decoded legend-box TOP-LEFT as a fraction of the plot FRAME
  *  (decode #52) — the faithful FRAME-anchored placement Origin actually draws,
  *  which corner-snap (`originLegendPos`) loses. Returns `[fx, fy]` with fx
@@ -43,7 +46,9 @@ export function originLegendPos(
  *  bottom while the stored fraction (and our convention) measures DOWN from the
  *  top. Returns null when no position decoded, the range is degenerate, OR the
  *  box top-left lands OUTSIDE the frame ([0, 1]²): an out-of-frame decode is
- *  left to the corner-snap `legendPos` fallback rather than clamp-guessed. */
+ *  left to the corner-snap `legendPos` fallback rather than clamp-guessed. A
+ *  corner within `EDGE` of the frame's left or top edge stands on that edge
+ *  (F-1615: 42PO's legend, stored a rounding outside the corner). */
 export function originLegendFrameXY(
   fig: Parameters<typeof originLegendPos>[0],
 ): [number, number] | null {
@@ -53,8 +58,8 @@ export function originLegendFrameXY(
   const fyUp = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
   if (!Number.isFinite(fx) || !Number.isFinite(fyUp)) return null;
   const fy = 1 - fyUp; // 0 = top (box top-left, matches the stored fraction)
-  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null; // out of frame → corner-snap
-  return [fx, fy];
+  if (fx < -EDGE || fx > 1 || fy < -EDGE || fy > 1) return null; // out of frame → corner-snap
+  return [Math.max(0, fx), Math.max(0, fy)];
 }
 
 /** The legend state `applyOriginFigure` pins for a figure (decode #52): the
