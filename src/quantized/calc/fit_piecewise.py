@@ -37,7 +37,7 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.optimize import least_squares
+from scipy.optimize import least_squares, minimize
 
 from quantized.calc.fit_robust import clean_xy
 
@@ -118,6 +118,28 @@ def _refine(x: F64, y: F64, fixed: F64, free0: Sequence[float]) -> tuple[float, 
     return float(np.sum(sol.fun**2)), np.asarray(sol.x, dtype=float)
 
 
+def _polish(
+    x: F64, y: F64, fixed: F64, starts: Sequence[Sequence[float]], best: tuple[float, F64]
+) -> tuple[float, F64]:
+    """A search that never leaves the admissible region: :func:`_refine` can, and
+    its whole solution is then dropped, leaving a grid point well above the optimum."""
+    ux = np.unique(x)
+
+    def rss(free: F64) -> float:
+        psi = np.concatenate([fixed, free])
+        if np.any(free < ux[0]) or np.any(free > ux[-1]) or not _admissible(ux, psi):
+            return math.inf
+        return _rss_for(x, y, psi)
+
+    for start in [best[1][-len(starts[0]) :], *starts]:
+        sol = minimize(rss, np.asarray(start, dtype=float), method="Nelder-Mead",
+                       options={"xatol": 1e-9, "fatol": 1e-12, "maxiter": 400})
+        if sol.fun < best[0] * (1.0 - 1e-6):
+            beta, _ = _full(x, y, fixed, sol.x)
+            best = float(sol.fun), np.concatenate([beta, sol.x])
+    return best
+
+
 def piecewise_fit(
     x: ArrayLike,
     y: ArrayLike,
@@ -186,6 +208,7 @@ def piecewise_fit(
             refined = np.concatenate([fixed, cand_fit[1][2 + k :]])
             if cand_fit[0] < best[0] and _admissible(ux, refined):
                 best = cand_fit
+        best = _polish(xv, yv, fixed, [c for _, c in scored[:REFINE_STARTS]], best)
         z = best[1]
         n_beta = 2 + k
         beta, free_psi = z[:n_beta], z[n_beta:]

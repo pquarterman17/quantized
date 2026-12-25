@@ -234,3 +234,12 @@ def test_quantile_line_ignores_the_size_of_one_outlier(spike: float) -> None:
     a = quantile_fit(x, near, 0.5)["coefficients"]
     b = quantile_fit(x, far, 0.5)["coefficients"]
     np.testing.assert_allclose(b, a, rtol=1e-8)
+
+
+def test_piecewise_reaches_the_admissible_optimum() -> None:
+    """Refinements that emptied a segment were dropped whole, leaving a grid
+    point 3 % above the best placement."""
+    rng = np.random.default_rng(7)
+    x = np.sort(rng.uniform(0, 10, 60))
+    y = np.where(x < 4, x, 4 + 3 * (x - 4)) + rng.normal(0, 0.3, 60)
+    assert piecewise_fit(x, y, n_breakpoints=3)["rss"] < 3.48  # was 3.60; exhaustive search: 3.354
