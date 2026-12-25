@@ -14,6 +14,36 @@ A root-finder is local: another starting point can reach another root.
 When the Jacobian at the solution is rank deficient (central differences, SVD),
 the equations do not pin the point down (``x + y = 3`` with ``2x + 2y = 6``): the
 point is still reported, with a warning that the solution is not unique.
+The rank is judged after the rows and columns of the Jacobian are scaled to
+comparable size, so ``1e-9*(a+b) = 3e-9`` with ``1e6*(a-b) = 1e6`` is not
+dependent. A singular value of the scaled Jacobian counts as 0 at or below the
+larger of two lines. It is judged twice, and either failure warns: with every
+derivative, and with the vanishing ones (a tangent or double root) set to 0. A
+derivative vanishes when moving each unknown by 3 times its uncertainty changes
+it by at least its whole size. The uncertainty is the Newton step left at the end
+point plus what rounding allows; the starting value only decides where that is.
+
+The thresholds, each with its reason:
+
+- 1e-7 of the largest singular value: well above the usual error of a central
+  difference (for ``x + (1+d)y`` it means ``d`` up to about 4e-7).
+- the derivatives' own error: a difference no larger than it cannot be seen.
+- 1 % agreement between two difference steps: rounding noise rarely repeats.
+- extra steps 1e-9 and 1e-12 for an unknown below 1e-6: next to 0 it may vary
+  over far less than the longer steps.
+- 4 machine epsilons of the terms: the rounding of a few additions.
+- 3 times the uncertainty: at a root of multiplicity 2 or more, this move changes
+  the vanishing derivative by more than itself, and a simple root's hardly at all.
+- a Newton step longer than the unknown is ignored: near a vanishing root it is a
+  fraction of the distance to the root, so the solver is stuck somewhere else.
+- uncertainty at most half the unknown: the move, 1.5 times the unknown at most,
+  can still cross a root at 0.
+
+Known limits: a tangent or product root of a badly scaled system may go
+unwarned (the solver stops too far from it for the derivatives to vanish), as
+``1e-9*x^2 + 1e-9*y^2 = 2e-9`` with ``1e6*x + 1e6*y = 2e6`` does, and so may a
+dependent system whose solve failed. At a point that is not converged the
+warning describes only that point.
 A solver that stops where every derivative is zero (``x^2 + 1 = 0`` at ``x = 0``)
 says the Jacobian is singular there and that the system may have no real solution.
 
@@ -50,29 +80,145 @@ class SystemResult:
     warnings: list[str] = field(default_factory=list)
 
 
+def _derivative(
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    point: NDArray[np.float64],
+    k: int,
+    terms: NDArray[np.float64] | float = 0.0,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Column ``k`` of the Jacobian, with rounding noise reported as 0, and the
+    disagreement of the two steps behind each entry (how far to trust it).
+
+    A central difference is believed when a second, 2.7 times longer step agrees
+    with it to 1 %: rounding does not. Of three step lengths the one that agrees
+    best is used: one relative to the unknown (so its units do not matter), and
+    two longer ones for an unknown near zero or a derivative small beside the
+    equation's terms. NaN where no step gave a finite pair.
+    """
+    at = abs(float(point[k]))
+    column = np.zeros(point.size)
+    error = np.zeros(point.size)
+    used = np.full(point.size, np.inf)
+    best = np.full(point.size, np.inf)
+    seen = np.zeros(point.size, dtype=bool)
+    steps = [1e-6 * at, 1e-6 * max(1.0, at), 1e-3 * max(1.0, at)]
+    # next to 0 an unknown may vary over far less than 1e-6: two shorter steps
+    short = [1e-9, 1e-12] if at < 1e-6 else []
+    for h in steps + short:
+        if h == 0.0:
+            continue
+        pair = []
+        for step in (h, 2.7 * h):
+            up, down = point.copy(), point.copy()
+            up[k] += step
+            down[k] -= step
+            high, low = evaluate(up), evaluate(down)
+            finite = (np.abs(high) < BIG) & (np.abs(low) < BIG)
+            pair.append(np.where(finite, (high - low) / (up[k] - down[k]), np.nan))
+        near, far = pair
+        usable = np.isfinite(near) & np.isfinite(far)
+        peak = np.maximum(np.abs(near), np.abs(far))
+        off = np.where(
+            usable & (peak > 0), np.abs(near - far) / np.where(peak > 0, peak, 1), np.inf
+        )
+        # a short step only fills what no longer one could: rounding grows as 1/h
+        take = (off <= 1e-2) & (off < best) & ((h not in short) | np.isinf(best))
+        column = np.where(take, near, column)
+        error = np.where(take, np.abs(near - far), error)
+        used = np.where(take, h, used)
+        best = np.where(take, off, best)
+        seen |= usable
+    return np.where(seen, column, np.nan), error + 4 * np.finfo(float).eps * terms / used
+
+
+def _equilibrate(
+    matrix: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Scale rows and columns so the non-zero entries are all as near 1 as they can be
+    (least squares on their logarithms, Curtis and Reid). The result is the same
+    whatever each row and column was multiplied by to begin with. Returned with the
+    row and the column factors."""
+    n = matrix.shape[0]
+    i, j = np.nonzero(matrix)
+    terms = np.zeros((i.size, 2 * n))
+    terms[np.arange(i.size), i] = 1.0
+    terms[np.arange(i.size), n + j] = 1.0
+    size = np.log(np.abs(matrix[i, j]))
+    shift = np.linalg.lstsq(terms, -size, rcond=None)[0]
+    out = np.zeros_like(matrix)
+    out[i, j] = np.sign(matrix[i, j]) * np.exp(size + terms @ shift)
+    return out, np.exp(shift[:n]), np.exp(shift[n:])
+
+
+def _uncertainty(
+    jac: NDArray[np.float64], point: NDArray[np.float64], resid: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """How far from ``point`` each unknown's true value could be: the Newton step that
+    would remove the residual, plus what rounding in the equations' terms allows. A step
+    longer than the unknown itself is left out: near a root where a derivative vanishes
+    it is a fraction of the distance, so the solver is stuck elsewhere. Never more than
+    half the unknown's own size."""
+    scaled, row, col = _equilibrate(jac)
+    inverse = col[:, None] * np.linalg.pinv(scaled) * row[None, :]
+    # the smallest float stands for a residual that underflowed to 0
+    rounding = 4 * np.finfo(float).eps * (np.abs(jac) @ np.abs(point)) + np.finfo(float).tiny
+    at = np.abs(point)
+    step = np.abs(inverse @ resid)
+    unsure = np.where(step <= at, step, 0.0) + np.abs(inverse) @ rounding
+    return np.asarray(np.minimum(unsure, 0.5 * at), dtype=float)
+
+
+def _rank(jac: NDArray[np.float64], error: NDArray[np.float64]) -> int:
+    """Independent rows of ``jac`` after equilibration. A singular value no larger than
+    1e-7 of the largest, or than the derivatives' own ``error``, is not told from 0."""
+    scaled, row, col = _equilibrate(jac)
+    sv = np.linalg.svd(scaled, compute_uv=False)
+    noise = np.linalg.norm(row[:, None] * error * col[None, :])
+    return int(np.sum(sv > max(1e-7 * sv[0], noise)))
+
+
 def _rank_warning(
-    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]], point: NDArray[np.float64]
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    point: NDArray[np.float64],
 ) -> str | None:
-    """Warn when the Jacobian at ``point`` has fewer independent rows than unknowns."""
+    """Warn when the Jacobian at ``point`` has fewer independent rows than unknowns.
+
+    The rank is judged after equilibration, so the size of an equation or of an
+    unknown does not count.
+    """
     n = point.size
-    jac = np.empty((n, n))
-    for k in range(n):
-        h = 1e-6 * max(1.0, abs(float(point[k])))
-        up, down = point.copy(), point.copy()
-        up[k] += h
-        down[k] -= h
-        jac[:, k] = (evaluate(up) - evaluate(down)) / (2 * h)
+    columns = [_derivative(evaluate, point, k) for k in range(n)]
+    jac = np.column_stack([c[0] for c in columns])
+    # rounding in the equations' own terms, which the two steps may both miss
+    terms = np.abs(jac) @ np.abs(point) + np.abs(evaluate(point))
+    error = np.column_stack([_derivative(evaluate, point, k, terms)[1] for k in range(n)])
     if not np.all(np.isfinite(jac)):
         return None
-    sv = np.linalg.svd(jac, compute_uv=False)
-    if sv[0] == 0.0:
+    if not np.any(jac):
         return (
             "the Jacobian is singular at the end point (every derivative is zero there), "
             "so the solver cannot step on from it; the system may have no real solution"
         )
-    if sv[-1] > 1e-7 * sv[0]:
+    if n == 1:
         return None
-    rank = int(np.sum(sv > 1e-7 * sv[0]))
+    # Equilibration would magnify a derivative that is vanishing (a tangent or a
+    # double root). One vanishes if it cannot be told from 0 as well as the point is
+    # known: moving within 3 times that uncertainty changes it by all of itself.
+    move = 3 * _uncertainty(jac, point, evaluate(point))
+    change = np.zeros((n, n))
+    for m in range(n):
+        worst = np.zeros((n, n))
+        for side in (move[m], -move[m]):
+            moved = point.copy()
+            moved[m] += side
+            near = np.column_stack([_derivative(evaluate, moved, k)[0] for k in range(n)])
+            worst = np.fmax(worst, np.abs(near - jac))
+        change += worst
+    flat = (jac != 0) & (np.abs(jac) <= change)
+    # with and without them: zeroing must not hide a dependence among what is left
+    rank = min(_rank(jac, error), _rank(np.where(flat, 0.0, jac), np.where(flat, 0.0, error)))
+    if rank == n:
+        return None
     return (
         f"the equations are dependent at this point (Jacobian rank {rank} of {n}): "
         "the solution is not unique; other points satisfy them too"
