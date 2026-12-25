@@ -9,9 +9,9 @@ letters, constants and quoted text keep their case.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
-__all__ = ["canonical_calls", "excel_line", "extra_arguments", "unknown_call"]
+__all__ = ["called_names", "canonical_calls", "excel_line", "extra_arguments", "unknown_call"]
 
 #: ``formulaExcel.ts``'s EXCEL_DIFFERS, for the functions the server evaluates.
 _EXCEL_DIFFERS = {
@@ -48,9 +48,9 @@ _MAX_ARGS = {
     for name in names.split()
 }
 
-_QUOTED_OR_CALL = re.compile(
-    r"""("[^"]*"?|'[^']*'?)|\b([A-Za-z_]\w*)(?=[ \t]*\()""", re.ASCII
-)
+#: a word, or one other character; quoted text matches with neither group
+_PART = re.compile(r"""(?:"[^"]*"?|'[^']*'?)|(\w+)|(\S)""", re.ASCII)
+_QUOTED_OR_CALL = re.compile(r"""("[^"]*"?|'[^']*'?)|\b([A-Za-z_]\w*)(?=[ \t]*\()""", re.ASCII)
 
 
 def canonical_calls(expr: str, names: Sequence[str]) -> str:
@@ -74,19 +74,37 @@ def excel_line(name: str) -> str | None:
     return _EXCEL_DIFFERS.get(name.lower()) if name != name.lower() else None
 
 
+def _parts(expr: str) -> Iterator[tuple[str, str]]:
+    """``(what, text)`` of ``expr`` in one pass: ``"call"`` with the name written before an opening
+    bracket (``""`` for a plain one), ``"close"`` and ``"comma"``. Quoted text is skipped."""
+    word = ""
+    for m in _PART.finditer(expr):
+        text = m.group(1) or m.group(2) or ""
+        if text == "(":
+            yield "call", "" if word[:1].isdigit() else word
+        elif text == ")":
+            yield "close", text
+        elif text == ",":
+            yield "comma", text
+        word = m.group(1) or ""
+
+
+def called_names(expr: str) -> list[str]:
+    """The names ``expr`` writes as calls, in order, as they are spelled."""
+    return [name for what, name in _parts(expr) if what == "call" and name]
+
+
 def extra_arguments(expr: str) -> str | None:
     """A call of ``expr`` with more arguments than its function takes, in words.
     Only for a formula being typed: saved ones evaluate as they always did."""
-    open_: list[list[object]] = []  # [name or "", commas]
-    part = r"""(?:"[^"]*"?|'[^']*'?)|([A-Za-z_]\w*)[ \t]*\(|(\()|(\))|(,)"""
-    for m in re.finditer(part, expr, re.ASCII):
-        name, bracket, close, comma = m.groups()
-        if name or bracket:
-            open_.append([(name or "").lower(), 1])
-        elif comma and open_:
-            open_[-1][1] += 1  # type: ignore[operator]
-        elif close and open_:
-            fn, args = str(open_[-1][0]), int(str(open_.pop()[1]))
+    open_: list[tuple[str, int]] = []  # name or "", arguments so far
+    for what, name in _parts(expr):
+        if what == "call":
+            open_.append((name.lower(), 1))
+        elif what == "comma" and open_:
+            open_[-1] = (open_[-1][0], open_[-1][1] + 1)
+        elif what == "close" and open_:
+            fn, args = open_.pop()
             if args > _MAX_ARGS.get(fn, args):
                 return f"{fn}() takes at most {_MAX_ARGS[fn]} argument(s), not {args}"
     return None

@@ -9,7 +9,12 @@ import numpy as np
 import pytest
 
 from quantized.calc.column_formula import evaluate_formula
-from quantized.calc.column_formula_names import _EXCEL_DIFFERS, _MAX_ARGS, extra_arguments
+from quantized.calc.column_formula_names import (
+    _EXCEL_DIFFERS,
+    _MAX_ARGS,
+    called_names,
+    extra_arguments,
+)
 from quantized.calc.map_formula import map_formula
 from quantized.calc.map_ops import MapGrid
 from quantized.datastruct import DataStruct
@@ -49,6 +54,13 @@ def test_a_map_formula_refuses_arguments_it_would_ignore(typed: str) -> None:
 def test_a_comma_in_quotes_is_no_argument() -> None:
     assert extra_arguments("abs(col('a, b'))") is None
     assert extra_arguments("abs(col('a, b'), 2)") is not None
+
+
+def test_calls_are_read_in_one_pass() -> None:
+    typed = "sin (x) + LOG10(z, abs(2)) * (y) + 'a(b' + 3(4)"
+    assert called_names(typed) == ["sin", "LOG10", "abs"]
+    for many in ("A" * 200_000, "A " * 100_000, "a(" * 50_000):  # no backtracking
+        assert extra_arguments(many) is None
 
 
 def test_the_tables_are_the_pages_own() -> None:
