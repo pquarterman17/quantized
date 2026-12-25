@@ -8,7 +8,8 @@
 
 import { stripGridSuffix } from "../mapgrid/gridNameSuffix";
 
-const stem = (name: string): string => stripGridSuffix(name.trim()).trim().replace(/\.[A-Za-z0-9]{1,5}$/, "").toLowerCase();
+// An extension has a letter in it: the ".5" of "T_1.5" is part of the name.
+const stem = (name: string): string => stripGridSuffix(name.trim()).trim().replace(/\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,5}$/, "").toLowerCase();
 const SUFFIX = /^[_\- ]?(?:err|sigma|d)$/;
 
 export function pairErrorMaps(
