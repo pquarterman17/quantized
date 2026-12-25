@@ -10,7 +10,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type uPlot from "uplot";
 
-import { suggestLogScale } from "../../lib/autoscale";
 import { listenEachDocument } from "../../lib/focusedDoc";
 import { copyImage } from "../../lib/clipboard";
 import { xExtent } from "../../lib/plotDecimate";
@@ -111,21 +110,10 @@ export function usePlotStageActions(
     }
   }
 
-  // Smart auto-scale: pick log vs linear per axis from the plotted data's dynamic
-  // range, then clear manual limits so the view re-fits. (#17)
+  // Smart auto-scale (store/smartScale.ts, loaded on demand).
   function smartScale() {
-    if (!displayPayload) return;
-    const cols = displayPayload.data as (number | null)[][];
-    const xVals = cols[0] ?? [];
-    const yVals: (number | null)[] = [];
-    // A loop, not push(...cols[s]): a 120k+ row column overflows the argument cap.
-    for (let s = 1; s < cols.length; s++) for (const v of cols[s]) yVals.push(v);
-    const st = useApp.getState();
-    st.setXScale(suggestLogScale(xVals) ? "log" : "linear");
-    st.setYScale(suggestLogScale(yVals) ? "log" : "linear");
-    st.setXLim(null);
-    st.setYLim(null);
-    st.setStatus("Smart autoscale applied");
+    const data = displayPayload?.data;
+    if (data) void runLazy("Loading…", () => import("../../store/smartScale")).then((m) => m.smartScale(data as (number | null)[][]), onLoadFailure);
   }
 
   function savePng() {

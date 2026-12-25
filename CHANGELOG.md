@@ -22,6 +22,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
 - **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
+- **Ctrl+Z also undoes zooms and pans.** It takes back whichever came last, an edit or a view change of the graph in front, and an import, delete or data edit is never undone while a newer zoom exists. A wheel burst, a drag or a range typed in the Inspector is one step. Zooms inside stacked, facet and break plots count too, until those panels are drawn again. When the last zoom was on another graph, Ctrl+Z leaves your data alone and says where the zoom is. Previous view and Next view work as before, now for each graph separately.
+- Undo and redo name view changes too ("Undid: zoom"), and a run of presses shows one notice.
+- Importing several files at once is one undo step, and so is an Origin project with the graph it opens.
+- Smart autoscale is one undo step that also brings back the previous limits.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
