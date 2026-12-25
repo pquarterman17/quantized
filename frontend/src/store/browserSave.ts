@@ -12,6 +12,7 @@ import {
   defaultSaveName,
   hasSaveHandle,
   noteDownloaded,
+  pickWarning,
   saveAsPicked,
   saveInPlace,
   type BrowserSave,
@@ -44,7 +45,7 @@ function report(r: BrowserSave, io: Report): boolean {
     return true;
   }
   if (r.kind === "failed") {
-    say(io, `save failed — ${r.reason}; the previous file was not replaced`, "danger");
+    say(io, `save failed — ${r.reason}${r.picked ? "" : "; the previous file was not replaced"}`, "danger");
     return true;
   }
   return false;
@@ -58,6 +59,8 @@ export async function browserSaveAs(content: string, projectName: string | null,
   if (picking) return true; // a picker is already open: ignore the repeat
   picking = true;
   try {
+    const warning = pickWarning();
+    if (warning) say(io, warning, "danger");
     const r = await saveAsPicked(content, projectName, docEpoch, (why) => say(io, `save refused — ${why}`, "danger"));
     // A refused picker (the gesture expired while the workspace serialized) must
     // still save: fall through to the download rather than lose the save.

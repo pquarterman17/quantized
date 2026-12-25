@@ -22,6 +22,7 @@
 // The handle belongs to ONE document: `checkHandle` refuses it whenever the store's
 // `docEpoch` differs from the one it was saved under (Open, restore, Remove all, undo).
 
+import { readFileNames } from "./readFileNames";
 import { useApp } from "../store/useApp";
 import { focusedDoc } from "./focusedDoc";
 import { ownerWin } from "./ownDocument";
@@ -43,6 +44,7 @@ export interface FsHandle {
 interface PickerWindow {
   showSaveFilePicker?: (o: {
     suggestedName?: string;
+    excludeAcceptAllOption?: boolean;
     types?: { description: string; accept: Record<string, string[]> }[];
   }) => Promise<FsHandle>;
 }
@@ -51,7 +53,8 @@ export type BrowserSave =
   | { kind: "saved"; name: string; unverified?: true }
   | { kind: "cancelled" }
   | { kind: "stale"; reason: string }
-  | { kind: "failed"; reason: string }
+  /** `picked`: a file had been chosen, so the browser may already have emptied it. */
+  | { kind: "failed"; reason: string; picked?: true }
   | { kind: "refused"; reason: string };
 
 /** `epoch` = the document (`useApp.docEpoch`) the handle was saved under. It changes on every
@@ -145,9 +148,27 @@ function keep(handle: FsHandle, stamp: string | null, epoch: number, was: Held |
  *  from is known by its name, whatever the case: the data files the datasets here came from. */
 function badName(name: string): string | null {
   const wanted = name.toLowerCase();
-  const imported = useApp.getState().datasets.some((d) => [d.name, d.source?.path].some((n) => n?.split(/[\\/]/).pop()?.toLowerCase() === wanted));
+  const imported = readFileNames.has(wanted) || useApp.getState().datasets.some((d) => [d.name, d.source?.path].some((n) => n?.split(/[\\/]/).pop()?.toLowerCase() === wanted));
   if (imported) return `${name} is a file you imported from. Choose another name.`;
   return /\.(dwk|json)$/i.test(name) ? null : `${name} is not a project file name (use .dwk). Choose another name.`;
+}
+
+/** Chrome empties a chosen file before the page sees it: say so when it did (it cannot be undone). */
+async function emptied(handle: FsHandle): Promise<string> {
+  const size = await handle.getFile().then((f) => f.size, () => -1);
+  return size === 0 ? ` ${handle.name} is now empty: the browser clears a file as soon as you choose it.` : "";
+}
+
+let warnedFor = -1;
+
+/** The line to show before the first Save As of a workspace with imported data, else null. */
+export function pickWarning(): string | null {
+  const named = held !== null || openedName?.epoch === liveEpoch();
+  const { datasets } = useApp.getState();
+  const imported = datasets.length > 0 && (!named || datasets.some((d) => /\.[a-z][a-z0-9]{0,4}$/i.test(d.name)));
+  if (!imported || warnedFor === liveEpoch()) return null;
+  warnedFor = liveEpoch();
+  return "Pick a new name: the browser empties a file as soon as you choose it";
 }
 
 /** Save As: ask the user for a file, write it, keep the handle. A refused pick is told to
@@ -169,6 +190,7 @@ export async function saveAsPicked(
       handle = await pick({
         suggestedName: defaultSaveName(projectName),
         types: [{ description: "Quantized workspace", accept: { "application/json": [".dwk"] } }],
+        excludeAcceptAllOption: true,
       });
     } catch (e) {
       if (errName(e) === "AbortError") return { kind: "cancelled" };
@@ -177,13 +199,14 @@ export async function saveAsPicked(
     }
     why = badName(handle.name);
     if (why === null) break;
+    why += await emptied(handle);
     refused?.(why);
   }
   try {
     return keep(handle, await writeThrough(handle, content), epoch, was);
   } catch (e) {
     if (held === was) held = null;
-    return { kind: "failed", reason: errMsg(e) };
+    return { kind: "failed", reason: errMsg(e) + (await emptied(handle)).replace(/^ /, ". ").replace(/\.$/, ""), picked: true };
   }
 }
 

@@ -11,6 +11,7 @@
 
 import type { StoreGet } from "./exportActive";
 import { CANCELLED, openProject } from "./desktopBridge";
+import { declineProjectRead } from "./desktopLockBridge";
 import { baseName } from "./importEntry";
 import { currentViewport } from "./currentViewport";
 import type { LoadedWorkspace } from "./workspace";
@@ -41,9 +42,10 @@ export async function openNativeWorkspace(
   const op = beginOp(label);
   void import("./openWorkspaceRun")
     .then((run) => run.openNativeContent(op, label, verb, s().setStatus, native, currentViewport()))
-    .then((ws) => ws && dispatch(ws, { name: baseName(native.path), path: native.path }))
+    .then((ws) => (ws ? dispatch(ws, { name: baseName(native.path), path: native.path }) : declineProjectRead(native.path)))
     .catch((e: unknown) => {
       endOp(op);
+      declineProjectRead(native.path);
       s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
     });
 }

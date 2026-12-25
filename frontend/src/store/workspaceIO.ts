@@ -38,6 +38,7 @@ import { checkProjectDrive, driveProblem, forgetLockOfGoneFolder, saveDialogFold
 import { askWhereMessage, destinationLockMessage, writeFailedMessage } from "./saveFailureText";
 import { readOnlySaveReason, unboundLockRefusal } from "./saveLockGate";
 import { saveOnce } from "./saveOnce";
+import { recheckForeignHolder } from "./saveForeignHolder";
 import { prepareWorkspaceState } from "./workspacePrepare";
 import { useRecentProjects } from "./recentProjects";
 import { toast } from "./toasts";
@@ -337,9 +338,9 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   });
 }
 
-/** Another project was opened while this save was still preparing. */
+/** The document changed (an Open, Remove all, a restore) while this save was still preparing. */
 function sayCancelled(get: SliceGet, name: string): void {
-  const msg = `save cancelled — another project was opened before ${name} was written`;
+  const msg = `save cancelled — the workspace was replaced or cleared before ${name} was written`;
   fail(get, msg);
 }
 
@@ -362,6 +363,8 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
     return;
   }
   // A file not ours to overwrite, or one this window holds no lock on, goes to the Save dialog.
+  await recheckForeignHolder(project.path);
+  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
   const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
   const access = await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path);
   if (get().docEpoch !== doc) return sayCancelled(get, project.name);

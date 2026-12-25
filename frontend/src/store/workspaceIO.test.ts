@@ -1321,6 +1321,6 @@ describe("two Ctrl+S in a row", () => {
     land!();
     await Promise.all([first, second]);
     expect(write).toHaveBeenCalledTimes(1);
-    expect(useApp.getState().status).toBe("save cancelled — another project was opened before big.dwk was written");
+    expect(useApp.getState().status).toBe("save cancelled — the workspace was replaced or cleared before big.dwk was written");
   });
 });

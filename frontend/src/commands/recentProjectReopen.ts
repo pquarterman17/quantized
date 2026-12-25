@@ -6,6 +6,7 @@
 // lazy) imports it directly. See recentProjectsCommands.ts's header for the
 // missing-vs-offline rationale this implements.
 
+import { declineProjectRead } from "../lib/desktopLockBridge";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { CANCELLED, openProject, pathState, readProject, type OpenProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
@@ -105,7 +106,13 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     }
   }
   if (typeof result === "string") return result;
-  const opened = result;
+  const outcome = await applyRead(name, path, result, relocating);
+  if (outcome !== "applied") declineProjectRead(result.path);
+  return outcome;
+}
+
+/** Parse what was read, ask before replacing, and load it. */
+async function applyRead(name: string, path: string, opened: OpenProjectResult, relocating: boolean): Promise<ReopenProjectOutcome> {
   let ws;
   try {
     // P1.7 PR 3: a Recent Projects reopen is a native read of a real file at

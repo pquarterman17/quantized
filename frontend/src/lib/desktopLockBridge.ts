@@ -209,6 +209,12 @@ export async function releaseProjectLock(path: string, token: string): Promise<b
   }
 }
 
+/** An Open of `path` was read and then not loaded (Cancel, a failed load): the
+ *  bridge forgets what it offered. A release with no token gives no lock up. */
+export function declineProjectRead(path: string | undefined): void {
+  if (path !== undefined) releaseProjectLock(path, "").catch(() => false); // nothing to tell: the offer only lapses later
+}
+
 /** What this process may do with `path`. A project that was opened, not saved
  *  here, has no write grant: it cannot be locked or written until a Save dialog
  *  grants one, and only the holder of an existing lock can be named. */

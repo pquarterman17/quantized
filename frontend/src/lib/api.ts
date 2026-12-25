@@ -30,6 +30,7 @@
 // sibling from the start — never here — even if it feels like a natural
 // extension of a function that's still (rightly) in this file.
 
+import { readFileNames } from "./readFileNames";
 import { getJSON, postDownload, postImport, postJSON } from "./api/http";
 import type { JobSubmitResponse } from "./jobs";
 import type { BookSource, CorrectionParams, DataStruct } from "./types";
@@ -75,6 +76,7 @@ export async function uploadFile(
    *  `stage` is the job's own text once the server is parsing. */
   onProgress?: (fraction: number, stage?: string) => void,
 ): Promise<DataStruct> {
+  readFileNames.add(file.name.toLowerCase());
   const form = new FormData();
   form.append("file", file, file.name);
   const url = /\.opju?$/i.test(file.name) ? "/api/parsers/upload?as_job=true" : "/api/parsers/upload";

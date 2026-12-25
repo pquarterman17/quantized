@@ -119,7 +119,7 @@ beforeEach(() => {
 afterEach(() => setShell(null));
 
 describe("another project is opened while a Save As is still waiting", () => {
-  const CANCELLED_MSG = "save cancelled — another project was opened before a.dwk was written";
+  const CANCELLED_MSG = "save cancelled — the workspace was replaced or cleared before a.dwk was written";
 
   it("during the drive check: no dialog opens", async () => {
     const shell = bridge();

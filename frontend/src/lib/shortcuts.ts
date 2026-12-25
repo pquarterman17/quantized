@@ -34,7 +34,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "⌘ K", desc: "Open the command palette" },
       { keys: "⌘ O", desc: "Import data files" },
       { keys: "⌘ S", desc: "Save workspace (in place once a file is chosen: its project file, or in Chromium the file you picked)" },
-      { keys: "⌘ ⇧ S", desc: "Save workspace as… (always asks where)" },
+      { keys: "⌘ ⇧ S", desc: "Save workspace as… (always asks where). In a browser choose a new name: it empties a file as soon as you pick it; only the desktop app fully protects imported files" },
       { keys: "⌘ N", desc: "New workbook (desktop window only: browsers reserve ⌘N, so use the palette there)" },
       { keys: "⌘ J", desc: "Copy the figure to the clipboard" },
       { keys: "F2", desc: "Rename the active dataset" },
