@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 
 import { useAckForKey, tokenOf } from "../../../lib/previewKey";
 import { computeTransformPreview } from "../../../lib/transformPreviewCompute";
+import { currentStep } from "../../../lib/transformCompat";
 import {
   reviewTransform,
   type TransformComputed,
@@ -106,7 +107,7 @@ export function useReshapePreview(): ReshapeState {
     run: () => {
       if (typeof run === "string") return Promise.reject(new Error(run));
       const [primary, ...others] = inputs;
-      return computeTransformPreview(run.params, primary, others);
+      return computeTransformPreview(currentStep(run.params), primary, others);
     },
   });
 

@@ -190,7 +190,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     defaultTrace,
     // P3.4 zoom-refetch residual: the committed X window; a zoom/pan on a server-decimated
     // payload triggers a windowed re-fetch (see usePlotPayload's own doc).
-    xLim, topPlan: useTopPlan(),
+    xLim, topPlan: useTopPlan(), tool,
   });
   const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null, plotted), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
   useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys }); const catTrace = categoryXTrace(defaultTrace, active?.data, xKey); // a repeated text category X: symbols only

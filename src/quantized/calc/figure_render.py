@@ -103,6 +103,8 @@ __all__ = [
     "RENDER_LOCK",
     "RENDER_LOCK_TIMEOUT_S",
     "RenderLockTimeout",
+    "check_preview_size",
+    "check_raster_size",
     "in_render_scope",
     "new_figure",
     "pdf_page_sink",
@@ -287,6 +289,25 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         op(fig)
 
 
+def check_raster_size(w_in: float, h_in: float, dpi: float) -> None:
+    """``ValueError`` when a ``w_in`` x ``h_in`` raster at ``dpi`` exceeds ``MAX_RASTER_PIXELS``."""
+    if w_in * h_in * dpi * dpi > MAX_RASTER_PIXELS:
+        raise ValueError(
+            f"a {w_in:g} x {h_in:g} in figure at {dpi:g} dpi is "
+            f"{w_in * h_in * dpi * dpi / 1e6:,.0f} megapixels; the limit is "
+            f"{MAX_RASTER_PIXELS / 1e6:,.0f}. Lower the dpi or the page size, or export PDF/SVG."
+        )
+
+
+def check_preview_size(request: Mapping[str, Any]) -> None:
+    """``check_raster_size`` on a preview's requested page, before anything is laid out or drawn
+    (an absent side is a preset's, a few inches)."""
+    check_raster_size(
+        request.get("width_in") or 10.0, request.get("height_in") or 10.0,
+        request.get("dpi") or 100,
+    )
+
+
 def savefig_bytes(
     fig: Figure, fmt: str, *, svg_text_as_paths: bool = False, **kwargs: Any
 ) -> bytes:
@@ -326,13 +347,7 @@ def savefig_bytes(
     if fmt in _RASTER_FORMATS:
         w_in, h_in = fig.get_size_inches()
         dpi = float(kwargs.get("dpi") or fig.dpi)
-        if w_in * h_in * dpi * dpi > MAX_RASTER_PIXELS:
-            raise ValueError(
-                f"a {w_in:g} x {h_in:g} in figure at {dpi:g} dpi is "
-                f"{w_in * h_in * dpi * dpi / 1e6:,.0f} megapixels; the limit is "
-                f"{MAX_RASTER_PIXELS / 1e6:,.0f}. Lower the dpi or the page size, "
-                "or export PDF/SVG."
-            )
+        check_raster_size(w_in, h_in, dpi)
     buf = BytesIO()
     if svg_text_as_paths and fmt == "svg":
         # Nested inside the caller's render_scope (RENDER_LOCK held), so this

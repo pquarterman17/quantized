@@ -118,7 +118,7 @@ def _load_v5(path: Path, budget: Budget) -> tuple[_Tree, list[str]]:
         from scipy.io.matlab import MatReadError  # noqa: PLC0415
 
     with path.open("rb") as fh:
-        head = fh.read(16)
+        head = fh.read(128)
     notes: list[str] = []
     try:
         # Version 5: compressed elements are inflated under a cap first

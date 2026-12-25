@@ -111,14 +111,21 @@ def call_calc(fn: Callable[..., _T], *args: Any, **kwargs: Any) -> _T:
         raise_calc_error(exc)
 
 
-def _json_safe(value: Any) -> Any:
-    """Replace non-finite floats with ``None``, recursively."""
+#: Nesting levels of a rejected input echoed back in a 422.
+_ECHO_DEPTH = 32
+
+
+def _json_safe(value: Any, depth: int = 0) -> Any:
+    """Non-finite floats become ``None``; so does anything nested too deep to
+    serialize without exhausting the interpreter's recursion limit."""
     if isinstance(value, float) and not math.isfinite(value):
         return None
-    if isinstance(value, list):
-        return [_json_safe(v) for v in value]
+    if isinstance(value, (dict, list, tuple)) and depth >= _ECHO_DEPTH:
+        return None
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v, depth + 1) for v in value]
     if isinstance(value, dict):
-        return {k: _json_safe(v) for k, v in value.items()}
+        return {k: _json_safe(v, depth + 1) for k, v in value.items()}
     return value
 
 
@@ -132,5 +139,5 @@ async def validation_error_handler(request: Request, exc: Exception) -> JSONResp
     """
     assert isinstance(exc, RequestValidationError)
     return JSONResponse(
-        status_code=422, content={"detail": _json_safe(jsonable_encoder(exc.errors()))}
+        status_code=422, content={"detail": jsonable_encoder(_json_safe(exc.errors()))}
     )

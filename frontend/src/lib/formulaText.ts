@@ -174,7 +174,7 @@ function formatNumber(v: number, spec: RegExpExecArray | null): string {
   const p = spec[1] === undefined ? undefined : Number(spec[1]);
   switch (spec[2]) {
     case "d":
-      return fixed(Math.round(v), 0);
+      return fixed(Math.sign(v) * Math.round(Math.abs(v)), 0); // ties away from zero, as %f
     case "f":
       return fixed(v, p ?? 6);
     case "e":

@@ -29,13 +29,14 @@ import numpy as np
 from quantized.csv_safe import csv_text_cell
 from quantized.datastruct import DataStruct, is_categorical, level_labels
 from quantized.io._error_roles import error_axes, user_designations
+from quantized.io.origin import _num_column
 from quantized.x_units import x_unit_of
 
 __all__ = ["consolidate_csv"]
 
 
 class _Col:
-    __slots__ = ("name", "unit", "file", "desig", "data", "levels", "text")
+    __slots__ = ("name", "unit", "file", "desig", "data", "levels", "text", "numbers")
 
     def __init__(
         self,
@@ -56,6 +57,9 @@ class _Col:
         self.levels = levels
         # A text column (``metadata["text_columns"]``): its cells, verbatim.
         self.text = text
+        # A numeric column's cells: ``%.10g``, at full precision when that
+        # would print different neighbouring values alike (as the Origin CSV).
+        self.numbers = [] if levels or text is not None else _num_column(data)
 
     @property
     def size(self) -> int:
@@ -64,16 +68,16 @@ class _Col:
     def cell(self, r: int) -> str:
         """Row ``r`` as text: blank past the end or for a missing value (like
         the ragged padding, never "nan"), a level label for a categorical
-        code, a text column's own cell, else ``%.10g``."""
+        code, a text column's own cell, else its number (``numbers``)."""
         if self.text is not None:
             return csv_text_cell(self.text[r]) if r < len(self.text) else ""
         if r >= self.data.size or not np.isfinite(self.data[r]):
             return ""
+        if not self.levels:
+            return self.numbers[r]
         v = float(self.data[r])
-        if self.levels:
-            ok = v.is_integer() and 0 <= v < len(self.levels)
-            return csv_text_cell(self.levels[int(v)]) if ok else ""
-        return f"{v:.10g}"
+        ok = v.is_integer() and 0 <= v < len(self.levels)
+        return csv_text_cell(self.levels[int(v)]) if ok else ""
 
 
 def _meta_get(meta: dict[str, Any], *keys: str, default: Any = None) -> Any:
