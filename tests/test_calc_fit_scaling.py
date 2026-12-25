@@ -260,3 +260,21 @@ def test_piecewise_reads_a_log_spaced_x() -> None:
     y = np.where(x < 30, x, 30 + 3 * (x - 30))
     fit = piecewise_fit(x, y, n_breakpoints=1)
     assert fit["breakpoints"][0]["value"] == pytest.approx(30, rel=1e-6)
+
+
+@pytest.mark.parametrize("loss", ["linear", "soft_l1", "cauchy"])
+@pytest.mark.parametrize("sy", [1e9, 1e13])
+def test_robust_loss_fit_of_large_y_leaves_a_start_of_zero(sy: float, loss: str) -> None:
+    """The solver's difference step from 0 is 1.5e-8 whatever the data: lost in y of
+    1e9, it left the intercept at 0 and called the fit successful."""
+    x, y = _line_data()
+
+    def line(xx: F64, p: F64) -> F64:
+        return np.asarray(p[0] * xx + p[1])
+
+    ref = robust_curve_fit(x, y, line, [1.0, 0.0], loss=loss)
+    got = robust_curve_fit(x, y * sy, line, [sy, 0.0], loss=loss)
+    assert ref["params"] == pytest.approx(
+        [1.5, 2.0] if loss == "cauchy" else ref["params"], abs=0.2)
+    assert got["params"] == pytest.approx(ref["params"] * sy, rel=1e-5)
+    assert got["errors"] == pytest.approx(ref["errors"] * sy, rel=1e-4)

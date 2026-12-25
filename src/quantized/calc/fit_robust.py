@@ -40,6 +40,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import least_squares
 
 from quantized.calc._polyfit_stable import centred_basis
+from quantized.calc.fit_scaling import solver_units
 
 __all__ = [
     "LOSSES",
@@ -145,19 +146,27 @@ def robust_curve_fit(
         start = np.where(np.isfinite(ub) & (start >= ub), ub - 1e-10 * (1 + np.abs(ub)), start)
 
     # least_squares' gradient tolerance is absolute, so it is switched off (with
-    # y ~ 1e-9 it stopped near the start; so did y ~ 1e9 in the slope), and the
-    # residuals are given in units of the data's range.
+    # y ~ 1e-9 it stopped near the start), and the residuals are given in units of
+    # the data's range. Its difference step is absolute below 1 (1.5e-8): lost in
+    # y ~ 1e9 from a start of 0 or 1, so the parameters get fit_scaling's units
+    # (all 1 for data of ordinary size).
     unit = float(np.ptp(sw * yv)) or float(np.max(np.abs(sw * yv))) or 1.0
 
-    def resid(p: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(sw * (model_fcn(xv, p) - yv) / unit, dtype=float)
+    p_unit = solver_units(
+        lambda p: np.asarray(sw * (yv - model_fcn(xv, p)), dtype=float),
+        start, lb, ub, range(m), [(xv, yv, w)],
+    ).unit
 
-    ls = least_squares(resid, start, bounds=(lb, ub), method="trf", x_scale="jac", gtol=None)
+    def resid(u: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.asarray(sw * (model_fcn(xv, u * p_unit) - yv) / unit, dtype=float)
+
+    box = (lb / p_unit, ub / p_unit)
+    ls = least_squares(resid, start / p_unit, bounds=box, method="trf", x_scale="jac", gtol=None)
     f = auto_f_scale(ls.fun) if f_scale is None else float(f_scale) / unit
 
     def robust_solve(scale: float, x0: NDArray[np.float64]) -> Any:
         return least_squares(
-            resid, x0, bounds=(lb, ub), method="trf", loss=loss, f_scale=scale, x_scale="jac",
+            resid, x0, bounds=box, method="trf", loss=loss, f_scale=scale, x_scale="jac",
             gtol=None, max_nfev=2000 * max(m, 1),
         )
 
@@ -179,14 +188,14 @@ def robust_curve_fit(
                     break
                 f = f_new
                 sol = robust_solve(f, sol.x)
-    p = np.asarray(sol.x, dtype=float)
-    r_w = np.asarray(resid(p), dtype=float)  # weighted residuals, in ``unit``
+    p = np.asarray(sol.x * p_unit, dtype=float)
+    r_w = np.asarray(resid(sol.x), dtype=float)  # weighted residuals, in ``unit``
     rw = _rho_weights(loss, r_w, f)
     s2 = float(np.sum(rw * r_w**2) / max(n - m, 1))
     errs: NDArray[np.float64] = np.full(m, np.nan)
     try:
         jtj_inv = np.linalg.inv(sol.jac.T @ sol.jac)
-        errs = np.asarray(np.sqrt(np.abs(np.diag(jtj_inv)) * s2), dtype=float)
+        errs = np.asarray(p_unit * np.sqrt(np.abs(np.diag(jtj_inv)) * s2), dtype=float)
     except np.linalg.LinAlgError:
         pass
     y_fit = np.asarray(model_fcn(xv, p), dtype=float)
@@ -201,7 +210,7 @@ def robust_curve_fit(
         "fScale": f * unit,
         "fScaleAuto": f_scale is None,
         "cost": float(sol.cost) * unit**2,
-        "lsParams": np.asarray(ls.x, dtype=float),
+        "lsParams": np.asarray(ls.x * p_unit, dtype=float),
         "nPoints": n,
         "success": bool(sol.success),
         "message": str(sol.message),
