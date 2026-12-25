@@ -91,6 +91,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Constrained minimise/maximise could label a slack constraint ACTIVE when another unknown was large.
 - The equation-system solver could report a solution while an equation was unsatisfied.
 - Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
+- Enclosed area did not warn for a curve crossing itself at a sampled point.
 
 ### Changed
 
