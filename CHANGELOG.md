@@ -13,9 +13,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
 - **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
-- Help has a new "What moved" topic that shows where every renamed or moved menu command is now, and command search shows each command's menu path.
-- Help > About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
-- A graph with no data in view offers Back and Show all data.
+- Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
+- A plot with no data in view offers Back and Show all data.
 - **Peak tracking** follows one peak through a series of scans and adds its position, width, height and area per scan to the Library. A linear baseline through each search window's ends is subtracted by default, and a width that stops at the window limit is flagged.
 - **Relaxation time fits** compare the Arrhenius and Vogel-Fulcher-Tammann laws on temperature and relaxation-time columns.
 - **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
@@ -24,6 +23,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
+- Help has a new "What moved" topic that shows where every renamed or moved menu command is now, and command search shows each command's menu path.
+- Help > About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
+- A graph with no data in view offers Back and Show all data.
 - Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
 - Analysis results and reports open as tabs beside the plot, and a docked window can be shown alongside that edge's tabs.
 
@@ -109,19 +111,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Fit Y by X, the test chooser, Statistical tests and Outlier screening can be docked, and now open docked beside the plot on a wide screen; Float takes them out.
 - New floating tool windows cascade instead of opening on top of each other.
 - A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
-- The document is now called a "project" everywhere, the right panel is "Format", and "graph" names the graph itself. Old names still work in search.
-- Save messages, file dialogs and desktop refusals say project; a first save suggests project.dwk.
-- Menu, toolbar and button names are now consistent (Autoscale, Export PNG, Add to report, Re-import), without bracketed explanations; "…" now means a command will ask for something first. Old names still work in search.
-- The File menu is reorganised: New and Open recent flyouts, one Export data group, and project actions under Project.
-- The Edit menu has Copy as and Paste special (format painter, workbook) and Duplicate.
-- The Data menu is reorganised into Columns, Rows, Reshape, Combine, Summarize, Worksheet and Recalculate, with Sort and Filter at the top.
-- The Insert menu is now inside Plot, which is regrouped (Plot type, New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
-- The Analyze menu is reorganised: recent and suggested tools first, general maths, then one group per technique; Calculators and the digitizer moved here from Tools.
-- The View menu is reorganised around panels, Layout and Appearance; Recent hints is now View > Notifications.
-- View lists Show worksheet and Show plot again; the classic layout has Show workflow and Reset window positions; Reset layout also resets tool window positions; Plot > Insert lists Distance annotation.
-- The Window menu is shorter: opening, arranging and per-window settings each have their own submenu, and open windows are listed at the bottom.
-- Hints, tips and docs name the current menu places.
-- Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
 - The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
 - Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
 - Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
@@ -137,6 +126,19 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
 - The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
 - Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
+- The document is now called a "project" everywhere, the right panel is "Format", and "graph" names the graph itself. Old names still work in search.
+- Save messages, file dialogs and desktop refusals say project; a first save suggests project.dwk.
+- Menu, toolbar and button names are now consistent (Autoscale, Export PNG, Add to report, Re-import), without bracketed explanations; "…" now means a command will ask for something first. Old names still work in search.
+- The File menu is reorganised: New and Open recent flyouts, one Export data group, and project actions under Project.
+- The Edit menu has Copy as and Paste special (format painter, workbook) and Duplicate.
+- The Data menu is reorganised into Columns, Rows, Reshape, Combine, Summarize, Worksheet and Recalculate, with Sort and Filter at the top.
+- The Insert menu is now inside Plot, which is regrouped (Plot type, New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
+- The Analyze menu is reorganised: recent and suggested tools first, general maths, then one group per technique; Calculators and the digitizer moved here from Tools.
+- The View menu is reorganised around panels, Layout and Appearance; Recent hints is now View > Notifications.
+- View lists Show worksheet and Show plot again; the classic layout has Show workflow and Reset window positions; Reset layout also resets tool window positions; Plot > Insert lists Distance annotation.
+- The Window menu is shorter: opening, arranging and per-window settings each have their own submenu, and open windows are listed at the bottom.
+- Hints, tips and docs name the current menu places.
+- Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
 - Tool windows share one title bar (Close is on the right) and close with Escape. From a field of a docked tool the first Escape steps out to the title bar, and a tool stays open while it runs a job that has no Cancel.
 - Each tool's main button is bottom right and runs on Enter: Curve fit (Refit once fitted), Find peaks then Fit peaks, Baseline (Estimate then Subtract baseline, saying why when it is off), Statistical tests, Surface fit, Optical gap, Small-angle scattering, Curve measurements and Math extras. Signal processing, RSM analysis and the test chooser put theirs there too.
 - Signal processing and Math extras show Cancel only while running.
@@ -231,7 +233,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
 - **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
 - **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
-- View > Layout > Docked windows no longer switches the layout off when it is already in use.
 - Pasting text with no numbers no longer creates a dataset.
 - `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
 - `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
@@ -254,6 +255,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
+- Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
+- Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
+- A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
+- Exports now report points a log axis cannot draw in the same words as the plot, counting each point once (line and symbol series).
+- A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
+- An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
+- A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
+- View > Layout > Docked windows no longer switches the layout off when it is already in use.
 - The only graph's close button, which is off, no longer has a dashed box around it.
 - Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
 - Fit polynomials, baselines, detrending and surfaces correctly when X is far from zero (years, timestamps), and fit polynomials of degree 4 and above correctly on ordinary ranges too.

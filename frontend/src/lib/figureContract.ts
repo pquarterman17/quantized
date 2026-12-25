@@ -215,6 +215,9 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   x_step_hint: derived(null, "The focused canvas' drawn increment, read at request time (lib/liveTickStepsSpec)."),
   y_step_hint: derived(null, "The focused canvas' drawn increment, read at request time (lib/liveTickStepsSpec)."),
   y2_step_hint: derived(null, "The focused canvas' drawn increment, read at request time (lib/liveTickStepsSpec)."),
+  x_ticks_at: derived(null, "The canvas' drawn date / probability tick positions, read at request time (lib/liveTickStepsSpec)."),
+  y_ticks_at: derived(null, "The canvas' drawn date / probability tick positions, read at request time (lib/liveTickStepsSpec)."),
+  y2_ticks_at: derived(null, "The canvas' drawn date / probability tick positions, read at request time (lib/liveTickStepsSpec)."),
   y_axes: derived("axes.yExtra", "Y3+ axes resolved against the drawn series (lib/multiYWire.ts), with series.yAxis membership."),
   group_col: derived("bindings.group.channel"),
   encoding: derived(

@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, Literal, NamedTuple
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from quantized.calc.axis_categories import XAxisKind, x_axis_kind
 from quantized.calc.axis_dates import is_date_only, x_time_kind
@@ -65,6 +65,11 @@ class XTimeFields(BaseModel):
     # A picked or text column's levels on X / the left Y (``calc.axis_levels``).
     x_cat: CatAxis | None = None
     y_cat: CatAxis | None = None
+    # The tick positions the canvas drew on a date / clock / probability axis (the live export
+    # only; ``calc.figure_drawn_ticks`` takes them while they still span the exported view).
+    x_ticks_at: list[FiniteFloat] | None = Field(default=None, max_length=200)
+    y_ticks_at: list[FiniteFloat] | None = Field(default=None, max_length=200)
+    y2_ticks_at: list[FiniteFloat] | None = Field(default=None, max_length=200)
     # Y2's levels (item 54): the curves on the second Y axis, not those of Y3 and further axes.
     y2_cat: CatAxis | None = None
 
