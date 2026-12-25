@@ -2,7 +2,7 @@
 // the real backend's Quantum Design parser: two synthetic MPMS files carry
 // `INFO,S1,sample` / `INFO,S2,sample` header lines, which the parser keeps in
 // the `instrument` metadata sidecar. Select both in the Library, open
-// "Metadata → factors…" from the row's context menu, preview and promote
+// "Metadata to factors…" from the row's context menu, preview and promote
 // `sample` to a factor column, then merge the two (with the source column):
 // every merged row still says which sample — and which file — it came from.
 // The two files are synthetic, a few lines each, and are WRITTEN BY THE SPEC
@@ -72,7 +72,7 @@ test.describe("Metadata → factors (P2.5)", () => {
     await expect.poll(async () => (await state(page)).selectedIds.length).toBe(1);
     await row("sample-s2.dat").click({ modifiers: ["Control"] });
     await expect.poll(async () => (await state(page)).selectedIds.length).toBe(2);
-    await runPaletteCommand(page, "Metadata → factors…"); // Data > Combine: it seeds from the selection
+    await runPaletteCommand(page, "Metadata to factors…"); // Data > Combine: it seeds from the selection
 
     const panel = page.locator(".qzk-win").filter({ hasText: "Metadata to factors" });
     await expect(panel).toBeVisible();

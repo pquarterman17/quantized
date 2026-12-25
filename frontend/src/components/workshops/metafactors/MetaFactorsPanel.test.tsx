@@ -51,14 +51,14 @@ describe("opening", () => {
     const runEntry = (d: Dataset, selected: boolean) => {
       const menu = buildDatasetRowMenu(d, selected, selected, [], false, false, () => {}, () => {});
       const flat = (xs: typeof menu): typeof menu => xs.flatMap((i) => ("submenu" in i ? flat(i.submenu) : [i]));
-      const item = flat(menu).find((i) => "run" in i && i.label === "Metadata → factors…");
-      if (!item || !("run" in item)) throw new Error("no Metadata → factors… entry");
+      const item = flat(menu).find((i) => "run" in i && i.label === "Metadata to factors…");
+      if (!item || !("run" in item)) throw new Error("no Metadata to factors… entry");
       act(() => item.run());
     };
     runEntry(C, false);
     expect(useMetaFactorsDialog.getState().seed).toEqual(["c"]); // a row outside the selection: just that row
     // The bulk row menu does not repeat it: Data > Metadata → factors (above) is the selection's entry.
-    expect(() => runEntry(A, true)).toThrow("no Metadata → factors… entry");
+    expect(() => runEntry(A, true)).toThrow("no Metadata to factors… entry");
   });
 });
 

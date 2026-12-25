@@ -23,8 +23,8 @@ test("mirror column: no duplicate window, Go to Source scrolls the column into v
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-b.csv"));
   await waitForDatasetCount(page, 2);
 
-  await pickLayout(page, /Plot \| Data side by side/);
-  await pickLayout(page, /Plot \| Data side by side/);
+  await pickLayout(page, /Graph and worksheet side by side/);
+  await pickLayout(page, /Graph and worksheet side by side/);
   const dataWindow = page.locator('[data-wl-window="data"]');
   await expect(dataWindow).toHaveCount(1);
   const windows = () => page.locator("[data-wl-window^='plot:']");

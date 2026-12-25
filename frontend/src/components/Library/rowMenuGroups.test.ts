@@ -69,7 +69,7 @@ describe("Library row menu size (P1-7)", () => {
   it("a multi-selection menu holds no single-item command", () => {
     for (const collapsed of [false, true]) {
       const all = labels(build(["d1", "d2", "d3"], collapsed));
-      for (const single of ["Plot", "Plot in new window", "Open", "Rename…", "Duplicate", "Properties…", "Source", "Derive", "Split by column value…", "Metadata → factors…", "Export as CSV", "Delete"]) {
+      for (const single of ["Plot", "Plot in new window", "Open", "Rename…", "Duplicate", "Properties…", "Source", "Derive", "Split by column value…", "Metadata to factors…", "Export as CSV", "Delete"]) {
         expect(all, single).not.toContain(single);
       }
     }

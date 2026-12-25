@@ -34,7 +34,7 @@ const MOVED: readonly [string, string, Home][] = [
   ["library multi", "Separate N selected into new workbook…", { palette: "dataset.separate" }],
   ["library multi", "Apply corrections to N selected", { palette: "dataset.applyCorrectionsSelected" }],
   ["library multi", "Combine scans…", { command: "combine-scans" }],
-  ["library multi", "Metadata → factors…", { command: "meta-factors" }],
+  ["library multi", "Metadata to factors…", { command: "meta-factors" }],
   ["plot area", "X / Y / Y2 scale", { menu: "axis", label: "Log" }],
   ["plot area", "Autoscale X / Y / Y2", { menu: "axis", label: "Autoscale this axis" }],
   ["plot area", "Set X / Y / Y2 limits…", { menu: "axis", label: "Set limits…" }],
