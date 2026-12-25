@@ -17088,6 +17088,10 @@ export interface components {
              * @default 0.000001
              */
             tol?: number;
+            /** X */
+            x?: (number | null)[] | null;
+            /** X Channel */
+            x_channel?: number | null;
             /** Y */
             y?: number[] | null;
             /** Y Channel */
