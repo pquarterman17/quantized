@@ -32,6 +32,7 @@ import os
 from typing import Any
 
 from quantized import desktop_file_identity
+from quantized import desktop_project_open as project_open
 from quantized.desktop_bridge_common import (
     FOLDER_DIALOG_DEFAULT,
     OPEN_DIALOG_DEFAULT,
@@ -122,7 +123,9 @@ class DesktopDialogBridge:
             return {"paths": [], "error": str(exc)}
         if not chosen:
             return {"paths": []}  # cancelled
-        return {"paths": grant_paths(list(chosen))}
+        granted = grant_paths(list(chosen))
+        project_open.note_imported(granted)
+        return {"paths": granted}
 
     def pick_directory(self, directory: str = "") -> dict[str, Any]:
         """Open a native folder dialog — the working-directory selector.
@@ -262,7 +265,9 @@ class DesktopDialogBridge:
                 continue
             if is_eligible_declared_source(resolved):
                 eligible.append(resolved)
-        return {"paths": grant_paths(eligible)}
+        granted = grant_paths(eligible)
+        project_open.note_imported(granted)
+        return {"paths": granted}
 
     # -- project save destination (write itself lives in DesktopApi) --------
 
@@ -306,10 +311,11 @@ class DesktopDialogBridge:
         except (OSError, ValueError) as exc:
             return {"path": None, "error": str(exc)}
         if is_declared_source(resolved):
-            return {
-                "path": None,
-                "error": "refusing to save — that path is a data source of the open project",
-            }
+            why: str | None = "refusing to save — that path is a data source of the open project"
+        else:
+            why = project_open.refusal(resolved)
+        if why is not None:  # the page says it and opens the dialog again
+            return {"path": None, "error": why, "choose_again": True}
         granted = grant_write_path(resolved)
         if granted is None:
             return {"path": None, "error": "could not grant write consent"}
@@ -388,11 +394,15 @@ class DesktopDialogBridge:
         clear_dir_grants()
         return {"path": granted, "content": content}
 
-    def open_project_file(self, directory: str = "") -> dict[str, Any]:
+    def open_project_file(self, directory: str = "", append: bool = False) -> dict[str, Any]:
         """Native OPEN dialog filtered to project files, then an in-process
         read of the chosen file. The read stays off HTTP entirely (no new
         route needed to serve project bytes) — this IS "the bridge's open
-        returning the file content" the frontend contract calls for."""
+        returning the file content" the frontend contract calls for.
+
+        An opened project can be saved again without a dialog
+        (``desktop_project_open``). ``append`` reads it as data instead: it is
+        imported from, so it is never written."""
         if self._window is None:
             return {"path": None, "error": "no window attached"}
         try:
@@ -410,7 +420,13 @@ class DesktopDialogBridge:
         granted = grant_paths([str(first)])
         if not granted:
             return {"path": None, "error": "selected path is not a readable file"}
-        return self._read_granted(granted[0])
+        out = self._read_granted(granted[0])
+        content = out.get("content")
+        if append:
+            project_open.note_imported(granted)
+        elif content is not None:
+            project_open.opened(out["path"], content)
+        return out
 
     def read_project_file(self, path: str) -> dict[str, Any]:
         """Re-read an already-consented project path with NO new dialog —
@@ -419,4 +435,7 @@ class DesktopDialogBridge:
         (e.g. after an app restart) reports an error here rather than
         silently reading; the frontend degrades to the ordinary dialog, the
         same way a missing/offline Recent entry does for datasets."""
-        return self._read_granted(path)
+        out = self._read_granted(path)
+        if out.get("content") is not None:
+            project_open.reopened(out["path"])
+        return out

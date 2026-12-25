@@ -49,7 +49,7 @@ describe("the working folder is on a share that does not answer", () => {
     expect(api.open_project_file).not.toHaveBeenCalled();
     answer();
     await opening;
-    expect(api.open_project_file).toHaveBeenCalledWith("");
+    expect(api.open_project_file).toHaveBeenCalledWith("", undefined);
   });
 
   it("Import does the same", async () => {
@@ -88,5 +88,14 @@ describe("the Open dialog fails", () => {
     await open(viaPicker);
     expect(viaPicker).not.toHaveBeenCalled();
     expect(useToasts.getState().toasts).toHaveLength(0);
+  });
+});
+
+describe("appending a workspace", () => {
+  it("reads the file as data, so the bridge grants no write to it", async () => {
+    const open_project_file = vi.fn(async (_directory?: string, _append?: boolean) => ({ path: null }));
+    setShell({ path_status: async () => ({ state: "ok" }), open_project_file });
+    await openNativeWorkspace(useApp.getState, "append", "Appending workspace…", vi.fn(), vi.fn());
+    expect(open_project_file).toHaveBeenCalledWith(FOLDER, true);
   });
 });

@@ -93,6 +93,15 @@ async function serializeCurrentWorkspace(
   return state && codec ? codec.serializeWorkspace(state, projectDir !== undefined ? { projectDir } : undefined) : null;
 }
 
+/** Why the dialog must be asked again, or null: the bridge refused this pick, or it is the data
+ *  source of a dataset here (exact path; the bridge's own check is what enforces it). */
+function badPick(get: SliceGet, destination: Awaited<ReturnType<typeof pickSaveDestination>>): string | null {
+  if (isSaveRefused(destination)) return destination.again ? saveErrorStatus(destination.refused) : null;
+  if (destination === null || destination === DIALOG_FAILED || destination === CANCELLED) return null;
+  const source = get().datasets.find((d) => d.source?.path === destination);
+  return source ? `save refused — "${baseName(destination)}" is the data source of "${source.name}". Choose another name.` : null;
+}
+
 /** `drive`: where the open project's drive stands, when the caller has just asked. */
 export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): Promise<void> {
   // A save that waited goes on only if the document it was pressed on is still open.
@@ -133,9 +142,16 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
   const working = useWorkingPaths.getState().current;
   const folder = !project && hasDesktopShell() ? await dialogStartFolder(working) : saveDialogFolder(project, checked, working);
   if (moved()) return cancel(); // before the dialog: it would offer the other project's name
-  const destination = await pickSaveDestination(projectSaveName(get()) ?? "workspace.dwk", folder); // UX9-I: the project's name, else the dataset's
-  if (destination === CANCELLED) return; // the user backed out — do nothing, never fall back
-  if (moved()) return cancel();
+  // A pick that must not be written (a file imported from, not a project name) says why and asks again.
+  let destination;
+  for (;;) {
+    destination = await pickSaveDestination(projectSaveName(get()) ?? "workspace.dwk", folder); // UX9-I: the project's name, else the dataset's
+    if (destination === CANCELLED) return; // the user backed out — do nothing, never fall back
+    if (moved()) return cancel();
+    const why = badPick(get, destination);
+    if (why === null) break;
+    fail(get, why);
+  }
   if (destination === DIALOG_FAILED) {
     // The dialog never opened. A copy is kept, and nothing is called saved.
     downloadCopyAfterDialogFailure(codec.serializeWorkspace(state), projectSaveName(get()), get().setStatus);
@@ -163,22 +179,6 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
   let native: SaveProjectResult | null = null;
   let cause: string | null = null; // why the write failed, when the bridge could say
   if (destination !== null) {
-    // P1.2 box 4: a fast, friendly PRE-check — the desktop bridge itself
-    // (desktop_bridge.py's `write_project_file`/`save_file_dialog`, backed
-    // by `desktop_consent.is_declared_source`) is what actually enforces
-    // this (exact realpath equality, server-side), so this is belt only,
-    // never the buckle: it just turns "silently refused two calls later"
-    // into an immediate, specific status naming the dataset, without a
-    // round trip through the dialog/lock machinery first. Exact string
-    // equality only — the backend's realpath resolution is the source of
-    // truth for anything a case-insensitive filesystem might otherwise
-    // disagree about.
-    const sourceDataset = get().datasets.find((d) => d.source?.path === destination);
-    if (sourceDataset) {
-      const msg = `save refused — "${baseName(destination)}" is the data source of "${sourceDataset.name}"`;
-      fail(get, msg);
-      return; // never write, never fall back to a browser download
-    }
     // I2 (P0-3/P1-1): ACQUIRE the destination's lock first — see
     // `acquireDestinationLock`'s own doc. This replaces the old
     // "only check IF the lock happens to already be tracking this exact

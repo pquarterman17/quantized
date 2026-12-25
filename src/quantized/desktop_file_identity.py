@@ -2,7 +2,9 @@
 question only over content this process wrote.
 
 The rule: a path may be written without asking only if this process wrote it
-before AND the file still holds what this process last read or wrote. A Save
+before, or the person opened it here as their project
+(``desktop_project_open``), AND the file still holds what this process last
+read or wrote. A Save
 dialog the person just answered is its own permission, for one write attempt,
 whatever its result. Both
 desktop shells pass through here; the page cannot widen it.
@@ -23,6 +25,10 @@ import os
 
 __all__ = [
     "SaveWouldOverwrite",
+    "adopt",
+    "is_offered",
+    "was_written",
+    "offer",
     "check_write",
     "clear",
     "dialog_answered",
@@ -42,6 +48,10 @@ UNREADABLE = "cannot be read"
 
 # path -> (digest last read or written, whether this process wrote that content)
 _known: dict[str, tuple[str, bool]] = {}
+# path -> digest last read from it, not yet accepted by `adopt`.
+_read: dict[str, str] = {}
+# path -> digest of an opened project: accepted when this window takes its lock.
+_offered: dict[str, str] = {}
 # path -> (mtime_ns, size) of the file this process last wrote.
 _stamps: dict[str, tuple[int, int]] = {}
 # Save dialogs answered and not yet used: path -> which answer.
@@ -66,6 +76,8 @@ def _file_digest(path: str) -> str:
 
 def clear() -> None:
     _known.clear()
+    _read.clear()
+    _offered.clear()
     _stamps.clear()
     _answered.clear()
 
@@ -100,8 +112,39 @@ def _stamp(path: str) -> tuple[int, int] | None:
 
 def note_read(path: str, data: bytes) -> None:
     key, digest = os.path.normcase(path), _digest(data)
-    # Reading other content means someone else wrote it: no longer ours.
-    _known[key] = (digest, _known.get(key) == (digest, True))
+    _read[key] = digest
+    # A read alone never moves what a save may replace: a project read again
+    # and then not loaded leaves this window holding the older content.
+    entry = _known.get(key)
+    if entry is None or not entry[1]:
+        _known[key] = (digest, False)
+
+
+def offer(path: str) -> None:
+    """What was just read from ``path`` is an opened project's content."""
+    key = os.path.normcase(path)
+    if key in _read:
+        _offered[key] = _read[key]
+
+
+def was_written(path: str) -> bool:
+    """True when this process wrote ``path`` (or accepted it as opened)."""
+    entry = _known.get(os.path.normcase(path))
+    return entry is not None and entry[1]
+
+
+def is_offered(path: str) -> bool:
+    return os.path.normcase(path) in _offered
+
+
+def adopt(path: str) -> None:
+    """This window has loaded the offered content and bound its lock: a save
+    may now replace exactly that content."""
+    key = os.path.normcase(path)
+    digest = _offered.pop(key, None)
+    if digest is not None:
+        _known[key] = (digest, True)
+        _stamps.pop(key, None)
 
 
 def note_written(path: str, data: bytes) -> None:
@@ -120,12 +163,14 @@ def save_state(path: str, *, quick: bool = False) -> str | None:
     """``None`` when ``path`` may be saved without asking, else why not. A file
     that cannot be read is asked about too, and said to be unreadable, not
     changed. ``quick`` is the look before a save: an unchanged time and size is
-    enough for it."""
+    enough for it, and it looks at an offered project as if already adopted."""
     key = os.path.normcase(path)
     entry = _known.get(key)
+    if quick and key in _offered:
+        entry = (_offered[key], True)
     if entry is None or not entry[1]:
         return NOT_SAVED_HERE
-    if quick and key in _stamps and _stamp(path) == _stamps[key]:
+    if quick and key not in _offered and key in _stamps and _stamp(path) == _stamps[key]:
         return None
     try:
         return None if _file_digest(path) == entry[0] else CHANGED_ON_DISK

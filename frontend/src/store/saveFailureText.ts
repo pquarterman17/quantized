@@ -46,6 +46,9 @@ export function askWhereMessage(name: string, reason: string | undefined): strin
   if (reason === "changed on disk") {
     return `${name} was changed by another window or program since this window opened or saved it. Choose where to save.`;
   }
+  if (reason === "cannot write") {
+    return `${name} cannot be saved where it is: the file or its folder is read-only. Choose where to save.`;
+  }
   if (reason === "cannot be read") {
     return `${name} cannot be read right now: another program may have it open. Choose where to save, or close it there and save again.`;
   }

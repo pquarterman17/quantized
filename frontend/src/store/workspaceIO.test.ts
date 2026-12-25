@@ -346,16 +346,16 @@ describe("saveWorkspaceToFile — desktop shell", () => {
   // browser download, and must name the affected dataset.
   it("refuses to save onto a live dataset's own source path", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/data/raw.csv" }));
-    setShell({
-      save_file_dialog: async () => ({ path: "/data/raw.csv" }),
-      write_project_file: write,
-    });
+    // The dialog opens again after the refusal; the person then cancels.
+    const dialog = vi.fn().mockResolvedValueOnce({ path: "/data/raw.csv" }).mockResolvedValue({ path: null });
+    setShell({ save_file_dialog: dialog, write_project_file: write });
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data, source: { kind: "path", path: "/data/raw.csv" } }],
     });
 
     await useApp.getState().saveWorkspaceToFile();
 
+    expect(dialog).toHaveBeenCalledTimes(2);
     expect(write).not.toHaveBeenCalled();
     expect(saveBlob).not.toHaveBeenCalled();
     expect(useApp.getState().status).toContain("a.dat");

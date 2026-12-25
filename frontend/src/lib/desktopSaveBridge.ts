@@ -71,6 +71,8 @@ export async function readProject(path: string): Promise<OpenProjectResult | nul
  *  message. The caller shows `refused` as the save's status. */
 export interface SaveRefused {
   readonly refused: string;
+  /** The pick itself is the fault: say why and open the dialog again. */
+  readonly again?: boolean;
 }
 
 /** Narrow a save-path outcome to the refusal object (the only object shape
@@ -135,7 +137,8 @@ export async function pickSaveDestination(
     const path = str(dialogOut.path);
     if (path !== null) return path;
     const error = str(dialogOut.error);
-    return error === null ? CANCELLED : { refused: error };
+    if (error === null) return CANCELLED;
+    return dialogOut.choose_again === true ? { refused: error, again: true } : { refused: error };
   } catch {
     return DIALOG_FAILED;
   }

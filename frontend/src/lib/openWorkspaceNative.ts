@@ -32,7 +32,7 @@ export async function openNativeWorkspace(
     const msg = `${what}. Choose the file with the basic file picker instead.`;
     s().setStatus(msg, "danger");
     toast(msg, "danger");
-  });
+  }, verb === "append");
   if (native === CANCELLED) return; // the user backed out — never fall back
   if (native === null) {
     viaPicker();

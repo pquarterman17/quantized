@@ -146,6 +146,7 @@ from typing import Any
 from quantized import desktop_file_identity as identity
 from quantized import desktop_project_lock as lockmod
 from quantized import desktop_project_lock_write as lockwrite
+from quantized import desktop_project_open as project_open
 from quantized.desktop_bridge_clipboard import DesktopClipboardBridge
 from quantized.desktop_bridge_dialogs import DesktopDialogBridge
 from quantized.desktop_bridge_exit import DesktopExitBridge
@@ -319,6 +320,8 @@ class DesktopApi(
                 "ok": False,
                 "error": "refusing to write — that path is a data source of this workspace",
             }
+        if (why := project_open.refusal(granted)) is not None:
+            return {"ok": False, "error": why}
         directory = os.path.dirname(granted) or "."
 
         def _replace() -> None:
@@ -366,6 +369,7 @@ class DesktopApi(
             return {"acquired": False, "error": "path not consented for writing"}
         ok, record = lockmod.acquire(granted, self._instance_id, now=time.time())
         self._remember(granted, ok, record)  # cache ONLY on an ok:True win — see `_remember`
+        self._adopt_if_ours(granted, record)
         if not ok:
             identity.dialog_unused(granted)
         return _lock_result(record, outcome_key="acquired", outcome_value=ok, path=granted)
@@ -382,6 +386,8 @@ class DesktopApi(
         if granted is None and out["record"]:
             out["record"]["token"] = ""
         reason = identity.save_state(target, quick=True) if granted else identity.NOT_SAVED_HERE
+        if reason is None and identity.is_offered(target) and project_open.unwritable(target):
+            reason = project_open.CANNOT_WRITE
         return out if reason is None else {**out, "writable": False, "reason": reason}
 
     def project_lock_refresh(self, path: str, token: str) -> dict[str, Any]:
@@ -431,6 +437,7 @@ class DesktopApi(
         if granted is None:
             return {"acquired": False, "error": "path not consented for writing"}
         ok, record = lockmod.take_over(granted, expected_token, self._instance_id, now=time.time())
+        self._adopt_if_ours(granted, record)
         self._remember(granted, ok, record)
         return _lock_result(record, outcome_key="acquired", outcome_value=ok)
 
@@ -455,6 +462,12 @@ class DesktopApi(
 
     def _consented_write_or_none(self, path: str) -> str | None:
         return consented_write_path(normalize_path(path) or "")
+
+    def _adopt_if_ours(self, granted: str, record: object) -> None:
+        """An opened project becomes this window's to save once it holds the
+        lock. Never while another window does: an unlocked write stays refused."""
+        if isinstance(record, lockmod.LockRecord) and record.instance_id == self._instance_id:
+            identity.adopt(granted)
 
     def _remember(self, granted: str, ok: bool, record: object) -> None:
         """Cache `record` for `granted` ONLY when `ok` is `True` — i.e.

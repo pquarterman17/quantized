@@ -37,5 +37,8 @@ export async function bindProjectLock({ name, path }: ProjectIdentity, stillCurr
     }
   }
   const result = await useProjectLock.getState().openProject(path);
+  // Another window holds it: Ctrl+S says it is read-only rather than opening a Save dialog.
+  const held = useProjectLock.getState();
+  if (result.readOnly && held.path === path && held.record !== null) useProjectLock.setState({ needsSaveDialog: false });
   if (result.readOnly) toast(`"${name}": ${readOnlyOpenReason(result.status)}`, "info");
 }

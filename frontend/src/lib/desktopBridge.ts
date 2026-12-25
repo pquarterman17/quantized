@@ -84,7 +84,7 @@ export interface DesktopBridgeApi {
   path_status?: (path: string) => Promise<Record<string, unknown>>;
   save_file_dialog?: (suggestedName?: string, directory?: string) => Promise<Record<string, unknown>>;
   write_project_file?: (path: string, content: string, lockToken?: string, quick?: boolean) => Promise<Record<string, unknown>>;
-  open_project_file?: (directory?: string) => Promise<Record<string, unknown>>;
+  open_project_file?: (directory?: string, append?: boolean) => Promise<Record<string, unknown>>;
   read_project_file?: (path: string) => Promise<Record<string, unknown>>;
   probe_source?: (path: string) => Promise<Record<string, unknown>>;
   grant_source_paths?: (paths: string[]) => Promise<Record<string, unknown>>;
@@ -192,15 +192,18 @@ export async function pickNativeFiles(directory?: string): Promise<string[] | nu
  *  instead: the browser picker can still open that same file from disk even
  *  when the backend's own read failed, so falling back there is strictly
  *  more useful than leaving the user stuck. `failed` is told before such a
- *  `null`, with the picked path when it was the read that failed. */
+ *  `null`, with the picked path when it was the read that failed. An opened
+ *  project can be saved again without a dialog; with `append` it is read as
+ *  data, which is never written. */
 export async function openProject(
   directory?: string,
   failed?: (unreadable?: string) => void,
+  append?: boolean,
 ): Promise<OpenProjectResult | Cancelled | null> {
   const bridge = api();
   if (!bridge?.open_project_file) return null;
   try {
-    const out = await bridge.open_project_file(directory ?? "");
+    const out = await bridge.open_project_file(directory ?? "", append);
     const path = str(out.path);
     if (path === null) return CANCELLED;
     const content = str(out.content);
