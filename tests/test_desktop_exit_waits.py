@@ -14,6 +14,7 @@ import time
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -296,3 +297,15 @@ def test_a_cancelled_running_job_no_longer_counts_as_wanted() -> None:
     finally:
         release.set()
         store.shutdown()
+
+
+def test_the_exit_skips_the_dot_net_teardown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """pythonnet's ``atexit`` unload held a closed desktop program for 9 to 12 s."""
+
+    def unload() -> None: ...
+
+    dropped: list[object] = []
+    monkeypatch.setitem(sys.modules, "pythonnet", SimpleNamespace(unload=unload))
+    monkeypatch.setattr(dwp.atexit, "unregister", dropped.append)
+    dwp.end_process_soon(timer=lambda *a, **k: SimpleNamespace(start=lambda: None))
+    assert dropped == [unload]

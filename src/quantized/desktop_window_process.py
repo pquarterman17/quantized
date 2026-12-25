@@ -15,6 +15,7 @@ Stdlib (and ``server_ports``) only, so the launcher can use it before the heavy 
 from __future__ import annotations
 
 import asyncio
+import atexit
 import logging
 import os
 import sys
@@ -173,6 +174,11 @@ def end_process_soon(
                 stream.flush()
         except (OSError, ValueError):
             pass
+    # pywebview's .NET bridge unloads its runtime at exit, which took 9 to 12 s
+    # and held the interpreter lock, so the timer below could not fire. Nothing
+    # is left for it to do: the process ending frees the runtime.
+    if (pythonnet := sys.modules.get("pythonnet")) is not None:
+        atexit.unregister(pythonnet.unload)
     watchdog = timer(seconds, end, args=(0,))
     watchdog.daemon = True
     watchdog.start()
