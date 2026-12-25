@@ -1,9 +1,10 @@
 // ESLint 10 flat config (PRIMARY SOFTWARE P4.1 — the `npm run lint` restore).
 //
-// Type-aware linting is ON. package.json pins `typescript ~6.0.3`, and
-// typescript-eslint 8.68's declared peer range is `>=4.8.4 <6.1.0`, so TS
-// 6.0.3 is within the supported range — `recommendedTypeChecked` runs with
-// no --legacy-peer-deps workaround needed. tsc (via `npm run build`) remains
+// Type-aware linting is ON. typescript-eslint's peer range is
+// `>=4.8.4 <6.1.0`, so package.json provides the TypeScript 6 API under the
+// name `typescript` (`@typescript/typescript6`) while `tsc` is TypeScript 7
+// (`@typescript/native`) — `recommendedTypeChecked` runs with no
+// --legacy-peer-deps workaround needed. tsc (via `npm run build`) remains
 // the type-error gate; lint adds the correctness rules tsc does not check
 // (hooks discipline, unused vars, import hygiene, and now async correctness:
 // no-floating-promises, no-misused-promises, await-thenable, etc).

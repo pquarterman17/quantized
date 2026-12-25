@@ -15,7 +15,7 @@ import type { GroupSpec } from "../../lib/statschooser";
 import type { DataStruct } from "../../lib/types";
 import type { StatDrawData } from "./statRender";
 import { histOptsWire, optionsDraw } from "./statHistOptDraw";
-import { histogramDraw } from "./useStatStageCompute";
+import { histogramDraw, noteOf } from "./useStatStageCompute";
 
 /** The columns a histogram bins: the value column first, then the extra picks
  *  that still exist in this dataset, each once. */
@@ -50,6 +50,7 @@ export async function computeHistogramDraw(
   const r = (await (log ? statsHistogramMulti(columns, bins, true) : statsHistogramMulti(columns, bins))) as unknown as {
     edges: number[];
     series: { counts: number[] }[];
+    note?: string;
   };
   const series = r.series.map((s, i) => ({ label: labels[i] ?? `column ${cols[i]}`, counts: s.counts.map(Number) }));
   return {
@@ -59,6 +60,7 @@ export async function computeHistogramDraw(
     series,
     density: false,
     valueLabel,
+    ...noteOf(r.note),
   };
 }
 
@@ -103,11 +105,12 @@ export async function computeGroupHistogramDraw(
   const r = (await (log ? statsHistogramMulti(kept.map((g) => g.values), bins, true) : statsHistogramMulti(kept.map((g) => g.values), bins))) as unknown as {
     edges: number[];
     series: { counts: number[] }[];
+    note?: string;
   };
   const series = r.series.map((s, i) => ({ label: kept[i].label, counts: s.counts.map(Number) }));
   return {
     mode: "histogram", edges: r.edges.map(Number), counts: series[0].counts, series, density: false, valueLabel,
-    values: kept.map((g) => g.values),
+    values: kept.map((g) => g.values), ...noteOf(r.note),
   };
 }
 

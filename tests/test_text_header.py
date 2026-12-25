@@ -14,7 +14,7 @@ from quantized.io.import_preview import guess_settings
 
 
 def _write(tmp_path: Path, text: str) -> Path:
-    p = tmp_path / "t.csv"
+    p = tmp_path / "t.txt"  # all-text: a .csv would be refused (UX-011)
     p.write_text(text, encoding="utf-8")
     return p
 

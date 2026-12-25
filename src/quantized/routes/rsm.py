@@ -19,6 +19,8 @@ from quantized.routes._payload import DataStructResponse, datastruct_payload, to
 
 router = APIRouter(prefix="/api/rsm", tags=["rsm"], route_class=OffloopJSONRoute)
 
+_MAX_BINS = 1_000_000  # profile bins: each is an output row
+
 
 class StrainRequest(BaseModel):
     """Reciprocal-space peak centres ``(Qx, Qz)`` in Ang^-1."""
@@ -207,7 +209,7 @@ class _SectorParams(CachedDatasetRequest):
 class SectorRequest(_SectorParams):
     """Radial |Q| profile within an azimuthal sector -> see ``sector_profile``."""
 
-    n_bins: int = Field(default=100, ge=2)
+    n_bins: int = Field(default=100, ge=2, le=_MAX_BINS)
 
 
 @router.post("/sector", response_model=dict[str, Any], response_class=DataStructResponse)
@@ -236,7 +238,7 @@ def sector(req: SectorRequest) -> Response:
 class ChiProfileRequest(_SectorParams):
     """Azimuthal profile within a |Q| annulus -> see ``chi_profile``."""
 
-    n_bins: int = Field(default=90, ge=2)
+    n_bins: int = Field(default=90, ge=2, le=_MAX_BINS)
     mode: str = "mean"
 
 
@@ -273,7 +275,7 @@ class BoxCutRequest(CachedDatasetRequest):
     space: str = "angular"
     collapse: str = "x"
     reduce: str = "sum"
-    n_bins: int | None = Field(default=None, ge=2)
+    n_bins: int | None = Field(default=None, ge=2, le=_MAX_BINS)
     angle: float = 0.0
     wrap: str | None = None
 

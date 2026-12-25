@@ -8,8 +8,7 @@ import type { PlotWindow } from "../../../lib/plotview";
 // P3.3: the SAME call both canvas hooks make (`Stage/useStageSeriesCycle`),
 // imported rather than restated — restating it is exactly how the focus gate
 // below drifted from the canvas in the first place.
-import type { LiveTickSteps } from "../../../lib/liveTickSteps";
-import { windowTickHints } from "../../../lib/liveTickStepsSpec";
+import { windowTickHints, type LiveTickSteps } from "../../../lib/liveTickStepsSpec";
 import { effectiveChannels } from "../../../lib/plotdata";
 import { windowCyclesSeriesStyles } from "../../../lib/seriesStyleCycle";
 import { liveWindowDocument, type FigurePublicationSession } from "../../../store/figureLifecycle";

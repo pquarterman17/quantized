@@ -95,7 +95,10 @@ export async function runApplyCorrections(
         return false;
       }
     }
-    const req: CorrectionsRequest = { dataset: raw, params, error_bindings: ds.errorRoles };
+    // momentColumns "recorded" (backend calc/corrections_mag): the app has no control that writes a moment unit, so an
+    // `isMag` record is a saved one and replays as recorded. Written out at each lazy sender (also
+    // store/derivedWorksheetsRecompute, lib/pipeline): a shared module would be a chunk of its own, and the eager budget has no room for its name.
+    const req: CorrectionsRequest = { dataset: raw, params: params.isMag ? { momentColumns: "recorded", ...params } : params, error_bindings: ds.errorRoles };
     if (bgDs) {
       req.bg_dataset = bgDs.data;
       req.bg_interp = bg!.interp;
