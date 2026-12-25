@@ -17,6 +17,7 @@ import { defaultPlotView } from "../../lib/plotview";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { LIBRARY_VIEW_PREFS_KEY, type LibraryViewMode } from "../../lib/libraryViewPrefs";
 import { useImportBatch } from "../../store/importBatch";
+import { buildFileCommands } from "../../commands/fileCommands";
 import { useApp } from "../../store/useApp";
 
 const dsWith = (id: string, folderId?: string): Dataset => ({
@@ -805,7 +806,9 @@ describe("Library header and pinned foot (GUI_REDESIGN_PLAN section 3)", () => {
   it("offers the other ways to import beside Import", async () => {
     render(<Library />);
     fireEvent.click(await screen.findByRole("button", { name: "More ways to import" }));
-    for (const name of ["Import as sheets of one workbook…", "Import & append as one dataset…", "Import wizard…"]) {
+    const commands = buildFileCommands(useApp.getState);
+    for (const id of ["import-sheets", "import-append", "import-wizard"]) {
+      const name = commands.find((a) => a.id === id)!.label; // the command's own name, not a copy
       expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
     }
   });
