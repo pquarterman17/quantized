@@ -133,7 +133,7 @@ describe("whole-row drag", () => {
     fireEvent.keyDown(rowOf("c"), { key: "ArrowUp", altKey: true });
     await waitFor(() => expect(order()).toEqual(["a", "c", "b"]));
     expect(document.activeElement).toBe(rowOf("c"));
-    expect(screen.getByRole("status", { name: "Library moves" })).toHaveTextContent("Place before b.csv");
+    expect(screen.getByRole("status", { name: "Library moves" })).toHaveTextContent("Moved before b.csv") /* what happened, not the drag line's "Place" */;
     fireEvent.keyDown(rowOf("c"), { key: "ArrowDown", altKey: true });
     await waitFor(() => expect(order()).toEqual(["a", "b", "c"]));
     fireEvent.keyDown(rowOf("c"), { key: "ArrowDown", altKey: true });

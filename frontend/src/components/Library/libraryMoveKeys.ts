@@ -31,7 +31,7 @@ export function moveRowByKey(row: FlatLibraryNode, dir: -1 | 1): KeyMove | null 
   for (let i = siblings.indexOf(self) + dir; i >= 0 && i < siblings.length; i += dir) {
     if (!isShown(siblings[i]!.key)) continue; // never past a row nobody can see
     const plan = planFor(subject, { key: siblings[i]!.key, zone: dir < 0 ? "above" : "below" });
-    if (commitMove(plan)) return { moved: true, text: plan!.label };
+    if (commitMove(plan)) return { moved: true, text: plan!.label.replace(/^(Place|Move)\b/, "Moved") };
   }
   return { moved: false, text: `${self.name} cannot move ${dir < 0 ? "up" : "down"}` };
 }
