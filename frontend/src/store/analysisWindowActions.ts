@@ -123,3 +123,9 @@ export function runStep(step: StepId, datasetId: string, openData: (datasetId: s
   else return "Run an analysis first; a report is built from its result.";
   return null;
 }
+
+/** `setTechniqueOverride`, its sentence said in the status line (the chip, the banner and Analyze's flyout). */
+export function chooseTechnique(datasetId: string, technique: Technique | null): void {
+  const said = setTechniqueOverride(datasetId, technique);
+  useApp.getState().setStatus(said);
+}

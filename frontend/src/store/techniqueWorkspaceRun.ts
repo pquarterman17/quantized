@@ -5,7 +5,7 @@
 import { buildAppActions } from "../appCommands";
 import { plotIntentStageTab } from "../lib/stagetab";
 import type { TechniqueActionId } from "../lib/techniqueWorkflow";
-import { runAction, type Action } from "./commands";
+import { runAction, useCommands, type Action } from "./commands";
 import { withResolved } from "./pendingEdit";
 import { runQuickPlot } from "./quickPlotRun";
 import { openSimsDialog, type SimsTab } from "./simsDialog";
@@ -71,4 +71,11 @@ export async function runTechniqueWorkspaceAction(id: TechniqueActionId, dataset
     useApp.getState().setStatus(message);
     toast(message, "danger");
   }
+}
+
+/** Run a registered command by id, through the same runner the menus use. */
+export function runCommandById(id: string): void {
+  // Window commands are published by their host, not built with the app actions.
+  const action = commands.get(id) ?? useCommands.getState().menuCommands.find((c) => c.id === id);
+  if (action) runAction(action);
 }
