@@ -29,6 +29,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Transition temperatures: two similar transitions close together were reported as one of them, at random, with a small error.
 - Transition temperatures (susceptibility and Fisher peaks): a single bad reading on a paramagnet gave a confident Néel temperature, also under Auto.
 - Transition temperatures on rounded or coarsely digitised data: a smooth background or flat trace could return a confident transition temperature.
 - Pixel extraction across maps in different units (V and mV, um and nm) put them in one column under the first map's unit. It is now refused; the API takes allow_mismatch.
