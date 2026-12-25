@@ -1,8 +1,8 @@
 """Where a drawn curve passes, so a reference line's label can stand off it.
 
 The canvas twin is ``noteCrossed`` (``frontend/src/lib/noteFace.ts``). A curve is every series
-line and scatter of the axes (reference lines are not); its markers count with their size. Pure
-layer: matplotlib artists in, pixel rectangles tested.
+line and scatter of EVERY Y axis of the plot (reference lines are not); its markers count with
+their size. Pure layer: matplotlib artists in, pixel rectangles tested.
 """
 
 from __future__ import annotations
@@ -24,7 +24,16 @@ def _shown(art: Any) -> bool:
 
 
 def curves_of(ax: Any, k: float) -> Curves:
-    """The curves of ``ax`` in window px (``k`` px per point)."""
+    """The curves of ``ax``'s plot in window px (``k`` px per point): its own and those of the
+    axes laid over the same frame (the right and further Y axes)."""
+    where = ax.bbox.bounds
+    out: Curves = []
+    for twin in [a for a in ax.figure.axes if np.allclose(a.bbox.bounds, where)] or [ax]:
+        out += _curves(twin, k)
+    return out
+
+
+def _curves(ax: Any, k: float) -> Curves:
     out: Curves = []
     for line in ax.lines:
         if str(line.get_gid() or "").startswith("refline") or not _shown(line):
