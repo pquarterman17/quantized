@@ -61,6 +61,20 @@ def uniform_grid(
     return np.asarray(grid, dtype=float), np.asarray(values, dtype=float), True
 
 
+def require_even_spacing(x: NDArray[np.float64]) -> None:
+    """Refuse an X axis a plain FFT would misread: it takes one sampling rate from the median
+    step, so a gap, random sampling or a sorted sweep loop moved and shrank every peak. Only
+    the step sizes are checked: a sweep and its return in acquisition order is still accepted."""
+    steps = np.abs(np.diff(x))
+    spacing, uniform = _spacing(steps)
+    if spacing > 0 and not uniform:
+        spread = float(np.max(np.abs(steps - spacing)) / spacing)
+        raise ValueError(
+            f"X spacing is not uniform (maximum relative deviation {spread:.3g}), so this FFT "
+            "cannot be computed. Use the Signal Processing window, which can resample."
+        )
+
+
 def _ascending_grid(
     x: NDArray[np.float64],
     y: NDArray[np.float64],
