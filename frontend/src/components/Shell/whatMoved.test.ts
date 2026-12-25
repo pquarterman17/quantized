@@ -8,10 +8,10 @@ import { menuRows, TREE_PATHS } from "./menuPaths";
 import { menuOf, MENUS, registry } from "./menuTestKit.testkit";
 
 /** id -> [path, row text], read from the menus as they are really built. */
-function built(actions: readonly Action[]): Map<string, [string, string]> {
+function built(actions: readonly Action[]): Map<string, [string, string][]> {
   let ran = "";
   const stubbed = actions.map((a) => ({ ...a, hidden: false, run: () => void (ran = a.id) }));
-  const out = new Map<string, [string, string]>();
+  const out = new Map<string, [string, string][]>();
   const leaves: [string, string, () => void][] = [];
   type Items = ReturnType<typeof menuOf>;
   const walk = (items: Items, path: string) => {
@@ -24,7 +24,7 @@ function built(actions: readonly Action[]): Map<string, [string, string]> {
   for (const [path, label, run] of leaves) {
     ran = "";
     run();
-    if (ran && !out.has(ran)) out.set(ran, [path, label]);
+    if (ran) out.set(ran, [...(out.get(ran) ?? []), [path, label]]);
   }
   return out;
 }
@@ -49,8 +49,7 @@ describe("What moved", () => {
     const now = built(actions);
     const titles = new Set(items().map((i) => i.title));
     const missing = MENU_BASELINE.filter(([id, path, label]) => {
-      const row = now.get(id);
-      const same = row && row[0] === path && bare(row[1]) === label;
+      const same = now.get(id)?.some(([at, text]) => at === path && bare(text) === label);
       return !same && !titles.has(`What moved: ${path} ▸ ${label}`);
     });
     expect(missing).toEqual([]);
@@ -60,10 +59,11 @@ describe("What moved", () => {
   it("answers a listed command with the row the menu shows", () => {
     const now = built(actions);
     for (const [id, path, label] of MENU_BASELINE) {
-      const row = now.get(id);
+      const all = now.get(id);
       const detail = at(`${path} ▸ ${label}`);
-      if (!row || !detail) continue;
-      expect(detail, id).toContain(`Now: ${row[0]} ▸ ${row[1].replace(/ \(now [^)]*\)$/, "")}`);
+      if (!all || !detail) continue;
+      const row = all.find((r) => r[0].split(" ▸ ")[0] === path.split(" ▸ ")[0]) ?? all[0]!;
+      expect(detail, id).toContain(`${row[0]} ▸ ${row[1].replace(/ \(now [^)]*\)$/, "")}`);
       expect(detail, id).not.toContain("command search");
     }
   });
@@ -84,6 +84,12 @@ describe("What moved", () => {
     expect(at("Plot ▸ Axes ▸ Cycle X axis scale")).toBe("Now: Plot ▸ Axes ▸ X axis scale");
     expect(at("Edit ▸ Undo history")).toBe("Now: Edit ▸ History");
     expect(at("Edit ▸ Command palette")).toContain("Now: command search (Ctrl+K)");
+  });
+
+  it("does not call a row moved that is still where it was", () => {
+    expect(at("Window ▸ New graph window")).toBeUndefined();
+    expect(at("Help ▸ Sample gallery")).toBe("Now: Help ▸ Sample data…");
+    expect(at("Plot ▸ Plot in new window")).toContain("Now: File ▸ New ▸ Graph window or Window ▸ New graph window");
   });
 
   it("shows the Mac chord on a Mac", () => {

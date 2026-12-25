@@ -39,7 +39,11 @@ function addRows(entries: readonly MenuEntry[], path: string, byId: ReadonlyMap<
   let header: string | undefined;
   const add = (id: string, as?: string) => {
     const a = byId.get(id);
-    if (a && !out.has(id)) out.set(id, { path, label: shown(id) ?? as ?? a.label, header });
+    if (!a) return;
+    const row: MenuRow = { path, label: shown(id) ?? as ?? a.label, header };
+    const first = out.get(id);
+    if (!first) out.set(id, row);
+    else if (LISTED_TWICE.has(id) && first.path !== path) out.set(id, { ...first, also: [...(first.also ?? []), row] });
   };
   for (const e of entries) {
     if (e === "-") header = undefined;

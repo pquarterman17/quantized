@@ -13,6 +13,8 @@ export interface MenuRow {
   path: string;
   label: string;
   header?: string;
+  /** The command's other listings, for the few the menus print twice. */
+  also?: readonly MenuRow[];
 }
 
 /** Old command -> the rows that took its place, when it has none of its own. */
@@ -65,6 +67,8 @@ export function movedHelpItems(
   const search = `command search (${formatShortcut("⌘K", isMac)})`;
   // Two rows of one flyout can read alike ("Log"): the header tells them apart.
   const uses = new Map<string, number>();
+  const listings = (r: MenuRow): readonly MenuRow[] => [r, ...(r.also ?? [])];
+  const menuOfPath = (p: string): string => p.split(" ▸ ")[0]!;
   for (const r of rows.values()) uses.set(`${r.path} ▸ ${r.label}`, (uses.get(`${r.path} ▸ ${r.label}`) ?? 0) + 1);
   const place = (r: MenuRow): string => {
     const full = `${r.path} ▸ ${r.label}`;
@@ -75,8 +79,14 @@ export function movedHelpItems(
     if (!a) return [];
     const was = `${path} ▸ ${label}`;
     const row = rows.get(id);
-    if (row) return row.path === path && plain(row.label) === label ? [] : [item(was, place(row))];
-    const instead = (REPLACED_BY[id] ?? []).flatMap((r) => rows.get(r) ?? []).map(place);
+    if (row) {
+      const all = listings(row);
+      if (all.some((r) => r.path === path && plain(r.label) === label)) return [];
+      // Listed twice: answer with the one still in the old menu, else with both.
+      const here = all.filter((r) => menuOfPath(r.path) === menuOfPath(path));
+      return [item(was, (here.length ? here : all).map(place).join(" or "))];
+    }
+    const instead = (REPLACED_BY[id] ?? []).flatMap((r) => rows.get(r) ?? []).flatMap(listings).map(place);
     const searched = `${search}: ${a.label}`;
     if (!instead.length) return [item(was, searched)];
     return [item(was, a.paletteOnly ? `${instead.join(" or ")}. The old command is in ${searched}` : instead.join(" or "))];
