@@ -8,7 +8,10 @@ window), give the page the same native file features:
 - **Save** writes back to the same project file (Save As picks a new one), from
   the first Ctrl+S after opening it. It asks where to save when another program
   changed the file or it cannot be written, and is refused while another window
-  holds the project. A file you imported data from is never saved over;
+  holds the project. A file you imported data from is never saved over. That
+  protection is complete only in the desktop app: a browser tab empties a file as
+  soon as you choose it in its Save picker, before the app can refuse it, so pick
+  a new name there. An appended workspace is protected until the app is closed;
 - Recent projects reopen by path (after a restart, the app asks you to choose
   the file once, because consent to read a path lasts one launch);
 - relink with **Browse**, project locks between instances, and **Pack project**.
