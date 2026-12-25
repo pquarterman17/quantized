@@ -17,6 +17,7 @@ import { readAff } from "./hostedOwnY";
 import { nearestIndex } from "./plotHitTest";
 import type { PlotPayload } from "./plotdata";
 import { computeRegionStats, type RegionStats } from "./regionStats";
+import { restoreRestingCursor } from "./restingPointer";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { shown, stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
@@ -321,6 +322,7 @@ export function readoutPlugin(
 ): uPlot.Plugin {
   return {
     hooks: {
+      ready: restoreRestingCursor, // a rebuild under a resting pointer keeps the readout
       setCursor: (u: uPlot) => {
         // uPlot's cursor index is a binary search over x. It is wrong when x is in no order (`series[0].sorted` 0: a
         // loop, a stick plot) and when x starts blank (a null reads as 0). Both take the nearest row WITH an x, by a
