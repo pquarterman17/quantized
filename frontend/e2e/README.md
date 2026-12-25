@@ -121,7 +121,7 @@ project list is the three Chromium projects and nothing else, so a plain
 By default they run `XBROWSER_SPECS` in `playwright.config.ts`, the
 dialog / modality / Escape / focus / keyboard journeys: `modal-inert`,
 `workshop-escape-ladder`, `region-tool-escape`, `quick-figure-builder`,
-`library-tiles`, `details-keyboard` and `keyboard-only`. Setting
+`library-tiles`, `details-keyboard`, `keyboard-only` and `shortcuts-help`. Setting
 `QZ_E2E_XBROWSER_FULL=1` as well runs every spec on both engines.
 
 ```bash

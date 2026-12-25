@@ -8,6 +8,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **More keyboard shortcuts.** F1 Help, Ctrl+E Export figure, Ctrl+Shift+E export the worksheet's data, Ctrl+D duplicate the selected dataset, Ctrl+A select every dataset, Ctrl+F find (in the worksheet you are in, otherwise in the whole project), Ctrl+Shift+F find in project, Ctrl+Shift+C Copy as…, and in the desktop app Ctrl+N New project (it asks first, and Undo brings everything back). They do nothing while you type in a box or a cell.
+- **Changed: Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
+- The keyboard shortcut sheet (press ?) can be searched by key or by action.
+- The "?" on a tool or panel opens a short explanation beside it, with "Full help" for the rest; Escape closes it.
 - **Reflectivity uncertainty says when the model does not fit:** if even the best sample is far from the data (reduced χ² above 4), or many samples are far worse than the best one, the panel, the notes and the report say so beside the convergence statement. When another orientation of the magnetic angles predicts the same data (30° and 150° with spin-flip data alone), the result names it.
 - **Reflectometry: a second magnetic domain with its own magnetic profile.** The second domain can stay a scaled copy of the first (the default) or take a magnetic SLD and angle per magnetic layer, with the structure shared. (#2065)
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.

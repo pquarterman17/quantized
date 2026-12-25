@@ -49,7 +49,9 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 5.5 Library | in review (branch `claude/reviewed-gui-library-rows`): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
 | 6.1 Palette | in review (PR #2039) |
 | 6.2 Curve fit model picker | in review (PR #2039) |
-| 6.3 to 6.7 | not started |
+| 6.3 to 6.5 | not started |
+| 6.6 Shortcuts, Help, Preferences | in review (branch `claude/redesign-shortcuts-help`): chords, Ctrl+O also takes data files, searchable shortcut sheet, "?" popovers. Preferences already had a fixed tab order and a search box. Left: check in Firefox (the spec is in the cross-browser CI set), real pywebview and Tauri windows and macOS; per-parameter "typical values" in the popovers |
+| 6.7 Icons | not started |
 
 ## Design decision
 
@@ -712,6 +714,11 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
+- 2026-12-25 **Step 6.6** (branch `claude/redesign-shortcuts-help`, in review): F1, Ctrl+O/I/N/E/Shift+E/D/A/F/Shift+F/
+  Shift+C from one table (`lib/chords.ts`) that also generates the sheet rows. Decisions: Ctrl+Shift+E is Export
+  worksheet (the step's "Export data…"), not "Export figure again as PDF"; Ctrl+N is New project (Delete all's confirm
+  and undo under its own words) until step 3.4 builds Close project; Ctrl+A selects datasets only from the Library or
+  the empty page. Printed chords are those the page can intercept; only Ctrl+N is hidden in a browser tab.
 - 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
   a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
   are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
