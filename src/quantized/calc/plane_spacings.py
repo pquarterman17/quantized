@@ -157,6 +157,10 @@ def plane_spacings(
     rule and BEFORE grouping, so multiplicities count only surviving planes —
     e.g. the diamond-glide rule in :mod:`quantized.calc.xrd_index`.
 
+    For a hexagonal metric (``a = b``, ``alpha = beta = 90``, ``gamma`` 120 or
+    60) multiplicities also count the equivalents of a listed plane that fall
+    outside ``max_hkl``.
+
     ``b``/``c`` default to ``a``. Returns a dict with ``hkl`` (list of ``[h,k,l]``),
     ``d``, ``two_theta``, ``multiplicity``, ``centering``, ``system``, ``lambda``,
     ``n_reflections``.
@@ -196,32 +200,37 @@ def plane_spacings(
 
     # The cubic |h|,|k|,|l| <= max_hkl box is closed under the cubic, tetragonal
     # and orthorhombic equivalences but not the hexagonal ones: (3 3 0) has
-    # (6 -3 0) as an equivalent, so its count was short. Add those for the
-    # planes already listed (no new rows). As in cubic cells, a different form
-    # that merely shares d and lies wholly outside the box is not counted.
-    if bb == a and alpha == 90 and beta == 90 and gamma == 120:
+    # (6 -3 0) as an equivalent, so its count was short. Count those for the
+    # planes already listed (no new rows, and they never become a row's label).
+    # As in cubic cells, a different form that merely shares d and lies wholly
+    # outside the box is not counted. gamma = 60 is the same lattice with k
+    # reversed. Other non-standard settings count only planes inside the box.
+    extra: dict[float, int] = {}
+    if bb == a and alpha == 90 and beta == 90 and gamma in (60, 120):
+        sk = 1 if gamma == 120 else -1
         for key, members in groups.items():
             seen = set(members)
-            for member in list(members):
-                # Equivalents use only +-h, +-k, +-(h+k): inside the box unless
-                # |h+k| exceeds it (skip the rest; Pawley calls this per trial).
-                if abs(member[0] + member[1]) <= max_hkl:
+            for hh, kk, ll in members:
+                # Equivalents use only +-h, +-k', +-(h+k') with k' = sk*k: inside
+                # the box unless |h+k'| exceeds it (skip; Pawley calls this often).
+                if abs(hh + sk * kk) <= max_hkl:
                     continue
-                for eq in sorted(_hexagonal_equivalents(*member) - seen):
+                for x, y, z in _hexagonal_equivalents(hh, sk * kk, ll):
+                    eq = (x, sk * y, z)
+                    if eq in seen:
+                        continue
                     seen.add(eq)
                     if max(map(abs, eq)) <= max_hkl or not _centering_allowed(*eq, cen):
                         continue
-                    if allowed is not None and not allowed(*eq):
-                        continue
-                    members.append(eq)
-                    group_d[key].append(group_d[key][0])
+                    if allowed is None or allowed(*eq):
+                        extra[key] = extra.get(key, 0) + 1
 
     # Collapse each group → (canonical hkl, mean d, multiplicity).
     reps: list[tuple[list[int], float, int]] = []
     for key, members in groups.items():
         ds = group_d[key]
-        mult = len(members)
-        d_mean = sum(ds) / mult
+        mult = len(members) + extra.get(key, 0)
+        d_mean = sum(ds) / len(ds)
         # Prefer "positive-first" indices (h>0, or h==0&k>0, or h==0&k==0&l>0).
         pos = [
             m

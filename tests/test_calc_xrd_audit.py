@@ -126,3 +126,34 @@ def test_relaxation_is_computed_just_off_the_near_normal_limit() -> None:
     expected = (1 / 0.48 - 1 / 0.5) / (1 / 0.04 - 1 / 0.5)
     assert r["relaxation"] == pytest.approx(expected, rel=1e-12)
     assert not any(w.startswith("relaxation:") for w in r["warnings"])
+
+
+@pytest.mark.parametrize("max_hkl", [1, 3, 5])
+@pytest.mark.parametrize("centering", ["P", "R"])
+def test_hexagonal_multiplicity_in_the_gamma_60_setting(max_hkl: int, centering: str) -> None:
+    # Same lattice family with 60 deg between a and b: 1/d^2 goes as h2 - hk + k2.
+    def inv_d2(h: int, k: int, ll: int) -> float:
+        return 4.0 / 3.0 * (h * h - h * k + k * k) / _A**2 + ll * ll / _C**2
+
+    r = plane_spacings(_A, c=_C, gamma=60.0, max_hkl=max_hkl, centering=centering)
+    wide = range(-3 * max_hkl, 3 * max_hkl + 1)
+    for hkl, d, mult in zip(r["hkl"], r["d"], r["multiplicity"], strict=True):
+        target = inv_d2(*hkl)
+        assert d == pytest.approx(1 / math.sqrt(target), rel=1e-9)
+        # The label stays inside the requested range.
+        assert max(map(abs, hkl)) <= max_hkl
+        # A form that only shares d and lies wholly outside the box is not
+        # counted, so expect the planes of the forms that reach into it.
+        same_d = [
+            (h, k, ll)
+            for h, k, ll in product(wide, repeat=3)
+            if (centering == "P" or (-h + k + ll) % 3 == 0)
+            and math.isclose(inv_d2(h, k, ll), target, rel_tol=1e-10)
+        ]
+
+        def form(p: tuple[int, int, int]) -> tuple[list[int], int]:
+            h, k, ll = p
+            return sorted((abs(h), abs(k), abs(h - k))), abs(ll)
+
+        inside = [form(p) for p in same_d if max(map(abs, p)) <= max_hkl]
+        assert mult == sum(1 for p in same_d if form(p) in inside), hkl
