@@ -27,7 +27,7 @@ import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSe
 import { useRestoredRange } from "../analysisselection/useRestoredRange";
 import { pickColumns, pickLabel, pickUnit, validPick, type PickColumn } from "../analysisextras/columnPicks";
 import { hasMeasureSubset, measureColumns, measureRangeKey, measureWords, secondCurveSubset } from "./curveMeasureRange";
-import { measureDigest, measureOutput, measureRows } from "./curveMeasureOutput";
+import { curveUnitNote, measureDigest, measureOutput, measureRows } from "./curveMeasureOutput";
 import { DEFAULT_SETTINGS, runMeasure, type MeasureMode, type MeasureResult, type MeasureSettings } from "./curveMeasureRun";
 
 export const CURVE_MEASURE_PRODUCER = { id: "curve-measure", label: "Curve measurements", version: 1 } as const;
@@ -61,6 +61,8 @@ export interface CurveMeasureState {
   yUnit: string;
   xLabel: string;
   yLabel: string;
+  /** Why curve B's numbers are not on curve A's scale (different units), else null. */
+  unitNote: string | null;
   busy: boolean;
   error: string | null;
   result: MeasureResult | null;
@@ -200,6 +202,9 @@ export function useCurveMeasure(): CurveMeasureState {
     yLabel: pickLabel(columns, yCol),
     yUnit: active ? pickUnit(active.data, yCol) : "",
   };
+  const unitNote = intersect && active && bData
+    ? curveUnitNote([labels.xUnit, labels.yUnit], [pickUnit(bData.data, bX), pickUnit(bData.data, bY)])
+    : null;
   const other = intersect && bData && active && bData.id !== active.id ? bData : null;
   const commit = useAnalysisCommit(result && active ? {
     producer: CURVE_MEASURE_PRODUCER,
@@ -234,7 +239,7 @@ export function useCurveMeasure(): CurveMeasureState {
     bDatasets: datasets, bColumns, bX, bY,
     setBX: (i) => setBPicks((p) => [i, p[1]]),
     setBY: (i) => setBPicks((p) => [p[0], i]),
-    ...labels, busy, error: error ?? replayBlock, result, run,
+    ...labels, unitNote, busy, error: error ?? replayBlock, result, run,
     add,
     remeasure: upgrade.start,
     addDisabledReason: result && measureRows(result) === 0 ? "There is nothing to add: no positions were found." : commit.disabledReason,

@@ -60,6 +60,15 @@ describe("CurveMeasurePanel", () => {
     expect(screen.getByText("Y (V)")).toBeInTheDocument();
   });
 
+  it("says so when curve B's units are not curve A's", async () => {
+    useApp.setState({ datasets: [{ id: "a", name: "scope", data: DATA }, { id: "o", name: "other", data: { ...OTHER, units: ["mV"] } }] });
+    render(<CurveMeasurePanel />);
+    fireEvent.change(screen.getByLabelText("Curve B worksheet"), { target: { value: "o" } });
+    measure();
+    await screen.findByText(/^1 intersection/);
+    expect(screen.getByText(/Y: A in V, B in mV/)).toBeInTheDocument();
+  });
+
   it("takes curve B from another worksheet", async () => {
     render(<CurveMeasurePanel />);
     fireEvent.change(screen.getByLabelText("Curve B worksheet"), { target: { value: "o" } });
