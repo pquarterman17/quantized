@@ -83,11 +83,14 @@ export function report(dir, readdirSync, readFileSync) {
     if (screen.plots.length === 1) {
       const y = p.axes.find((a) => a.scale === "y");
       const x = p.axes.find((a) => a.scale === "x");
-      if (/^(date|clock)-/.test(name)) {
+      if (/^(date|clock)-(?!y$)/.test(name)) {
         if (!rangeMatches(p.scales.x, ax.xlim)) out.push(`x range screen [${p.scales.x.min}, ${p.scales.x.max}] export ${JSON.stringify(ax.xlim)}`);
         compareMarks(out, "x", x.ticks, ax.xticks);
       } else compareAxis(out, "x", p.scales.x, ax.xlim, x.ticks, ax.xticks);
-      compareAxis(out, "y", p.scales.y, ax.ylim, y.ticks, ax.yticks);
+      if (name === "date-y") {
+        if (!rangeMatches(p.scales.y, ax.ylim)) out.push(`y range screen [${p.scales.y.min}, ${p.scales.y.max}] export ${JSON.stringify(ax.ylim)}`);
+        compareMarks(out, "y", y.ticks, ax.yticks);
+      } else compareAxis(out, "y", p.scales.y, ax.ylim, y.ticks, ax.yticks);
       if (p.scales.y2 && exp.axes[1]) compareAxis(out, "y2", p.scales.y2, exp.axes[1].ylim, p.axes.find((a) => a.scale === "y2")?.ticks ?? [], exp.axes[1].yticks);
     } else {
       out.push(`panels screen ${screen.plots.length} export ${exp.axes.length}`);
