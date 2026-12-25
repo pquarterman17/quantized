@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { quantileFit, robustFit, type QuantileFitResult, type RobustFitResult } from "../../../lib/api/fitRobust";
 import { polynomialModel, withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
-import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { useAdvancedFitRows } from "./advancedFitInputs";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { activeRowIndices, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
@@ -78,8 +78,9 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
   const yKeys = useApp((s) => s.yKeys);
   const seriesOrder = useApp((s) => s.seriesOrder);
   const [settings, setSettings] = useState<RobustSettings>(DEFAULTS);
+  const rows = useAdvancedFitRows(active?.id);
   const ownOverlay = useRef<FitOverlay | null>(null);
-  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, settings, modelName]) : "";
+  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, settings, modelName, rows.key]) : "";
 
   const preview = useWorkbenchPreview<RobustRun | null>({
     key,
@@ -89,9 +90,8 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
     run: async (signal) => {
       if (!active) return null;
       const ds = await resolveDataset(active.id);
-      const d = ds ? selectedFitData(ds, xKey, yKeys, seriesOrder) : null;
-      const refused = ds && !d ? fitSelectionRefusal(ds, xKey, yKeys, seriesOrder) : null;
-      if (refused) throw new Refusal(refused);
+      const { fit: d, refusal } = ds ? rows.read(ds) : { fit: null, refusal: null };
+      if (refusal) throw new Refusal(refusal);
       if (!ds || !d) throw new Refusal("no data to fit");
       const pairs = dropGapRows(d.x, d.y);
       let yFit: (number | null)[];
@@ -118,7 +118,7 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       // The inputs changed (or the panel closed) while the request ran: its answer is not theirs.
       if (signal.aborted) return null;
       const n = ds.data.time.length;
-      const kept = activeRowIndices(n, droppedRows(ds));
+      const kept = d.sourceRows ?? activeRowIndices(n, droppedRows(ds)); // the rows the fit read
       const aligned = restoreGapRows(yFit.map((v) => v ?? Number.NaN), pairs);
       const plain: FitOverlay = {
         datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey },
