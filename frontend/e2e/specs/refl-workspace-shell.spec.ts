@@ -179,7 +179,8 @@ test.describe("the joined workspace: one film at four fields", () => {
 
     // Save, open in a fresh browser: the same results, names, groups and numbers.
     const fresh = await reopen(page, browser);
-    await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/);
+    // The project keeps the fit, not the sample table: until the fit's values are back, the chip gives no verdict.
+    await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "other-values");
     await selectTab(fresh, "Sample");
     expect(await fittedRows(fresh)).toEqual(finalRows);
     await selectTab(fresh, "Data");
@@ -191,6 +192,8 @@ test.describe("the joined workspace: one film at four fields", () => {
     await expect(fresh.getByLabel("Group of R2")).toHaveValue("A");
     await expect(fresh.getByLabel("Group of R3")).toHaveValue("B");
     await expect(fresh.getByLabel("Group of R4")).toHaveValue("B");
+    await fresh.getByRole("button", { name: "Apply to model" }).click();
+    await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/);
     await fresh.context().close();
   });
 
