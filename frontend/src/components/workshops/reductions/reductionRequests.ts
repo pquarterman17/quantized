@@ -5,6 +5,7 @@
 
 import type { reflectivityFft, fftThickness } from "../../../lib/api/reductions";
 import type { DataStruct } from "../../../lib/types";
+import { inverseLength } from "../../../lib/inverseLength";
 import { type FftXAxis, detectFftXAxis, fftXAxisOf } from "./xAxisKind";
 import { xChannelIdentity } from "../../../lib/peakTableFit";
 
@@ -102,7 +103,7 @@ export const unitOf = (d: DataStruct | undefined): string => String(d?.metadata?
 
 export function xIsQ(d: DataStruct | undefined): boolean {
   const unit = unitOf(d);
-  return /neutron/i.test(String(d?.metadata?.probe ?? "")) || NM.test(unit) || /ang|å|a-1|1\/a/.test(unit);
+  return /neutron/i.test(String(d?.metadata?.probe ?? "")) || inverseLength(unit) !== null || NM.test(unit) || /ang|å|a-1|1\/a/.test(unit);
 }
 
 /** Why the worksheet's x axis cannot be read the way the panel is set (Q when
