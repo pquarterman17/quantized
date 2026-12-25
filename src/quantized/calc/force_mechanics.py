@@ -34,7 +34,7 @@ __all__ = ["Mechanics", "fit_mechanics"]
 #: rms of 1.24 without it (1.37 and 1.05 in the two sets).
 WIDEN = 1.25
 #: Most windows tried to place an indentation limit.
-MAX_WINDOWS = 40
+MAX_WINDOWS = 24
 
 
 @dataclass(frozen=True)
@@ -157,31 +157,56 @@ def fit_mechanics(
                 origin = min(max(origin, p0_guess - zero_force), p0_guess)
             return float(origin + deepest + (a_fit * deepest**power - fa) / k)
 
-        # The window must end where the fit to that very window reaches the limit. Iterating on
-        # this can swing for ever, so bracket it from the deepest window down and halve.
+        def determined(fit: OptimizeResult, n_fit: int) -> bool:
+            a_fit = float(fit.x[1])
+            try:
+                cov = np.linalg.inv(fit.jac.T @ fit.jac) * (2.0 * fit.cost / max(n_fit - n_par, 1))
+            except np.linalg.LinAlgError:
+                return False
+            return bool(a_fit > 0 and WIDEN * np.sqrt(abs(cov[1, 1])) <= 0.5 * a_fit)
+
+        def trial(end: float) -> tuple[NDArray[np.bool_], OptimizeResult, bool] | None:
+            """(window, its fit, does the window stay inside the limit), or None when the
+            window holds too little to say."""
+            nonlocal sel
+            sel = base & (pp <= end)
+            n_fit = int(np.count_nonzero(sel))
+            fit = solve(p0_guess) if n_fit >= 12 else None
+            if fit is None or not determined(fit, n_fit):
+                return None
+            return sel, fit, limit_end(fit) >= end
+
+        # The window must end no later than where the fit to that very window reaches the limit.
+        # A deep window over data the model does not follow can satisfy that too (its contact
+        # point comes out late), so look from the shallow end up and stop at the first window
+        # that runs past; then halve between the two.
         top = float(np.max(pp[base]))
-        if top > limit_end(best):
-            lo, hi, found = min(p0_guess, top), top, None
-            for _ in range(MAX_WINDOWS):
-                end = lo + (hi - lo) * (0.5 if found is not None else 0.8)
-                window = base & (pp <= end)
-                if np.count_nonzero(window) < 12:
-                    break
-                if found is not None and np.array_equal(window, found[0]):
-                    break
-                sel = window
-                trial = solve(p0_guess)
-                if trial is None:
-                    break
-                if limit_end(trial) >= end:
-                    found, lo = (window, trial), end
-                elif found is None:
-                    hi, lo = end, min(lo, end - 0.25 * deepest)
-                else:
-                    hi = end
-            if found is None:
-                return _fail(model, "too few points inside the indentation limit")
-            sel, best = found
+        lo = min(p0_guess, top)
+        hi, found = None, None
+        for end in lo + (top - lo) * np.linspace(0.0, 1.0, MAX_WINDOWS)[1:] ** 2:
+            got = trial(float(end))
+            if got is None:
+                continue
+            if got[2]:
+                found, lo = got, float(end)
+            elif found is not None:
+                hi = float(end)
+                break
+        if found is None:
+            return _fail(
+                model,
+                "no window inside the indentation limit determines the modulus: raise the limit",
+            )
+        for _ in range(60 if hi is not None else 0):  # bounded: repeated Z never separates
+            if hi is None or np.count_nonzero(base & (pp > lo) & (pp <= hi)) <= 1:
+                break
+            mid = 0.5 * (lo + hi)
+            got = trial(mid)
+            if got is not None and got[2]:
+                found, lo = got, mid
+            else:
+                hi = mid
+        sel, best = found[:2]
     if best is None:
         return _fail(model, "the fit did not run")
     p0, a = float(best.x[0]), float(best.x[1])

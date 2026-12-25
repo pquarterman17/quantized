@@ -82,3 +82,32 @@ def test_a_dmt_fit_keeps_to_the_indentation_limit(seed: int) -> None:
     q = analyze_force_curve(approach, retract, st).q["modulus"]
     assert q.value == pytest.approx(e_mpa, rel=0.12)
     assert float(q.source.split("indentation to ")[1].split()[0]) <= limit * 1.1
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_a_window_reaching_into_stiffened_data_does_not_justify_itself(seed: int) -> None:
+    """A deep window over the stiff part puts the fitted contact point late, which would
+    let it pass as inside the limit (9.6 MPa for a 2 MPa sample)."""
+    e_pa, r_m, k, limit = 2e6, 500e-9, 3.0, 25.0
+    es = e_pa / (1 - NU**2)
+    z = np.linspace(-300.0, 80.0, 1200)
+
+    def bend(p: float) -> float:
+        def balance(ind: float) -> float:
+            f = 4 / 3 * es * np.sqrt(r_m) * (ind * 1e-9) ** 1.5
+            if ind > limit:
+                f *= 1 + 3 * (ind - limit) / limit
+            return float(f - k * (p - ind) * 1e-9)
+
+        return 0.0 if p <= 0 else float(p - brentq(balance, 0.0, p))
+
+    d = np.array([bend(float(p)) for p in z])
+    rng = np.random.default_rng(seed)
+    approach = (z, (d + rng.normal(0, 0.05, len(d))) / SENS)
+    retract = (z[::-1], (d[::-1] + rng.normal(0, 0.05, len(d))) / SENS)
+    st = ForceSettings(
+        spring_constant=k, sensitivity=SENS, model="hertz", tip_radius_nm=r_m * 1e9,
+        poisson=NU, fit_max_indent_nm=limit,
+    )  # fmt: skip
+    q = analyze_force_curve(approach, retract, st).q["modulus"]
+    assert q.value == pytest.approx(e_pa / 1e6, rel=0.05)
