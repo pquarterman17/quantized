@@ -81,8 +81,10 @@ function aboveBand(panels: readonly SpatialPanel[], laid: { panels: SpatialPanel
   return Math.max(0, ...laid.panels.map((p) => {
     if (p.inset || p.showLegend === false || p.frameRect!.top > top + 1e-3) return 0;
     const pt = p.originText?.legend ? LEGEND_PT * ratioOf(p.originText.legend, tickOf(p.originText)) : LEGEND_PT;
-    const need = aboveHeight(p, Object.values(p.seriesLabels ?? {}), pt / 72, p.pageRect!.width * laid.pageSetup.width);
-    return need && need <= SHARE * p.pageRect!.height * laid.pageSetup.height ? need + NOTE_IN : 0;
+    const wide = p.pageRect!.width * laid.pageSetup.width, most = SHARE * p.pageRect!.height * laid.pageSetup.height;
+    // at the size it will be drawn above at: its own, else as small as 70 %
+    const needs = [1, 0.9, 0.8, 0.7].map((k) => aboveHeight(p, Object.values(p.seriesLabels ?? {}), (k * pt) / 72, wide));
+    return (needs.find((need) => need > 0 && need <= most) ?? -NOTE_IN) + NOTE_IN;
   }));
 }
 

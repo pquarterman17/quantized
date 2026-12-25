@@ -1,6 +1,6 @@
 // The legends of a page's panels that stand ABOVE their frames: the room they get in the page's layout, and where each ends up. One
 // decision for the whole page, the export's for placed panels (`figure_legend_seat`): a legend is no wider than its own panel's frame
-// and takes at most 30 % of its height; it stands over its panel's top band, beside a page letter there if one is in the way, and on
+// and takes at most 30 % of its height; it stands on its frame, over the factor or beside the page letter there if one is in the way, and on
 // no number, title, letter, frame or other legend of the page. Else it takes fewer columns, then smaller text (to 70 %), and then
 // stands inside its frame (`data-lg-in`), fitted by the rule of every placed legend (lib/legendSettle), and its room is given back.
 // Only the lazy multi-panel stage, the single plot's seat and the polar stage import this.
@@ -111,8 +111,8 @@ export function seatPage(host: HTMLElement): void {
       const b = toBox(box.getBoundingClientRect()), w = b[2] - b[0], h = b[3] - b[1];
       if (w > frame[2] - frame[0] + 1 || h + GAP > SHARE * (frame[3] - frame[1])) return false;
       first = !need;
-      need ||= Math.ceil(h) + GAP;
-      const [x, y, covers] = freeSpot([b[0], b[1]], [w, h], [frame[0], top, Math.max(frame[2], frame[0] + w), b[3]], [...texts, ...frames, ...taken], [], GAP);
+      need ||= Math.max(1, Math.ceil(h + 2 * GAP - (frame[1] - b[3]))); // over what its panel has above the frame already
+      const [x, y, covers] = freeSpot([b[0], frame[1] - GAP - h], [w, h], [frame[0], top, Math.max(frame[2], frame[0] + w), frame[1] - GAP], [...texts, ...frames, ...taken], [], GAP);
       if (covers === 0) spot.push([x - b[0], y - b[1]]);
       return covers === 0;
     });
