@@ -75,7 +75,7 @@ grey `#XXXXXX`).
 - **A curve's recorded X wins** (2026-11-20, A2, B-01). When the curve record
   itself names the X (`curve.xRecorded`: the `.opju` token in
   `opju_figure_curves.py`; the `.opj` anchor offsets 35-38,
-  `opj_curves._record_x`) and that X decoded, draw against it even where
+  `opj_curve_sheets._record_x`) and that X decoded, draw against it even where
   `lib/perSeriesX.ts`'s nearest-preceding rule picks another
   (`lib/originRecordedX.ts`, per-curve-X overlay). Evidence: Etna `origin.opju`
   Graph16, Catchment A-E Graph6 vs Origin's saved previews; hc2convert 89/89 equal the COM-verified

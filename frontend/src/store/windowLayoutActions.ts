@@ -16,7 +16,7 @@ import { hasStageContent } from "../lib/stageContent";
 import { weightPageShares } from "../lib/windowLayout/pageTile";
 import { markNotRemembered } from "../lib/windowLayout/template";
 import { pinData, unpinData } from "../lib/windowLayout/dataSource";
-import { close, dock, dockAll, float, floatAll, focusWindow, plotBesideData, reopen, stackOf, tileAll, toggleDock } from "../lib/windowLayout/ops";
+import { close, dock, dockAll, float, floatAll, focusWindow, isBehindTab, plotBesideData, reopen, stackOf, tileAll, toggleDock } from "../lib/windowLayout/ops";
 import { clearPin, setPin } from "../lib/windowLayout/pins";
 import { ANALYSIS_MIN_SHARE, ANALYSIS_SHARE, DATA_SHARE, giveShare, withToolShare } from "../lib/windowLayout/shares";
 import { kindOf } from "../lib/windowLayout/refs";
@@ -276,8 +276,32 @@ function moves(a: WindowLayoutV1, b: WindowLayoutV1): boolean {
     return !p || p.open !== q.open || p.slot !== q.slot || p.order !== q.order || Math.abs(p.share - q.share) > 1e-6;
   });
 }
-/** "Float all" (D4). */
-export const floatAllWindows = () => applyLayout(floatAll);
+
+/** "Float all" (D4). Windows that would land on top of one another cascade by 24 px. */
+export function floatAllWindows(): void {
+  const before = useApp.getState().windowLayout;
+  if (!before) return;
+  applyLayout(floatAll);
+  const refs = (["left", "centre", "right", "bottom"] as const).flatMap((s) => stackOf(before, s)).filter((r) => plotIdOf(r) === null);
+  const taken: { x: number; y: number }[] = [];
+  const top = Math.round(document.querySelector(".qzk-wl-desk")?.getBoundingClientRect().top ?? 90) + CASCADE_STEP; // own-document: main-only (the desk is only in the main window)
+  // Style, Data and Analysis have a default place each; tools share one, so they cascade.
+  let step = 0;
+  for (const ref of refs) {
+    const key = floatKeyOf(ref);
+    const saved = useApp.getState().toolWindowLayout[key];
+    const clash = saved && taken.some((t) => Math.abs(t.x - saved.x) < CASCADE_STEP && Math.abs(t.y - saved.y) < CASCADE_STEP);
+    if (saved && !clash) taken.push(saved);
+    if (saved ? !clash : toolIdOf(ref) === null) continue;
+    const width = saved?.width ?? 360;
+    step++;
+    const rect = { width, height: saved?.height ?? null, collapsed: false, x: Math.max(0, window.innerWidth - width - (step + 1) * CASCADE_STEP), y: top + (step - 1) * CASCADE_STEP }; // own-document: main-only (the desk is only in the main window)
+    taken.push(rect);
+    useApp.getState().setToolWindowLayout(key, rect);
+  }
+}
+
+const CASCADE_STEP = 24;
 
 /** "Tile all" (D4): every content window on screen (plots, Data, tools) shares
  *  the centre as a grid, in reading order. Style is the Inspector, a panel for
@@ -350,7 +374,9 @@ export function plotBesideDataWindows(): void {
 
 /** Open a singleton window where it was, or close it when open (the toolbar pills, Window menu, ⌘K). */
 export function toggleWindow(ref: "data" | "analysis" | "style"): void {
-  if (useApp.getState().windowLayout?.placements[ref]?.open === true) closeRef(ref);
+  const l = useApp.getState().windowLayout;
+  // Behind another tab, the toggle brings it forward rather than closing what cannot be seen.
+  if (l?.placements[ref]?.open === true && !isBehindTab(l, ref)) closeRef(ref);
   else reopenRef(ref);
 }
 
@@ -358,6 +384,6 @@ export function toggleWindow(ref: "data" | "analysis" | "style"): void {
  *  window while the host is mounted; returns the uninstall for the effect. */
 export function installStyleToggle(): () => void {
   const open = () => useApp.getState().windowLayout?.placements.style?.open === true;
-  setStyleWindowToggle([open, () => (open() ? closeRef("style") : reopenRef("style"))]);
+  setStyleWindowToggle([open, () => toggleWindow("style")]);
   return () => setStyleWindowToggle(null);
 }

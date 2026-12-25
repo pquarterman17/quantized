@@ -172,7 +172,7 @@ export function reviewFit(
     if (!s || !rows[i]) return;
     const near = seeds.some((o, j) => j !== i && o != null &&
       Math.abs(o.center - s.center) < OVERLAP_FWHM * Math.max(o.fwhm, s.fwhm));
-    if (near) rows[i].push({ kind: "overlap", text: "overlaps a neighbouring peak: try Fit all together" });
+    if (near) rows[i].push({ kind: "overlap", text: "overlaps a neighbouring peak: try Fit peaks" });
   });
   const skipped = [...(opts.skipped ?? [])];
   return { rows, skipped, needReview: rows.filter((r) => r.length > 0).length + skipped.length };

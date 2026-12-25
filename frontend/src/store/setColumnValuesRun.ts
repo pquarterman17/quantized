@@ -116,7 +116,7 @@ async function applyUnguarded(id: string, req: SetColumnValuesRequest): Promise<
   const col = req.target.col;
   if (kind === "computed") {
     // One predicate with the dialog: replacing an existing column's formula refuses a per-cell error too.
-    const refusal = evaluationProblem(evaluateFormula(ds, get().datasets, req.expr), req.target);
+    const refusal = evaluationProblem(evaluateFormula(ds, get().datasets, req.expr, req.target), req.target);
     if (refusal) return { ok: false, error: refusal };
     const why = mirrorEditReason(ds, col, get().datasets); // a mirror's formula is its link: edit the source, or Detach
     if (why) {

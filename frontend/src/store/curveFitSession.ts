@@ -72,6 +72,8 @@ export interface RetainedFit {
   dataset: Dataset;
   removed: boolean;
   overlay: FitOverlay | null;
+  /** The fit's Library result was deleted: the curve stays off the plot while the worksheet has none. */
+  resultDeleted?: boolean;
 }
 
 // Keyed by worksheet: fitting a second worksheet must not forget the first

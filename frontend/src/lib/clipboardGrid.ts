@@ -271,3 +271,34 @@ export function fillDownEdits(
   }
   return edits;
 }
+
+/** "Fill right": each row's first selected column into the other writable ones. A category cell is a level CODE, so it
+ *  goes by NAME into a column that has that name; numbers never go into a category column, nor codes into a numeric one.
+ *  `skipped` counts the cells left alone for that reason. */
+export function fillRightEdits(
+  rows: readonly number[],
+  cols: readonly number[],
+  bounds: PasteBounds,
+  valueAt: (row: number, col: number) => number | null | undefined,
+): { edits: CellEdit[]; skipped: number } {
+  const [first, ...rest] = cols.filter((c) => c >= 0);
+  const edits: CellEdit[] = [];
+  let skipped = 0;
+  if (first === undefined) return { edits, skipped };
+  const from = bounds.levelsAt?.(first);
+  for (const row of rows) {
+    const v = valueAt(row, first);
+    if (v == null) continue;
+    for (const col of rest) {
+      if (col >= bounds.writableCols) continue;
+      const to = bounds.levelsAt?.(col);
+      if (Number.isNaN(v) || (!from && !to)) edits.push({ row, col, value: v });
+      else {
+        const code = from && to ? to.indexOf(from[v]) : -1;
+        if (code >= 0) edits.push({ row, col, value: code });
+        else skipped += 1;
+      }
+    }
+  }
+  return { edits, skipped };
+}

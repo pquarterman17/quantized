@@ -1,7 +1,7 @@
 // Signal Processing over the shared AnalysisSelection contract: Review inputs
 // plus a batch that runs the configured operation on every selected worksheet
 // (each worksheet's own selected signal channels, rows and X range) and
-// records one comparable result table. Summary-only: Create new worksheet and
+// records one comparable result table. Summary-only: Create worksheet and
 // the Library "Apply to selected" recipe path still write the outputs.
 
 import { useCallback } from "react";
