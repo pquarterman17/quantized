@@ -27,7 +27,7 @@ async function labelled(page: Page): Promise<Note[]> {
   await expect(page.locator(".qzk-stage .u-over")).toBeVisible();
   await runPaletteCommand(page, "Find peaks…");
   await expect(win(page)).toBeVisible();
-  await win(page).getByRole("button", { name: "Fit all together" }).click();
+  await win(page).getByRole("button", { name: "Fit peaks" }).click();
   await expect(win(page).getByRole("table", { name: "fitted peaks" })).toBeVisible({ timeout: 30_000 });
   await win(page).getByRole("button", { name: /^Label/ }).click();
   await page.getByRole("button", { name: "Label", exact: true }).click();

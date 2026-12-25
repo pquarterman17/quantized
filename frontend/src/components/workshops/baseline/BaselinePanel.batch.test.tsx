@@ -62,7 +62,7 @@ describe("BaselinePanel batch apply (UX9-E)", () => {
     render(<BaselinePanel />);
     fireEvent.change(screen.getByRole("combobox", { name: "Baseline method" }), { target: { value: "linear" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Apply to 3 selected" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create for 3 selected sheets" }));
     });
     const s = useApp.getState();
     expect(vi.mocked(baselineRegion)).toHaveBeenCalledTimes(3);
@@ -86,7 +86,7 @@ describe("BaselinePanel batch apply (UX9-E)", () => {
     render(<BaselinePanel />);
     fireEvent.change(screen.getByRole("combobox", { name: "Baseline method" }), { target: { value: "linear" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Apply to 2 selected" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create for 2 selected sheets" }));
     });
     expect(vi.mocked(baselineRegion).mock.calls.map((c) => c[0].y)).toEqual([[10, 12, 11, 13], [10, 12, 11, 13]]);
     const bOut = useApp.getState().datasets.find((d) => d.name === "B (bg-sub)");
@@ -95,7 +95,7 @@ describe("BaselinePanel batch apply (UX9-E)", () => {
     const other: DataStruct = { ...raw, labels: ["Counts"] };
     act(() => useApp.setState({ datasets: [spectrum("A.txt", "a"), { id: "c", name: "C.txt", data: other }], selectedIds: ["a", "c"], activeId: "a", history: [], folders: [] }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Apply to 2 selected" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create for 2 selected sheets" }));
     });
     expect(screen.getByText(/C\.txt: no "Intensity" column/)).toBeInTheDocument();
     expect(useApp.getState().datasets).toHaveLength(2);
@@ -112,7 +112,7 @@ describe("BaselinePanel batch apply (UX9-E)", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Baseline method" }), { target: { value: "linear" } });
     const apply = async () => {
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Apply to 3 selected" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create for 3 selected sheets" }));
       });
     };
     await apply();
@@ -150,7 +150,7 @@ describe("BaselinePanel batch apply over a row window", () => {
     // The review says what the batch reads on each worksheet before it runs.
     expect(screen.getAllByText("3 analysis rows")).toHaveLength(3);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Apply to 3 selected" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create for 3 selected sheets" }));
     });
     expect(vi.mocked(baselineRegion).mock.calls.map((c) => c[0].y)).toEqual([[12, 11, 13], [12, 11, 13], [12, 11, 13]]);
     const results = useApp.getState().analysisResults;
@@ -170,7 +170,7 @@ describe("BaselinePanel batch apply over a row window", () => {
     fireEvent.change(screen.getByLabelText("Row from"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("Row to"), { target: { value: "4" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Apply to 2 selected" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create for 2 selected sheets" }));
     });
     expect(screen.getAllByText(/beyond the worksheet's 2 rows/).length).toBeGreaterThan(1); // the review and the refused run both say it
     expect(useApp.getState().datasets).toHaveLength(2);
@@ -193,7 +193,7 @@ describe("BaselinePanel batch apply records the X it estimated against (acceptan
     render(<BaselinePanel />);
     fireEvent.change(screen.getByRole("combobox", { name: "Baseline method" }), { target: { value: "linear" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Apply to 2 selected" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create for 2 selected sheets" }));
     });
     const results = useApp.getState().analysisResults;
     expect(results).toHaveLength(2);

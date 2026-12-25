@@ -1,5 +1,5 @@
 // The recipe Signal Processing saves for a subset of rows follows the worksheet's row edits (wave 40, row-shift-recipes).
-// Every step is the user's: type a row range in the window, press "Create new worksheet", then insert rows on the
+// Every step is the user's: type a row range in the window, press "Create worksheet", then insert rows on the
 // worksheet. The linked output's recipe moves and the recorded step stores the moved rows for this worksheet, so a recalculation of the output reads
 // the same data rows. Sheet y = 3 + 0.5 x, x = row; rows 11 to 40 are x 10..39, sum 457.5 (np.sum(3 + 0.5*np.arange(10, 40))).
 
@@ -50,8 +50,8 @@ describe("a recipe saved from Signal Processing on rows 11 to 40", () => {
     type("Row from", "11");
     type("Row to", "40");
     await waitFor(() => expect(sent().time).toEqual(X.slice(10, 40)));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Create new worksheet" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
     await waitFor(() => expect(useApp.getState().datasets.some((d) => d.derivedFrom?.datasetId === "d1")).toBe(true));
     const out = () => useApp.getState().datasets.find((d) => d.derivedFrom?.datasetId === "d1")!;
     expect(out().analysisRecipe?.fitRange).toEqual({ rows: [10, 39] });

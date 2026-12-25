@@ -23,6 +23,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
+- Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
+- Analysis results and reports open as tabs beside the plot, and a docked window can be shown alongside that edge's tabs.
 - Magnetometry corrections (`quantized.api.apply_corrections` and `POST /api/corrections/apply`): a `momentColumns` parameter chooses which columns a moment unit applies to: `moment` (default), `all`, or `recorded`. Columns left unscaled that might have been expected are named in the result's `correction_notes` metadata (BUG-044).
 
 ### Recheck results made with earlier versions
@@ -124,6 +126,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
 - The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
 - Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
+- Tool windows share one title bar (Close is on the right) and close with Escape. From a field of a docked tool the first Escape steps out to the title bar, and a tool stays open while it runs a job that has no Cancel.
+- Each tool's main button is bottom right and runs on Enter: Curve fit (Refit once fitted), Find peaks then Fit peaks, Baseline (Estimate then Subtract baseline, saying why when it is off), Statistical tests, Surface fit, Optical gap, Small-angle scattering, Curve measurements and Math extras. Signal processing, RSM analysis and the test chooser put theirs there too.
+- Signal processing and Math extras show Cancel only while running.
+- Peak analyzer: Back, Next, Fit and Add to report are in one footer; the peak table button reads Save to peak table.
+- Distribution, Fit Y by X and Outlier screening have no run button: they say "Updates as you edit" in its place.
+- On small screens, tool windows cascade instead of opening on top of each other.
 - In `quantized.api.apply_corrections` and `POST /api/corrections/apply`, a mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Pass `momentColumns: "all"` for the old behaviour. Corrections sent by the app and every `qz run` recipe keep the old every-column rule unless the step sets `momentColumns`.
 - The ECS fit model now says that, with Origin's definition, the peak area is A(1 + a4/4) rather than A.
 - A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. Numbers written with units or symbols keep the file, and the same words in a `.txt` still open.
@@ -237,6 +245,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
+- The only graph's close button, which is off, no longer has a dashed box around it.
+- Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
 - Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
 - Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
 - A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
