@@ -4,7 +4,7 @@
 
 import type { DragSubject } from "../../lib/libraryMove";
 import type { FlatLibraryNode, LibraryNodeKey } from "../../lib/libraryHierarchy";
-import { commitMove, moveContext, planFor, selectedWith } from "../../store/libraryMoveApply";
+import { commitMove, isShown, moveContext, planFor, selectedWith } from "../../store/libraryMoveApply";
 
 export interface KeyMove {
   moved: boolean;
@@ -29,6 +29,7 @@ export function moveRowByKey(row: FlatLibraryNode, dir: -1 | 1): KeyMove | null 
   if (!self) return null;
   const siblings = (self.parentKey ? h.byKey.get(self.parentKey)?.children : h.roots) ?? [];
   for (let i = siblings.indexOf(self) + dir; i >= 0 && i < siblings.length; i += dir) {
+    if (!isShown(siblings[i]!.key)) continue; // never past a row nobody can see
     const plan = planFor(subject, { key: siblings[i]!.key, zone: dir < 0 ? "above" : "below" });
     if (commitMove(plan)) return { moved: true, text: plan!.label };
   }

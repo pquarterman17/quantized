@@ -80,4 +80,12 @@ describe("main stage drop", () => {
     document.body.dispatchEvent(new Event("dragend", { bubbles: true }));
     expect(said()).toBeNull();
   });
+
+  it("says when a multi-selection lands where only one dataset fits", () => {
+    document.body.innerHTML = '<div class="qzk-wincanvas-frames"><div></div></div>';
+    const event = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "dataTransfer", { value: { types: [DATASET_DND], getData: () => '["a","b"]' } });
+    document.querySelector(".qzk-wincanvas-frames > div")!.dispatchEvent(event);
+    expect(useToasts.getState().toasts.map((t) => t.msg)).toEqual(["Only the row you dragged was used: that target takes one dataset."]);
+  });
 });

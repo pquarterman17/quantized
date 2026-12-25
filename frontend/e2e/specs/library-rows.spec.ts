@@ -100,3 +100,27 @@ test.describe("Library inline rename @core", () => {
     });
   }
 });
+
+test("the pinned bar never hides the row just selected @core", async ({ page }) => {
+  await load(page);
+  await page.evaluate(() => {
+    type S = { datasets: { id: string; name: string }[]; workbooks: { id: string; name: string }[] };
+    const app = (window as unknown as { __qz: { useApp: { getState: () => S; setState: (p: Partial<S>) => void } } }).__qz.useApp;
+    const s = app.getState();
+    const extra = Array.from({ length: 40 }, (_, i) => ({ ...s.datasets[0]!, id: `x${i}`, name: `extra-${i}.csv`, workbookId: `wx${i}`, linkedCurves: undefined }));
+    app.setState({ datasets: [...s.datasets, ...extra], workbooks: [...s.workbooks, ...extra.map((d) => ({ id: d.workbookId, name: d.name }))] });
+  });
+  await row(page, "dataset-a.csv").click();
+  // The lowest row fully above the Trash row, where the bar is about to appear.
+  const trashTop = (await page.locator(".qzk-lib-foot").boundingBox())!.y;
+  const rows = page.locator(".qzk-lib-tree [data-ds-id]");
+  let id = "";
+  for (const el of await rows.all()) {
+    const box = (await el.boundingBox())!;
+    if (box.y + box.height <= trashTop) id = (await el.getAttribute("data-ds-id"))!;
+  }
+  const last = page.locator(`.qzk-lib-tree [data-ds-id="${id}"]`);
+  await last.click({ modifiers: ["Control"] });
+  await expect(page.locator(".qzk-multiselect-bar")).toBeVisible();
+  await expect.poll(async () => (await last.boundingBox())!.y + (await last.boundingBox())!.height <= (await page.locator(".qzk-lib-foot").boundingBox())!.y + 0.5).toBe(true);
+});

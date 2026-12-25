@@ -2,7 +2,7 @@
 // as it stands, and the write -- ONE undo step.
 
 import { hierarchyOf, planMove, type DragSubject, type MovePlan, type MoveState, type MoveTarget } from "../lib/libraryMove";
-import type { LibraryHierarchy } from "../lib/libraryHierarchy";
+import type { LibraryHierarchy, LibraryNodeKey } from "../lib/libraryHierarchy";
 import { useApp } from "./useApp";
 
 // One hierarchy per library state: a drag asks for it on every row it crosses.
@@ -17,9 +17,14 @@ export function moveContext(): { s: MoveState; h: LibraryHierarchy } {
   return cache;
 }
 
+/** The keys the Tree has rows for (LibraryTree sets it). */
+let shown: ReadonlySet<LibraryNodeKey> | null = null;
+export const setShownRows = (keys: ReadonlySet<LibraryNodeKey> | null): void => void (shown = keys);
+export const isShown = (key: LibraryNodeKey): boolean => !shown || shown.has(key);
+
 export const planFor = (subject: DragSubject, target: MoveTarget): MovePlan | null => {
   const { s, h } = moveContext();
-  return planMove(s, h, subject, target);
+  return planMove(s, h, subject, target, shown);
 };
 
 export function commitMove(plan: MovePlan | null): boolean {

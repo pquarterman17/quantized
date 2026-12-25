@@ -88,6 +88,14 @@ function onDrop(e: DragEvent): void {
   dropOntoGraph(currentGraphTarget()!, dt);
 }
 
+/** A multi-selection dropped where only one dataset fits (an empty canvas, a
+ *  title bar): say so. Capture phase, as those targets stop the event. */
+function onDropOne(e: DragEvent): void {
+  if (!idList(e.dataTransfer?.getData(WORKBOOK_DND) ?? "") || !(e.target instanceof Element)) return;
+  if (e.target.closest("[data-graph-drop], .qzk-stage")) return;
+  if (e.target.closest(".qzk-wincanvas-frames, .qzk-plotwin-titlebar")) toast("Only the row you dragged was used: that target takes one dataset.", "info");
+}
+
 let watching = false;
 
 /** Called as a Library drag starts. */
@@ -96,5 +104,7 @@ export function watchStageDrop(): void {
   watching = true;
   document.addEventListener("dragover", onDragOver);
   document.addEventListener("drop", onDrop);
+  document.addEventListener("drop", onDropOne, true);
   document.addEventListener("dragend", hide, true);
+  document.addEventListener("pointerdown", hide, true); // a source row scrolled away sends no dragend
 }

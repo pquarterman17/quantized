@@ -148,11 +148,18 @@ export function planMove(
   h: LibraryHierarchy,
   subject: DragSubject,
   target: MoveTarget,
+  /** The rows on screen. A reorder that changes nothing AMONG THEM is no move
+   *  (hidden Origin books, a type filter, a focused folder). */
+  shown?: ReadonlySet<LibraryNodeKey> | null,
 ): MovePlan | null {
   const { nodes: moved, stays, sheets } = unitsOf(s, h, subject);
   const t = target.key === null ? null : h.byKey.get(target.key);
   if (target.key !== null && !t) return null;
   const parent = t?.parentKey ? h.byKey.get(t.parentKey) : undefined;
+  const unchanged = (next: readonly LibraryNode[], now: readonly LibraryNode[]): boolean => {
+    const seen = (n: LibraryNode) => !shown || shown.has(n.key) || moved.includes(n);
+    return sameSequence(next.filter(seen), now.filter(seen));
+  };
 
   // Sheets reorder among their own workbook's sheets.
   if (target.key !== null && t!.kind === "worksheet" && parent?.kind === "workbook") {
@@ -161,7 +168,12 @@ export function planMove(
     if (dragged.length === 0 || dragged.length !== sheets.length || dragged.includes(t!) || target.zone === "into") return null;
     const next = spliced(siblings, dragged, t!, target.zone === "below");
     if (sameSequence(next, siblings)) return null;
-    const datasets = renumbered(s.datasets, next.map((n) => n.entityId));
+    // Both orders: the keys the tree sorts by, and the array (sheet tabs, a book added to a graph).
+    const keyed = renumbered(s.datasets, next.map((n) => n.entityId));
+    const byId = new Map(keyed.map((d) => [d.id, d]));
+    const ids = new Set(siblings.map((n) => n.entityId));
+    let at = 0;
+    const datasets = keyed.map((d) => (ids.has(d.id) ? byId.get(next[at++]!.entityId)! : d));
     return { patch: { datasets }, label: placeLabel(dragged, target.zone, t!.name), undo: "reorder datasets" };
   }
 
@@ -178,8 +190,9 @@ export function planMove(
     if (entering.length === 0) return null;
     let folders = reparented(s, entering, folderId).folders;
     for (const n of entering) if (n.kind === "folder") folders = moveFolder(folders, n.entityId, folderId);
-    const after = { ...reparented(s, entering, folderId), folders };
-    return { patch: patchOf(s, after), label: `Move ${count}inside ${t!.name}${stay}`, undo: undoName(entering) };
+    const patch = patchOf(s, { ...reparented(s, entering, folderId), folders });
+    if (Object.keys(patch).length === 0) return null;
+    return { patch, label: `Move ${count}inside ${t!.name}${stay}`, undo: undoName(entering) };
   }
 
   // Before or after a row (or at the end of the top level).
@@ -192,7 +205,8 @@ export function planMove(
   if (folderId !== null && moved.some((n) => n.kind === "worksheet")) return null;
 
   const siblings = parent ? parent.children : h.roots;
-  const sameParent = moved.every((n) => n.parentKey === (t?.parentKey ?? (target.key === null ? null : n.parentKey)));
+  const sameParent = moved.every((n) => n.parentKey === (t ? t.parentKey : null));
+  if (!t && sameParent) return null; // already at the top level
   const holdsData = (n: LibraryNode) => dataIds(n).size > 0;
   let after = reparented(s, moved, folderId);
 
@@ -201,7 +215,7 @@ export function planMove(
     const block = new Set<string>();
     for (const n of moved) dataIds(n, block);
     const next = t ? spliced(siblings, moved, t, below) : spliced(siblings, moved, null, false);
-    if (sameParent && sameSequence(next, siblings)) return null;
+    if (sameParent && unchanged(next, siblings)) return null;
     // Before the first dataset of whatever now follows the block.
     const follower = next[next.indexOf(moved[moved.length - 1]!) + 1];
     const followerIds = follower ? dataIds(follower) : new Set<string>();
@@ -215,7 +229,7 @@ export function planMove(
     if (folderId === null && moved.some(holdsData)) return null; // data ranks by its own place, not beside an empty item
     const peers = siblings.filter((n) => band(n) === wanted && n.kind !== "origin-group" && (folderId !== null || !holdsData(n)));
     const next = spliced(peers, moved, t ?? null, below);
-    if (sameParent && sameSequence(next, peers)) return null;
+    if (sameParent && unchanged(next, peers)) return null;
     const ids = (kind: LibraryNode["kind"]) => next.filter((n) => n.kind === kind).map((n) => n.entityId);
     after = {
       folders: renumbered(after.folders, ids("folder")),

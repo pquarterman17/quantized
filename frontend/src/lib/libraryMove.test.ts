@@ -120,3 +120,29 @@ describe("planMove: the drop does what the line says", () => {
     expect(apply(s, { kind: "dataset", id: "a" }, { key: "worksheet:b1", zone: "above" }).plan).toBeNull();
   });
 });
+
+describe("planMove: defects found in review", () => {
+  const s = state();
+  const plan = (subject: DragSubject, target: MoveTarget, shown?: Set<LibraryNodeKey>) => planMove(s, hierarchyOf(s), subject, target, shown);
+
+  it("is no move when only hidden rows would change place", () => {
+    const shown = new Set<LibraryNodeKey>(["folder:F1", "workbook:W3", "workbook:W2"]);
+    // E1 is hidden: W3 stepping over it changes nothing on screen.
+    const books: MoveState = { ...s, datasets: s.datasets.filter((d) => d.workbookId !== "W2") };
+    expect(planMove(books, hierarchyOf(books), { kind: "folder", id: "E2" }, { key: "folder:E1", zone: "above" }, new Set(["folder:E2", "folder:F1"]))).toBeNull();
+    expect(plan({ kind: "workbook", id: "W3" }, { key: "workbook:W2", zone: "above" }, shown)!.patch).not.toBeNull();
+  });
+
+  it("reorders the dataset array with the sheets, so the sheet tabs follow", () => {
+    const { next } = apply(s, { kind: "dataset", id: "b2" }, { key: "worksheet:b1", zone: "above" });
+    expect(next.datasets.map((d) => d.id)).toEqual(["a", "d", "b2", "b1", "c"]);
+  });
+
+  it("offers nothing for a top-level row at the end of the top level", () => {
+    expect(plan({ kind: "workbook", id: "W2" }, { key: null })).toBeNull();
+  });
+
+  it("says a row is leaving its folder", () => {
+    expect(plan({ kind: "workbook", id: "W1" }, { key: "workbook:W2", zone: "below" })!.label).toBe("Move to the top level: after W2");
+  });
+});

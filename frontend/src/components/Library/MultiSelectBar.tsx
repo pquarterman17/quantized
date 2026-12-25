@@ -18,6 +18,8 @@
 //   - Clear   -> selectIds([]) (the same primitive selectFolderContents/
 //                bulk-select already use, just emptied).
 
+import { useLayoutEffect, useRef } from "react";
+
 import { addToCurrentGraph } from "../../lib/addToGraph";
 import { exportSelection, moveSelectionDialog, tagSelectionDialog } from "../../lib/bulkLibraryActions";
 import { requestDatasetRemoval } from "../../lib/datasetRemoval";
@@ -30,6 +32,16 @@ import { Button } from "../primitives/ButtonSelect";
 export default function MultiSelectBar() {
   const selectedIds = useApp((s) => s.selectedIds);
   const n = selectedIds.length;
+  // The pinned bar must not hide the row just selected: then, and only then,
+  // scroll by what it covers.
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = document.activeElement?.closest("[data-ds-id]");
+    const panel = bar.current?.closest(".qzk-library");
+    if (!row || !panel) return;
+    const covered = row.getBoundingClientRect().bottom - bar.current!.getBoundingClientRect().top;
+    if (covered > 0) panel.scrollTop += covered + 2;
+  }, [selectedIds]);
   if (n < 2) return null;
 
   const onPlot = () => void plotSelectedTogether([...selectedIds]);
@@ -46,30 +58,30 @@ export default function MultiSelectBar() {
   const onClear = () => useApp.getState().selectIds([]);
 
   return (
-    <div className="qzk-multiselect-bar">
+    <div className="qzk-multiselect-bar" ref={bar}>
       <span className="qzk-multiselect-count">{n} selected</span>
-      <Button onClick={onPlot} title="Overlay the selection in one graph, with a legend">
+      <Button size="sm" onClick={onPlot} title="Overlay the selection in one graph, with a legend">
         Plot
       </Button>
-      <Button onClick={() => addToCurrentGraph(selectedIds)} title="Add the selection's curves to the focused graph">
+      <Button size="sm" onClick={() => addToCurrentGraph(selectedIds)} title="Add the selection's curves to the focused graph">
         Add to graph
       </Button>
-      <Button onClick={onMove}>
+      <Button size="sm" onClick={onMove}>
         Move
       </Button>
-      <Button onClick={onTag}>
+      <Button size="sm" onClick={onTag}>
         Tag
       </Button>
-      <Button onClick={onExport}>
+      <Button size="sm" onClick={onExport}>
         Export
       </Button>
-      <Button onClick={onCombine} title="Put the selected worksheets together in one new workbook">
+      <Button size="sm" onClick={onCombine} title="Put the selected worksheets together in one new workbook">
         Combine into workbook
       </Button>
-      <Button onClick={() => requestDatasetRemoval(selectedIds)} title="Delete the selected items (to the Trash)">
+      <Button size="sm" onClick={() => requestDatasetRemoval(selectedIds)} title="Delete the selected items (to the Trash)">
         Delete
       </Button>
-      <Button onClick={onClear}>
+      <Button size="sm" onClick={onClear}>
         Clear
       </Button>
     </div>

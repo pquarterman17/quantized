@@ -33,6 +33,7 @@ import { isEditorTarget, isTextEditorTarget, keyOfRow, NAV_KEYS, rowSelector } f
 import LibraryTreeRow from "./LibraryTreeRow";
 import { deleteRow } from "./libraryTreeDelete";
 import { moveRowByKey } from "./libraryMoveKeys";
+import { setShownRows } from "../../store/libraryMoveApply";
 import { useDetailsDragDropContext } from "./useDetailsDragDrop";
 import { RootDrop } from "./useRowDrag";
 import { togglePage, usePageRows } from "./usePageRows";
@@ -82,6 +83,11 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
   const folders = useApp((s) => s.folders);
   const datasets = useApp((s) => s.datasets);
   const containerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A move is judged against the rows on screen (a collapsed row stands for its workbook too).
+    setShownRows(new Set(rows.flatMap((r) => (r.workbook ? [r.node.key, r.workbook.key] : [r.node.key]))));
+    return () => setShownRows(null);
+  }, [rows]);
   const focusedKeyRef = useRef<string | null>(null);
   // The last row that held focus — the roving tab stop's first choice. Unlike
   // the ref it is never cleared, so Tab back into the tree returns there.
