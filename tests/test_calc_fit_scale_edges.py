@@ -722,6 +722,10 @@ def test_errors_beside_a_constant_in_a_far_larger_unit_are_kept() -> None:
             assert_allclose(out["errors"][:3], old["errors"][:3], rtol=0.1)
 
 
+def _gauss_offset(x: Arr, p: Arr) -> Arr:
+    return np.asarray(p[0] * np.exp(-0.5 * ((x - p[1]) / p[2]) ** 2) + p[3], dtype=float)
+
+
 def _curie(x: Arr, p: Arr) -> Arr:
     return np.asarray(p[0] / (x + p[1]) + p[2], dtype=float)
 
@@ -832,3 +836,34 @@ def test_a_zero_start_beside_a_one_sided_bound(sign: float, sy: float) -> None:
         out = curve_fit(x, sy * y, saturation, [4 * sy, 2, 0], **near)
         right += out["exitFlag"] == 1 and np.allclose(out["params"] / unit, best["params"], 1e-3)
     assert right >= 4  # over 24 seeds and 20 settings, 1 fit of 480 takes a path to nowhere
+
+
+@pytest.mark.parametrize("sy", [1e-9, 1e-6, 1e6, 1e9])
+@pytest.mark.parametrize("baseline", [10.0, 40.0, 400.0])
+def test_a_peak_whose_offset_starts_at_zero_finds_its_baseline(baseline: float, sy: float) -> None:
+    x, unit = np.linspace(0, 10, 60), np.array([sy, 1, 1, sy])
+    truth = np.array([2, 4.5, 0.9, baseline])
+    for seed in range(5):
+        y = _gauss_offset(x, truth) + 0.04 * _noise(60, seed)
+        best = curve_fit(x, y, _gauss_offset, list(truth))
+        out = curve_fit(x, sy * y, _gauss_offset, [2.2 * sy, 4.6, 1.0, 0])
+        assert out["exitFlag"] == 1
+        assert_allclose(out["params"] / unit, best["params"], rtol=1e-3)
+
+
+@pytest.mark.parametrize("sx", [1e-9, 1e-6, 1e6, 1e8])
+def test_a_position_and_width_behind_an_amplitude_of_zero_get_a_unit(sx: float) -> None:
+    x, unit = np.linspace(0, 10, 60), np.array([1, sx, sx, 1])
+    truth, inf = np.array([2, 4.5, 0.9, 0.5]), np.inf
+    right = 0
+    for seed in range(8):
+        y = _gauss_offset(x, truth) + 0.04 * _noise(60, seed)
+        best = curve_fit(x, y, _gauss_offset, list(truth))
+        out = curve_fit(sx * x, y, _gauss_offset, [0, 4.6 * sx, 1.1 * sx, 0],
+                        lower=[0, -inf, 0, -inf])
+        right += out["exitFlag"] == 1 and np.allclose(out["params"] / unit, best["params"], 1e-3)
+    assert right >= 7
+    got = solver_units(lambda p: _gauss_offset(sx * x, truth * unit) - _gauss_offset(sx * x, p),
+                       np.array([0, 4.6 * sx, 1.1 * sx, 0]), np.array([0, -inf, 0, -inf]),
+                       np.full(4, inf), [0, 1, 2, 3], [(sx * x, y, np.ones(60))]).unit
+    assert np.all((got[1:3] > sx / 64) & (got[1:3] < sx * 64))

@@ -77,7 +77,10 @@ problem has the same minima as the original.
   reach the bound: the simplex steps by 5 % of the logarithm, and near 1 unit that is nothing.
 * A start of exactly 0 takes a first step of 0.00025 units. For an unbounded parameter the
   model is linear in, the unit is therefore 2^12 times the probed one, so that step moves the curve by
-  about its spread; for a pure offset by up to 16 spreads, as it has a baseline to cover.
+  about its spread. For a pure offset it is as far as the data lie from the start:
+  it has a baseline to cover. Swept over 2310 fits, any shorter step does worse.
+* A parameter behind an amplitude started at 0 has no effect there. It is measured in a second
+  pass, with every zero start of a linear parameter moved by its unit.
 * If a start is more than `2^10` times the larger of its unit and its own size from its
   nearest bound (a width of 1e-9
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
@@ -237,7 +240,7 @@ No guard is removed or relaxed.
   1e6, where units apply, none do. Lowering the upper limit of the ordinary range
   would extend that to y above 1e3, at the price of changing such fits;
 * **narrow features on an axis that starts near zero** (a line 0.3 wide at 99500 on 99000
-  to 1e5): the position error can still be off by a factor of 2, as before. Running the
+  to 1e5): the position error can still be off by a factor of 2, as before (4.6 for a width of 0.13). Running the
   curvature check on every finely sampled axis corrected these, but it reached models
   with kinks and jumps and each repair brought another case. It is left for a change of
   its own;
@@ -249,18 +252,18 @@ No guard is removed or relaxed.
   often burnt its budget;
 * **a start that fails at unit scale now fails in other units too**, even where the previous
   engine was lucky there, and like at unit scale the fit can be called converged. Seen
-  on y below 6e-5 with an offset started at 0 under a baseline of 100 amplitudes or more
-  (decay: 6 of 6 seeds right before, 0 to 2 now; logistic 6 before, 1 to 4 now; at a
-  baseline of 1000 amplitudes a peak too), an offset started at 0 exactly on its bound and 2 or more
-  amplitudes from its value, and a Hill amplitude started at 0. Starting
-  the offset at the mean of y avoids most of them, as the registry's automatic starts of
-  these models do;
+  with an offset started at 0 on x outside the ordinary range, for a logistic bounded at 0 whose
+  amplitude also starts at 0 or 5 or more times too small (8 of 8 before, 1 to 4 now), and on y of
+  1e-6 for a decay on a baseline of 5000 amplitudes (6 of 6 before, 3 to 4 now). Starting the
+  offset at the mean of y avoids them, as the registry's automatic starts of these models do;
 * **a parameter without effect on ordinary data** (a decay over before the first point)
   can still get a small invented error, because its difference step grows past the
   parameter. Checking those steps too changed one registered model's errors and cost
   six others up to 13 % more evaluations, so it is done on non-ordinary data only;
 * **the band of a frequency and phase between about 1e3 and 8192 spans from zero**: the
-  errors are right, the band is up to about 120 times too wide (it was up to 1500 times);
+  errors are right, the band is up to about 120 times too wide (it was up to 1500 times). Beyond that,
+  a band on a grid wider than the data can escape the blanking test, which counts spans of the grid
+  (`tanh + slope x + c` at 1e4 spans, grid 3 times the data: 1.3 times too wide, as before);
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
 * `batch_fit` and `global_fit` with `weights="1/y2"`: `y²` has an absolute floor of 2e-16 there, so
   for y below about 1e-8 the weights become uniform, as before;
@@ -271,9 +274,9 @@ No guard is removed or relaxed.
   tolerance on the cost is finer. Only the missing errors are repaired. A peak much
   narrower than 5 % of its position can also stop near, not at, the optimum;
 * **random starts decades from the optimum.** The simplex takes a different path in
-  other units, so which of them succeed changes. Over 1416 fits with starts 0.5 to 9
-  decades off, 154 that failed now reach the optimum and 13 that reached it no longer do;
-  wrong fits reported as converged fall from 162 to 108 (103 at unit scale).
+  other units, so which of them succeed changes. Over 4257 fits with starts 0.5 to 9
+  decades off, 479 that failed now reach the optimum and 35 that reached it no longer do;
+  wrong fits reported as converged fall from 587 to 373 (328 at unit scale).
 
 ## 7. What will be proved
 
@@ -387,3 +390,14 @@ worse than about 100 % (bands up to 145 times too wide where they were right bef
 as round-off asks: 9 of 376 such bands are more than 10 % off, against 27 with the old steps. The rule for starts
 about one unit from a bound left out starts of exactly 0, and an offset started at 0 with a bound a little
 beyond it failed the same way (0 of 8 seeds, 8 before); it now covers them (479 of 480 fits right).
+
+Round 15, errors and bands: nothing at medium or above in some 40 000 fits; the exceptions in section 6
+and the CHANGELOG made exact. On baselines above 1e8 spreads single bands can still be up to 2.7 times off.
+
+Round 15, solve: a peak on a baseline of 5 to 40 amplitudes with its offset started at 0 failed on small y
+(0 of 8 seeds, 8 before). The first step of the offset was capped by the size of the curve at the
+start, which does not contain the baseline. And an amplitude started at 0 hid the position and width
+behind it, which then kept unit 1 on an axis of 1e6. With the step taken from the data and the second
+pass, 89 to 92 % of three sets of 2310 fits with zero-started offsets (12 models, baselines of -30 to 40 amplitudes,
+amplitudes from 0 to right, 7 pairs of units) reach the optimum; 76 % did before (one set),
+41 to 44 % with the previous engine, 31 % at unit scale. The entry on baselines of 100 amplitudes is gone.

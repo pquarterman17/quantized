@@ -35,7 +35,6 @@ _MIN_MEAN_SQUARE = 2.0**-28  # below it the absolute cost tolerance is too coars
 _EFFECT = (1e-6, 1e-2)  # wanted effect of a probe step, relative to the curve
 _PROBES = 12
 _ZERO_STEP = 2.0**12  # 1 / 0.00025, the first step of a zero start (fit_simplex)
-_BASELINE_STEP = 16.0  # ... and an offset's may be that many spreads
 _FINEST = 2.0**-16  # of the start's size: a finer unit puts xatol under its float spacing
 _CLOSE = (1 / 8, 8.0)  # a bounded start this near its unit has too small a logarithm
 _FAR_BOUND = 2.0**10  # units to the nearest bound beyond which log(p - bound) is too coarse
@@ -149,7 +148,7 @@ def _probe_unit(
             if left <= 100 * _EPS * size:  # an offset, to round-off
                 left = got
                 if p[k] == 0:  # it has a baseline to cover, not only the spread
-                    target = min(size, _BASELINE_STEP * target)
+                    target = max(size, norm(r0))
             unit = 2.0**e * (target / left)
             far = max(abs(float(p[k])), unit) * 4
             line = got * (far / 2.0**e)
@@ -224,31 +223,50 @@ def solver_units(
                                for part, r in zip(np.split(c, cuts), roots, strict=True)])
 
     curve = max(float(np.linalg.norm(about_mean(y_all - r0))), spread)  # at the start
-    for k in probe:
-        pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
-        own_unit = _power_of_two(abs(pk)) / 2 if pk != 0 else 1.0
-        # A bounded parameter is solved as a logarithm, whose tolerance is relative:
-        # it is judged against the curve at the start, so that a wrong amplitude does
-        # not shrink the unit of a width. The others need the spread of the data.
-        got = _probe_unit(resid, start, k, lo, hi, r0, size,
-                          curve if boxed[k] else spread, own_unit, about_mean)
-        if got is None:
-            continue
-        probed, linear = got
-        if pk == 0 or (linear and not boxed[k]):
-            # A zero start takes a first step of 0.00025 units: for a parameter the model
-            # is linear in, let that be about what moves the curve by its spread.
-            unit[k] = (max(probed, _FINEST * own_unit) if pk != 0
-                       else probed * (_ZERO_STEP if linear and not boxed[k] else 1.0))
-        elif not in_band[k]:
-            # The start limits how far the unit may go from 1; it never sets it
-            # (design note, section 2).
-            unit[k] = max(min(max(probed, min(1.0, own_unit)), max(1.0, own_unit)),
-                          0.0 if boxed[k] else _FINEST * own_unit)
-        room = min(pk - lo, hi - pk)
-        if math.isfinite(room) and _CLOSE[0] < room / unit[k] < _CLOSE[1]:
-            # Solved as log(room / unit): near 0 the first step, 5 % of it, is nothing.
-            unit[k] = _power_of_two(room) / _CLOSE[1]
-        if math.isfinite(room) and room > _FAR_BOUND * max(float(unit[k]), abs(pk)):
-            return plain
+    # A parameter behind an amplitude of 0 has no effect at the start. It is measured in a
+    # second pass, with every zero start of a linear parameter moved by its unit.
+    seen, hidden = start.copy(), list[int]()
+    at = start
+    for _ in range(2):
+        for k in probe:
+            pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
+            own_unit = _power_of_two(abs(pk)) / 2 if pk != 0 else 1.0
+            # A bounded parameter is solved as a logarithm, whose tolerance is relative:
+            # it is judged against the curve at the start, so that a wrong amplitude does
+            # not shrink the unit of a width. The others need the spread of the data.
+            got = _probe_unit(resid, at, k, lo, hi, r0, size,
+                              curve if boxed[k] else spread, own_unit, about_mean)
+            if got is None:
+                hidden.append(k)
+                continue
+            probed, linear = got
+            if pk == 0 and linear and probed <= hi:
+                seen[k] = probed
+            if pk == 0 or (linear and not boxed[k]):
+                # A zero start takes a first step of 0.00025 units: for a parameter the model
+                # is linear in, let that be about what moves the curve by its spread.
+                unit[k] = (max(probed, _FINEST * own_unit) if pk != 0
+                           else probed * (_ZERO_STEP if linear and not boxed[k] else 1.0))
+            elif not in_band[k]:
+                # The start limits how far the unit may go from 1; it never sets it
+                # (design note, section 2).
+                unit[k] = max(min(max(probed, min(1.0, own_unit)), max(1.0, own_unit)),
+                              0.0 if boxed[k] else _FINEST * own_unit)
+            room = min(pk - lo, hi - pk)
+            if math.isfinite(room) and _CLOSE[0] < room / unit[k] < _CLOSE[1]:
+                # Solved as log(room / unit): near 0 the first step, 5 % of it, is nothing.
+                unit[k] = _power_of_two(room) / _CLOSE[1]
+            if math.isfinite(room) and room > _FAR_BOUND * max(float(unit[k]), abs(pk)):
+                return plain
+        if not hidden or np.array_equal(seen, start):
+            break
+        try:
+            with np.errstate(all="ignore"):
+                r0 = np.asarray(resid(seen.copy()), dtype=float)
+        except (ValueError, ArithmeticError):
+            break
+        size = max(float(np.linalg.norm(y_all - r0)), spread)
+        if not bool(np.all(np.isfinite(r0))):
+            break
+        at, probe, hidden = seen, hidden, []
     return Units(unit, gain)
