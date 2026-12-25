@@ -113,7 +113,10 @@ def bumps_fit(req: BumpsFitRequest) -> dict[str, Any]:
             return to_jsonable(result)
 
         try:
-            return {"job_id": jobs.submit(run_job)}
+            return {"job_id": jobs.submit(
+                run_job,
+                label="Bumps DREAM fit" if req.engine == "dream" else f"Bumps {req.engine} fit",
+            )}
         except JobQueueFullError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
 

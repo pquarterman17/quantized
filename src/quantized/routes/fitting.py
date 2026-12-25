@@ -358,7 +358,7 @@ def scan_job(req: ScanRequest) -> dict[str, Any]:
         return to_jsonable(result)
 
     try:
-        return {"job_id": jobs.submit(run_job)}
+        return {"job_id": jobs.submit(run_job, label="Fit model scan")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
 

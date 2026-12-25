@@ -68,7 +68,7 @@ describe("desktop shell: a save that lands after another project was opened", ()
     answer();
     await saving;
     expect(write).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe("save cancelled — another project was opened before old.dwk was written");
+    expect(useApp.getState().status).toBe("save cancelled — the project was replaced or cleared before old.dwk was written");
   });
 
   it("Save As", () => run(() => useApp.getState().saveWorkspaceToFile()));

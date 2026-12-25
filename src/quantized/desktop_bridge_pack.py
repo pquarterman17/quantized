@@ -105,7 +105,11 @@ from functools import partial
 from typing import Any
 
 from quantized import desktop_bridge_pack_state as _state
-from quantized.desktop_bridge_common import FOLDER_DIALOG_DEFAULT, dialog_kind
+from quantized.desktop_bridge_common import (
+    FOLDER_DIALOG_DEFAULT,
+    dialog_kind,
+    start_directory,
+)
 from quantized.desktop_consent import (
     clear_write_dir_grants,
     grant_write_dir,
@@ -161,7 +165,7 @@ class DesktopPackBridge:
         try:
             chosen = self._window.create_file_dialog(
                 dialog_kind("FOLDER_DIALOG", FOLDER_DIALOG_DEFAULT),
-                directory=directory or os.getcwd(),
+                directory=start_directory(directory),
             )
         except OSError as exc:
             # Never `str(exc)`: an OSError from the native picker can carry

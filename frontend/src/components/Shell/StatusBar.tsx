@@ -16,6 +16,7 @@ import { useSelectionStats } from "../../store/selectionStats";
 import { useShownDataset } from "../../store/useShownDataset";
 import { retryAutosaveRestoreNow } from "../../autosaveStartupRestore";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { CHECKING_DRIVE, statusTitle } from "../../lib/statusLine";
 import { useOfflineLabel } from "./useOfflineLabel";
 
 /** Clock time of the last successful autosave, or "" when there isn't one. */
@@ -47,7 +48,8 @@ export default function StatusBar() {
   const visibleOps = useVisiblePendingOps();
   const selStats = useSelectionStats((s) => s.text);
   useEffect(() => {
-    if (!status || (statusDanger !== null && statusDanger === status)) return;
+    // A wait on a drive can outlast the fade by half a minute: its note stays.
+    if (!status || status === CHECKING_DRIVE || (statusDanger !== null && statusDanger === status)) return;
     // The cleanup cancels this timer whenever a newer status replaces it, so
     // firing means nothing newer arrived.
     const t = setTimeout(setStatus, STATUS_TTL_MS, "");
@@ -63,7 +65,7 @@ export default function StatusBar() {
         {/* The result of most commands lands here: a polite live region,
             mounted while empty, and exempt from a dialog's background inert
             (R12) like the two regions below. */}
-        <span role="status" aria-live="polite" aria-label="Status message" data-live-region="" title={status || undefined}>
+        <span role="status" aria-live="polite" aria-label="Status message" data-live-region="" title={status ? statusTitle(status) : undefined}>
           {status}
         </span>
       </span>

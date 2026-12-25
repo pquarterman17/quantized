@@ -6,6 +6,7 @@
 // the reason lib/api/peakBatch.ts gives: a second lazy importer of lib/jobs.ts
 // would split it into a shared chunk the EAGER entry lists in its preload map.
 
+import { startingJob } from "../jobStarts";
 import { getJSON, postForm, postJSON } from "./http";
 import type { components } from "./schema";
 
@@ -58,7 +59,7 @@ export const convertPreview = (body: PreviewRequest, signal?: AbortSignal): Prom
   postJSON("/api/convert/preview", body, signal);
 
 export async function startConvert(body: RunRequest): Promise<string> {
-  return (await postJSON<{ job_id: string }>("/api/convert/run", body)).job_id;
+  return startingJob("Convert files", async () => (await postJSON<{ job_id: string }>("/api/convert/run", body)).job_id);
 }
 
 export const convertJob = (id: string): Promise<JobState> => getJSON(`/api/jobs/${id}`);

@@ -37,6 +37,8 @@
 // eager bundle.
 
 // Slice 40: Remove all records its undo toast right after clearAll, so the bodies must be in first.
+import { declineProjectRead } from "../lib/desktopLockBridge";
+import { readFileNames } from "../lib/readFileNames";
 import "../store/moreActionsReady";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { exportActive, type StoreGet } from "../lib/exportActive";
@@ -291,22 +293,26 @@ type Native = Parameters<typeof replaceWorkspace>[2];
 
 /** "Open workspace (.dwk)…" once the file has parsed: replace-and-confirm. */
 export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (!needsReplaceConfirm(s)) return void replaceWorkspace(s, ws, native);
-  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(
-    (ok) => ok && replaceWorkspace(s, ws, native),
-  );
+  const load = (ok: boolean): void => {
+    if (!(ok && replaceWorkspace(s, ws, native))) declineProjectRead(native?.path);
+  };
+  if (!needsReplaceConfirm(s)) return load(true);
+  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(load);
 }
 
 /** "Open without layout…": the same flow through replaceWorkspaceSafely. */
 export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (!needsReplaceConfirm(s)) return void replaceWorkspaceSafely(s, ws, native);
+  const load = (ok: boolean): void => {
+    if (!(ok && replaceWorkspaceSafely(s, ws, native))) declineProjectRead(native?.path);
+  };
+  if (!needsReplaceConfirm(s)) return load(true);
   const extra = skipLayoutNote(s().layoutMode === "windows");
-  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(
-    (ok) => ok && replaceWorkspaceSafely(s, ws, native),
-  );
+  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(load);
 }
 
 /** "Append workspace (.dwk)…": merge, and record the Recent Projects entry at the merge. */
 export async function appendLoadedWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (await s().appendWorkspace(ws)) recordNativeOpen(native);
+  if (!(await s().appendWorkspace(ws))) return;
+  if (ws.fileName) readFileNames.add(ws.fileName.toLowerCase()); // read as data: never saved over
+  recordNativeOpen(native);
 }
