@@ -34,6 +34,7 @@ import {
   type ShapeActionTarget,
   type ShapeConv,
 } from "./annotationShapeActions";
+import { shapeTitle } from "../../lib/shapeNoun";
 
 export { createAnnotationFromDialog, editAnnotationText, placeTextBox } from "./annotationShapeActions";
 
@@ -154,7 +155,7 @@ export function shapeMenuItems(id: string, conv: ShapeConv): ContextMenuItem[] |
     },
   ];
   return [
-    { header: `${s.kind[0].toUpperCase()}${s.kind.slice(1)}` },
+    { header: shapeTitle(s.kind) },
     { header: "Stroke" },
     { swatches: strokeSwatches },
     ...(canFill ? ([{ header: "Fill" }, { swatches: fillSwatches }] as ContextMenuItem[]) : []),

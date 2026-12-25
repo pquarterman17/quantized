@@ -25,6 +25,7 @@ import AxisQuickFields, { AXIS_NAMES } from "./AxisQuickFields";
 import LegendControls from "./LegendControls";
 import "./inspectorSelection.css";
 import { Button } from "../primitives/ButtonSelect";
+import { shapeNoun } from "../../lib/shapeNoun";
 
 /** The `<select>` value standing for an annotation / shape selection. */
 const OBJECT = "object";
@@ -52,7 +53,7 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
   const objectName = annotation
     ? `Annotation “${annotation.text || "(empty)"}”`
     : shape
-      ? `Shape (${shape.kind})`
+      ? `Shape (${shapeNoun(shape.kind)})`
       : null;
   const name =
     objectName ??

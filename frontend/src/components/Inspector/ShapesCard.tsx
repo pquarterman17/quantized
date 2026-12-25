@@ -23,6 +23,7 @@ import { IconButton } from "../primitives/IconButton";
 import { Button } from "../primitives";
 import ShapeCoordField from "./ShapeCoordField";
 import Card from "../primitives/Card";
+import { shapeNoun } from "../../lib/shapeNoun";
 
 const KIND_GLYPH: Record<string, string> = { arrow: "↗", line: "╱", rect: "▭", ellipse: "◯", slope: "◿", distance: "⟷", angle: "∠", scalebar: "⊣" };
 
@@ -82,7 +83,7 @@ export default function ShapesCard() {
                 }}
               />
               <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-faint)", flex: 1 }}>
-                {sh.kind}
+                {shapeNoun(sh.kind)}
                 {sh.anchor === "page" ? " (page)" : ""}
               </span>
               <IconButton

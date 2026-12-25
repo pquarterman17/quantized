@@ -27,16 +27,23 @@ panel's frame and is centred within the frame's height is drawn where a left
 Y title sits. When that panel's own Y title is blank it becomes the title, in
 place of a mark the plot would have to pull inside the frame.
 
+A horizontal text that is no axis title and whose box centre no frame holds (the panel letters
+"(a)", "(b)" above and left of their panels, ``PNR.opj``) is not a mark of any layer: a layer
+window would pull it inside the frame, and into the neighbouring panel. It becomes a page label,
+by the same pass and rule as a ``.opju`` page's (``opju_page_notes``, F-366).
+
 Pure library: dicts in, dicts out.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from quantized.io.origin_project.annotation_marks import frac_to_data, page_point_fractions
+from quantized.io.origin_project.opju_page_notes import pin_to_panel
 
-__all__ = ["place_window_marks"]
+__all__ = ["pin_outside_marks", "place_window_marks"]
 
 Frame = tuple[int, int, int, int]
 
@@ -126,4 +133,52 @@ def place_window_marks(figs: list[dict[str, Any]]) -> None:
         if slot is not None and not target.get(slot):
             target[slot] = " ".join(mark["text"].split("\n"))
             continue
+        if geom is not None and (cand := _page_cand(geom, target.get("page"), figs)):
+            mark["_cand"] = cand  # popped by pin_outside_marks
         target["annotation_marks"].append(mark)
+
+
+def _page_cand(
+    geom: dict[str, Any], page: dict[str, int] | None, figs: list[dict[str, Any]]
+) -> dict[str, float] | None:
+    """The page-label candidate (``opju_page_notes.pin_to_panel``'s note) of a horizontal text on
+    the page whose box centre lies in no layer's frame, or ``None``."""
+    box = geom.get("box")
+    if box is None or not page or geom.get("rotation") not in (0, None):
+        return None
+    x1, y1, x2, y2 = box
+    if x2 > page["width"] or y2 > page["height"]:
+        return None
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    if any(
+        f[0] <= cx <= f[2] and f[1] <= cy <= f[3] for g in figs if (f := _frame(g)) is not None
+    ):
+        return None
+    return {"x": x1 / page["width"], "y": y1 / page["height"], "w": x2 - x1, "h": y2 - y1}
+
+
+def pin_outside_marks(figs: list[dict[str, Any]], shown: Sequence[bool]) -> None:
+    """Move each mark ``place_window_marks`` left a candidate on to the ``page_notes`` of its
+    nearest panel. ``shown``: per layer, whether Origin draws it. A page of fewer than two panels
+    keeps its marks, and so does a text a page label cannot draw (markup)."""
+    panels = [f for f, ok in zip(figs, shown, strict=True) if ok and not f.get("off_page")]
+    frames = [f["frame"] for f in panels if f.get("frame")]
+    several = len(frames) == len(panels) and len({tuple(f.values()) for f in frames}) > 1
+    for fig in figs:
+        kept = []
+        for mark in fig.get("annotation_marks") or []:
+            cand = mark.pop("_cand", None)
+            pinned = (
+                pin_to_panel(cand, frames, fig["page"])
+                if cand and several and not {"$", "\\"} & set(mark["text"])
+                else None
+            )
+            if pinned is None:
+                kept.append(mark)
+                continue
+            i, u, v = pinned
+            panels[i].setdefault("page_notes", []).append(
+                {"text": mark["text"], "u": round(u, 6), "v": round(v, 6)}
+                | {k: mark[k] for k in ("font", "color") if k in mark}
+            )
+        fig["annotation_marks"] = kept

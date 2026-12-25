@@ -13,8 +13,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.
 - **The Format panel changes the graph as you edit.** With a curve, an axis or the legend selected, its settings are in the panel and act at once; a typed value or a dragged colour is one undo step. The full popup is still there: Format curve…, Format axis… and Format legend… (was Edit…), or a double-click.
 - The buttons of the graph popups (axis, curve, legend and the others) now read Apply on the left, then Cancel and OK on the right. When a value cannot be used, OK and Apply say why.
+
+### Fixed
+
+- The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
+- In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
 
 ## [0.62.0-rc1] - 2026-12-25
 
@@ -294,6 +300,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **A legend you place by hand exports where it stands on screen (#2080).** It used to land in the wrong place on every kind of plot. The box now stays whole on the plot window and on the exported page, and off the numbers, axis titles and angle labels, unless the list is too long for the page even at the smallest text size. A long list is laid out in columns, then its text is made smaller. The export starts from the columns you see. Where names wrap on screen it makes the text up to 20% smaller to come close to that width. The exported page has its own size and fonts and wraps no name, so it may lay out long names differently. A box you drop stays where you let it go; if it would cover one of those texts there, it moves to the nearest free spot. Where the exported page has no room at that place, the box takes the nearest free one; on a polar plot, whose exported labels are larger than on screen, that is common.
+- **Origin import: a legend that Origin draws above the plot stays above it (#2080).** It was moved into a corner of the plot, where it could cover curves and labels. The plot makes room for it, on screen and in every export, and a legend that Origin writes in several columns keeps them. Where there is no room above, it takes fewer columns or smaller text, or stands inside the plot. It no longer makes the plot's numbers smaller or runs over the next panel.
+- Polar export: a long radial axis title no longer prints over the 180° label (#2080).
+- **Origin `.opj` pages: panel letters outside a plot stay beside their own panel (#2080).** Some appeared inside a neighbouring panel.
+- An exported Origin page keeps a panel letter that would have fallen off its edge (#2080).
+- On a multi-panel page in a narrow window, a panel's legend in columns takes fewer columns rather than run past its frame (#2080).
+- On a multi-panel page in a narrow window, a panel no longer loses its Y axis numbers while there is room for them (#2080).
+- In an exported graph with two Y axes, a shaded region of the right axis no longer covers the curves of the left one (#2080).
 - Export: the automatic place of a reference-line label keeps off the curves of every Y axis, not only its own, as on screen. (#2068)
 - Export: a region shade on the right axis lies under the left axis' curves too, as on screen. (#2068)
 - Detector map to reflectivity: saving a second curve no longer repeats a name in the Library; the new one is named by what differs (sample, map file or setting), or numbered. (#2068)

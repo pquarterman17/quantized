@@ -29,9 +29,9 @@ describe("deriveShapeRows", () => {
     const shapes = [shape("s1", "arrow"), shape("s2", "rect"), shape("s3", "arrow"), shape("s4", "rect")];
     expect(deriveShapeRows(shapes)).toEqual([
       { id: "s1", kind: "arrow", label: "arrow 1" },
-      { id: "s2", kind: "rect", label: "rect 1" },
+      { id: "s2", kind: "rect", label: "rectangle 1" },
       { id: "s3", kind: "arrow", label: "arrow 2" },
-      { id: "s4", kind: "rect", label: "rect 2" },
+      { id: "s4", kind: "rect", label: "rectangle 2" },
     ]);
   });
 });

@@ -8,8 +8,8 @@ describe("commitLegendBounds", () => {
   it("commits position and size atomically and clears an Origin frame anchor", () => {
     const history = vi.spyOn(useApp.getState(), "recordHistory");
     useApp.setState({ legendFrameXY: [0.2, 0.3], legendSize: null });
-    commitLegendBounds([0.1, 0.15], [240, 120]);
-    expect(useApp.getState().legendXY).toEqual([0.1, 0.15]);
+    commitLegendBounds(() => [0.1, 0.15, 0, 0], [240, 120]);
+    expect(useApp.getState().legendXY).toEqual([0.1, 0.15, 0, 0]);
     expect(useApp.getState().legendFrameXY).toBeNull();
     expect(useApp.getState().legendSize).toEqual([240, 120]);
     expect(history).toHaveBeenCalledWith("resize legend");

@@ -19,7 +19,7 @@ describe("ShapePropertiesPanel", () => {
   it("lists every shape with its kind-scoped label", () => {
     renderPanel([ARROW, RECT]);
     expect(screen.getByText("arrow 1")).toBeInTheDocument();
-    expect(screen.getByText("rect 1")).toBeInTheDocument();
+    expect(screen.getByText("rectangle 1")).toBeInTheDocument();
   });
 
   it("edits coordinates through the required-numeric field", () => {
@@ -38,7 +38,7 @@ describe("ShapePropertiesPanel", () => {
   it("shows the fill color field only for rect/ellipse, never arrow/line", () => {
     renderPanel([ARROW, RECT]);
     expect(screen.queryByLabelText("arrow 1 fill")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("rect 1 fill")).toBeInTheDocument();
+    expect(screen.getByLabelText("rectangle 1 fill")).toBeInTheDocument();
   });
 
   it("edits stroke via a palette preset and the custom picker", () => {
@@ -58,7 +58,7 @@ describe("ShapePropertiesPanel", () => {
 
   it("edits fill via a palette preset for a fill-capable shape", () => {
     const { onStyle } = renderPanel([RECT]);
-    fireEvent.click(screen.getByLabelText("rect 1 fill preset 1"));
+    fireEvent.click(screen.getByLabelText("rectangle 1 fill preset 1"));
     expect(onStyle).toHaveBeenCalledWith("s2", { fill: "--series-1" });
   });
 
@@ -86,7 +86,7 @@ describe("ShapePropertiesPanel", () => {
     expect(onStyle).toHaveBeenLastCalledWith("s1", { kind: "arrow", look: { hd: "se" } });
     pickIcon("arrow 1 head shape", "bar");
     expect(onStyle).toHaveBeenLastCalledWith("s1", { kind: "line", look: { hd: "e", hk: "bar" } });
-    expect(screen.queryByLabelText("rect 1 heads")).toBeNull();
+    expect(screen.queryByLabelText("rectangle 1 heads")).toBeNull();
   });
 
   it("removes a shape via its remove button", () => {
