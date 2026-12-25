@@ -7,8 +7,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from quantized.calc.refl_fit import evaluate_reflectivity
-from quantized.calc.refl_layercheck import Refused, check_part
+from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity
+from quantized.calc.refl_layercheck import Refused, _finish, _values, check_part
 
 
 def _p(name: str, v: float, **kw: Any) -> dict[str, Any]:
@@ -52,6 +52,35 @@ def test_a_thick_oxide_is_supported_and_the_check_is_complete() -> None:
     assert out["refit"]["converged"] and out["refit"]["fits"] >= 3
     assert out["changed"] and out["changed"][0]["units"] is not None
     assert "no layer" not in v["message"].lower()
+
+
+def _off(params: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{**p, "value": min(p["value"] * 1.1, p["max"])} if p.get("vary") else p
+            for p in params]
+
+
+def test_a_fit_that_ran_out_of_evaluations_is_carried_on_to_its_end() -> None:
+    """Python 3.11 (scipy 1.17) crept along a limit until the evaluations were used up, and the
+    answer was "can't tell" with overwhelming evidence; carried on, the fit ended in a few."""
+    start, data = _off(_model(30.0)), _data(_model(30.0), 1)
+    kw: dict[str, Any] = {"weighting": "dr", "graded": None, "repeats": None, "max_nfev": 8}
+    short = fit_reflectivity(start, data, **kw)
+    assert not short["success"]
+    done = _finish({**short, "multistart": "kept"}, start, data, kw, None)
+    assert done["success"] and done["chi2"] < short["chi2"] and done["multistart"] == "kept"
+
+
+def test_a_fit_that_still_does_not_end_keeps_the_verdict_back() -> None:
+    out = check_part(_off(_model(30.0)), _data(_model(30.0), 1), {"kind": "layer", "layer": 2},
+                     max_nfev=1)
+    assert not out["refit"]["ok"] and out["verdict"]["state"] == "cannot_tell"
+    assert any("without converging" in w for w in out["warnings"])
+
+
+def test_a_fitted_value_one_digit_outside_its_limit_can_start_a_fit() -> None:
+    p = _p("L1.thickness", 300.0, vary=True, min=250.0, max=350.0)
+    fit = {"parameters": [{"name": "L1.thickness", "value": float(np.nextafter(350.0, 400.0))}]}
+    assert _values(fit, [p])[0]["value"] == 350.0
 
 
 def test_without_the_oxide_the_data_are_better_without_it() -> None:
