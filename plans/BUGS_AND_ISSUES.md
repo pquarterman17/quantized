@@ -159,6 +159,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
 | BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Open: a fix chain was written, failed three independent reviews and was backed out of PR #2023 (2026-12-24); it is preserved at `b45748d15` for a redesign |
+| BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Open** 2026-12-25: reproduced with numbers; a narrower case (one chain stuck opposite the cluster) now warns |
 
 ---
 
@@ -10127,3 +10128,32 @@ structure, never from thresholds on raw parameter magnitudes; count model evalua
 - [ ] Design note first (what is scaled, where, and how it is undone in every returned quantity)
 - [ ] Land as its own PR with a base-versus-new sweep over every registered model at x and y scales 1e-9, 1, 1e9
 - [ ] Independent review before merge
+
+## BUG-048 — DREAM can stay in the wrong orientation of a free magnetic angle and report converged
+
+**Found:** 2026-12-25, while making the angle-wrap test independent of the platform.
+
+**What happens.** Data built with the layer's angle at 180 degrees (antiparallel), the angle
+`L1.mangle` free with bounds -180..180 and started at 0. With default settings (10000 samples,
+burn 100, population 10), seeds 1 to 4 all gave a median within 0.05 of 0, `converged=True`,
+and a best chi-square of about 5.9e6 on roughly 280 points. The only warning was the standing
+one about the sign of the angles. With a shorter run and error bars three times larger, 36 of
+48 seeds stayed at 0 (34 of them `converged=True`): chi-square 653031 at 0 against 31 at 180.
+
+**Established.** The outcome depends on the seed, not only on the platform. Bounds 0..360
+started at 150 gave a median of 180.0 for all 48 seeds.
+
+**Assumed, not verified.** The derivative with respect to the angle vanishes at 0 and the
+likelihood is a narrow peak at each orientation, so no chain crosses. A least-squares fit run
+first may start the sampler elsewhere; that path was not tested.
+
+**Done so far.** The parameter-table note about draws wrapping past +-180 now also fires when
+one or two chains in ten are stuck opposite the cluster (it compared only the central 95 %
+width, which never shrank). Known limits of that note: three to five stuck chains in ten still
+give no note; a minority mode of about 16 to 25 % exactly opposite a cluster away from the cut
+gets the note with advice that does not apply.
+
+**Options.** Warn when the best reduced chi-square is far above 1 (the result is then not a
+posterior of a fitting model); start part of the population at the mirrored and the
+antiparallel angle; refuse `converged=True` when the best chi-square is that far from the
+number of points. Each is a behaviour change and needs its own old-versus-new comparison.

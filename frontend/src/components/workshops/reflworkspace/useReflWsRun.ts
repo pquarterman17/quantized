@@ -36,7 +36,7 @@ import { useReflFitHistory, type ReflFitHistory } from "../reflectivity/useReflF
 import type { ModelLayer, Radiation } from "../reflectivity/reflModelTypes";
 import { fittedValues } from "./reflWsResults";
 import { beginFit, setFitCurrent, silently, useReflUndo } from "./reflWsUndo";
-import { channelStacks, setNamesOf, wantsWavelength, wsFitBody, type WsRequestTemplate } from "./reflWsBody";
+import { channelSettings, setNamesOf, wantsWavelength, wsFitBody, type WsRequestTemplate } from "./reflWsBody";
 
 /** What a run needs from the compile step. */
 export interface ReflWsRunPlan {
@@ -117,7 +117,7 @@ export function useReflWsRun(
 
   const bindings = plan?.bindings ?? [];
   const settings = plan?.settings;
-  const stacks = useMemo(() => channelStacks(plan?.request ?? {}), [plan?.request]);
+  const stacks = useMemo(() => channelSettings(plan?.request ?? {}), [plan?.request]);
   const model = useMemo(
     () => ({
       layers: plan?.model.layers ?? [],
