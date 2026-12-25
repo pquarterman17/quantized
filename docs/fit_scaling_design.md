@@ -250,9 +250,9 @@ No guard is removed or relaxed.
   narrower than 5 % of its position can also stop near, not at, the optimum;
 * **random starts decades from the optimum.** The simplex takes a different path in
   other units, so which of them succeed changes. Measured over 14 models, 49
-  scale pairs and starts 0.5 to 9 decades off (3249 fits): 343 fits that failed now
+  scale pairs and starts 0.5 to 9 decades off (3622 fits): 371 fits that failed now
   reach the optimum, 50 that reached it no longer do, and wrong fits reported as
-  converged fall from 404 to 286 (239 for the same starts on the old engine
+  converged fall from 418 to 275 (233 for the same starts on the old engine
   at unit scale).
 
 ## 7. What will be proved
