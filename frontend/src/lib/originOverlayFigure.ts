@@ -291,6 +291,11 @@ export function buildOverlayDataset(
   const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || needsOwnColumns(datasets, figure, y2Figure) || masked || hostedBound.length > 0 || extraBound.length > 0;
   const assembled = assembleOverlay(allBound, figure.name || "", own);
   if (!assembled) return assembled;
+  const titled = figure.x_title_curve === undefined ? undefined : main.bound[main.cols.get(figure.x_title_curve) ?? -1];
+  if (titled) {
+    const { x_column_long, x_column_unit } = assembleOverlay([titled], "", true)?.metadata ?? {};
+    assembled.metadata = { ...assembled.metadata, x_column_long, x_column_unit };
+  }
   const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };
   if (Object.keys(hidden).length) stacked.metadata = { ...stacked.metadata, origin_masked_hidden: hidden };
   const out = window ? windowOverlay(stacked, allBound, window) : stacked;

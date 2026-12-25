@@ -90,6 +90,9 @@ function axesOf(parts: Loose[]): Loose {
     base[`${a}_title_auto`] = from[`${a}_title_auto`];
     if (from.text_pt?.[`${a}_title`]) base.text_pt = { ...base.text_pt, [`${a}_title`]: from.text_pt[`${a}_title`] };
   }
+  // an automatic X title names the X of the layer that shows it, not of every layer on the frame
+  const auto = base.x_title ? -1 : parts.findIndex((p) => !p.x_title_hidden);
+  if (auto > 0 && parts[auto].curves?.length) base.x_title_curve = parts.slice(0, auto).reduce((n, p) => n + (p.curves?.length ?? 0), 0);
   const hidden = ["x", "y"].filter((a) => parts.every((p) => p.tick_labels_hidden?.includes(a)));
   base.tick_labels_hidden = hidden.length ? hidden : undefined;
   if (parts.every((p) => p.axis_sides)) base.axis_sides = [...new Set(parts.flatMap((p) => p.axis_sides!))];

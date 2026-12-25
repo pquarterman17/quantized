@@ -324,6 +324,8 @@ export interface OriginFigure {
   map_plot_not_decoded?: boolean;
   /** App-side: the numbers of the layers read as this one (`lib/originSharedAxes`). */
   layers_joined?: number[];
+  /** App-side: the curve whose X names the automatic X title, where layers read as one do not all show a title. */
+  x_title_curve?: number;
   /** The graph page's (width, height) in the SAME page units as `frame`
    *  (`figure_geometry.opj_page_size`, `opju_page_record`). null/absent = not
    *  decoded/implausible — never guessed. Shared by every layer of one page. */

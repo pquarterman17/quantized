@@ -61,6 +61,12 @@ describe("the overlay of such a layer", () => {
     expect(overlayCurveStyles(d)[1]?.color).toBe("#FF0000");
   });
 
+  it("titles the X axis by the curve a joined page names, not by every X on it", () => {
+    const f = fig(curve("H", "I"), curve("G", "I"));
+    expect(buildOverlayDataset(f, [book])!.metadata!.x_column_long).toBe("aitch / gee");
+    expect(buildOverlayDataset({ ...f, x_title_curve: 1 }, [book])!.metadata!.x_column_long).toBe("gee");
+  });
+
   it("draws a function beside a sheet curve, named by its formula's plot name", () => {
     const f = { book: "", x: "", y: "F1", color: "#00FF00", function: { formula: "2*x", x: [0, 1], y: [0, 2] } } as OriginCurve;
     const d = buildOverlayDataset(fig(curve("H", "I"), f), [book])!;

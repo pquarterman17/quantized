@@ -34,6 +34,14 @@ describe("joinSharedAxes", () => {
     expect(got.map(ys)).toEqual([["C", "D", "E"], ["X"]]);
   });
 
+  it("says which curve names an automatic X title: the first of the layer that shows one", () => {
+    const hides = { x_title: "", x_title_hidden: true };
+    const at = (...p: OriginFigureEntry[]) => joinSharedAxes(p)[0].figure.x_title_curve;
+    expect(at(layer(1, ["C", "D"], hides), layer(2, ["E"], { x_title: "" }))).toBe(2);
+    expect(at(layer(1, ["C"], { x_title: "" }), layer(2, ["E"], hides))).toBeUndefined();
+    expect(at(layer(1, ["C"], hides), layer(2, ["E"], { x_title: "Time" }))).toBeUndefined(); // typed
+  });
+
   it("takes titles and tick labels from the layer that draws them", () => {
     const hidden = { tick_labels_hidden: ["x", "y"], axis_sides: [], x_title: "", y_title: "", x_title_hidden: true, y_title_hidden: true };
     const shows: Partial<OriginFigure> = { axis_sides: ["bottom", "left"], x_title: "Time (s)", y_title: "Risk", x_step: 5 };
