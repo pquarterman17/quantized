@@ -32,27 +32,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - **Compare models, the model scan, the standard curve and the Bumps fit ignored the panel's Fit range** (and picked rows) and used every row. They now use the same rows as the Fit button.
 - **Errors of tied fit parameters** were wrong when a tie divides by a very small fitted value (rate = 1/tau with tau below about 1 ns in seconds: 100 times too small at 100 ps).
-
 - **Confidence and prediction bands** were wrong when a fitted parameter was very small in its units, such as a lifetime of nanoseconds in seconds (up to 36 % off).
-
 - **Compare models** fitted registry models differently from the Fit button (no retry from the default start, no default holds) and ranked fits that had not converged, with ΔAICc and F-test p-values. It now fits them as Fit does and marks unconverged ones, which get neither.
-
 - **`qz run` did not report fits that failed.** A fit step that did not converge, or whose peak was not where the data are, was listed as ok with its parameters in the summary; `run-report.json` and the console now say so.
-
-- **`qz run` and `quantized.api.fit_model` could fit differently from the app.** They lacked the app's retry from the model's default start, its stalled-fit and pole-collapse flags, and its peak-range notes; on some data the residual was many times the app's. Rerun recipes and scripts that fit.
-
 - **Fit report statistics** from the API or library could read RSS 0 and R² 1 when a residual was not a number, and R² of about −1e15 for constant data; both are now left blank.
-
-- **Quadratic standard curve that turns within the standards**: a response outside their range is reached on both sides; it is now reported as ambiguous instead of as one of the two, marked only "extrapolated".
-
+- **Quadratic standard curve that turns within the standards**: a response outside their range is reached on both sides; it is now reported as ambiguous instead of as one of the two, marked only "extrapolated". When one side is more than ten times nearer the standards than the other, that one is still read and marked "extrapolated".
 - **4-parameter logistic standard curve**: when the standards do not determine a parameter (it stops on the fit's limit), the interval and standard errors are no longer given; they described the limit, not the data.
-
 - **Standard curve with flat standards** (every response equal) is refused; it could report a concentration such as 5e16, or 0 for the constant itself.
-
 - **Standard curve in small or large units.** A 4-parameter logistic on very small numbers (picomolar concentrations in mol/L, or responses near 1e-8) stopped on its start values and read unknowns off that curve.
-
-- **Better starting values for hysteresis loops, delayed rises and sawtooth waves.** The automatic guess for the Hysteresis models was the same fixed numbers for any data, and for ExpAssocDelay1 and SawtoothWave it could miss the onset or the period, so a fit could stop on a wrong curve and still report success.
-- **Several automatic fits that came back as the wrong curve now find the right one.** When the automatic start fits poorly, a second start derived from the data is tried (lines and polynomials, exponentials, peaks, power laws, sigmoids, Curie-Weiss, the hysteresis and Langevin models, delayed rises, sawtooth). Examples that returned a wrong curve, sometimes marked converged: a rising exponential decay (negative amplitude), a cubic on x near 1e-6, a Tanh on x near 1000, a tanh loop in tesla, approach to saturation. Refit results from such data.
+- **Better starting values for hysteresis loops, approach to saturation, delayed rises and sawtooth waves.** The automatic guess for Tanh Hysteresis, Two-Component (F+P), Approach to Saturation and Langevin + Background was the same fixed numbers for any data, and for ExpAssocDelay1 and SawtoothWave it could miss the onset or the period, so a fit could stop on a wrong curve and still report success.
+- **Several automatic fits that came back as the wrong curve now find the right one.** When the automatic start and the model's default start both fit poorly, a third start derived from the data is tried (exponentials, peaks, power laws, sigmoids, Langevin, two delayed rises) and used only when it fits clearly better; a warning says so. Examples that returned a wrong curve, sometimes marked converged: a rising exponential decay (negative amplitude), a Tanh on x near 1000, a peak or dip at the edge of the range. Refit results from such data.
 - **Automatic starting values no longer depend on the row order.** For the built-in line, decay, sigmoid, peak and power models the guess read the first and last rows as the ends of the x axis, so a sweep recorded from high to low x, or unsorted data, could start from nonsense (a negative Gaussian width, a fit to the wrong slope).
 - Quantile regression standard errors at quantiles other than 0.5 can differ from earlier versions (coefficients do not): the points the line passes through were given an arbitrary sign by rounding, and are now treated as zero residuals, as documented.
 - Curve Fit's Advanced tab: the ODR/York, robust/quantile and piecewise/convolution/ODE fits ignored the panel's Fit range (and a curve's own row limit) and fitted every row. They now read the same rows as the Fit button.
@@ -62,10 +51,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Geometric ellipse fits of very small-valued points (around 1e-13) returned the quick algebraic fit unrefined while reporting it as the orthogonal-distance fit.
 - Convolution fits of very small Y values (around 1e-13) returned the starting guess as the fitted parameters.
 - Piecewise-linear fits with very small Y values (around 1e-9) left the breakpoint at its coarse starting position (6.50 instead of 6.30 on a test line) with a tenfold larger uncertainty.
-- Tukey bisquare fits depended on the data's magnitude: with Y around 1e-9 the iteration stopped early (not the converged robust line), around 1e-13 the fit was refused, and a polynomial over X with a large offset (time stamps) was refused as rank deficient.
-- Robust-loss fits (soft-L1, Huber, Cauchy) depended on the size of the Y values: around 1e-9 or 1e9 the solver stopped near its starting values and reported that as the fit.
-- Quantile regression depended on the size of the numbers: Y values around 1e-9 (or X around 1e-12) returned coefficients of zero, and a polynomial over X with a large offset was refused as rank deficient. It is now solved in centred, unit-range variables; ordinary data give the same coefficients.
-- **PearsonVII with mu below 0.5** (reachable only with the bounds removed) reported an area for a shape that has none; it is now undefined.
+- Tukey bisquare fits depended on the data's magnitude: with Y around 1e-9 the iteration stopped early (not the converged robust line), and around 1e-13 the fit was refused.
+- Robust-loss fits (soft-L1, Huber, Cauchy) depended on the size of the Y values: around 1e-9 the solver stopped near its starting values, and around 1e9 a parameter that started at 0 stayed there, and both were reported as the fit.
+- Quantile regression depended on the size of the Y values: around 1e-9 it returned coefficients of zero. Ordinary data give the same coefficients.
+- **PearsonVII with m at or below 0.5** (reachable only with the bounds removed) reported an area for a shape that has none; it is now undefined.
 - **Giddings at x = 0** was undefined (NaN), so a fit to a trace starting at time zero failed; it now takes the function's limit there.
 - **SANS cylinder at negative Q** returned the zero-angle intensity; it now gives the value at |Q|, as the sphere and shell do.
 - **Weibull3 with w2 below 1** drew a flat line at y0 (or an unrelated curve at w2 = 0.5) although the function is undefined there; it is now reported as undefined.
@@ -196,6 +185,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- A linear standard curve whose responses average zero has its standard errors and intervals; they were blank with no reason given.
 - Curve fit: **Logistic (Origin)** and **Logistic5** now fit data that includes x = 0 (a zero-dose control); before, the model was undefined there and the fit stayed at its start values with a warning.
 - Find Y from X now says when the fitted curve has no finite value at that X, instead of showing nothing.
 - Piecewise fit: a trailing comma in 'Fixed at' no longer adds a breakpoint held at x = 0.

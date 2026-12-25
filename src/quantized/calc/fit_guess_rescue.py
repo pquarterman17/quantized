@@ -2,11 +2,11 @@
 
 Pure calc layer. The MATLAB-port heuristics of ``fit_autoguess`` are kept as they
 are (golden parity), but they assume a particular shape: an exponential decay
-that falls, a Tanh guessed like a Logistic (twice the amplitude), polynomials
-started from the end points. :func:`rescue_start` is only asked when that start
+that falls, a Tanh guessed like a Logistic (twice the amplitude). Polynomials are not
+here: ``fit_poly_rescue`` solves them exactly. :func:`rescue_start` is only asked when that start
 fitted poorly (``fit_start_fallback``). It uses variable projection
 (``fit_guess_tools.varpro``): the nonlinear parameters are scanned and polished,
-the linear ones solved exactly. The magnetometry hysteresis models have no
+the linear ones solved exactly. Most hysteresis models have no
 MATLAB heuristic at all, so ``auto_guess`` uses this for them directly.
 """
 
@@ -59,18 +59,6 @@ def _solve(
         return a if np.all(np.isfinite(a)) else None
 
     return varpro(design, y, grid, starts=3, accept=accept)
-
-
-# ── Polynomials ─────────────────────────────────────────────────────────
-def _poly(degree: int) -> _Guess:
-    def guess(x: FloatArray, y: FloatArray) -> list[float] | None:
-        # Fitted on a shifted and scaled x, then expanded: stable for x near 1e-6 or 1e6.
-        c = np.polynomial.Polynomial.fit(x, y, degree).convert().coef
-        full = np.zeros(degree + 1)
-        full[: c.size] = c
-        return [float(v) for v in full[::-1]]  # these models list the highest power first
-
-    return guess
 
 
 # ── Exponentials ────────────────────────────────────────────────────────
@@ -225,10 +213,6 @@ def _loop(two_part: bool) -> _Guess:
     return guess
 
 
-def _linear_background(x: FloatArray, y: FloatArray) -> list[float] | None:
-    return _poly(1)(x, y)
-
-
 def _approach(x: FloatArray, y: FloatArray) -> list[float] | None:
     h = np.abs(x)
     if not np.all(h > 0):
@@ -342,10 +326,6 @@ def _sawtooth(x: FloatArray, y: FloatArray) -> list[float] | None:
 
 
 _RESCUES: dict[str, _Guess] = {
-    "Linear": _poly(1),
-    "Quadratic": _poly(2),
-    "Cubic": _poly(3),
-    "Poly 4": _poly(4),
     "Exponential Decay": _exponential(-1.0),
     "Exponential Growth": _exponential(1.0),
     "Saturation Growth": _exponential(-1.0, rise=True),
@@ -361,7 +341,6 @@ _RESCUES: dict[str, _Guess] = {
     "Curie-Weiss": _curie_weiss,
     "Tanh Hysteresis": _loop(False),
     "Two-Component (F+P)": _loop(True),
-    "Linear Background": _linear_background,
     "Approach to Saturation": _approach,
     "Langevin + Background": _langevin(True),
     "Langevin": _langevin(False),
@@ -373,8 +352,8 @@ _RESCUES: dict[str, _Guess] = {
 # Models ``auto_guess`` starts from this module directly: no MATLAB heuristic to keep, and the
 # registry or grid start misses without the fit looking poor (a kink or a jump reads as noise).
 DIRECT_MODELS = frozenset({
-    "Tanh Hysteresis", "Two-Component (F+P)", "Linear Background", "Approach to Saturation",
-    "Langevin + Background", "ExpAssocDelay1", "SawtoothWave",
+    "Tanh Hysteresis", "Two-Component (F+P)", "Approach to Saturation", "Langevin + Background",
+    "ExpAssocDelay1", "SawtoothWave",
 })
 
 

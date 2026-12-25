@@ -43,6 +43,14 @@ CASES: dict[str, tuple[str, Any, Any]] = {
         "Approach to Saturation", np.linspace(5000.0, 50000.0, 91),
         800.0 * (1 - 300.0 / np.linspace(5000.0, 50000.0, 91)
                  - 1e6 / np.linspace(5000.0, 50000.0, 91) ** 2)),
+    "stretched rise in the first hundredth": (
+        "Stretched Exponential", np.geomspace(1e-3, 1.0, 101),
+        10.0 - 1.589 * np.exp(-((np.geomspace(1e-3, 1.0, 101) / 0.01043) ** 0.9747))),
+    "Curie-Weiss below theta": (
+        "Curie-Weiss", np.linspace(1.0, 4.0, 13), 100.0 / (np.linspace(1.0, 4.0, 13) - 20.0)),
+    "sharp Stoner-Wohlfarth loop": (
+        "Stoner-Wohlfarth", np.linspace(-1.0, 1.0, 6),
+        1e9 * np.tanh((np.linspace(-1, 1, 6) - np.sign(np.linspace(-1, 1, 6)) * 0.49) / 0.036)),
     "two delayed rises": (
         "ExpAssocDelay2", _T,
         0.9253498336311247 + 0.8539902500866545 * _rise(0.8012858880071985, 1.034053648911084)
