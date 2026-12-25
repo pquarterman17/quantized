@@ -259,7 +259,8 @@ def _real(ax: Any, axis: str) -> tuple[Any, str, bool]:
 def mask_nonpositive(ax: Any, axis: str) -> None:
     """NaN every value <= 0 in the drawn copy of ``ax``'s data lines along
     ``axis`` (see the module doc)."""
-    ax, axis, turned = _real(ax, axis)
+    i = 0 if axis == "x" else 1  # the logical axis: 0 = X
+    ax, axis, _ = _real(ax, axis)
     dropped = 0
     for line in ax.lines:
         if line.get_transform() != ax.transData:
@@ -269,10 +270,8 @@ def mask_nonpositive(ax: Any, axis: str) -> None:
         # for a fitted connector its rows, not the samples of the path through them
         data = getattr(line, ROWS_ATTR, None)  # logical (x, y), whatever way the plot is turned
         if data is not None:
-            i = int((axis == "y") != turned)
             at, other = (np.asarray(data[k], dtype=float) for k in (i, 1 - i))
         else:
-            i = 0 if axis == "x" else 1
             at, other = v, np.asarray(line.get_ydata() if axis == "x" else line.get_xdata())
         shown = np.isfinite(other) if i == 0 else True  # a blank X still hides a Y
         caps = {id(c) for e in ax.containers if isinstance(e, ErrorbarContainer) for c in e[1]}
@@ -280,7 +279,7 @@ def mask_nonpositive(ax: Any, axis: str) -> None:
         ax.figure.__dict__.setdefault(_HIDDEN, set()).update((id(line), int(r)) for r in rows)
         dropped += rows.size
         if v.size and np.any(v <= 0):
-            if axis == "x":  # the canvas still reads these rows as finite (``scan_of``)
+            if i == 0:  # the canvas still reads these rows as finite (``scan_of``)
                 line.__dict__[_XS] = v
             masked = np.where(v > 0, v, np.nan)
             line.set_xdata(masked) if axis == "x" else line.set_ydata(masked)

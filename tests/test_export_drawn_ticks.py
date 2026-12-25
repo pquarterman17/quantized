@@ -304,3 +304,17 @@ def test_the_log_note_counts_a_fitted_connectors_rows_not_its_path(
     _, warnings = _render(monkeypatch, body)
     hidden = sum(1 for v in (x if axis == "x" else y) if v <= 0)  # 5 of x, 11 of y
     assert f"{hidden} non-positive points hidden on the log axis" in warnings, warnings
+
+
+@pytest.mark.parametrize("turned", [False, True])
+def test_the_value_range_beside_a_log_x_with_non_positive_x_is_the_screens(
+    monkeypatch: pytest.MonkeyPatch, turned: bool
+) -> None:
+    x = [-2 + i / 2 for i in range(40)]
+    y = [20 + 10 * float(np.sin(i / 5)) for i in range(40)]
+    body = {"dataset": _data(x, y), "y_keys": [0], "x_scale": "log"}
+    if turned:
+        body["overrides"] = {"exchange_xy": True}
+    ax = _render(monkeypatch, body)[0].axes[0]
+    # uPlot's rangeNum of the drawn rows (x > 0), by hand: 10.0..30.0 less and more a tenth
+    assert list(ax.get_xlim() if turned else ax.get_ylim()) == [8.0, 32.0]
