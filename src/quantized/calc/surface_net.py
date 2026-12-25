@@ -55,6 +55,7 @@ CENTERING_OFFSETS: dict[str, tuple[tuple[float, float, float], ...]] = {
 }
 
 _MAX_INDEX = 6  # |h|, |k|, |l| above this are refused (search box grows with them)
+_MAX_REACH = 60
 _TOL = 1e-9
 
 
@@ -98,17 +99,46 @@ def _plane_indices(hkl: Sequence[int]) -> tuple[int, int, int]:
     return idx[0] // g, idx[1] // g, idx[2] // g
 
 
-def _in_plane_translations(hkl: tuple[int, int, int], centering: str) -> NDArray[np.float64]:
-    """Fractional lattice translations t with h·t1 + k·t2 + l·t3 = 0 (t ≠ 0)."""
+def _in_plane_translations(
+    hkl: tuple[int, int, int], centering: str, reach: int = 0
+) -> NDArray[np.float64]:
+    """Fractional lattice translations t with h·t1 + k·t2 + l·t3 = 0 (t ≠ 0), searched
+    over |t_i| <= the larger of ``reach`` and the box that fits an ordinary cell."""
     if centering not in CENTERING_OFFSETS:
         raise ValueError(f'unknown centering "{centering}" (one of {", ".join(CENTERING_OFFSETS)})')
-    n = 2 * max(abs(x) for x in hkl) + 2
+    n = max(2 * max(abs(x) for x in hkl) + 2, reach)
+    if n > _MAX_REACH:
+        raise ValueError("the cell is too skewed to search; give its reduced (conventional) cell")
     rng = np.arange(-n, n + 1, dtype=float)
     grid = np.stack(np.meshgrid(rng, rng, rng, indexing="ij"), axis=-1).reshape(-1, 3)
     pts = np.concatenate([grid + np.asarray(off) for off in CENTERING_OFFSETS[centering]])
     dot = pts @ np.asarray(hkl, dtype=float)
     keep = (np.abs(dot) < _TOL) & (np.abs(pts).sum(axis=1) > _TOL)
     return np.asarray(pts[keep], dtype=float)
+
+
+def _minima(
+    cell: NDArray[np.float64], frac: NDArray[np.float64]
+) -> tuple[NDArray[np.float64], NDArray[np.float64], int]:
+    """``(frac, cart)`` sorted by length, and the row of the second successive minimum."""
+    cart = frac @ cell
+    lengths = np.linalg.norm(cart, axis=1)
+    # Deterministic order: by length, then by the fractional components.
+    order = np.lexsort((frac[:, 2], frac[:, 1], frac[:, 0], np.round(lengths, 9)))
+    frac, cart, lengths = frac[order], cart[order], lengths[order]
+    if frac.shape[0] == 0:
+        raise ValueError("no in-plane lattice translations found")
+    i2 = next(
+        (
+            j
+            for j in range(1, len(cart))
+            if np.linalg.norm(np.cross(cart[0], cart[j])) > 1e-6 * lengths[0] * lengths[j]
+        ),
+        None,
+    )
+    if i2 is None:
+        raise ValueError("could not find two independent in-plane translations")
+    return frac, cart, i2
 
 
 def surface_net(
@@ -138,26 +168,15 @@ def surface_net(
         raise ValueError("4-index (h k i l) planes need a hexagonal-axes cell (a = b, gamma = 120)")
     plane = _plane_indices(hkl)
     cen = centering.strip().upper()
-    frac = _in_plane_translations(plane, cen)
-    cart = frac @ cell
-    lengths = np.linalg.norm(cart, axis=1)
-    # Deterministic order: by length, then by the fractional components.
-    order = np.lexsort((frac[:, 2], frac[:, 1], frac[:, 0], np.round(lengths, 9)))
-    frac, cart, lengths = frac[order], cart[order], lengths[order]
-    if frac.shape[0] == 0:
-        raise ValueError("no in-plane lattice translations found")
+    # A translation of length L has |t_i| <= L * |a_i*|, so a box of that size around
+    # the second minimum found holds every shorter vector (a skewed cell needs more).
+    dual = float(np.max(np.linalg.norm(np.linalg.inv(cell), axis=0)))
+    frac, cart, i2 = _minima(cell, _in_plane_translations(plane, cen))
+    reach = int(math.ceil(float(np.linalg.norm(cart[i2])) * dual))
+    if reach > 2 * max(abs(x) for x in plane) + 2:
+        frac, cart, i2 = _minima(cell, _in_plane_translations(plane, cen, reach))
     i1 = 0
     u_vec = cart[i1]
-    i2 = next(
-        (
-            j
-            for j in range(1, len(cart))
-            if np.linalg.norm(np.cross(u_vec, cart[j])) > 1e-6 * lengths[i1] * lengths[j]
-        ),
-        None,
-    )
-    if i2 is None:
-        raise ValueError("could not find two independent in-plane translations")
     u_frac, v_frac, v_vec = frac[i1], frac[i2], cart[i2]
     if float(u_vec @ v_vec) > 0:  # obtuse convention: gamma in [90, 120]
         v_frac, v_vec = -v_frac, -v_vec
