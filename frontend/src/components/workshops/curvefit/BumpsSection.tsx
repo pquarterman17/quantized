@@ -66,7 +66,7 @@ export default function BumpsSection({ modelName }: { modelName: string }) {
             <Button
               variant="primary"
               size="sm"
-              disabled={!hasDataset || busy}
+              disabled={!hasDataset || busy} disabledReason={!hasDataset ? "Select a dataset first." : busy && "Still working; wait for it to finish."}
               onClick={() => void run(modelName)}
             >
               {busy ? "Fitting…" : engine === "dream" ? "Sample posterior" : "Fit (bumps)"}

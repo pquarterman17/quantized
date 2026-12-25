@@ -54,7 +54,7 @@ import type { ExtraYAxis } from "../lib/multiYModel";
 import { WORKFLOW_DEFAULTS, workflowPrefsSlot } from "../lib/workflowPrefs";
 import type { AppState } from "./useApp";
 import { restoreTouching } from "./historyTouch";
-import { mirrorNav, restorePatch, snapshotOf, type HistorySnapshot } from "./historySnapshot";
+import { mirrorNav, restorePatch, snapshotOf, viewPairing, type HistorySnapshot } from "./historySnapshot";
 
 /** Bounded stack depth, oldest evicted first. The default; the live cap is Preferences ▸ General "Undo steps". */
 export const HISTORY_DEPTH = WORKFLOW_DEFAULTS.undoDepth;
@@ -424,7 +424,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
           history: rest,
           future: [...s.future, { label: top.label, snapshot: mirrorNav(top.snapshot, snapshotOf(s)), seq: seq() }].slice(-depth()),
           status: `Undid ${top.label}`,
-          ...restorePatch(s, top.snapshot),
+          ...restorePatch(s, top.snapshot), ...viewPairing.current?.stacks(s, top.snapshot, "undo"),
         };
       }), set),
     redo: () =>
@@ -435,7 +435,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
           future: s.future.slice(0, -1),
           history: [...s.history, { label: top.label, snapshot: mirrorNav(top.snapshot, snapshotOf(s)), seq: seq() }].slice(-depth()),
           status: `Redid ${top.label}`,
-          ...restorePatch(s, top.snapshot),
+          ...restorePatch(s, top.snapshot), ...viewPairing.current?.stacks(s, top.snapshot, "redo"),
         };
       }), set),
     recordView: (before, after) =>
@@ -462,7 +462,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
         };
       }),
     backView: () =>
-      set((s) => {
+      viewPairing.current?.through(get, set, "back") || set((s) => {
         const entry = s.viewHistory[s.viewHistory.length - 1];
         if (!entry) return {};
         return {
@@ -476,7 +476,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
         };
       }),
     forwardView: () =>
-      set((s) => {
+      viewPairing.current?.through(get, set, "forward") || set((s) => {
         const entry = s.viewFuture[s.viewFuture.length - 1];
         if (!entry) return {};
         return {

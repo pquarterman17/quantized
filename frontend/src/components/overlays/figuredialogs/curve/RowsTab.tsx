@@ -7,6 +7,7 @@ import { curveRowsLayoutRefusal, resolveCurveRows, sanitizeCurveRows, type Curve
 import { useApp } from "../../../../store/useApp";
 import BufferedNumberField from "../../../primitives/BufferedNumberField";
 import { tabRow, type CurveTabProps } from "./curveTabProps";
+import { Button } from "../../../primitives/ButtonSelect";
 
 export default function RowsTab({ channel, style, setSeriesStyle, ctx }: CurveTabProps) {
   const refusal = useApp((s) => curveRowsLayoutRefusal(s));
@@ -38,7 +39,7 @@ export default function RowsTab({ channel, style, setSeriesStyle, ctx }: CurveTa
         {rows ? `${span.refusal ?? `${span.label} of ${n.toLocaleString()} (${span.count.toLocaleString()} row${span.count === 1 ? "" : "s"})`}. Fits and statistics on this curve read the same rows.${span.every > 1 ? " With every n-th the curve is drawn as separate points; the line does not join them." : ""}` : "Every row (or the plot's own row window, if it has one)."}
       </div>
       <div>
-        <button type="button" className="qz-btn qz-ghost" disabled={!rows || !!refusal} onClick={() => setSeriesStyle(channel, { rows: undefined })}>All rows</button>
+        <Button type="button" variant="ghost" disabled={!rows || !!refusal} onClick={() => setSeriesStyle(channel, { rows: undefined })}>All rows</Button>
       </div>
     </div>
   );

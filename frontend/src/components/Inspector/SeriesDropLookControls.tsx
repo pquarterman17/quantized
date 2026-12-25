@@ -6,6 +6,7 @@ import type { SeriesStyle } from "../../lib/types";
 import { NumberField } from "../primitives/NumberField";
 import IconSelect from "../primitives/IconSelect";
 import { dashOptions } from "../primitives/iconPictures";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   style: SeriesStyle;
@@ -24,7 +25,7 @@ export default function SeriesDropLookControls({ style, set }: Props) {
         onChange={(e) => set({ dropColor: e.target.value }, "drop-color")} style={{ width: 24, height: 22, padding: 0, border: "1px solid var(--border)" }}
       />
       {style.dropColor && (
-        <button type="button" className="qz-btn qz-ghost qz-sm" aria-label="Drop line colour: the curve's" title="Back to the curve's colour" onClick={() => set({ dropColor: undefined })}>×</button>
+        <Button type="button" variant="ghost" size="sm" aria-label="Drop line colour: the curve's" title="Back to the curve's colour" onClick={() => set({ dropColor: undefined })}>×</Button>
       )}
       <NumberField
         aria-label="Drop line width" presets="line" title={`Width in points, ${DROP_WIDTH.min} to ${DROP_WIDTH.max} (1 when empty)`} unit="pt" width={48} placeholder="1"
