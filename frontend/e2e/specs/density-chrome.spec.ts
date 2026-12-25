@@ -40,11 +40,11 @@ test("sheet rows are one line in the Library and the Action bar is one Tab stop"
   expect(boxes[9].bottom).toBeLessThanOrEqual((lib?.y ?? 0) + libH);
   expect(boxes[0].top).toBeGreaterThanOrEqual(lib?.y ?? 0);
 
-  // The row is the workbook: its grip drags the WORKBOOK onto a folder ...
+  // The row is the workbook: dragging it drags the WORKBOOK onto a folder ...
   await newFolder(page);
   const folderHead = page.locator(".qzk-folder-head:not(.qzk-workbook-row)").first();
   await expect(folderHead).toBeVisible();
-  await page.locator('[data-ds-id]', { hasText: "loop3" }).locator(".qzk-drag-handle").dragTo(folderHead);
+  await page.locator('[data-ds-id]', { hasText: "loop3" }).dragTo(folderHead);
   const state = (): Promise<{ folderId?: string; wbFolder?: string; wbName?: string; dsName?: string; folders: number }> =>
     page.evaluate(() => {
       const st = (window as unknown as { __qz: { useApp: { getState: () => { workbooks: { id: string; name: string; folderId?: string }[]; datasets: { name: string; workbookId?: string }[]; folders: { id: string }[] } } } }).__qz.useApp.getState();

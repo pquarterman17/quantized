@@ -222,7 +222,7 @@ body {
 /* ── library ── */
 /* position:relative anchors the panel-width resizer (below) to this panel's
    own box rather than the nearest positioned ancestor further up the tree. */
-.qzk-library { position: relative; container-type: inline-size; background: var(--surface-1); border-right: 1px solid var(--border-soft); overflow-y: auto; padding: var(--pad); display: flex; flex-direction: column; gap: var(--pad); }
+.qzk-library { position: relative; container: library / inline-size; background: var(--surface-1); border-right: 1px solid var(--border-soft); overflow-y: auto; padding: var(--pad); display: flex; flex-direction: column; gap: var(--pad); }
 .qzk-library.dragover { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--accent-soft); }
 /* Sticky inside the scrolling .qzk-library: opaque, and it absorbs the panel's top
    padding (sticky offsets are measured from the padding-inset edge, hence the
@@ -625,6 +625,8 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
 .qzk-drag-handle:focus { opacity: 1; outline: none; }
 .qzk-drag-handle:focus { box-shadow: 0 0 0 2px var(--focus-ring); }
 .qzk-drag-handle:active { cursor: grabbing; }
+/* A narrow Library (210 px by default) gives the Tree's grip mark to the name: the whole row drags without it. */
+@container library (max-width: 280px) { :is(.qzk-ds, .qzk-folder-head) .qzk-drag-handle { display: none; } }
 
 /* GUI_INTERACTION #3 sub-item 2b: the resting "this is a legal drop target"
    tint — every OTHER folder row lights up the instant a dataset/folder drag
