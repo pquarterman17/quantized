@@ -174,6 +174,10 @@ def _datetime_epoch(token: str) -> float | None:
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
+        # Every fallback format has two "/" or two "."; a text cell without them
+        # skips nine slow ``strptime`` attempts (100k rows: about 10 s).
+        if value.count("/") < 2 and value.count(".") < 2:
+            return None
         for fmt in DATE_FORMATS:  # (`_date_formats`: US slash, dotted, year-first)
             try:
                 parsed = datetime.strptime(value, fmt)
