@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Quadratic standard curve that turns within the standards**: a response outside their range is reached on both sides; it is now reported as ambiguous instead of as one of the two, marked only "extrapolated".
+
 - **4-parameter logistic standard curve**: when the standards do not determine a parameter (it stops on the fit's limit), the interval and standard errors are no longer given; they described the limit, not the data.
 
 - **Standard curve with flat standards** (every response equal) is refused; it could report a concentration such as 5e16, or 0 for the constant itself.

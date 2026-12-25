@@ -213,3 +213,19 @@ def test_4pl_on_a_limit_gives_no_uncertainty() -> None:
     assert reading["se"] is None and reading["lower"] is None and reading["upper"] is None
     assert not any(np.isfinite(out["paramSE"]))
     assert standard_curve(x, 2 * x, [7.0])["warnings"] == []
+
+
+def test_turning_quadratic_with_both_roots_outside_is_ambiguous() -> None:
+    """y = 25 - (x - 5)^2 on 2..8: y = 5 at x = 5 -/+ sqrt(20), one on each side."""
+    x = np.arange(2.0, 9.0)
+    reading = standard_curve(x, 25.0 - (x - 5.0) ** 2, [5.0], model="quadratic")["unknowns"][0]
+    assert reading["status"] == "ambiguous" and reading["x"] is None
+
+
+def test_monotonic_quadratic_still_extrapolates_on_its_own_branch() -> None:
+    """Turning point just above the standards: the root below them is the reading."""
+    x = np.arange(2.0, 9.0)
+    y = 100.0 - (x - 8.5) ** 2
+    reading = standard_curve(x, y, [100.0 - 7.0**2], model="quadratic")["unknowns"][0]
+    assert reading["status"] == "extrapolated"
+    assert reading["x"] == pytest.approx(1.5)

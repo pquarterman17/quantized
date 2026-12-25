@@ -36,7 +36,8 @@ nonzero (``t^2 s^2 / (b^2 Sxx) >= 0.1``, Draper & Smith's rule) the exact
 Fail closed. A response outside the curve (a 4PL ``y0`` not strictly between
 ``A`` and ``D``, a quadratic with no real root) gives ``x = None`` and the
 reason. A root outside the range of the standards is returned but marked
-``extrapolated``. A quadratic with two roots inside the range is ``ambiguous``.
+``extrapolated``. A quadratic with two roots inside the range is ``ambiguous``, as
+is one that turns within the standards and has both roots outside them.
 """
 
 from __future__ import annotations
@@ -261,6 +262,13 @@ def _unknown(
     if len(inside) > 1:
         out["status"], out["reason"] = "ambiguous", "two concentrations in range give this response"
         return out
+    if not inside and len(roots) == 2 and roots[0] < roots[1]:
+        # A curve that turns within the standards reaches this response once on
+        # each side of them: neither root is the better extrapolation.
+        if xlo < 0.5 * (roots[0] + roots[1]) < xhi:
+            out["status"], out["reason"] = (
+                "ambiguous", "a concentration on each side of the standards gives this response")
+            return out
     x0 = inside[0] if inside else min(roots, key=lambda r: min(abs(r - xlo), abs(r - xhi)))
     if not inside:
         out["status"], out["reason"] = "extrapolated", "outside the range of the standards"
