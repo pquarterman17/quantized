@@ -7,6 +7,7 @@
 // so a returning file of the same shape imports with zero dialogs; the filter
 // picker at the top re-applies one of those saved settings to re-preview.
 
+import { readFileNames } from "../../../lib/readFileNames";
 import { useEffect, useMemo, useState } from "react";
 import { dropImportProblem } from "../../../store/importProblemDrop";
 
@@ -201,6 +202,7 @@ export function useImportWizard(): ImportWizardState {
     setMissingText("");
     setAcceptedRaw([]);
     setFile(f);
+    readFileNames.add(f.name.toLowerCase());
     setBusy(true);
     try {
       const t = await f.text();

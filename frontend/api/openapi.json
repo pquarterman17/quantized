@@ -22099,6 +22099,23 @@
         "title": "OnsetRequest",
         "type": "object"
       },
+      "OpenProjectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "append": {
+            "default": false,
+            "title": "Append",
+            "type": "boolean"
+          },
+          "directory": {
+            "default": "",
+            "title": "Directory",
+            "type": "string"
+          }
+        },
+        "title": "OpenProjectBody",
+        "type": "object"
+      },
       "OpjItem": {
         "properties": {
           "book": {
@@ -45503,7 +45520,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DirectoryBody"
+                "$ref": "#/components/schemas/OpenProjectBody"
               }
             }
           },

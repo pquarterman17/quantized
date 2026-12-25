@@ -18,10 +18,13 @@
 
 import {
   acquireProjectLock,
+  projectReleasesSettled,
+  projectWritesSettled,
   readProjectLock,
   refreshProjectLock,
   releaseProjectLock,
   takeOverProjectLock,
+  trackProjectRelease,
   type LockWireOutcome,
   type LockWireRecord,
 } from "./desktopLockBridge";
@@ -74,7 +77,7 @@ function toLockRecord(wire: LockWireRecord | null): LockRecord | null {
  *  shape — that would have silently dropped every real soft-success.) */
 function toCasResult(out: LockWireOutcome | null): LockCasResult {
   if (out === null) return { acquired: false, record: null, unverifiable: true };
-  if (out.unverifiable) return { acquired: false, record: null, unverifiable: true };
+  if (out.unverifiable) return { acquired: false, record: null, unverifiable: true, ...(out.cannotCreate ? { cannotCreate: true } : {}) };
   return { acquired: out.ok, record: toLockRecord(out.record), contended: out.contended };
 }
 
@@ -90,6 +93,9 @@ export function createDesktopLockProvider(): LockProvider {
     // believed — see this module's header and `store/projectLock.ts`'s own
     // "read is the one non-mutating, best-effort member" doc.
     read: async (path) => {
+      // Every take of a lock reads first. A record on its way back must not be
+      // taken for ours: the late release would remove it from under the save.
+      await projectReleasesSettled(path);
       const out = await readProjectLock(path);
       if (out === null || out.unverifiable) return null;
       return toLockRecord(out.record);
@@ -101,8 +107,9 @@ export function createDesktopLockProvider(): LockProvider {
 
     takeOver: async (path, expectedToken) => toCasResult(await takeOverProjectLock(path, expectedToken)),
 
-    release: async (path, token) => {
-      return releaseProjectLock(path, token);
-    },
+    // Never under a running write of this project: the write carries this
+    // lock's token, and would be refused as "lock lost" if the lock went first.
+    release: (path, token) =>
+      trackProjectRelease(path, projectWritesSettled(path).then(() => releaseProjectLock(path, token))),
   };
 }
