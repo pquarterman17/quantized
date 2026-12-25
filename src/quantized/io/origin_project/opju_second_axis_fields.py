@@ -339,7 +339,7 @@ def _moved_lines(
     ``RefLines2``), so it is restated to stay where Origin draws it; an X line stays."""
     out = []
     for line in lines:
-        if line.get("axis") != "y":
+        if line.get("axis") != "y" or "edge" in line:  # a frame line stays on the frame
             out.append(line)
         elif moved := _moved([{"y": line["value"]}], fig, scale):
             out.append({**line, "value": moved[0]["y"]})

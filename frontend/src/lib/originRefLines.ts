@@ -8,6 +8,16 @@
 import type { OriginFigure } from "./originFigureTypes";
 import type { RefLine } from "./plotDecorTypes";
 
+const exchanged = (f: OriginFigure): boolean => !!(f as OriginFigure & { axes_exchanged?: boolean }).axes_exchanged;
+
+/** The one notice for the layers of `family` whose reference lines an apply does not draw: a layer with X and Y exchanged, or one
+ *  that is not among `drawn` (a third or higher Y axis, the upper layer of a top-X pair). "" when every line is drawn. */
+export function refLinesLeftOut(name: string, family: readonly OriginFigure[], drawn: readonly OriginFigure[]): string {
+  const on = new Set(drawn.filter((f) => !exchanged(f)).map((f) => f.layer ?? 1));
+  const left = [...new Set(family.filter((f) => f.ref_lines?.length && !on.has(f.layer ?? 1)).map((f) => f.layer ?? 1))].sort((a, b) => a - b);
+  return left.length ? `${name}: the reference lines of layer ${left.join(", ")} are not drawn` : "";
+}
+
 /** Id prefix of the reference lines an apply creates: the page's own, swapped on every apply (`keepOwnObjects`). */
 export const FIGURE_REF_PREFIX = "figref-";
 
@@ -17,11 +27,15 @@ export const FIGURE_REF_PREFIX = "figref-";
 export function originRefLines(figures: readonly OriginFigure[], key: string, axes?: (0 | 1)[]): RefLine[] {
   const out: RefLine[] = [];
   figures.forEach((f, fi) => {
-    if ((f as OriginFigure & { axes_exchanged?: boolean }).axes_exchanged) return;
+    if (exchanged(f)) return;
     (f.ref_lines ?? []).forEach((ln, li) => {
-      if (!Number.isFinite(ln.value) || (ln.axis !== "x" && ln.axis !== "y")) return;
+      if (ln.axis !== "x" && ln.axis !== "y") return;
+      // A frame-edge line has no value of its own: the page's limit is kept only for releases that drop `edge`.
+      const limit = ln.edge ? f[`${ln.axis}_${ln.edge}`] : ln.value;
+      const value = ln.edge && !Number.isFinite(limit) ? 0 : limit;
+      if (value === undefined || !Number.isFinite(value)) return;
       const look = { ...(ln.color ? { c: ln.color } : {}), ...(ln.width ? { w: ln.width } : {}), ds: ln.dash ?? ("solid" as const) };
-      out.push({ id: `${FIGURE_REF_PREFIX}${key}-${fi}-${li}`, axis: ln.axis === "y" && axes?.[fi] === 1 ? "y2" : ln.axis, value: ln.value, look });
+      out.push({ id: `${FIGURE_REF_PREFIX}${key}-${fi}-${li}`, axis: ln.axis === "y" && axes?.[fi] === 1 ? "y2" : ln.axis, value, ...(ln.edge ? { edge: ln.edge } : {}), look });
     });
   });
   return out;

@@ -12,6 +12,7 @@ from quantized.io.origin_dates_figures import convert_figure
 from quantized.io.origin_project import opju_ref_lines as rl
 from quantized.io.origin_project.fidelity import assess_origin_figures
 from quantized.io.origin_project.opju_right_axis_range import cart_objects, parse_cart
+from quantized.io.origin_project.opju_second_axis_fields import _moved_lines
 
 DRAWN = 0x40000
 AUTO = 0xFFFFFFF7  # -9
@@ -180,17 +181,16 @@ def test_a_line_whose_switch_is_off_is_not_drawn() -> None:
     assert _layer(hidden, EMPTY) == {}
 
 
-def test_an_axis_end_the_user_turned_on_is_drawn_at_its_value() -> None:
+def test_an_axis_end_the_user_turned_on_says_which_end_and_no_value() -> None:
     styled_end = _group(_table(_plain(0.0, 1), _entry(1000.0, kind=2, width=750)))
     assert _layer(styled_end, EMPTY) == {
         "ref_lines": [
             {
                 "axis": "x",
-                "value": 1000.0,
                 "dash": "solid",
                 "color": "#000000",
                 "width": 1.5,
-                "edge": True,
+                "edge": "to",
             }
         ]
     }
@@ -366,6 +366,54 @@ def _typed_list(group: bytes) -> list[float] | None:
 
 
 @pytest.mark.realdata
+def test_an_axis_begin_turned_on_says_from_whatever_value_it_stores() -> None:
+    y = _group(_table(_entry(777.0, kind=1), _plain(10.0, 2)))
+    [line] = _layer(EMPTY, y)["ref_lines"]
+    assert (line["axis"], line["edge"], "value" in line) == ("y", "from", False)
+
+
+def test_an_entry_with_the_field_a_whole_format_apply_adds_still_reads() -> None:
+    edited = _group(_table(*BEGIN_END, _entry(777.25, extra={292: _vint(300)})))
+    out = _layer(edited, EMPTY)
+    assert [ln["value"] for ln in out["ref_lines"]] == [777.25] and rl.NOT_DRAWN_KEY not in out
+
+
+def test_a_frame_line_stays_a_frame_line_on_a_date_axis_and_the_second_scale() -> None:
+    edge = {"axis": "y", "edge": "to", "dash": "solid"}
+    fig = {"name": "G", "curves": [{"book": "B", "x": "A", "y": "C"}], "y_from": 0.0, "y_to": 1.0}
+    out = convert_figure({**fig, "ref_lines": [edge]}, {("B", "C"): "datetime"})
+    assert out["ref_lines"] == [edge]
+    assert _moved_lines([edge], fig, {"y2_from": 0.0, "y2_to": 2.0}) == [edge]
+
+
+def _page(*layers: dict[str, Any]) -> list[dict[str, Any]]:
+    frame = {"left": 0, "top": 0, "right": 10, "bottom": 10}
+    line = [{"axis": "x", "value": 1.0, "dash": "solid"}]
+    base = {"name": "G", "frame": frame, "x_from": 0.0, "x_to": 1.0, "y_from": 0.0, "y_to": 1.0,
+            "curves": [{"book": "B", "x": "A", "y": "C"}], "ref_lines": line}  # fmt: skip
+    return [{**base, "layer": n, **extra} for n, extra in enumerate(layers, 1)]
+
+
+@pytest.mark.parametrize(
+    ("layers", "carried"),
+    [
+        (({}, {"y_to": 5.0}), [True, True]),  # a doubled Y axis draws both
+        (({}, {"x_to": 9.0}), [True, False]),  # the upper layer of a top-X pair
+        (({}, {"y_to": 5.0}, {"y_to": 7.0}), [True, True, False]),  # a third Y axis
+        (({}, {}, {}), [True, True, True]),  # layers on the host's own Y
+        (({"axes_exchanged": True},), [False]),
+    ],
+)
+def test_lines_the_plot_cannot_carry_are_not_counted_as_recovered(
+    layers: tuple[dict[str, Any], ...], carried: list[bool]
+) -> None:
+    figs, _ = assess_origin_figures(_page(*layers), container="opju", source_names={"B"})
+    assert ["reference_lines" in f["fidelity"]["recovered"] for f in figs] == carried
+    assert ["ref_lines_not_drawn" in f["fidelity"]["omissions"] for f in figs] == [
+        not c for c in carried
+    ]
+
+
 def test_realdata_the_values_equal_the_list_the_axis_keeps_as_text() -> None:
     """Every corpus layer whose axis keeps the typed list: the decoded lines at a typed value are
     that list, in order. Expectations come from the file itself at run time."""

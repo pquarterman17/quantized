@@ -322,10 +322,10 @@ export interface OriginFigure {
    *  (undecoded: skipped by `originRegionShades`, never guessed). */
   region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
   /** The reference lines the layer draws at a typed value (Axis dialog > Reference Lines; `opju_ref_lines.py`, F-1560): the axis,
-   *  the value in that axis' data units, and the look the file states (`width` in points); `edge`: the axis begin or end, a line on the
-   *  frame's own edge. `lib/originRefLines.ts` applies them. */
-  ref_lines?: { axis: "x" | "y"; value: number; color?: string; width?: number; dash?: "solid" | import("./objectLookRead").DashKind; edge?: true }[];
-  /** What of the layer's reference lines is NOT drawn: "label" (a line's text), "formula" (placed by a formula), "fill" (a filled band), "unread". */
+   *  the value in that axis' data units, and the look the file states (`width` in points); `edge`: the axis begin ("from") or end ("to"), a
+   *  line on the frame's own edge, with no value of its own. `lib/originRefLines.ts` applies them. */
+  ref_lines?: { axis: "x" | "y"; value?: number; color?: string; width?: number; dash?: "solid" | import("./objectLookRead").DashKind; edge?: "from" | "to" }[];
+  /** What of the layer's reference lines is NOT drawn: "label" (a line's text), "formula" (placed by a formula), "fill" (a filled band), "unread", "layer" (a layer the plot cannot carry). */
   ref_lines_not_drawn?: string[];
   /** `arrow` marks carry the decoded arrowhead (`head`, Origin's units: not drawn yet). */
   data_marks?: {

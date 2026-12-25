@@ -17,6 +17,7 @@ from quantized.io.origin_project.curve_style_fill_between import fill_between_un
 from quantized.io.origin_project.graph_preview import PreviewDiagnostic
 from quantized.io.origin_project.integrity import ContainerIntegrity
 from quantized.io.origin_project.opju_curve_token_x import HIDDEN_IN_ORIGIN
+from quantized.io.origin_project.opju_second_axis import _coincide
 
 __all__ = [
     "assess_origin_figures",
@@ -198,7 +199,8 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.append("positioned_annotations")
     if fig.get("region_shades"):
         recovered.append("region_shades")
-    if fig.get("ref_lines"):  # opju_ref_lines (F-1560)
+    # opju_ref_lines (F-1560); "layer": lines of a layer the plot cannot carry (_lines_not_carried)
+    if fig.get("ref_lines") and "layer" not in fig.get("ref_lines_not_drawn", ()):
         recovered.append("reference_lines")
     if fig.get("drawn_shapes"):  # opju_drawn_shapes: lines, arrows, rectangles, ellipses
         recovered.append("drawn_objects")
@@ -225,6 +227,34 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         if any(isinstance(c, dict) and any(c.get(k) for k in _ERROR_FIELDS) for c in curves):
             recovered.append("error_bars")  # opju_error_bars: plot -> its curve's bars
     return recovered
+
+
+def _lines_not_carried(figures: list[dict[str, Any]]) -> set[int]:
+    """The indices of the layers whose reference lines the app does not draw: X and Y exchanged,
+    the upper layer of a top-X pair (``lib/originOverlayFigure.ts``), or a third or higher Y axis
+    (``lib/originMultiYLayers.ts``). The apply names the same layers when the page is opened."""
+    pages: dict[str, list[int]] = {}
+    for i, fig in enumerate(figures):
+        pages.setdefault(str(fig.get("name")), []).append(i)
+    out: set[int] = set()
+    for family in pages.values():
+        family.sort(key=lambda i: figures[i].get("layer") or 1)
+        host = figures[family[0]]
+        for place, i in enumerate(family):
+            fig = figures[i]
+            if not fig.get("ref_lines"):
+                continue
+            a, b = host.get("frame"), fig.get("frame")
+            stacked = bool(place and a and b and _coincide(a, b))
+            same_x, same_y = (
+                all(host.get(f"{ax}_{end}") == fig.get(f"{ax}_{end}") for end in ("from", "to"))
+                for ax in ("x", "y")
+            )
+            top_x = len(family) == 2 and same_y and not same_x
+            third_y = place >= 2 and not same_y and "y" not in fig.get("tick_labels_hidden", ())
+            if fig.get("axes_exchanged") or (stacked and (top_x or third_y)):
+                out.add(i)
+    return out
 
 
 def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
@@ -312,6 +342,7 @@ def assess_origin_figures(
     filtered: list[FilteredFigure] = []
     project_omissions: set[str] = set()
     sources = _normalized_sources(source_names)
+    uncarried = _lines_not_carried(figures)
     for index, fig in enumerate(figures):
         reason = _filter_reason(fig, sources)
         if reason is not None:
@@ -325,6 +356,9 @@ def assess_origin_figures(
                 }
             )
             continue
+        if index in uncarried:
+            said = {*fig.get("ref_lines_not_drawn", ()), "layer"}
+            fig = {**fig, "ref_lines_not_drawn": sorted(said)}
         fidelity = _figure_fidelity(fig)
         project_omissions.update(fidelity["omissions"])
         actionable.append({**fig, "fidelity": fidelity})

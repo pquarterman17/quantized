@@ -4,12 +4,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { figureOnHostY } from "../lib/originHostedLayers";
-import { mergedRefLines, originRefLines, refLinePatch } from "../lib/originRefLines";
+import { mergedRefLines, originRefLines, refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { resolveSpatialPanels } from "../lib/originSpatialPanels";
 import { sanitizeRefLines } from "../lib/plotviewDecor";
 import type { RefLine } from "../lib/plotDecorTypes";
 import type { Dataset, DataStruct, OriginFigure } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
+import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
 import { mainWindow } from "./windowDefaults";
 
@@ -61,6 +62,49 @@ describe("originRefLines", () => {
     const hosted = figureOnHostY(host, figure({ y_from: 0, y_to: 100, ref_lines: [X_LINE, { axis: "y", value: 50 }] }));
     expect(hosted.ref_lines).toEqual([X_LINE, { axis: "y", value: 5 }]);
     expect(figureOnHostY(host, figure({}))).not.toHaveProperty("ref_lines");
+  });
+});
+
+describe("frame lines (axis begin / end)", () => {
+  const ends = [{ axis: "x" as const, edge: "to" as const }, { axis: "y" as const, edge: "from" as const }];
+
+  it("keeps which end; the value is only the page's limit, for a release that drops the key", () => {
+    expect(originRefLines([figure({ ref_lines: ends, x_to: 1000, y_from: -5 })], "k").map((r) => [r.axis, r.edge, r.value])).toEqual([["x", "to", 1000], ["y", "from", -5]]);
+    const host = figure({ y_from: 0, y_to: 10 });
+    expect(figureOnHostY(host, figure({ y_from: 0, y_to: 100, ref_lines: ends })).ref_lines).toEqual(ends);
+  });
+
+  it("is saved and reopened with its end, and a dragged or typed value makes it the person's own ordinary line", () => {
+    useApp.setState({ originFigures: [entry("lined", figure({ ref_lines: ends }))] });
+    useApp.getState().applyOriginFigure("lined");
+    const lines = useApp.getState().refLines;
+    expect(lines.map((r) => r.edge)).toEqual(["to", "from"]);
+    expect(sanitizeRefLines(JSON.parse(JSON.stringify(lines)))).toEqual(lines);
+    useApp.getState().updateRefLine(lines[0].id, 2.5);
+    const [typed] = useApp.getState().refLines;
+    expect([typed.value, "edge" in typed, typed.id.startsWith("figref-")]).toEqual([2.5, false, false]);
+    useApp.getState().applyOriginFigure("lined"); // the page's own frame line comes back beside it
+    expect(useApp.getState().refLines.map((r) => [r.value, r.edge])).toEqual([[2.5, undefined], [4, "to"], [0, "from"]]);
+  });
+});
+
+describe("lines an apply does not draw", () => {
+  const layer = (n: number, extra: Partial<OriginFigure> = {}) => figure({ layer: n, ref_lines: [X_LINE], ...extra });
+
+  it("names every layer whose lines are not on the plot, once", () => {
+    const [a, b, c] = [layer(1), layer(2), layer(3)];
+    expect(refLinesLeftOut("G", [a, b, c], [a, b])).toBe("G: the reference lines of layer 3 are not drawn");
+    expect(refLinesLeftOut("G", [a, b, c], [a])).toBe("G: the reference lines of layer 2, 3 are not drawn");
+    const turned = layer(1, { axes_exchanged: true } as never);
+    expect(refLinesLeftOut("G", [turned], [turned])).toBe("G: the reference lines of layer 1 are not drawn");
+    expect(refLinesLeftOut("G", [a, figure({ layer: 2 })], [a])).toBe("");
+  });
+
+  it("an apply of a turned page says so", () => {
+    useApp.setState({ originFigures: [entry("turned", figure({ ref_lines: [X_LINE], axes_exchanged: true } as never))], toasts: [] } as never);
+    useToasts.setState({ toasts: [] });
+    useApp.getState().applyOriginFigure("turned");
+    expect(useToasts.getState().toasts.map((t) => t.msg)).toContain("G: the reference lines of layer 1 are not drawn");
   });
 });
 

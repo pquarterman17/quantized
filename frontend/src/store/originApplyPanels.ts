@@ -15,7 +15,7 @@ import { multiYLayerGroup } from "../lib/originMultiYLayers";
 import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs, otherHalf } from "../lib/originPanelPairs";
-import { refLinePatch } from "../lib/originRefLines";
+import { refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset, DataStruct } from "../lib/types";
 import { lit } from "../lib/macro";
@@ -233,6 +233,8 @@ export function applySpatialPanels(
   const across = new Set(family.filter((e) => e.figure.ref_lines?.some((ln) => !ln.edge)).map((e) => e.id));
   const statLines = placed.filter((p) => p.stat && p.sourceFigureIds?.some((fid) => across.has(fid))).length;
   if (statLines) toast(`${figName}: the reference lines of ${statLines === 1 ? "a statistics panel" : `${statLines} statistics panels`} are not drawn`, "info");
+  const cut = refLinesLeftOut(figName, family.map((e) => e.figure), family.filter((e) => !e.figure.off_page).map((e) => e.figure));
+  if (cut) toast(cut, "info");
   const under = layout === "page" ? coveredLayerNotice(placed, family) : null;
   if (under) toast(under, "info");
   return true;

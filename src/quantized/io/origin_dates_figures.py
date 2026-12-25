@@ -288,6 +288,8 @@ def convert_figure(fig: Mapping[str, Any], cand: Mapping[Col, str]) -> dict[str,
     if out.get("ref_lines"):  # a line stands at one value of its own axis (F-1560)
         out["ref_lines"] = [
             {**ln, "value": (px if ln.get("axis") == "x" else py)(float(ln["value"]))}
+            if "value" in ln
+            else ln
             for ln in out["ref_lines"]
         ]
     if isinstance(out.get("legend_pos"), Mapping):

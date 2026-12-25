@@ -19,7 +19,7 @@ import { withBarSeriesLooks } from "../lib/originBarLook";
 import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
 import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
-import { originRefLines, refLinePatch } from "../lib/originRefLines";
+import { originRefLines, refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import {
@@ -185,6 +185,7 @@ export function runOriginFigureApply(
   const allFigures = get().originFigures;
   const layerFamily = applyFamily(entry, allFigures, prepare, siblings, get().datasets, libs);
   const familyIds = new Set(layerFamily.map((member) => member.id));
+  const noteLines = (drawn: OriginFigure[]) => { const note = refLinesLeftOut(fig.name, layerFamily.map((m) => prepare(m).figure), drawn); if (note) toast(note, "info"); };
   // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
   // (lib/originSamePage); over any other page or plot the apply starts from the page's own, as it always did for notes.
   const samePage = windowShowsPage(get(), familyIds);
@@ -310,6 +311,7 @@ export function runOriginFigureApply(
         // an overlay holds one column per curve, in curve order: legend plot p is column p (else the boxes stay merged)
         ...withoutUnnamedRight(libs.originLegendState(main, overlayLegendChannels(n, y2.length + yn.flatMap(([, cols]) => cols).length + overlayHostedCount(src), main.curves?.length)), right && y2.length ? y2 : [], !!right?.legend_labels?.length),
       });
+      noteLines(layers);
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
       get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
@@ -375,6 +377,7 @@ export function runOriginFigureApply(
         ...refLinePatch(get().refLines, originRefLines([lower.figure, upper.figure], entry.id, [0, 1]), samePage),
         ...libs.originLegendState(lower.figure),
       });
+      noteLines([lower.figure, upper.figure]);
       const meta = dsForPartner.data.metadata ?? {};
       applyFigureErrors(set, get, [lower.figure, upper.figure].flatMap((f) => figureCurveErrorBindings(f, meta)), dsForPartner, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
@@ -429,6 +432,7 @@ export function runOriginFigureApply(
   // a category chart whose books no longer join: drawn empty with the reason, never as the lines of its columns
   const categoryFailed = !!fig.bar_categories && !category;
   if (categoryFailed) toast(`${fig.name}: its text categories no longer join (a column, its text X or an error column is missing) — drawn empty, not guessed`, "info");
+  noteLines([fig]);
   set({
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,

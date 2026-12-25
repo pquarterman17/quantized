@@ -25,8 +25,8 @@ bit  stored as    meaning
 248  text         ``Formula`` (``Mean(plotdata(6, Y))``), empty on a line at a typed value
 ==== ============ ==========================================================================
 
-The other fields an entry may hold (bits 126, 165, 176, 192, 195, 228, 229, 231, 249, 258) are
-stepped over by their stored form and not read. An entry with any other bit is not understood:
+The other fields an entry may hold (bits 126, 165, 176, 192, 195, 228, 229, 231, 249, 258, 292)
+are stepped over by their stored form and not read. An entry with any other bit is not understood:
 the whole table reads nothing and says so.
 
 **Every layer has a table.** Origin keeps two entries per axis, the axis begin and end, drawn only
@@ -90,6 +90,7 @@ _FIELDS = {
     248: _TEXT,
     249: _TEXT,
     258: _VARINT,
+    292: _VARINT,  # an entry rewritten by applying a whole format tree; stepped over
 }
 _SWITCHES, _COLOR, _WIDTH, _STYLE, _VALUE_BIT, _TYPE = 2, 38, 39, 40, 194, 230
 _FILL, _NO_FILL, _FORMULA = 227, 1, 248
@@ -257,18 +258,19 @@ def layer_ref_lines(b: bytes, start: int, end: int) -> dict[str, Any]:
                 left.add("fill")  # a band is filled whether or not its line is drawn
             if not ln["shown"]:
                 continue
-            if ln["formula"] or not math.isfinite(ln["value"]):
+            if ln["formula"] or (ln["kind"] == "value" and not math.isfinite(ln["value"])):
                 left.add("formula")
                 continue
+            end = {"begin": "from", "end": "to"}.get(ln["kind"])
             drawn.append(
                 {
                     "axis": axis,
-                    "value": ln["value"],
+                    # the axis begin or end lies on the frame: it says which end, never a value
+                    # (the entry's stored one goes stale when the axis is rescaled)
+                    **({"edge": end} if end else {"value": ln["value"]}),
                     "color": ln["color"],
                     "width": ln["width"],
                     "dash": ln.get("dash", "solid"),  # no style stated: Origin's solid line
-                    # the axis begin or end: the line lies on the edge of the frame
-                    **({"edge": True} if ln["kind"] != "value" else {}),
                 }
             )
     return {
