@@ -856,6 +856,15 @@ describe("resolveFigurePanels", () => {
   // (or none resolves) used to return null for the WHOLE page, which then
   // collapsed to one panel. It keeps its cell, plots nothing, and says why
   // (the single-layer fail-closed rule, B-04) -- never a phantom curve.
+  it("keeps the page when one layer is a color map, whose cell says how to open it (F-1665)", () => {
+    const l1 = entry("f1", 1, "d1", { curves: [{ book: "Book1", x: "A", y: "B" }] });
+    const map = entry("f2", 2, "d2", { x_from: 0, x_to: 5, curves: [], map: { kind: "heatmap" } as never });
+    const panels = resolveFigurePanels([l1, map], [ds1, ds2]);
+    expect(panels?.map((p) => p.yKeys)).toEqual([[0], []]);
+    expect(panels?.[1].emptyNote).toContain("Layer 2 is a color map");
+    expect(resolveFigurePanels([map, { ...map, id: "f3" }], [ds1, ds2])).toBeNull(); // NEG: no curve panel at all
+  });
+
   it("keeps a layer whose curves were all LEFT OUT as an empty panel with its note", () => {
     const l1 = entry("f1", 1, "d1", { curves: [{ book: "Book1", x: "A", y: "B" }] });
     const l2 = entry("f2", 2, "d2", {
