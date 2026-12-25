@@ -17,14 +17,14 @@ type Loose = OriginFigure & { axes_exchanged?: boolean; stack_percent?: boolean;
 
 /** What a layer may carry and still join another: axis state (equal, or taken from the layer that draws the axis), lists that
  *  are appended, and facts about the page. */
-const JOINS = new Set([
+export const JOINS = new Set([
   "name", "layer", "layers_not_read", "map_plot_not_decoded", "frame", "page", "n_curves", "source_hint", "fidelity", "saved_preview", "axes_exchanged", "element_scale",
   "x_from", "x_to", "x_log", "y_from", "y_to", "y_log", "x_step", "y_step", "x_scale_type", "y_scale_type", "axis_scale_not_drawn",
   "scale_marks_not_drawn", "x_title", "y_title", "y2_title", "x_title_hidden", "y_title_hidden", "y2_title_hidden", "x_title_auto",
   "y_title_auto", "y2_title_auto", "text_pt", "axis_sides", "tick_sides", "tick_marks", "tick_decimals", "tick_label_divide", "minor_ticks",
   "tick_labels_hidden", "curves", "curve_sheet_notes", "curve_sheet_omitted", "annotations", "annotation_marks", "page_notes",
   "region_shades", "ref_lines", "ref_lines_not_drawn", "drawn_shapes", "drawn_shapes_refused", "show_legend", "legend_labels",
-  "legend_unlisted", "legend_order", "legend_above", "legend_columns", "legend_boxes", "legend_title", "legend_pos",
+  "legend_unlisted", "legend_order", "legend_above", "legend_columns", "legend_boxes", "legend_title", "legend_pos", "plot_title", "data_marks",
 ]);
 const empty = (v: unknown): boolean => v == null || v === false || v === "" || (Array.isArray(v) && !v.length);
 const PLOTS = new Set<string | undefined>([undefined, "area", "step", "step_pre", "step_mid", "column", "bar"]);
@@ -90,6 +90,12 @@ function axesOf(parts: Loose[]): Loose {
     base[`${a}_title_auto`] = from[`${a}_title_auto`];
     if (from.text_pt?.[`${a}_title`]) base.text_pt = { ...base.text_pt, [`${a}_title`]: from.text_pt[`${a}_title`] };
   }
+  // the title over the frame (F-1614), whichever layer holds its text box
+  const titled = parts.find((p) => p.plot_title);
+  if (titled) {
+    base.plot_title = titled.plot_title;
+    if (titled.text_pt?.plot_title) base.text_pt = { ...base.text_pt, plot_title: titled.text_pt.plot_title };
+  }
   // an automatic X title names the X of the layer that shows it, not of every layer on the frame
   const auto = base.x_title ? -1 : parts.findIndex((p) => !p.x_title_hidden);
   if (auto > 0 && parts[auto].curves?.length) base.x_title_curve = parts.slice(0, auto).reduce((n, p) => n + (p.curves?.length ?? 0), 0);
@@ -119,6 +125,7 @@ function joined(parts: Loose[]): OriginFigure {
     region_shades: some((p) => p.region_shades),
     ref_lines: some((p) => p.ref_lines),
     ref_lines_not_drawn: some((p) => p.ref_lines_not_drawn),
+    data_marks: some((p) => p.data_marks),
     drawn_shapes: some((p) => p.drawn_shapes),
     drawn_shapes_refused: Object.keys(refused).length ? refused : undefined,
     curve_sheet_notes: some((p) => p.curve_sheet_notes),

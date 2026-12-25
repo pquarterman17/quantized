@@ -1,8 +1,10 @@
 // F-1661: layers on one frame with the same X and Y range are one plot in Origin's picture.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { OriginFigureEntry } from "./originFigures";
-import { joinSharedAxes, ownsYAxis, sharedAxesPage } from "./originSharedAxes";
+import { JOINS, joinSharedAxes, ownsYAxis, sharedAxesPage } from "./originSharedAxes";
 import type { OriginCurve, OriginFigure } from "./types";
 
 const FRAME = { left: 100, top: 100, right: 900, bottom: 500 };
@@ -48,6 +50,32 @@ describe("joinSharedAxes", () => {
     const [f] = joinSharedAxes([layer(1, ["C"], hidden), layer(2, ["D"], shows), layer(3, ["E"], hidden)]).map((e) => e.figure);
     expect(f).toMatchObject({ x_title: "Time (s)", y_title: "Risk", x_step: 5, axis_sides: ["bottom", "left"] });
     expect((f as { tick_labels_hidden?: string[] }).tick_labels_hidden).toBeUndefined();
+  });
+
+  it.each([1, 2])("carries the title over the frame with its size, held by layer %i (F-1614)", (holder) => {
+    const at = (n: number) => layer(n, [`C${n}`], n === holder ? { plot_title: "MB 1", text_pt: { plot_title: 72 } } : { text_pt: { tick: 20 } });
+    const got = joinSharedAxes([at(1), at(2)]);
+    expect(got).toHaveLength(1);
+    expect(got[0].figure).toMatchObject({ plot_title: "MB 1", text_pt: { plot_title: 72 } });
+  });
+
+  it("knows every member of OriginFigure: joined, or a reason to keep the layer apart", () => {
+    // a new member that is in neither list would silently split a page that is drawn as one: say here which it is
+    const APART = [
+      "row_range", "second_y_pair", "bars_beneath_lines", "coordinates", "map", "ternary", "bar_layout", "bar_categories", "pie", "map_scale", "map_colorbar_of", "map_colorbar_title",
+      "stat_layer", "stat_right_y", "stat_right_y_range", "stat_label_row", "stat_label_prefix", "tick_names", "stat_group_row", "stat_header_band", "stat_boxes_at_k",
+      "stat_group_pitch", "box_look", "hist_stacked", "hist_side", "stat_box", "stat_brackets", "pair_line", "qq", "bin_x", "bin_y", "marginal_strip", "marginal_strip_right",
+      "hist_bins", "ridge", "pareto_table", "pareto_right_title", "pareto_bar_color", "pareto_line_color", "pareto_line_dash", "pareto_text_pt", "pareto_centre_line",
+      "pareto_keep_order", "pareto_right_max", "off_page",
+      "layers_joined", "x_title_curve", // written by the join itself
+    ];
+    const src = readFileSync(join(__dirname, "originFigureTypes.ts"), "utf8");
+    const body = src.slice(src.indexOf("export interface OriginFigure {")).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    let depth = 0;
+    const flat = [...body.slice(body.indexOf("{") + 1, body.indexOf("\n}"))].filter((c) => { const top = depth === 0 && c !== "{"; if (c === "{") depth++; if (c === "}") depth--; return top; }).join("");
+    const members = flat.split(";").map((m) => /^\s*(\w+)\??:/.exec(m)?.[1]).filter((m) => m !== undefined);
+    expect(members.length).toBeGreaterThan(90);
+    expect(members.filter((m) => JOINS.has(m) === APART.includes(m))).toEqual([]);
   });
 
   it("lists in the one legend what each layer's own legend lists, by the page's plot numbers", () => {
