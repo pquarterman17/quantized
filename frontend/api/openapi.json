@@ -22422,6 +22422,11 @@
       "OriginFigureSpec": {
         "description": "An Origin page exported whole: its true width in inches and its decoded text sizes.",
         "properties": {
+          "alone": {
+            "default": false,
+            "title": "Alone",
+            "type": "boolean"
+          },
           "frame": {
             "anyOf": [
               {

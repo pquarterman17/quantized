@@ -5,6 +5,7 @@
 // already shows the bound data's name). Rides the apply chunk.
 
 import { figureLabel, figureLayerFamily } from "../lib/originFigures";
+import { withLayerAlone } from "../lib/originLayerAlone";
 import { dedupeWindowTitle, displayedWindowTitle, isDefaultWindowTitle } from "../lib/plotWindows";
 import { mapPageTarget } from "./originApplyMapPage";
 import { pageLabelNotice } from "./originPageLabelNotice";
@@ -17,8 +18,17 @@ export function runOriginFigureApplyTitled(...a: Args): void {
   const [set, get, , entry, , , libs] = a;
   const before = get();
   libs.runOriginFigureApply(...a);
-  const lost = get() === before ? null : pageLabelNotice(figureLayerFamily(entry, before.originFigures), get().composition);
+  const family = figureLayerFamily(entry, before.originFigures);
+  const lost = get() === before ? null : pageLabelNotice(family, get().composition);
   if (lost) toast(lost, "info");
+  // One layer of a page of several, drawn on its own, is not the page: its export fills the figure as the screen does (F-1650).
+  // Only the styles THIS apply wrote: a page that lands elsewhere (a heat map's own window) leaves the plot that is here alone.
+  const drew = get().seriesStyles !== before.seriesStyles && !get().composition;
+  const alone = drew ? withLayerAlone(get().seriesStyles, family.map((m) => m.figure)) : null;
+  // A page laid out as panels gives the window its page (Origin's proportions at a default width, `aspectDerived`). That page
+  // is the PANELS' page: a single plot drawn over it afterwards was exported at the other page's shape. A size the user typed stays.
+  const stale = drew && get().pageSetup?.aspectDerived === true;
+  if (alone || stale) set({ ...(alone ? { seriesStyles: alone } : {}), ...(stale ? { pageSetup: null } : {}) });
   // A heat-map page lands in its own map window, never in the focused plot window: none is renamed for it.
   if (mapPageTarget(get, entry, libs)) return;
   const s = get();

@@ -16,6 +16,9 @@ class OriginFigureSpec(BaseModel):
     text: dict[str, float] | None = None
     # the layer's frame as fractions of the page: [left, top, right, bottom]
     frame: list[float] | None = Field(default=None, min_length=4, max_length=4)
+    # one layer of a page of several, drawn on its own: Origin's sizes as stated at any width, no
+    # frame placed (calc.figure_origin_page, F-1650)
+    alone: bool = False
 
 
 class OriginFigureFields(BaseModel):
