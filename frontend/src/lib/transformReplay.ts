@@ -106,6 +106,12 @@ export async function replayTransform(
       const name = String((params.input as { name?: unknown } | undefined)?.name ?? r.primaryId);
       throw new Error(`the recorded input "${name}" is not in this workspace`);
     }
+    // Rows picked by hand mean nothing on another worksheet (docs/analysis_range_contract.md: never shared).
+    const picked = (r.params.fitRange ?? (r.params.recipe as { fitRange?: unknown } | undefined)?.fitRange) as { rowIds?: unknown } | undefined;
+    const recordedOn = (params.input as { id?: unknown } | undefined)?.id;
+    if (picked?.rowIds && typeof recordedOn === "string" && recordedOn !== r.primaryId) {
+      throw new Error("this step ran on rows picked by hand on the recording worksheet, so it cannot run on another one");
+    }
     out = await runTransform(s, transformParamsOf(r.params), r.primaryId, undefined, signal, options);
     if (!out) throw new Error("transform produced no output");
   } catch (e) {
