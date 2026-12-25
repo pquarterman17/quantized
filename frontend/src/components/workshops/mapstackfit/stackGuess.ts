@@ -13,7 +13,8 @@ export interface LayerGuess {
 }
 
 const PREFERRED = /temp|field|time|bias|power|angle|dose|pressure|voltage|current/i;
-const NUMBER = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
+// "-" is a minus sign only at the start of the name or after a space, "_", "=" or "("; elsewhere ("film-10K") it is a hyphen.
+const NUMBER = /(?:(?<![^\s_=(])-)?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
 
 const stem = (name: string): string => name.replace(/\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,5}$/, "");
 
