@@ -47,13 +47,13 @@ export async function cancellableOpen<T>(
     work.catch(() => {}); // a failure after Cancel is not reported
     const value = await Promise.race([work, aborted]);
     if (controller.signal.aborted) {
-      setStatus(`${verb} cancelled — the current workspace is unchanged`);
+      setStatus(`${verb} cancelled — the current project is unchanged`);
       return null;
     }
     return value;
   } catch (error) {
     if (controller.signal.aborted) {
-      setStatus(`${verb} cancelled — the current workspace is unchanged`);
+      setStatus(`${verb} cancelled — the current project is unchanged`);
       return null;
     }
     throw error;

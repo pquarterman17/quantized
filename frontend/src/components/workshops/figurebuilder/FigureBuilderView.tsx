@@ -39,7 +39,7 @@ const MIN_HEIGHT = 560;
 const SETTINGS_WIDTH = 260;
 /** Why Export is off for a draft whose plot moved on under its own edits. */
 const STALE_EXPORT =
-  "the plot changed after this preview opened, and the preview has edits of its own — Cancel and reopen to export the plot as it is now";
+  "the graph changed after this preview opened, and the preview has edits of its own — Cancel and reopen to export the graph as it is now";
 
 /** Wide enough for a >= 600 px preview at 1440 px, never wider than the
  *  viewport allows beside the Library. */

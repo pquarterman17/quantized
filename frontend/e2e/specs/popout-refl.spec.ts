@@ -69,7 +69,7 @@ async function fills(plot: Locator): Promise<boolean> {
   return !!b && !!c && c.width > b.width * 0.9 && c.width <= b.width + 1 && c.height > b.height * 0.8 && c.height <= b.height + 1;
 }
 
-test("the workspace in a window of its own: edit, fit, undo, close, and the main window holds the same state", async ({ page, context }) => {
+test("the project in a window of its own: edit, fit, undo, close, and the main window holds the same state", async ({ page, context }) => {
   test.setTimeout(480_000);
   const errors: string[] = [];
   const watch = (p: Page, who: string) => {
@@ -107,7 +107,7 @@ test("the workspace in a window of its own: edit, fit, undo, close, and the main
   for (const id of ["ws-r-plot", "ws-residual-plot"]) {
     const plot = popup.getByTestId(id);
     if ((await plot.locator(".u-over").count()) === 0) continue; // the residual plot exists only after a fit
-    await hover(popup, id, 0.4, `${id}: the cursor follows the pointer over the plot`);
+    await hover(popup, id, 0.4, `${id}: the cursor follows the pointer over the graph`);
   }
 
   // Edit there: a field off, a value's sharing from its menu, a real fit.
@@ -150,7 +150,7 @@ test("the workspace in a window of its own: edit, fit, undo, close, and the main
 });
 
 for (const [w, h] of [[1200, 800], [1700, 1000]]) {
-  test(`pictures: the workspace in a ${w}x${h} window of its own, light and dark, before and after a fit`, async ({ page, context }) => {
+  test(`pictures: the project in a ${w}x${h} window of its own, light and dark, before and after a fit`, async ({ page, context }) => {
     test.skip(!SHOTS, "pictures only when QZ_SHOTS_DIR is set");
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1440, height: 900 });

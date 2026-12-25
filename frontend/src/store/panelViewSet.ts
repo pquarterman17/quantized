@@ -51,7 +51,7 @@ export function setPanelViews(entries: Record<string, PanelView | undefined>, la
   const next: PanelViews = { ...(s.panelViews ?? {}) };
   for (const [key, view] of Object.entries(entries)) {
     if (view && Object.keys(view).length) {
-      if (!(key in next) && Object.keys(next).length >= MAX_PANEL_VIEWS) return { ok: false, reason: `a plot holds the settings of at most ${MAX_PANEL_VIEWS} panels` };
+      if (!(key in next) && Object.keys(next).length >= MAX_PANEL_VIEWS) return { ok: false, reason: `a graph holds the settings of at most ${MAX_PANEL_VIEWS} panels` };
       next[key] = view;
     } else delete next[key];
   }

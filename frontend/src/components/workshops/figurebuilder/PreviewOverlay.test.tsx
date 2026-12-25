@@ -56,7 +56,7 @@ describe("PreviewOverlay", () => {
     fireEvent.contextMenu(el("legend"), { clientX: 24, clientY: 36 });
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(screen.getByText("Legend")).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Properties…" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Format…" })).toBeInTheDocument();
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -70,7 +70,7 @@ describe("PreviewOverlay", () => {
   it("Properties uses the same selection pathway as a click", () => {
     const { onSelect } = setup();
     fireEvent.contextMenu(el("legend"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Properties…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Format…" }));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("legend");
   });
 
@@ -116,7 +116,7 @@ describe("PreviewOverlay", () => {
 
     fireEvent.contextMenu(el("series:0"));
     expect(screen.queryByRole("menuitem", { name: "Series properties — edit on Stage" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Properties…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Format…" }));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("series:0");
 
     onSelect.mockClear();
@@ -140,7 +140,7 @@ describe("PreviewOverlay", () => {
   it("inherits ContextMenu keyboard navigation", () => {
     setup();
     fireEvent.contextMenu(el("title"));
-    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Properties…" }));
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Format…" }));
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Edit text…" }));
   });
@@ -377,7 +377,7 @@ describe("PreviewOverlay — facet elements (FU-facet-hitmap)", () => {
     // FU-facet-hitmap fix round 2 (G3): the header correctly names the
     // panel, but Properties… must NOT be an enabled action that silently
     // hands the click to the whole-figure Text & fonts group underneath.
-    expect(screen.queryByRole("menuitem", { name: "Properties…" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Format…" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Properties unavailable" })).toHaveAttribute("aria-disabled", "true");
   });
 
@@ -676,7 +676,7 @@ describe("PreviewOverlay — a gated facet panel legend stays inert (P1)", () =>
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.contextMenu(legendEl());
     expect(screen.getByText("Panel 1 legend")).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Properties…" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Format…" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Properties unavailable" })).toHaveAttribute("aria-disabled", "true");
   });
 
@@ -695,7 +695,7 @@ describe("PreviewOverlay — a gated facet panel legend stays inert (P1)", () =>
 });
 
 // FU-facet-hitmap fix round 5 (V2): a facet panel's own SERIES line
-// routed "Properties…" to the generic Series group, but a style edit made
+// routed "Format…" to the generic Series group, but a style edit made
 // there is INERT on the facet render path today (draw_facet_grid ignores
 // series_styles entirely) -- gated the SAME way P1 gated the legend.
 describe("PreviewOverlay — a gated facet panel series line stays inert (V2)", () => {
@@ -754,7 +754,7 @@ describe("PreviewOverlay — a gated facet panel series line stays inert (V2)", 
     );
     fireEvent.contextMenu(seriesEl());
     expect(screen.getByText("Panel 1 series")).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Properties…" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Format…" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Series properties — edit on Stage" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Properties unavailable" })).toHaveAttribute("aria-disabled", "true");
   });
@@ -769,7 +769,7 @@ describe("PreviewOverlay — a gated facet panel series line stays inert (V2)", 
     expect(series).toHaveAttribute("tabindex", "0");
     expect(series).toHaveAttribute("role", "button");
     fireEvent.contextMenu(series);
-    expect(screen.getByRole("menuitem", { name: "Properties…" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Format…" })).toBeInTheDocument();
     fireEvent.click(series);
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("series:0");
   });

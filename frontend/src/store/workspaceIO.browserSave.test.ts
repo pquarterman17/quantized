@@ -92,7 +92,7 @@ const wsWith = (name: string) => ({
 });
 /** File > Open: an undoable replace of the whole workspace. */
 const openWorkspace = (name: string) => {
-  useApp.getState().recordHistory("open workspace");
+  useApp.getState().recordHistory("open project");
   useApp.getState().loadWorkspace(wsWith(name));
 };
 const rename = (name: string) => useApp.setState({ datasets: [{ ...useApp.getState().datasets[0], name }] });
@@ -132,14 +132,14 @@ describe("browser Save in place (File System Access API)", () => {
     expect(saveBlob).not.toHaveBeenCalled();
   });
 
-  it("marks the workspace clean after a successful save", async () => {
+  it("marks the project clean after a successful save", async () => {
     installPicker([new FakeFile(), "a.dwk"]);
     useApp.setState({ projectDirty: true });
     await useApp.getState().saveWorkspace();
     expect(useApp.getState().projectDirty).toBe(false);
   });
 
-  it("writes the same serializer output: a workspace with a gated (v6) feature stays version 6", async () => {
+  it("writes the same serializer output: a project with a gated (v6) feature stays version 6", async () => {
     const file = new FakeFile();
     installPicker([file, "a.dwk"]);
     await useApp.getState().saveWorkspace();
@@ -208,7 +208,7 @@ describe("a browser save that lands after another project was opened", () => {
     await saving;
     expect(file.content).toContain("first.dat");
     expect(useApp.getState().projectDirty).toBe(false);
-    expect(useApp.getState().status).toBe("saved the previous workspace to run7.dwk — 1 dataset");
+    expect(useApp.getState().status).toBe("saved the previous project to run7.dwk — 1 dataset");
   });
 });
 
@@ -236,7 +236,7 @@ describe("browser Save fails closed", () => {
     expect(file.content).toBe("SOMEONE ELSE'S WORK");
     expect(vi.mocked(saveBlob).mock.calls[0][1]).toBe("run7.dwk");
     expect(toastText()).toContain("changed outside Quantized");
-    expect(useApp.getState().status).toMatch(/saved workspace/);
+    expect(useApp.getState().status).toMatch(/saved project/);
   });
 
   it("permission revoked: nothing written, picker re-prompts", async () => {
@@ -304,7 +304,7 @@ describe("browser Save fails closed", () => {
     const picker = installPicker([file, "run7.dwk"], [fresh, "next.dwk"]);
     await useApp.getState().saveWorkspace();
     expect(file.content).toContain("first.dat");
-    expect(useApp.getState().status).toMatch(/saved workspace.*could not be re-read.*next save will ask where/);
+    expect(useApp.getState().status).toMatch(/saved project.*could not be re-read.*next save will ask where/);
     expect(useApp.getState().status).not.toMatch(/not replaced/);
     await useApp.getState().saveWorkspace(); // the handle was dropped: asks again
     expect(picker).toHaveBeenCalledTimes(2);
@@ -314,12 +314,12 @@ describe("browser Save fails closed", () => {
     win.showSaveFilePicker = vi.fn().mockRejectedValue(gestureError());
     await useApp.getState().saveWorkspaceToFile();
     expect(vi.mocked(saveBlob).mock.calls[0][1]).toBe("first.dwk");
-    expect(useApp.getState().status).toMatch(/saved workspace/);
+    expect(useApp.getState().status).toMatch(/saved project/);
   });
 });
 
 describe("the kept file belongs to one document", () => {
-  it("opening another workspace drops the kept handle (it names the OLD file)", async () => {
+  it("opening another project drops the kept handle (it names the OLD file)", async () => {
     const one = new FakeFile();
     const two = new FakeFile();
     const picker = installPicker([one, "old.dwk"], [two, "x.dwk"]);
@@ -351,7 +351,7 @@ describe("the kept file belongs to one document", () => {
     commitOpened("Opened.dwk"); // as replaceWorkspace does right after loadWorkspace
     expect(defaultSaveName()).toBe("Opened.dwk");
     useApp.getState().clearAll();
-    expect(defaultSaveName()).toBe("workspace.dwk");
+    expect(defaultSaveName()).toBe("project.dwk");
     useApp.getState().undo(); // back to the epoch Opened.dwk was learned under
     expect(defaultSaveName()).toBe("Opened.dwk");
     await useApp.getState().saveWorkspaceToFile();
@@ -393,7 +393,7 @@ describe("the kept file belongs to one document", () => {
     expect(one.content).toContain("edited.dat");
   });
 
-  it("undoing an Open must not let Ctrl+S write the old workspace over the opened file", async () => {
+  it("undoing an Open must not let Ctrl+S write the old project over the opened file", async () => {
     const opened = new FakeFile();
     const picker = installPicker([opened, "B.dwk"], [new FakeFile(), "other.dwk"]);
     openWorkspace("b.dat");
@@ -408,7 +408,7 @@ describe("the kept file belongs to one document", () => {
     expect(opened.content).not.toContain("first.dat");
   });
 
-  it("redoing an Open must not let Ctrl+S write the opened workspace into the other document's file", async () => {
+  it("redoing an Open must not let Ctrl+S write the opened project into the other document's file", async () => {
     const t1 = new FakeFile();
     const t2 = new FakeFile();
     const picker = installPicker([t1, "T1.dwk"], [t2, "T2.dwk"], [new FakeFile(), "T3.dwk"]);
@@ -425,7 +425,7 @@ describe("the kept file belongs to one document", () => {
     expect(t2.content).not.toContain("b.dat");
   });
 
-  it("a workspace loaded directly (startup autosave restore, recovery) is a new document", async () => {
+  it("a project loaded directly (startup autosave restore, recovery) is a new document", async () => {
     const one = new FakeFile();
     const picker = installPicker([one, "late.dwk"], [new FakeFile(), "next.dwk"]);
     await useApp.getState().saveWorkspace();
@@ -494,7 +494,7 @@ describe("browser Save with no File System Access API (download fallback)", () =
 
 describe("the title bar's name after a browser Save As", () => {
   const shown = () => useApp.getState().browserFileName;
-  it("a picked file names the workspace", async () => {
+  it("a picked file names the project", async () => {
     installPicker([new FakeFile(), "run7.dwk"]);
     await useApp.getState().saveWorkspaceToFile();
     expect(shown()).toBe("run7.dwk");
@@ -514,7 +514,7 @@ describe("the title bar's name after a browser Save As", () => {
   });
 });
 
-describe("an edit made during a slow write leaves the workspace unsaved", () => {
+describe("an edit made during a slow write leaves the project unsaved", () => {
   it("Ctrl+S in place", async () => {
     const file = new FakeFile();
     installPicker([file, "p.dwk"]);

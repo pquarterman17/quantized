@@ -30,7 +30,7 @@ export default function MagBackgroundBatch({ active, bgMode, autoFraction, hiFra
   const channel = active && yKey !== null ? active.data.labels[yKey] || null : null;
   const blocked = !active ? "Select a dataset first."
     : !channel ? "The selected response has no name, so other worksheets cannot be matched to it."
-      : xKey !== null ? "The batch reads each worksheet's own X axis; set the plot X to the worksheet's X axis first (the panel's single run follows the plotted X)." : null;
+      : xKey !== null ? "The batch reads each worksheet's own X axis; set the graph X to the worksheet's X axis first (the panel's single run follows the plotted X)." : null;
   const runItem = useCallback(async (dataset: Dataset) => {
     if (!channel) throw new Error("Pick a response first.");
     return magBackgroundBatchItem(dataset, channel, bgMode, autoFraction, hiFraction, fitRows);

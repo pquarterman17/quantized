@@ -1,6 +1,6 @@
-// Quick Convert: the body of the converter window. The same component is the
+// Convert files: the body of the converter window. The same component is the
 // standalone page (`/convert`, nothing else mounted) and the in-app panel
-// (File > Export > Quick Convert…). Files by drop, "Add files…" or the files
+// (File > Export > Convert files…). Files by drop, "Add files…" or the files
 // `qz convert --gui` was started with; an output folder (default: next to each
 // input); a format ("Auto (guessed)" or one); an overwrite tick, off.
 

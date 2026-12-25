@@ -56,7 +56,7 @@ function NotificationsButton() {
       type="button"
       className="qzk-status-link note"
       aria-label={name}
-      title={`${name}: the messages of this session`}
+      title={`${name}: the messages since the app opened`}
       data-unread={unread ? "" : undefined}
       onClick={() => {
         setSeen((readErrors = count));

@@ -13,7 +13,7 @@ import { toast } from "./toasts";
 /** What a panel title's level is looked up from: the dataset and its facet column. */
 export type FacetSource = { datasetId: string; col: number; data: DataStruct };
 
-export const FACET_NOTICE = "Only the levels of one categorical column are renamed on the plot. Use the Level order panel for this facet.";
+export const FACET_NOTICE = "Only the levels of one categorical column are renamed on the graph. Use the Level order panel for this facet.";
 
 /** The code of the level of `col` that panel `label` stands for, or null when the column has no such level to rename. */
 export function facetLevelCode(data: DataStruct, col: number, label: string): number | null {

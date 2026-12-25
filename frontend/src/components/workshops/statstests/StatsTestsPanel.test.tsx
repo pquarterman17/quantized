@@ -125,11 +125,11 @@ describe("StatsTestsPanel", () => {
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Kolmogorov");
     const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.replace(/^[▾▸]\s*/, ""));
     expect(titles).toEqual(["Result", "Table 1"]); // the KS table is untitled
-    expect(screen.getByRole("button", { name: "Send to report: Table 1" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report: Table 1" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Open as worksheet: Table 1" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Open saved result" })).toBeEnabled();
     act(() => { useApp.getState().undo(); });
-    const send = await screen.findByRole("button", { name: "Send to report: Table 1" });
+    const send = await screen.findByRole("button", { name: "Add to report: Table 1" });
     await waitFor(() => expect(send).toBeDisabled());
     expect(send).toHaveAttribute("title", expect.stringMatching(/deleted or undone/));
     expect(screen.getByRole("button", { name: "Open saved result" })).toBeDisabled();
@@ -216,7 +216,7 @@ describe("StatsTestsPanel", () => {
     pickTest(/Two-sample Kolmogorov/);
     fireEvent.change(screen.getByLabelText("Second column"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Run test" }));
-    fireEvent.click(await screen.findByRole("button", { name: "→ Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
 
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(emitMock).toHaveBeenCalledWith(

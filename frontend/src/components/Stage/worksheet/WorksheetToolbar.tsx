@@ -226,7 +226,7 @@ export default function WorksheetToolbar({
             Fill ↓
           </Button>
           <Button onClick={blockOps.clearBlock} title="Blank every selected cell (undoable)">
-            Clear
+            Clear cells
           </Button>
         </>
       ),
@@ -281,13 +281,13 @@ export default function WorksheetToolbar({
           <Button onClick={onPlotSelection} title="Plot the selected columns (designation-aware — replaces the current Y set)">
             Plot selection
           </Button>
-          <Button onClick={onAddSelectionToPlot} title="Add the selected columns to the current plot">
+          <Button onClick={onAddSelectionToPlot} title="Add the selected columns to the current graph">
             Add to plot
           </Button>
           <Button onClick={onOpenInGraphBuilder} title="Open the selected columns in the Graph Builder (prefills the X/Y wells)">
             Graph Builder
           </Button>
-          <Button onClick={onAnalyzeSelection} title="Review these columns and rows in the Analysis Center">
+          <Button onClick={onAnalyzeSelection} title="Review these columns and rows in All analyses">
             Analyze…
           </Button>
           <Button onClick={onClearColSelection} title="Clear the column selection">

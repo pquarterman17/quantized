@@ -35,6 +35,8 @@ const SIZES = [
   { width: 820, height: 700 },
 ];
 
+/** The plan's root cap (menuTree.test.ts pins the same number on the data). */
+
 test("application menus and their flyouts stay compact and inside scaled viewports @core", async ({ page }) => {
   await gotoApp(page);
   for (const size of SIZES) {
@@ -48,7 +50,7 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(rootBox.x + rootBox.width).toBeLessThanOrEqual(size.width);
     expect(rootBox.y + rootBox.height).toBeLessThanOrEqual(size.height);
 
-    await root.getByRole("menuitem", { name: "XRD & reflectivity", exact: true }).hover();
+    await root.getByRole("menuitem", { name: "XRD", exact: true }).hover();
     // Hover opens after a delay: wait for the second menu, or `last()` is still the root.
     await expect(page.getByRole("menu")).toHaveCount(2);
     const flyout = page.getByRole("menu").last();
@@ -94,8 +96,8 @@ async function expectEveryToolReachable(page: Page, dock: Locator): Promise<void
   expect(all.length).toBeGreaterThanOrEqual(23);
   const missing = all.filter((n) => !inside.includes(n));
   if (missing.length === 0) return;
-  expect(inside).toContain("Toolbar Options");
-  await dock.getByRole("button", { name: "Toolbar Options" }).click();
+  expect(inside).toContain("Toolbar options");
+  await dock.getByRole("button", { name: "Toolbar options" }).click();
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
   const menuText = (await menu.innerText()).replace(/\s+/g, " ");
@@ -113,7 +115,7 @@ function overlaps(a: DOMRect | null, b: DOMRect | null): boolean {
   return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
 }
 
-test("the plot dock keeps every tool reachable and the default legend clears it @core", async ({ page }) => {
+test("the graph dock keeps every tool reachable and the default legend clears it @core", async ({ page }) => {
   test.setTimeout(60_000);
   await loadPlot(page);
   for (const size of SIZES) {
@@ -383,7 +385,7 @@ test("tooltips at the window's right edge stay inside it", async ({ page }) => {
 
 // Round-4 chrome audit: reopened from Help over a plot, the 310px hints card
 // stuck 30px out of the 296px Inspector column, over the x-axis ticks and title.
-test("the interaction-hints card stays in the side column, clear of the plot", async ({ page }) => {
+test("the interaction-hints card stays in the side column, clear of the graph", async ({ page }) => {
   await loadPlot(page);
   await page.evaluate(() => window.dispatchEvent(new Event("qz:show-interaction-hints")));
   const card = page.getByRole("complementary", { name: "Interaction hints" });
@@ -396,12 +398,12 @@ test("the interaction-hints card stays in the side column, clear of the plot", a
 });
 
 // Round-4 chrome audit: sweeping every palette command at 800x600, the only
-// window that left the viewport was the 840px Multi-panel export panel.
+// window that left the viewport was the 840px Multi-panel figure panel.
 test("a tool window wider than the window is capped to it", async ({ page }) => {
   await loadPlot(page);
   await page.setViewportSize({ width: 800, height: 600 });
-  await runPaletteCommand(page, "Multi-panel export…");
-  const win = page.locator(".qzk-win").filter({ hasText: "Multi-panel export" });
+  await runPaletteCommand(page, "Multi-panel figure…");
+  const win = page.locator(".qzk-win").filter({ hasText: "Multi-panel figure" });
   await expect(win).toBeVisible();
   const r = await rectOf(win);
   expect(r.left >= 0 && r.right <= 800, `window spans ${r.left}..${r.right}`).toBe(true);
@@ -470,7 +472,7 @@ test("an import toast never covers the plot stage", async ({ page }) => {
 
 // Round-4 chrome audit: the plot's right-click menu is ~640px tall; in a
 // 600px-high window its export and Help rows sat below the window edge.
-test("the plot's right-click menu fits a 600px-high window", async ({ page }) => {
+test("the graph's right-click menu fits a 600px-high window", async ({ page }) => {
   // Sized BEFORE the plot is drawn: a resize under a drawn plot refits it later, and a click before that missed the curve.
   await page.setViewportSize({ width: 800, height: 600 });
   await plotFile(page, "linear-ramp.csv");
@@ -519,7 +521,7 @@ for (const size of [{ width: 1000, height: 700 }, { width: 800, height: 600 }]) 
     const rows = page.locator("[data-ds-id]");
     await rows.nth(0).click();
     await rows.nth(1).click({ modifiers: ["Control"] });
-    await runPaletteCommand(page, "Panel: grid");
+    await runPaletteCommand(page, "Panel grid");
     const frames = page.locator(".qzk-plotwin");
     const panels = frames.filter({ has: page.locator(".qzk-plotwin-title", { hasText: /^Panel: / }) });
     await expect(panels).toHaveCount(1);

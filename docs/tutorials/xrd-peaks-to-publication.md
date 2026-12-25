@@ -69,7 +69,7 @@ peaks on a slowly varying diffraction background (see the module docstring).
 
 Bragg's law (`docs/theory/xrd.md`), applied via the same function the Axis
 dialog's top-axis feature uses (`calc/axis_top.py::top_forward`, so this
-is the identical transform a $d$-spacing top axis would draw on the plot):
+is the identical transform a $d$-spacing top axis would draw on the graph):
 
 ```python
 from quantized.calc.axis_top import top_forward
@@ -94,7 +94,7 @@ for p in peaks:
 
 In the app, turning on the Axis dialog's top axis (`kind="dspacing"`, same
 wavelength) draws this exact conversion as a second axis along the top of
-the plot — screen and export agree because both run `calc/axis_top.py` (see
+the graph — screen and export agree because both run `calc/axis_top.py` (see
 `docs/theory/analysis.md`).
 
 ---
@@ -102,18 +102,18 @@ the plot — screen and export agree because both run `calc/axis_top.py` (see
 ## 3. Label peaks with `{hkl}`/`{phase}` (UI step)
 
 If a reference pattern (e.g. a known phase's stick pattern) is loaded onto
-the plot via the XRD reference-pattern workshop, the peak-labeling tool's
+the graph via the XRD reference-pattern workshop, the peak-labeling tool's
 `{hkl}` and `{phase}` template tokens resolve against it: the phase matcher
-(`calc/phase_match.py`) ranks the patterns on the plot and hands each peak to
+(`calc/phase_match.py`) ranks the patterns on the graph and hands each peak to
 the best-fitting one with a stick within `0.2°` 2θ (the default tolerance,
 about one lab-diffractometer peak width). A peak with no stick that close
 renders the tokens **blank** rather than guessing a far-away reflection. With
-no reference pattern on the plot the tokens cannot be used; this fixture's two
+no reference pattern on the graph the tokens cannot be used; this fixture's two
 phases are synthetic, so matching is illustrative here.
 
-If you do not know the phases, use **Analyze → Identify phases…** instead: it
+If you do not know the phases, use **Analyze → XRD → Identify phases…** instead: it
 matches the peaks against the built-in phases, your CIF files and the patterns
-on the plot, says how far the evidence goes, and **Accept** labels the peaks
+on the graph, says how far the evidence goes, and **Accept** labels the peaks
 with phase and (hkl) and saves the result in the Library.
 
 To label the 9 peaks found above in the app:
@@ -138,7 +138,7 @@ than throwing, so a stale template degrades visibly.)
 Raw intensity in counts (or cps scaled back to counts — see
 `docs/theory/xrd.md`'s "Uncertainty" section for the cps caveat) follows
 Poisson statistics, so $\sigma=\sqrt{Y}$ is the physically right error bar.
-In the Inspector's Error columns card, the "Computed" row's **√Y** choice
+In the Format panel's Error columns card, the "Computed" row's **√Y** choice
 adds exactly this as a linked worksheet column and binds it as the series'
 Y error (`store/computedErrorRun.ts::errorExpr`):
 
@@ -167,7 +167,7 @@ percent/constant alternatives in the same dialog.
 
 With peaks labeled and error bars bound, export the figure vector (the
 default, per the project's "vector publication export" convention):
-**File → Export → Figure**, pick PDF or SVG (or EPS, new alongside the Axis
+**File → Export figure…**, pick PDF or SVG (or EPS, new alongside the Axis
 dialog's other publication features), and the export renders
 server-side via matplotlib with the exact same axis — including any
 $d$-spacing top axis from Step 2 and the peak labels from Step 3 — as the

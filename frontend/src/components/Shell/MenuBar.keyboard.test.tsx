@@ -109,7 +109,7 @@ describe("menu-launched dialog focus return", () => {
 });
 
 describe("MenuBar Alt/F10 access and names (UX menus N13; provisional, owner to confirm)", () => {
-  const acts: Action[] = [{ id: "u", group: "Edit", label: "Undo", disabled: true, disabledReason: "Nothing to undo", run: vi.fn() }];
+  const acts: Action[] = [{ id: "history-undo", group: "Edit", label: "Undo", disabled: true, disabledReason: "Nothing to undo", run: vi.fn() }];
 
   it("the access event opens the named menu, names it, and reaches the disabled row by keyboard", async () => {
     render(<MenuBar actions={acts} onOpenPalette={vi.fn()} />);

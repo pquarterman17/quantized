@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe("worksheet Use as row range", () => {
-  it("sets the contiguous selection as the analysis row range and opens the Analysis Center on it", () => {
+  it("sets the contiguous selection as the analysis row range and opens All analyses on it", () => {
     render(<WorksheetPane datasetId="d" />);
     fireEvent.click(screen.getByRole("button", { name: "Use as row range" }));
     const state = useAnalysisSelection.getState();

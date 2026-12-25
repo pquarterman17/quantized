@@ -5,7 +5,7 @@ import { expect, test, type Locator } from "@playwright/test";
 
 import { gotoApp } from "../utils/harness";
 
-const MENUS = ["File", "Edit", "Data", "Plot", "Insert", "Analyze", "Tools", "View", "Window", "Help"];
+const MENUS = ["File", "Edit", "Data", "Plot", "Analyze", "View", "Window", "Help"];
 
 /** The popup is inside the window, and its last row can be brought into view. */
 async function fits(menu: Locator, size: { width: number; height: number }, what: string): Promise<void> {
@@ -25,9 +25,9 @@ for (const size of [
     await page.setViewportSize(size);
     await gotoApp(page);
     await expect(page.getByRole("menuitem", { name: "File", exact: true })).toBeVisible();
-    // Some commands register after first paint; "Save workspace" is in the list App loads after mount.
+    // Some commands register after first paint; "Save" is in the list App loads after mount.
     await page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true }).click();
-    await expect(page.getByRole("menuitem", { name: /^Save workspace(?! as)/ })).toBeVisible({ timeout: 15_000 }); // a lazy chunk
+    await expect(page.getByRole("menuitem", { name: /^Save(?! as)/ })).toBeVisible({ timeout: 15_000 }); // a lazy chunk
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     for (const name of MENUS) {

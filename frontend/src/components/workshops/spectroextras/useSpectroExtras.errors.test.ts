@@ -1,4 +1,4 @@
-// A Spectroscopy extras sheet holds no error column; when the source had one, the status says so.
+// A Band deconvolution and 2-D correlation sheet holds no error column; when the source had one, the status says so.
 
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -39,7 +39,7 @@ beforeEach(() => {
   api.spectroFsd.mockImplementation(async () => ({ y: x.map((_, i) => i), info: { apodization: "triangular", hwhm: 1, k: 1.5, cutoff: 0.5, k_max: 3, fwhm_in: 2, fwhm_out: 1.3, noise_gain: 4 } }));
 });
 
-describe("Spectroscopy extras and the source's error column", () => {
+describe("Band deconvolution and 2-D correlation and the source's error column", () => {
   it("self-deconvolution says the source's error is not carried", async () => {
     load(true);
     const { result } = await commit();
@@ -54,7 +54,7 @@ describe("Spectroscopy extras and the source's error column", () => {
   });
 });
 
-describe("Math extras note", () => {
+describe("Area, interpolation and solver note", () => {
   it("names the curve modes only", () => {
     const ds = { id: "d", name: "d", data: { time: [0], values: [[1, 2]], labels: ["y", "y err"], units: ["", ""], metadata: {} } };
     expect(errorNote(ds, "trace")).toMatch(/^; error column not carried \("y err"\)/);

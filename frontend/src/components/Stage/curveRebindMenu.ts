@@ -58,8 +58,8 @@ export function curveRebindItems(s: RebindState, channel: number, plotted: reado
         : sheets.map(sheetItem);
     out.push(
       sheets.length === 0
-        ? { label: "Change Worksheet", submenu: [], disabled: true, title: "No other sheet has columns named like this curve's" }
-        : pick("Change Worksheet", sheetItems),
+        ? { label: "Change worksheet", submenu: [], disabled: true, title: "No other sheet has columns named like this curve's" }
+        : pick("Change worksheet", sheetItems),
     );
   }
   if (plotted.length > 1) {

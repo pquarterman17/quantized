@@ -245,13 +245,13 @@ describe("Publication Preview role cues", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
-  it("disables Export with the drift reason when the plot changed under preview edits", () => {
+  it("disables Export with the drift reason when the graph changed under preview edits", () => {
     vi.mocked(useFigureBuilder).mockReturnValue({
       ...figureState, canonical: true, canonicalReadiness: "ready", canExport: false, exportStale: true,
     } as unknown as ReturnType<typeof useFigureBuilder>);
     render(<FigureBuilderView />);
     expect(screen.getByRole("button", { name: "Export PNG…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Export PNG…" }).getAttribute("title")).toMatch(/^the plot changed after this preview opened/);
+    expect(screen.getByRole("button", { name: "Export PNG…" }).getAttribute("title")).toMatch(/^the graph changed after this preview opened/);
   });
 
   // F2.3b: the view builds a `series` prop for PropertyPanels only once
@@ -320,14 +320,14 @@ describe("Publication Preview role cues", () => {
       publicationTarget: "window",
       dirty: true,
       canApply: false,
-      applyBlockedReason: "focus the previewed plot window to apply",
+      applyBlockedReason: "focus the previewed graph window to apply",
     } as unknown as ReturnType<typeof useFigureBuilder>);
     render(<FigureBuilderView />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("focus the previewed plot window to apply");
+    expect(screen.getByRole("alert")).toHaveTextContent("focus the previewed graph window to apply");
     const applyButton = screen.getByRole("button", { name: "Apply to plot" });
     expect(applyButton).toBeDisabled();
-    expect(applyButton).toHaveAttribute("title", "focus the previewed plot window to apply");
+    expect(applyButton).toHaveAttribute("title", "focus the previewed graph window to apply");
   });
 
   // Item 11: the reason must be reachable. The button stays focusable (aria-disabled) and carries it itself; a second

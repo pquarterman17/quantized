@@ -12,7 +12,7 @@ const actions: Action[] = [
   { id: "imp", group: "File", label: "Import data…", run: vi.fn() },
   { id: "pal", group: "Edit", label: PALETTE_LABEL, run: vi.fn() },
   {
-    id: "merge",
+    id: "fake-merge",
     group: "Data",
     label: "Merge selected datasets",
     run: vi.fn(),
@@ -39,14 +39,13 @@ async function openMenu(label: string): Promise<void> {
 }
 
 describe("MenuBar", () => {
-  it("renders the nine-menu structure (File·Edit·Data·Plot·Insert·Analyze·Window·View + Help)", () => {
+  it("renders the menu bar (File·Edit·Data·Plot·Analyze·View·Window·Help)", () => {
     render(<MenuBar actions={actions} onOpenPalette={vi.fn()} />);
     for (const m of [
       "File",
       "Edit",
       "Data",
       "Plot",
-      "Insert",
       "Analyze",
       "Window",
       "View",
@@ -98,18 +97,6 @@ describe("MenuBar", () => {
     expect(actions[2].run as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
   });
 
-  it("the Help menu offers the command palette under the SAME label as the Edit menu", async () => {
-    // #17: this test previously clicked the literal "Command palette" while
-    // the Edit-menu fixture above said "Command palette…" — it DOCUMENTED the
-    // label divergence instead of catching it. Both now resolve through
-    // PALETTE_LABEL, so a future edit cannot reintroduce the mismatch here.
-    const onOpenPalette = vi.fn();
-    render(<MenuBar actions={actions} onOpenPalette={onOpenPalette} />);
-    await openMenu("Help");
-    const entries = screen.getAllByText(PALETTE_LABEL);
-    fireEvent.click(entries[entries.length - 1]);
-    expect(onOpenPalette).toHaveBeenCalledOnce();
-  });
   it("Help has one About row, which opens the app's own About dialog", async () => {
     const about = vi.fn();
     const open = vi.spyOn(window, "open").mockReturnValue(null);
@@ -120,27 +107,28 @@ describe("MenuBar", () => {
     expect(rows.filter((t) => /about|build info/i.test(t))).toEqual(["About Quantized"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "About Quantized" }));
     expect(about).toHaveBeenCalledOnce();
+    expect(screen.queryByText(PALETTE_LABEL)).toBeNull(); // the search box is the way to the palette
     expect(open).not.toHaveBeenCalled();
     open.mockRestore();
   });
   it("turns long-menu sections into shallow task flyouts", async () => {
     const sectioned: Action[] = [
       {
-        id: "cf",
+        id: "curvefit",
         group: "Analyze",
         section: "Fit",
         label: "Curve fit…",
         run: vi.fn(),
       },
       {
-        id: "pk",
+        id: "peaks",
         group: "Analyze",
         section: "Peaks & baseline",
         label: "Find peaks…",
         run: vi.fn(),
       },
       {
-        id: "bl",
+        id: "baseline",
         group: "Analyze",
         section: "Peaks & baseline",
         label: "Baseline…",
@@ -154,10 +142,10 @@ describe("MenuBar", () => {
       "true",
     );
     expect(
-      screen.getByRole("menuitem", { name: "Peaks & baseline" }),
+      screen.getByRole("menuitem", { name: "Peaks and baseline" }),
     ).toHaveAttribute("aria-haspopup", "true");
     expect(screen.queryByText("Find peaks…")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Peaks & baseline" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Peaks and baseline" }));
     expect(screen.getByText("Find peaks…")).toBeInTheDocument();
     expect(screen.getByText("Baseline…")).toBeInTheDocument();
   });
@@ -165,7 +153,7 @@ describe("MenuBar", () => {
   it("still runs a command that sits under a section header", async () => {
     const run = vi.fn();
     const sectioned: Action[] = [
-      { id: "cf", group: "Analyze", section: "Fit", label: "Curve fit…", run },
+      { id: "curvefit", group: "Analyze", section: "Fit", label: "Curve fit…", run },
     ];
     render(<MenuBar actions={sectioned} onOpenPalette={vi.fn()} />);
     await openMenu("Analyze");

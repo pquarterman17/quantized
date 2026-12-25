@@ -23,16 +23,16 @@ export default function RestoreSessionCard() {
   if (!held || held.appended) return null;
   const when = new Date(held.at).toLocaleString();
   return (
-    <section className="qzk-restore-card" aria-label="Restore last session">
-      <h3>{held.crashed ? "Quantized closed unexpectedly" : "Your last session is saved"}</h3>
+    <section className="qzk-restore-card" aria-label="Restore last project">
+      <h3>{held.crashed ? "Quantized closed unexpectedly" : "Your last project is saved"}</h3>
       <p>
         {summary(held.datasetCount, held.names)} · {when}
       </p>
       <div className="qzk-empty-actions">
         <Button variant="primary" type="button" onClick={act("replaceRecovered")}>
-          Restore last session ({held.names[0] ?? "untitled"}, {when})
+          Restore last project ({held.names[0] ?? "untitled"}, {when})
         </Button>
-        <Button type="button" onClick={act("discardRecovered")} title="Stop keeping the saved session (asks first)">
+        <Button type="button" onClick={act("discardRecovered")} title="Stop keeping the saved project (asks first)">
           Discard…
         </Button>
       </div>

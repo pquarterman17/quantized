@@ -135,7 +135,7 @@ describe("a column insert and a reload", () => {
     expect(st().pointLabels).toEqual(TEXT);
   });
 
-  it("survives save and reopen of the workspace", () => {
+  it("survives save and reopen of the project", () => {
     useApp.setState({ pointLabels: TEXT });
     const json = serializeWorkspace({ ...st(), plotWindows: st().windowsForSave() });
     const back = parseWorkspace(json, { width: 5000, height: 5000 });

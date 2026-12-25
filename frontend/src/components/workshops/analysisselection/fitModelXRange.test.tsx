@@ -188,13 +188,13 @@ describe("Fit model reads the rows whose chosen predictor lies in the X window",
     expect(picker().selectedOptions[0]!.textContent).toMatch(/^b \(not a continuous predictor/);
   });
 
-  it("the plot's drag fills the window only while the plot's X is the chosen predictor", async () => {
+  it("the graph's drag fills the window only while the graph's X is the chosen predictor", async () => {
     render(<FitModelPanel />);
     buildModel();
     await openRange();
     const drag = screen.getByRole("button", { name: "Drag on plot" });
     expect(drag).toBeDisabled(); // the plot shows the worksheet X (t), the predictor is a
-    expect(drag.getAttribute("title")).toMatch(/the plot's X is t, this tool reads a/);
+    expect(drag.getAttribute("title")).toMatch(/the graph's X is t, this tool reads a/);
     act(() => useApp.setState({ xKey: 1 })); // the plot's X is column a
     await waitFor(() => expect(screen.getByRole("button", { name: "Drag on plot" })).toBeEnabled());
     pickPredictor("b");

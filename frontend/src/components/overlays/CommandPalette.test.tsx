@@ -203,7 +203,7 @@ describe("CommandPalette ranked search and recents", () => {
     render(<CommandPalette actions={[fft, fit, other]} />);
     type("curve");
     const option = screen.getByRole("option", { name: /Curve fit/ });
-    expect(within(option).getByText("Analyze")).toHaveClass("qz-cmdk-cat");
+    expect(within(option).getByText("Analyze ▸ Fit")).toHaveClass("qz-cmdk-cat");
     expect(within(option).getByText("Fit a model to active data.")).toBeInTheDocument();
     expect(option.querySelector(".qz-shortcut")).not.toBeNull();
   });

@@ -81,7 +81,7 @@ export function exportTargetChange(s: StoreGet, t: ExportTarget): string | null 
  *  export for the current one (`reopen`); nothing is written either way. */
 export async function targetStillActive(s: StoreGet, t: ExportTarget, reopen?: () => Promise<void>): Promise<boolean> {
   if (s().activeId !== t.id) {
-    const msg = "Export cancelled: the active plot changed while the dialog was open.";
+    const msg = "Export cancelled: the active graph changed while the dialog was open.";
     s().setStatus(msg);
     toast(msg, "info");
     return false;

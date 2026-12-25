@@ -65,7 +65,7 @@ export function sanitizeDocumentBackedPlotWindows(
     const futureVersion = version !== null && version > FIGURE_DOCUMENT_VERSION;
     if (futureVersion) {
       migrationWarnings.push(
-        `plot window "${window.id}" uses unsupported FigureDocument version ${version}; restored its legacy PlotView projection`,
+        `graph window "${window.id}" uses unsupported FigureDocument version ${version}; restored its legacy PlotView projection`,
       );
     }
 

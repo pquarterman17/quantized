@@ -68,7 +68,7 @@ export default function StatsTestsResultBook({ t, output }: { t: StatsTestsState
         Export CSV
       </Button>
       <Button size="sm" disabled={t.busy || t.stale} title={t.stale ? STALE : undefined} onClick={() => void t.toReport()}>
-        → Report
+        Add to report
       </Button>
       <OpenSavedResultButton book={book} />
       <Button size="sm" disabled={t.busy || (t.def.input !== "none" && !t.active)}

@@ -96,13 +96,13 @@ describe("Background estimate batch", () => {
     expect(String(savedRows()[0]!.at(-1))).toMatch(/only the vertical offset would be removed/);
   });
 
-  it("is blocked while the plot X is a data column (the single run follows it; the batch reads each worksheet's own axis)", () => {
+  it("is blocked while the graph X is a data column (the single run follows it; the batch reads each worksheet's own axis)", () => {
     setup([sheet("a", mk("Time", "s", [1, 2, 3, 4], ["Temperature", "Moment"])), sheet("b", MT)]);
     useApp.setState({ xKey: 0, yKeys: [1] });
     render(<MagToolsPanel />);
     openBatch();
     expect(screen.getByRole("button", { name: "Run Background estimate batch" })).toBeDisabled();
-    expect(screen.getAllByText(/set the plot X to the worksheet's X axis/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/set the graph X to the worksheet's X axis/).length).toBeGreaterThan(0);
   });
 
   it("changing the high-field fraction starts a fresh table for an M(H) batch", async () => {

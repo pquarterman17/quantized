@@ -27,9 +27,18 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
 - Analysis results and reports open as tabs beside the plot, and a docked window can be shown alongside that edge's tabs.
 - Magnetometry corrections (`quantized.api.apply_corrections` and `POST /api/corrections/apply`): a `momentColumns` parameter chooses which columns a moment unit applies to: `moment` (default), `all`, or `recorded`. Columns left unscaled that might have been expected are named in the result's `correction_notes` metadata (BUG-044).
+- Help has a new "What moved" topic that shows where every renamed or moved menu command is now, and command search shows each command's menu path.
+- Help > About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
+- A graph with no data in view offers Back and Show all data.
 
 ### Recheck results made with earlier versions
 
+- ARIMA could stop short of the best fit, sometimes without a warning: with d of 1 or 2 on a trending or drifting series (for example an innovation variance of 30 instead of 1.3), with d = 2 or several AR and MA terms on any series, and with d = 0 on a clean ramp or another smooth series (variance 0.93 instead of 0.02). Parameters, forecasts and limits change. Refit differenced models, and undifferenced ones of a series with a strong trend.
+- Kaplan-Meier median (the Kaplan-Meier test and Life distribution) was one failure time too late for many samples whose survival reaches exactly one half, for example 11 instead of 10 for 20 units failing at 1 to 20. Recheck reported medians. Where the curve stays at one half, the median is the start of that interval.
+- Stationarity (KPSS): the verdict at alpha = 0.01 no longer says "not rejected" for a statistic beyond the 1% critical value, and an alpha above 0.10 no longer rejects every series. Where the published table cannot decide (alpha below 0.01 or above 0.10) the verdict now says so.
+- DOE effects (Pareto / half-normal): an incomplete two-level design whose factor columns are still balanced but no longer orthogonal is refused, as are partly aliased terms in a complete Plackett-Burman design. Its "effects" were differences of means that mixed several factors.
+- Life distributions (right-censored, interval-censored and Fit Life by X): standard errors and Wald intervals were wrong when the fitted sigma is small against the location: a steep Weibull (shape above about 10), a tight lognormal or loglogistic, or a smallest-extreme-value fit far from zero. Interval-censored fits were the worst (under 1% at Weibull shape 10, several times too large or small at shape 100); right-censored and by-X fits needed far steeper data (for times near 5e5: up to several percent at shape 3000, and from under 1% to over 100% at shape 10000, depending on the sample), and by-X fits were also affected when the regressor is far from zero against its range (several percent or more for levels such as 2000 to 2009). Smallest-extreme-value estimates themselves were wrong for some data with very large times (about 1e11); other estimates and log-likelihoods did not change.
+- Blocked factorials: the standard block generators of 2^(8-1), 2^(8-2), 2^(9-2), 2^(9-3), 2^(10-3) and 2^(11-4) in 16 blocks and of 2^(9-3) in 8 blocks confounded one or two more two-factor interactions with blocks than necessary. Regenerate such a design to get the better split; existing worksheets keep their blocks.
 - **Q in 1/nm written other than as `1/nm`, `nm^-1` or `nm⁻¹`** (for example `1/nanometre`, `nm^{-1}`, `1 / nm` or `rad/nm`) could be read as 1/Å, ten times off in Q. Check reflectivity fits made without choosing Q (nm⁻¹), SANS results made without choosing 1/nm, and reflectivity FFT thicknesses with Neutron (x is Q) ticked. A reference pattern from a file headed `Q (1/nm)` or `Q (nm^-1)`, whose second column was not named as an intensity, was imported as 2θ.
 - **Histograms of data with one far value.** An automatic bin rule that asked for more than 10,000 bins now uses 10,000, so the bars differ from earlier versions; a note under the plot and in the export says so.
 - **Fit curves of some Origin `.opj` graphs were data columns.** Where a graph plots a column from another sheet of a workbook, earlier versions drew the same column of the first sheet, or nothing: a graph's "fit" could be a data column. Open the graph again from a new import and recheck values read from it. (#2064)
@@ -138,7 +147,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
 - **One Action bar for every window.** The tools for the graph, worksheet or map you are working on now sit in one fixed row under the menu bar, with Undo, Copy, Export and Layout always in reach (docked window layout), so graphs are taller and no longer jump when you switch windows. Window title bars have one menu for docking, floating and tiling, and double-click maximizes. The status bar shows the cursor position and an Undo link for your last edit.
 - The Grayed excluded rows toggle moved from the status bar to View > Appearance, in the classic layout too.
-- Smart auto-scale moved from the plot toolbar to the Plot menu and the command palette (docked window layout).
+- Smart autoscale moved from the plot toolbar to the Plot menu and the command palette (docked window layout).
 - Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
 - The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
 - Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
@@ -151,9 +160,28 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - In `quantized.api.apply_corrections` and `POST /api/corrections/apply`, a mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Pass `momentColumns: "all"` for the old behaviour. Corrections sent by the app and every `qz run` recipe keep the old every-column rule unless the step sets `momentColumns`.
 - The ECS fit model now says that, with Origin's definition, the peak area is A(1 + a4/4) rather than A.
 - A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. Numbers written with units or symbols keep the file, and the same words in a `.txt` still open.
+- The document is now called a "project" everywhere, the right panel is "Format", and "graph" names the graph itself. Old names still work in search.
+- Save messages, file dialogs and desktop refusals say project; a first save suggests project.dwk.
+- Menu, toolbar and button names are now consistent (Autoscale, Export PNG, Add to report, Re-import), without bracketed explanations; "…" now means a command will ask for something first. Old names still work in search.
+- The File menu is reorganised: New and Open recent flyouts, one Export data group, and project actions under Project.
+- The Edit menu has Copy as and Paste special (format painter, workbook) and Duplicate.
+- The Data menu is reorganised into Columns, Rows, Reshape, Combine, Summarize, Worksheet and Recalculate, with Sort and Filter at the top.
+- The Insert menu is now inside Plot, which is regrouped (Plot type, New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
+- The Analyze menu is reorganised: recent and suggested tools first, general maths, then one group per technique; Calculators and the digitizer moved here from Tools.
+- The View menu is reorganised around panels, Layout and Appearance; Recent hints is now View > Notifications.
+- View lists Show worksheet and Show plot again; the classic layout has Show workflow and Reset window positions; Reset layout also resets tool window positions; Plot > Insert lists Distance annotation.
+- The Window menu is shorter: opening, arranging and per-window settings each have their own submenu, and open windows are listed at the bottom.
+- Hints, tips and docs name the current menu places.
+- Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
 
 ### Fixed
 
+- Fit Life by X no longer fails with "did not converge" when the stress values are far from zero compared with their range (for example a linear fit on 2000 to 2009) or span thousands of units.
+- Interval-censored life fits whose data cannot determine the spread (for example every unit inspected once, at the same time) are refused with that reason; they failed with "float division by zero", or returned a sigma with an enormous error.
+- ACF/PACF and ARIMA refuse a constant series such as 0.1 repeated, which was analysed as rounding noise.
+- Interval-censored lognormal life fits work with times below 1e-12.
+- Smallest-extreme-value life fits no longer refuse data because of its unit of time (microseconds, or 1e9 cycles); a smallest-extreme-value fit whose scale is too small against its location for reliable standard errors is refused with that reason.
+- Blocking a large fractional factorial (for example 2^(9-4) or 2^(11-4) in 16 blocks) no longer hangs.
 - A Q axis in 1/nm (nm^-1, nm⁻¹, 1/nanometre) is now recognized as Q by Combine scans, the reflectivity (including the FFT thickness) and SANS tools, the technique suggestion and reference-pattern import. A bare Å (a length) is no longer taken for Q by Combine scans.
 - Exported figures no longer depend on a `figure.dpi` set in the computer's matplotlib configuration file, which could move ticks, legends and tables in the output.
 - A file dropped on the window while the app is still loading no longer opens in the browser in place of the app; it is imported once the app is ready.
@@ -317,6 +345,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
 - A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
 - The Import Wizard's guess for a large file with a text column no longer takes many seconds.
+- View > Layout > Docked windows no longer switches the layout off when it is already in use.
 
 ## [0.61.0] - 2026-12-24
 

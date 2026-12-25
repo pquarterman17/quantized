@@ -150,7 +150,7 @@ export default function StatsChooserPanel() {
               )}
               <div style={{ marginTop: 8 }}>
                 <Button size="sm" disabled={c.busy || c.stale} title={c.stale ? "Out of date: ask which test again" : undefined} onClick={() => void c.toReport()}>
-                  → Report
+                  Add to report
                 </Button>
               </div>
             </div>

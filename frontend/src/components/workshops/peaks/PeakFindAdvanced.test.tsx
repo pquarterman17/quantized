@@ -104,7 +104,7 @@ describe("PeaksPanel ▸ Advanced peak-find settings", () => {
     expect(vi.mocked(findPeaks).mock.calls.at(-1)![0]).toMatchObject({ max_window_deg: 0.3 });
 
     vi.mocked(findPeaks).mockResolvedValue({ peaks: [peak(1), peak(3)], background: [] });
-    fireEvent.click(screen.getByRole("button", { name: "Defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
     await waitFor(() => expect(detectedRows()).toHaveLength(2));
     expect(Object.keys(vi.mocked(findPeaks).mock.calls.at(-1)![0]).sort()).toEqual(["x", "y"]);
     expect(screen.getByLabelText("SNIP window")).toHaveValue(2);

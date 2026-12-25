@@ -164,7 +164,7 @@ export function insertGraphLayer(kind: LayerKind, pick: typeof openFilePicker = 
   const s = useApp.getState();
   if (!s.datasets.some((d) => d.id === s.activeId)) return toast("open a graph first, then insert a layer", "danger");
   if (s.polarMode || s.statMode || s.stackMode) return toast("layers draw on an XY plot: switch off polar, statistics or stacked view first", "danger");
-  if (layersOf().length >= MAX_LAYERS) return toast(`a plot holds at most ${MAX_LAYERS} layers`, "danger");
+  if (layersOf().length >= MAX_LAYERS) return toast(`a graph holds at most ${MAX_LAYERS} layers`, "danger");
   if (kind !== "image") {
     const layer = newLayer(kind);
     return openFigureDialog({ kind: "graphLayer", id: layer.id, draft: layer });

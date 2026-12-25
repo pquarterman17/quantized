@@ -79,7 +79,7 @@ export function statAxisWhy(mode: StatMode, axis: StatAxisId, key: string, scale
     return axis === owner ? null : `Statistics plots draw one tick-label and title size; set it on the ${owner.toUpperCase()} axis.`;
   }
   if (kind === "category") return field === "grid" ? "No grid lines across a group axis." : "A group axis shows names, not numbers.";
-  if (field === "scale") return (mode === "qq" && turned ? "x" : SCALE_AXES[mode]) === axis ? null : SCALE_WHY[mode] ?? "This plot's axes have no log scale.";
+  if (field === "scale") return (mode === "qq" && turned ? "x" : SCALE_AXES[mode]) === axis ? null : SCALE_WHY[mode] ?? "This graph's axes have no log scale.";
   if (field === "step" && scale !== "linear") return "A log axis ticks at every power of its base; use the minor ticks.";
   if (field === "lim" || field === "reverse") return RANGE_MODES.includes(mode) ? null : `${cap(NAME[mode])} fits its own range.`;
   return null;

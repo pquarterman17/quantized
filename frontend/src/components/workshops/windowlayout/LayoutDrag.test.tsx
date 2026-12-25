@@ -85,7 +85,7 @@ function seed(layout: WindowLayoutV1) {
 }
 /** Graph A centre, Graph B floating, Style right. */
 const desk = () => dock(float(dock(emptyLayout(), "plot:w1", "centre"), "plot:w2"), "style", "right");
-/** Graph A centre, Graph B and Style floating. */
+/** Graph A centre, Graph B and Format floating. */
 const floats = () => float(float(dock(emptyLayout(), "plot:w1", "centre"), "plot:w2"), "style");
 
 const titleOf = (name: string) => within(screen.getByRole("region", { name })).getByText(name).closest(".qzk-wl-title") as HTMLElement;
@@ -107,7 +107,7 @@ describe("dragging a docked title bar", () => {
     ["centre", 500, 300],
   ] as const)("a drop in the %s zone docks there, with the preview shown while over it", (slot, x, y) => {
     render(<LayoutHost />);
-    const from = slot === "centre" ? "Style" : "Graph A";
+    const from = slot === "centre" ? "Format" : "Graph A";
     fireEvent.pointerDown(titleOf(from), pt(500, 14));
     expect(zone()).toBeNull(); // not a drag until it travels
     fireEvent.pointerMove(window, pt(x, y));
@@ -200,7 +200,7 @@ describe("dragging a docked title bar", () => {
 describe("dragging a floating window", () => {
   const plotBar = () => document.querySelector<HTMLElement>(".qzk-plotwin-titlebar")!;
 
-  it("a floating plot window dropped on a zone docks, and its float rect is unchanged", () => {
+  it("a floating graph window dropped on a zone docks, and its float rect is unchanged", () => {
     render(<LayoutHost />);
     fireEvent.pointerDown(plotBar(), pt(100, 50));
     fireEvent.pointerMove(window, pt(10, 300));
@@ -221,7 +221,7 @@ describe("dragging a floating window", () => {
     expect(geo("w2")).toEqual({ x: 240, y: 190, w: 480, h: 360 });
   });
 
-  it("Escape puts a floating plot window back and the rest of the drag does nothing", () => {
+  it("Escape puts a floating graph window back and the rest of the drag does nothing", () => {
     render(<LayoutHost />);
     fireEvent.pointerDown(plotBar(), pt(100, 50));
     fireEvent.pointerMove(window, pt(300, 200));
@@ -241,7 +241,7 @@ describe("dragging a floating window", () => {
     seed(floats());
     useApp.setState({ toolWindowLayout: { style: STYLE_RECT } });
     render(<LayoutHost />);
-    const bar = await screen.findByRole("group", { name: "Style title bar" });
+    const bar = await screen.findByRole("group", { name: "Format title bar" });
     fireEvent.pointerDown(bar, pt(300, 110));
     fireEvent.pointerMove(bar, pt(400, 210));
     expect(s().toolWindowLayout.style.x).toBe(300); // its own move
@@ -262,7 +262,7 @@ describe("dragging a floating window", () => {
 
   it("a docked Style dropped elsewhere floats as a tool window at the drop point", async () => {
     render(<LayoutHost />);
-    fireEvent.pointerDown(titleOf("Style"), pt(900, 14));
+    fireEvent.pointerDown(titleOf("Format"), pt(900, 14));
     fireEvent.pointerMove(window, pt(300, 200));
     fireEvent.pointerUp(window, pt(300, 200));
     expect(slotOf("style")).toBeNull();
@@ -270,14 +270,14 @@ describe("dragging a floating window", () => {
     expect(at).toMatchObject({ width: 360, collapsed: false });
     expect(at.x).toBe(300 - 180);
     expect(at.y).toBe(200 - 14);
-    expect(await screen.findByRole("group", { name: "Style title bar" })).toBeTruthy();
+    expect(await screen.findByRole("group", { name: "Format title bar" })).toBeTruthy();
   });
 });
 
 describe("keyboard move mode (Alt+Shift+M)", () => {
   const press = (key: string, over: Record<string, unknown> = {}) => fireEvent.keyDown(document.body, { key, ...over });
   const enter = (name = "Graph B") => {
-    const ref = name === "Style" ? "style" : name === "Graph A" ? "plot:w1" : "plot:w2";
+    const ref = name === "Format" ? "style" : name === "Graph A" ? "plot:w1" : "plot:w2";
     focusTitleBar(ref as WindowRef);
     fireEvent.keyDown(document.activeElement!, { key: "M", code: "KeyM", altKey: true, shiftKey: true });
   };
@@ -327,12 +327,12 @@ describe("keyboard move mode (Alt+Shift+M)", () => {
     seed(floats());
     useApp.setState({ toolWindowLayout: { style: STYLE_RECT } });
     render(<LayoutHost />);
-    await screen.findByRole("group", { name: "Style title bar" });
-    enter("Style");
+    await screen.findByRole("group", { name: "Format title bar" });
+    enter("Format");
     press("ArrowRight");
     press("ArrowDown", { shiftKey: true });
     expect(s().toolWindowLayout.style).toMatchObject({ x: 216, y: 101 });
-    expect(live()).toBe("Style moved to 216, 101");
+    expect(live()).toBe("Format moved to 216, 101");
   });
 
   it("an arrow on a docked window does not move it and says to float it first", () => {
@@ -402,8 +402,8 @@ describe("keyboard move mode (Alt+Shift+M)", () => {
   it("Escape restores a tool window's float rect, or its absence", async () => {
     seed(floats());
     render(<LayoutHost />);
-    await screen.findByRole("group", { name: "Style title bar" });
-    enter("Style");
+    await screen.findByRole("group", { name: "Format title bar" });
+    enter("Format");
     press("ArrowRight");
     expect(s().toolWindowLayout.style).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
@@ -412,12 +412,12 @@ describe("keyboard move mode (Alt+Shift+M)", () => {
 
   it("a window closed while the mode is on ends it: a dock key does not reopen it", () => {
     render(<LayoutHost />);
-    enter("Style");
+    enter("Format");
     act(() => s().setWindowLayout(close(L(), "style")));
     press("l");
     expect(banner()).toBeNull();
     expect(L().placements.style?.open).toBe(false);
-    expect(live()).toBe("Move mode off, Style is closed");
+    expect(live()).toBe("Move mode off, Format is closed");
   });
 
   it("keys typed into a field are not move keys", () => {
@@ -449,11 +449,11 @@ describe("live region announcements", () => {
   it("docking and floating from the window menu, and the arrange commands are announced", () => {
     render(<LayoutHost />);
     expect(live()).toBe(""); // the first layout is silent
-    const style = screen.getByRole("region", { name: "Style" });
+    const style = screen.getByRole("region", { name: "Format" });
     pickInWindow(style, "Dock left");
-    expect(live()).toBe("Style docked left, 1 of 1");
-    pickInWindow(screen.getByRole("region", { name: "Style" }), "Float");
-    expect(live()).toBe("Style floating");
+    expect(live()).toBe("Format docked left, 1 of 1");
+    pickInWindow(screen.getByRole("region", { name: "Format" }), "Float");
+    expect(live()).toBe("Format floating");
     pickLayout("Tile all");
     expect(live()).toBe("Graph B docked center, 2 of 2"); // Style is not tiled; Graph A was already there
     pickLayout("Float all");
@@ -466,7 +466,7 @@ describe("live region announcements", () => {
     fireEvent.pointerMove(window, pt(10, 300));
     fireEvent.pointerUp(window, pt(10, 300));
     expect(live()).toBe("Graph A docked left, 1 of 1");
-    fireEvent.click(within(screen.getByRole("region", { name: "Style" })).getByRole("button", { name: "Close Style" }));
-    expect(live()).toBe("Style closed");
+    fireEvent.click(within(screen.getByRole("region", { name: "Format" })).getByRole("button", { name: "Close Format" }));
+    expect(live()).toBe("Format closed");
   });
 });

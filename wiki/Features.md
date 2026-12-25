@@ -1,8 +1,8 @@
 # Features
 
 The v0.49 surface at a glance. Each section links to its full page.
-In-app discovery: **Ctrl/⌘+K** lists every command; **Help ▸ Keyboard
-shortcuts** lists every key.
+In-app discovery: **Ctrl/⌘+K** lists every command;
+**Help ▸ Keyboard shortcuts** lists every key.
 
 ## Import → [[Importing Data|Importing-Data]]
 Quantum Design VSM/PPMS/MPMS · Lake Shore VSM · PANalytical XRDML incl.
@@ -67,8 +67,8 @@ histogram/map pages, fit sessions, notes, folders) · `.opj` writer ·
 Origin-ASCII + `.ogs` · `.otp` templates · `qz convert` batch conversion
 · optional Windows COM bridge.
 
-## Reproducibility → [[Workspaces & Reproducibility|Workspaces-and-Reproducibility]]
-Single-file `.dwk` workspaces with autosave · corrections as replayable
+## Reproducibility → [[Projects & Reproducibility|Workspaces-and-Reproducibility]]
+Single-file `.dwk` projects with autosave · corrections as replayable
 pipeline steps with a recalculation DAG · macro recorder · pipeline →
 runnable Python script · analysis templates and batch processing.
 
