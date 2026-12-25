@@ -16,7 +16,7 @@ vi.mock("../../../lib/api/http", async (orig) => ({
   postJSON: vi.fn(),
 }));
 
-const P = { order: 3 } as BaselineParams;
+const P = { order: 3, maxWindowDeg: 7 } as BaselineParams;
 const big = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 const FULL = big(30_000).map((v) => v / 2);
 
@@ -40,7 +40,7 @@ describe("callBaselinePreview", () => {
     const x = big(30_000);
     const r = await callBaselinePreview("snip", x, x, P, []);
     expect(api.baselineEstimateLean).toHaveBeenCalledWith(
-      expect.objectContaining({ return_baseline: false, display_points: 4096 }));
+      expect.objectContaining({ max_window_deg: 7, return_baseline: false, display_points: 4096 }));
     expect(r.baseline).toHaveLength(30_000);
     expect(r.baseline[5]).toBe(2.5);
     expect(r.baseline[6]).toBeUndefined();

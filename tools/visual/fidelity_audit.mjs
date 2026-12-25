@@ -19,7 +19,7 @@ async function run(out, filter) {
   const token = url.searchParams.get("token");
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true, colorScheme: process.env.QZ_SCHEME ?? "light" });
+  const context = await browser.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true, colorScheme: process.env.QZ_SCHEME ?? "light", timezoneId: process.env.QZ_TZ ?? "America/New_York" });
   await context.addInitScript(() => {
     delete window.showSaveFilePicker;
     localStorage.setItem("qz.panelPrefs", JSON.stringify({ left: "docked", right: "docked", look: "quiet" }));
@@ -151,6 +151,7 @@ function readScreen() {
     plots,
     legend: all(".qzk-legend-label"),
     domTitle: all(".uplot .u-title"),
+    status: window.__qz.useApp.getState().status,
   };
 }
 

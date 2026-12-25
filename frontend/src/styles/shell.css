@@ -19,6 +19,9 @@ body {
 /* The menu bar precedes the title bar in the DOM (tab order); keep them in reading order on screen. */
 .qzk-app > .qzk-titlebar { grid-row: 1; }
 .qzk-app > .qzk-menubar { grid-row: 2; }
+/* The window layout's Action bar: a fixed 36 px row, there before its chunk is (components/ActionBar). */
+.qzk-app:has(> .qzk-actionbar) { grid-template-rows: 38px 30px 36px 1fr 24px; }
+.qzk-actionbar { display: flex; min-width: 0; background: var(--surface-1); border-bottom: 1px solid var(--border-soft); }
 .qzk-main { --strip-w: 36px; position: relative; display: grid; grid-template-columns: var(--lw, 210px) 1fr var(--rw, 296px); min-height: 0; }
 /* A collapsed panel leaves a 36px icon strip (components/Shell/PanelStrips.tsx).
    The panel itself stays mounted but out of the grid flow: hidden (no focus, no
@@ -1460,11 +1463,17 @@ body {
    slim footer row, not a toolbar. */
 .qzk-pending-cancel { display: inline-grid; place-items: center; width: 15px; height: 15px; flex: none; border: none; border-radius: 3px; background: transparent; color: var(--text-faint); font-size: 10px; line-height: 1; cursor: default; }
 .qzk-pending-cancel:hover { background: var(--surface-3); color: var(--danger, #d33); }
-/* F4.2c (a): the app-wide "Grey excluded rows" toggle — a slim footer chip. */
-.qzk-status-toggle { display: inline-flex; align-items: center; gap: 4px; flex: none; border: 1px solid var(--border-soft); border-radius: 3px; background: transparent; color: var(--text-faint); font: inherit; padding: 0 5px; cursor: default; }
-.qzk-status-toggle[aria-pressed="true"] { color: var(--text-dim); border-color: var(--border); }
-.qzk-status-toggle:hover { background: var(--surface-3); }
-.qzk-status-toggle:focus-visible { --focus-ring-offset: 1px; }
+/* The last edit and its Undo give way before the message does; the cursor's numbers have a fixed place, so nothing moves as they change. */
+.qzk-status-last { display: inline-flex; align-items: center; gap: 5px; flex: 0 4 auto; min-width: 0; max-width: 26%; }
+.qzk-status-last > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.qzk-status-link { flex: none; height: 20px; border: none; border-radius: 3px; background: transparent; color: var(--accent-text); font: inherit; padding: 0 5px; cursor: default; }
+.qzk-status-link:hover { background: var(--surface-3); }
+.qzk-status-link:focus-visible { --focus-ring-offset: -1px; }
+.qzk-status-link.note { position: relative; display: inline-grid; place-items: center; width: 24px; padding: 0; color: var(--text-dim); }
+.qzk-status-link.note[data-unread]::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--danger); }
+.qzk-status-cursor { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim); }
+.qzk-status-count { flex: none; }
+@media (max-width: 1000px) { .qzk-status-cursor .curve { display: none; } }
 
 /* fit results rows */
 .qzk-fit-row { display: flex; justify-content: space-between; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); padding: 2px 0; }

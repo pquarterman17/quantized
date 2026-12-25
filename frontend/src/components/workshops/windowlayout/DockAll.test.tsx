@@ -3,7 +3,7 @@
 // the real toolbar, the real store and the real .dwk serializer. The layout is working state, never an
 // undo step (store/windowLayout.test.ts), so Float all and Dock all share that rule: undo leaves them be.
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defaultPlotView, type PlotWindow } from "../../../lib/plotview";
@@ -12,6 +12,7 @@ import type { WindowLayoutV1 } from "../../../lib/windowLayout/types";
 import { parseWorkspace, serializeWorkspace, type WorkspaceState } from "../../../lib/workspace";
 import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { useApp } from "../../../store/useApp";
+import { findLayoutRow, pickLayout, row } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -37,7 +38,6 @@ const win = (over: Partial<PlotWindow>): PlotWindow => ({
 });
 const s = () => useApp.getState();
 const L = () => s().windowLayout!;
-const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const floatingRefs = (l: WindowLayoutV1) => Object.entries(l.placements).filter(([, p]) => p!.open && p!.slot === null).map(([r]) => r);
 
 function seed(windows: PlotWindow[]) {
@@ -57,9 +57,9 @@ beforeEach(() => seed(two()));
 describe("Float all then Dock all", () => {
   it("leaves no floating window, keeps the focused plot, and a .dwk round trip stays docked", () => {
     render(<LayoutHost />);
-    click("Float all");
+    pickLayout("Float all");
     expect(floatingRefs(L()).sort()).toEqual(["plot:w1", "plot:w2", "style"]);
-    click("Dock all");
+    pickLayout("Dock all");
     expect(floatingRefs(L())).toEqual([]);
     expect(L().z).toEqual([]);
     expect(L().placements["plot:w1"]!.slot).toBe("centre");
@@ -77,22 +77,18 @@ describe("Float all then Dock all", () => {
   it("does not dock a minimized plot, and the layout stays out of undo history", () => {
     seed([win({ id: "w1", title: "Graph A", z: 1 }), win({ id: "w2", title: "Graph B", z: 2, winState: "minimized" })]);
     render(<LayoutHost />);
-    click("Float all");
+    pickLayout("Float all");
     const before = s().history.length;
-    click("Dock all");
+    pickLayout("Dock all");
     expect(L().placements["plot:w2"]!.slot).toBeNull();
     expect(s().history.length).toBe(before);
   });
 });
 
-describe("window-row button accessible names", () => {
-  it("each begins with its visible label, the longer help staying in the title", () => {
+describe("the Layout menu", () => {
+  it("holds what the old Window row held", async () => {
     render(<LayoutHost />);
-    const bar = screen.getByRole("toolbar", { name: "Window layout" });
-    for (const label of ["Plot | Data side by side", "Tile all", "Dock all", "Float all", "Classic layout", "Style", "Data", "Analysis"]) {
-      const b = within(bar).getByRole("button", { name: label });
-      expect((b.textContent ?? "").replace(/^[^\w]+/, "").trim()).toBe(label);
-      if (label.endsWith("all")) expect(b.getAttribute("title")!.length).toBeGreaterThan(label.length);
-    }
+    await findLayoutRow("Switch to the classic layout"); // the curated commands load after the first render
+    for (const label of ["Plot | Data side by side", "Tile all", "Dock all", "Float all", "Style window", "Data window", "Analysis window", "Switch to the classic layout"]) expect(row(label)).toBeTruthy();
   });
 });

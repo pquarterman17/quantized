@@ -4,7 +4,7 @@
 // onto the same sheet. "Plot | Data side by side" applied twice leaves one Data window.
 // Through the real store and the real LayoutHost.
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defaultPlotView, type PlotWindow } from "../../../lib/plotview";
@@ -12,6 +12,7 @@ import type { Dataset } from "../../../lib/types";
 import { dock, emptyLayout } from "../../../lib/windowLayout/ops";
 import { useApp } from "../../../store/useApp";
 import { pinDataWindow } from "../../../store/windowLayoutActions";
+import { pickLayout } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -59,7 +60,7 @@ afterEach(() => void ((window as { innerWidth: number }).innerWidth = 1024));
 
 
 const dataRegions = () => document.querySelectorAll('[data-wl-window="data"]');
-const plotData = () => fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
+const plotData = () => pickLayout("Plot | Data side by side");
 const wsWindows = () => s().plotWindows.filter((w) => w.kind === "worksheet");
 
 describe("one window per sheet in the window layout", () => {

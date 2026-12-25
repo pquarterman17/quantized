@@ -65,6 +65,22 @@ const buildStamp = () => ({
   },
 });
 
+// Bundle diet slice 44 (plans/BUNDLE_HEADROOM.md): modules that nothing at startup reads, but that a startup
+// module re-exports. Rolldown drops an unused re-export only when the module behind it, and what that module
+// imports, have no work to do at load; it cannot see that for imports of React, the focus tracker, the HTTP
+// layer or a font probe, so these stayed in the startup chunk with every name the lazy chunks use. Each holds
+// imports and declarations only (architecture.test.ts checks that), so saying they are side-effect free is
+// true, and what they import still runs wherever they are loaded.
+const DECLARATIONS_ONLY = [
+  "components/primitives/ButtonSelect.tsx",
+  "lib/apiFitModel.ts",
+  "lib/apiLazy.ts",
+  "lib/axisDivideReserve.ts",
+  "lib/clipboardExtras.ts",
+  "lib/plotviewDecor.ts",
+];
+const declarationsOnly = (id: string): boolean => DECLARATIONS_ONLY.some((p) => id.split("\\").join("/").endsWith(`/src/${p}`));
+
 // Bundle diet slice 8: drop already-loaded chunks from every dynamic import's
 // preload list (see scripts/preloadPrune.mjs for why that is a pure no-op at
 // runtime and what it saves in eager bytes).
@@ -111,6 +127,7 @@ export default defineConfig({
     // list the same sources before and after), and lazy chunks import from
     // the entry chunk exactly as they imported from its 86 siblings.
     rolldownOptions: {
+      treeshake: { moduleSideEffects: (id) => (declarationsOnly(id) ? false : undefined) }, // undefined: the bundler decides, as without this line
       output: {
         codeSplitting: { includeDependenciesRecursively: false, groups: [{ name: "app", tags: ["$initial"] }] },
       },

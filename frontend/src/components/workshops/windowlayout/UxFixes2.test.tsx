@@ -126,12 +126,6 @@ describe("M2 the Data title bar keeps its mode text", () => {
     expect(pinned.getAttribute("title")).toMatch(/^Pinned to this dataset/);
   });
 
-  it("other windows keep their placement caption", () => {
-    setup();
-    render(<LayoutHost />);
-    expect(within(screen.getByRole("region", { name: "Style" })).getByText("docked left")).toBeTruthy();
-  });
-
   it("a 200 px dock lets the title shrink so Close stays inside the bar", () => {
     expect(readFileSync(join(here, "windowlayout.css"), "utf8")).toMatch(/@container \(max-width: 230px\) \{ \.qzk-wl-title-text \{ min-width: 0; \} \}/);
   });

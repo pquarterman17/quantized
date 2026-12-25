@@ -42,6 +42,9 @@ test("existing Library rows do not move when an Origin project arrives @core", a
     }],
   });
   await expect(page.locator('[data-ds-id="o2"]').first()).toBeVisible();
-  await page.waitForTimeout(300); // the lazy sections settle
+  // the lazy project-wide sections are what used to push the rows: measure only once both are drawn
+  const library = page.locator(".qzk-library");
+  await expect(library.getByRole("button", { name: "Manage…" })).toBeVisible();
+  await expect(library.getByText("Origin fidelity", { exact: true })).toBeVisible();
   expect([await rowTop("c1"), await rowTop("c2")], "existing rows stay put").toEqual(tops);
 });
