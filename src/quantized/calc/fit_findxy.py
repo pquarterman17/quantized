@@ -5,11 +5,12 @@ Pure calc layer. ``find_y`` is a direct model evaluation at one point.
 ``[x_min, x_max]``, brackets every sign change (or exact zero) of
 ``y(x) - target``, and refines each bracket with ``scipy.optimize.brentq`` --
 so a non-monotonic curve (e.g. a Gaussian) reports every crossing, not just
-the first. A sign change across a pole is not a crossing and is not reported. ``model_fcn`` is a plain ``fcn(x, p) -> y`` callable, the same
-shape used by both ``calc.fit_models.evaluate`` (registry models) and
-``calc.fit_equation.equation_model`` (saved custom equations) -- so this
-module works identically for either, and the route layer only has to pick
-which one produced the callable.
+the first. A sign change across a pole is not a crossing and is not reported.
+``model_fcn`` is a plain ``fcn(x, p) -> y`` callable, the same shape used by both
+``calc.fit_models.evaluate`` (registry models) and
+``calc.fit_equation.equation_model`` (saved custom equations) -- so this module
+works identically for either, and the route layer only has to pick which one
+produced the callable.
 """
 
 from __future__ import annotations

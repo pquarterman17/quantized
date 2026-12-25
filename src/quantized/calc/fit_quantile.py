@@ -2,7 +2,7 @@
 
 Pure calc layer. Minimises the check loss ``sum rho_tau(y - X b)`` with
 ``rho_tau(u) = u (tau - [u<0])`` (Koenker & Bassett 1978, *Econometrica* 46,
-33-50) as a linear program solved by scipy's HiGHS (``linprog``), in centred and unit-range variables
+33-50) as a linear program solved by scipy's HiGHS (``linprog``) in scaled variables
 (``fit_robust.ScaledPoly``: HiGHS tolerances are absolute):
 
     min  tau 1'u + (1 - tau) 1'v   s.t.  X b + u - v = y,  u, v >= 0,  b free.

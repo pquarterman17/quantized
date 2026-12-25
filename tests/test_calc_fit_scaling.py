@@ -12,6 +12,7 @@ from itertools import combinations
 import numpy as np
 import pytest
 from numpy.typing import NDArray
+from scipy.stats import norm
 
 from quantized.calc.fit_convolve import convolution_fit, convolve_model
 from quantized.calc.fit_implicit import fit_ellipse
@@ -109,7 +110,9 @@ def test_bisquare_polynomial_with_offset_x_and_exact_data() -> None:
         bisquare_irls(x, 1e6 + 3.0 * x)
 
 
-@pytest.mark.parametrize(("sx", "dx", "sy"), [(1, 0, 1e-9), (1, 0, 1e9), (1, 1.7e9, 1), (1e-9, 0, 1)])
+@pytest.mark.parametrize(
+    ("sx", "dx", "sy"), [(1, 0, 1e-9), (1, 0, 1e9), (1, 1.7e9, 1), (1e-9, 0, 1)]
+)
 def test_piecewise_is_affine_equivariant(sx: float, dx: float, sy: float) -> None:
     rng = np.random.default_rng(1)
     x = np.linspace(0.0, 10.0, 41)
@@ -188,3 +191,33 @@ def test_piecewise_refuses_fixed_breakpoints_with_no_data_between_them() -> None
     x = np.linspace(0.0, 10.0, 21)  # nothing strictly between 5.2 and 5.4
     with pytest.raises(ValueError, match="fewer than 2 distinct x"):
         piecewise_fit(x, x, 2, [5.2, 5.4])
+
+
+@pytest.mark.parametrize("tau", [0.25, 0.75])
+def test_quantile_errors_count_the_interpolated_points_as_zero_residuals(tau: float) -> None:
+    """Powell sandwich from the definition, at the vertex found by enumeration.
+
+    The two interpolated points have residual exactly 0 (the ``1 - tau`` side);
+    read as rounding noise their sign, and so the errors, were arbitrary.
+    """
+    rng = np.random.default_rng(7)
+    x = np.sort(rng.uniform(-5, 20, 31))
+    y = 1 + 0.7 * x + rng.normal(size=31) * 0.5
+    fits = []
+    for i, j in combinations(range(31), 2):
+        b = (y[j] - y[i]) / (x[j] - x[i])
+        r = y - (y[i] - b * x[i]) - b * x
+        r[[i, j]] = 0.0
+        fits.append((float(np.sum(r * (tau - (r < 0)))), r))
+    e = min(fits, key=lambda f: f[0])[1]
+    n, z = 31, norm.ppf(tau)
+    bw = n ** (-1 / 3) * norm.ppf(0.975) ** (2 / 3)
+    bw *= (1.5 * norm.pdf(z) ** 2 / (2 * z**2 + 1)) ** (1 / 3)
+    iqr = np.subtract(*np.percentile(e, [75, 25]))
+    h = min(np.std(y), iqr / 1.34) * (norm.ppf(tau + bw) - norm.ppf(tau - bw))
+    f0 = np.sum(0.75 * np.clip(1 - (e / h) ** 2, 0, None)) / (n * h)
+    d = np.where(e > 0, (tau / f0) ** 2, ((1 - tau) / f0) ** 2)
+    design = np.column_stack([np.ones(n), x])
+    bread = np.linalg.inv(design.T @ design)
+    cov = bread @ (design.T * d) @ design @ bread
+    assert quantile_fit(x, y, tau)["errors"] == pytest.approx(np.sqrt(np.diag(cov)), rel=1e-8)

@@ -39,7 +39,15 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import least_squares
 
-__all__ = ["LOSSES", "ScaledPoly", "auto_f_scale", "bisquare_irls", "clean_xy", "poly_design", "robust_curve_fit"]
+__all__ = [
+    "LOSSES",
+    "ScaledPoly",
+    "auto_f_scale",
+    "bisquare_irls",
+    "clean_xy",
+    "poly_design",
+    "robust_curve_fit",
+]
 
 LOSSES = ("linear", "soft_l1", "huber", "cauchy")
 MAX_POLY_DEGREE = 8

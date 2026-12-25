@@ -246,7 +246,9 @@ def piecewise_fit(
         "breakpoints": bp,
         "slopes": slopes,
         "intercept": intercept,
-        "interceptSe": sy * math.sqrt(max(float(at0 @ cov @ at0), 0.0)) if np.isfinite(cov[0, 0]) else math.nan,
+        "interceptSe": sy * math.sqrt(max(float(at0 @ cov @ at0), 0.0))
+        if np.isfinite(cov[0, 0])
+        else math.nan,
         "yFit": cy + sy * y_fit,
         "residuals": sy * resid,
         "rss": sy**2 * rss,
