@@ -40,15 +40,19 @@ export function rangeMatches(scale, lim) {
   return screen.every((v, i) => Math.abs(v - exported[i]) <= tolerance);
 }
 
-/** A date or clock axis: the same tick MARKS, and the same text wherever both label one (the export page is
- *  smaller than the window, so it may label fewer of them, and keeps a label the canvas drops at its edge). */
+/** A date or clock axis: the same tick MARKS, the same text wherever both label one, and the same ticks
+ *  labelled. The export page is smaller than the window and may label others; that is a known difference,
+ *  reported as one ("x labels screen 6/6 export 3/6"), never a match. */
 export function compareMarks(out, name, sTicks, eTicks) {
   const at = (ticks) => ticks.map(([v]) => Math.round(v * 1000) / 1000);
   const [s, e] = [at(sTicks), at(eTicks)];
   if (s.length !== e.length || s.some((v, i) => v !== e[i])) return out.push(`${name} tick marks screen ${JSON.stringify(s)} export ${JSON.stringify(e)}`);
-  if (sTicks.some(([, t]) => t) && !eTicks.some(([, t]) => t)) return out.push(`${name} export labels no tick`);
   const bad = sTicks.filter(([, t], i) => t && eTicks[i][1] && plain(t) !== plain(eTicks[i][1]));
   if (bad.length) out.push(`${name} tick text differs at ${JSON.stringify(bad)}`);
+  if (sTicks.some(([, t], i) => !!t !== !!eTicks[i][1])) {
+    const count = (ticks) => `${ticks.filter(([, t]) => t).length}/${ticks.length}`;
+    out.push(`${name} labels screen ${count(sTicks)} export ${count(eTicks)}`);
+  }
 }
 
 export function compareAxis(out, name, scale, lim, sTicks, eTicks) {

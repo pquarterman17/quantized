@@ -32,15 +32,18 @@ test("a linear range keeps the 0.5 % rule and reads either order", () => {
   assert.equal(lines({ min: 0, max: 100, distr: 1 }, [1, 100]).length, 1);
 });
 
-test("a date axis compares tick marks, and text only where both label one", () => {
+test("a date axis compares tick marks, text where both label one, and which ticks are labelled", () => {
   const screen = [[1, "a"], [2, null], [3, "c"]];
   const run = (exported) => {
     const out = [];
     compareMarks(out, "x", screen, exported);
-    return out.length;
+    return out;
   };
-  assert.equal(run([[1, "a"], [2, "b"], [3, ""]]), 0);
-  assert.equal(run([[1, "a"], [3, "c"]]), 1);
-  assert.equal(run([[1, ""], [2, ""], [3, ""]]), 1);
-  assert.equal(run([[1, "a"], [2, ""], [3, "d"]]), 1);
+  assert.deepEqual(run([[1, "a"], [2, ""], [3, "c"]]), []);
+  assert.equal(run([[1, "a"], [3, "c"]]).length, 1);
+  assert.deepEqual(run([[1, "a"], [2, ""], [3, ""]]), ["x labels screen 2/3 export 1/3"]);
+  assert.deepEqual(run([[1, "a"], [2, "b"], [3, "c"]]), ["x labels screen 2/3 export 3/3"]);
+  assert.deepEqual(run([[1, ""], [2, "b"], [3, ""]]), ["x labels screen 2/3 export 1/3"]);
+  assert.deepEqual(run([[1, ""], [2, ""], [3, ""]]), ["x labels screen 2/3 export 0/3"]);
+  assert.equal(run([[1, "a"], [2, ""], [3, "d"]]).length, 1);
 });
