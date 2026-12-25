@@ -215,6 +215,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- Desktop window: the first Ctrl+S on a project opened from disk now saves to that file, with no Save dialog. A file you imported data from is never saved over. (#2071)
+- Browser Save As: the app now warns that the browser empties a file as soon as you choose it, says when that happened, and refuses the names of imported files. Imported originals are fully protected only in the desktop app. (#2071)
 - `qz` now stops quickly only when you close the last tab or quit the browser. A tab the browser put to sleep or discarded, a crash, or a suspended computer no longer stops the server: it waits 24 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`), so the server also stays that long if you close an already discarded tab. Reloading a crashed tab no longer opens it read-only. Checked in Chromium browsers, not yet in Firefox. If a new launch finds port 8000 still taken, the page now says why its autosave is empty.
 - **Combine scans of a polarized measurement uses one scale per scan for all cross sections** ("One scale for all cross sections", on for ++/-- and the like; untick it for one per column). Saved steps keep the scales they were made with. A project saved with the option on opens only in this version or later. (#2068)
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
@@ -333,6 +335,29 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Desktop window (`qz --desktop`): Save As onto the project you already have open writes it. Before, it was refused as locked by another instance. (#2040)
 - Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#2040)
 - Desktop window (`qz --desktop`): re-import works after you reopen a project. Before, a file outside your home folder was refused. (#2040)
+- Desktop window: after a project's folder was deleted or renamed, Ctrl+S says the folder is gone and opens Save As at once. Before, it said the project lock was lost and asked only on the next Ctrl+S. (#2071)
+- Desktop window: while a network drive is slow to answer, the status line says "Checking the drive…" after one second, for saving, opening, importing and reopening a recent project. Before, nothing showed for up to 40 seconds. (#2071)
+- Desktop window: if the Save dialog cannot open, the app says so and names the copy it downloaded. Before, it said "saved workspace" and showed the copy's name as the project. (#2071)
+- Desktop window: a save that fails says why: the file is read-only, another program has it open, the drive is full, or the path is too long. (#2071)
+- Desktop window: a project file that another program holds open is no longer reported as "changed by another window or program". (#2071)
+- Desktop window: Save As into a folder that takes no new files says so. Before, it said the project was open for editing in another instance. (#2071)
+- Desktop window: file dialogs open in the nearest folder that still exists when the remembered folder is gone. (#2071)
+- `qz` shows its launch link at once when its output is sent to a file or another program. Before, the link appeared only when the server stopped. (#2071)
+- Desktop window: opening another project while a large save is still running no longer loses that save. Before, the save was refused with "the project lock was lost". (#2071)
+- `qz --desktop`: a second window always gets its own server and its own native file features. When port 8000 is taken it starts on a free port and says which. Before, a second launch could open a window that overwrote a project the first window had locked, closed without asking about unsaved work, and stopped working when the first window closed. (#2071)
+- `qz --desktop --port N` with a port that is taken now stops at once with a plain message. Before, it took up to 40 seconds to say so. (#2071)
+- `qz --desktop`: after the window closes, the program waits for a project save that is still running and then ends within a few seconds. Before, a slow save could be cut off without a word. A normal close no longer prints error tracebacks. (#2071)
+- Desktop window: closing while a job is running (a Convert files batch, a fit, sampling) asks first, also when the project is saved. Keep open leaves the job running; Close anyway stops it. Before, the installed app cut it off without a word. (#2071)
+- `qz convert --gui --desktop` ends soon after its window closes, like `qz --desktop`. (#2071)
+- Desktop window: “Checking the drive…” stays for as long as the save or open is still waiting for the drive. Before, it faded after 15 seconds. (#2071)
+- Desktop window: a failed save gives the reason first and the file’s name; the whole path is in the tooltip. The message also stays as a notice for 10 seconds. (#2071)
+- Desktop window: after the other window that had a project open is closed, Ctrl+S saves it at once if the file has not changed. If it has changed, the app says so and opens Save As. (#2071)
+- Desktop window: a second Ctrl+S that is still waiting counts as unsaved work when you open another project, and if it is cancelled the status line says that the earlier save was written and the later changes were not. (#2071)
+- Desktop window: Save As that waited on a slow drive no longer offers or writes over a project opened in the meantime. (#2071)
+- Desktop window: Save As says the project is saved as soon as the file is written, even while the old drive is still not answering. (#2071)
+- Desktop window: Ctrl+S right after opening a project no longer says another instance has it open while the previous save is finishing. (#2071)
+- Desktop window: if the Open dialog fails, or the chosen project cannot be read, the app says so before showing the basic file picker. (#2071)
+- `qz --desktop` on Windows no longer takes a port that another program serves on all network addresses, and `--host ::1` works. A second window uses port 8001 to 8009 when one is free, so its autosave is offered again next time. (#2071)
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

@@ -11,7 +11,7 @@ import { toast } from "../store/toasts";
 export function busyPortHint(search: string): string | null {
   const port = new URLSearchParams(search).get("port_busy");
   if (!port || !/^\d{1,5}$/.test(port)) return null;
-  return `Port ${port} was busy (often an earlier qz still running), so autosave and recent files start empty here. Nothing is lost: stop the other qz and relaunch.`;
+  return `Port ${port} was busy (often an earlier qz still running), so this page keeps its own autosave and recent files. The others are not lost: stop the other qz and relaunch.`;
 }
 
 /** Per-tab: the id of the page last loaded here (a reload, or a discarded tab

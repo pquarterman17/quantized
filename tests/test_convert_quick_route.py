@@ -57,6 +57,12 @@ def _run(client: TestClient, body: dict[str, Any]) -> dict[str, Any]:
     return res
 
 
+def test_the_job_is_named_as_the_screen_names_the_tool(client: TestClient, work: Path) -> None:
+    r = client.post("/api/convert/run", json={"paths": [str(work / "qd_edp124.dat")]})
+    job = r.json()["job_id"]
+    assert client.get(f"/api/jobs/{job}").json()["label"] == "Convert files"
+
+
 def test_config_lists_formats_and_prefill(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

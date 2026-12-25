@@ -119,3 +119,16 @@ describe("useProjectLockCommands", () => {
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/single autosave slot|take over editing/i), "info");
   });
 });
+
+describe("take over with no other window's record", () => {
+  it("is not offered for a lock that could not be read", () => {
+    const hidden = (id: string) => {
+      const h = action(id).hidden;
+      return typeof h === "function" ? h() : h;
+    };
+    renderHook(() => useProjectLockCommands());
+    useProjectLock.setState({ status: "held-by-other-live", path: "/p/x.dwk" });
+    expect(hidden("take-over-editing")).toBe(true);
+    expect(hidden("open-as-copy")).toBe(false);
+  });
+});
