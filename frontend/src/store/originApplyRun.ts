@@ -20,6 +20,7 @@ import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
 import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
 import { originRefLines, refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
+import { barsBeneath } from "../lib/originPanelPairs";
 import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import {
@@ -290,7 +291,7 @@ export function runOriginFigureApply(
           y2AxisLabel: rightTitleLabel(right),
         } : {}),
         xKey: null,
-        yKeys: Array.from({ length: n }, (_, i) => i).filter((i) => !errs.errorColumns.includes(i)),
+        yKeys: barsBeneath(Array.from({ length: n }, (_, i) => i).filter((i) => !errs.errorColumns.includes(i)), y2, right),
         hiddenChannels: errs.errorColumns,
         errKeys: libs.withCurveErrKeys(bookErrorLayer(refreshed).errKeys, errs.errKeys),
         // Restore each overlay column's decoded line/scatter look + legend caption.
@@ -349,7 +350,7 @@ export function runOriginFigureApply(
         // which of them sit on the right axis), so yKeys must be the UNION of
         // both layers' channels (lower layer first) or layer-2's curves never
         // render. The filter also dedupes a y2 channel that overlaps primary.
-        yKeys: plotted,
+        yKeys: barsBeneath(plotted, partnerSel.yKeys, upper.figure),
         // A legend hide belongs to the view being replaced. Preserve only
         // structural Origin error/X-column hiding, except when the saved
         // graph explicitly plots that column as a curve.

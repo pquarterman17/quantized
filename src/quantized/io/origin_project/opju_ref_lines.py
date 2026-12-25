@@ -261,13 +261,13 @@ def layer_ref_lines(b: bytes, start: int, end: int) -> dict[str, Any]:
             if ln["formula"] or (ln["kind"] == "value" and not math.isfinite(ln["value"])):
                 left.add("formula")
                 continue
-            end = {"begin": "from", "end": "to"}.get(ln["kind"])
+            edge = {"begin": "from", "end": "to"}.get(ln["kind"])
             drawn.append(
                 {
                     "axis": axis,
                     # the axis begin or end lies on the frame: it says which end, never a value
                     # (the entry's stored one goes stale when the axis is rescaled)
-                    **({"edge": end} if end else {"value": ln["value"]}),
+                    **({"edge": edge} if edge else {"value": ln["value"]}),
                     "color": ln["color"],
                     "width": ln["width"],
                     "dash": ln.get("dash", "solid"),  # no style stated: Origin's solid line

@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { figureOnHostY } from "../lib/originHostedLayers";
+import { barsBeneath } from "../lib/originPanelPairs";
 import { mergedRefLines, originRefLines, refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { resolveSpatialPanels } from "../lib/originSpatialPanels";
 import { sanitizeRefLines } from "../lib/plotviewDecor";
@@ -184,5 +185,17 @@ describe("a page of panels: reference lines", () => {
     const right: RefLine[] = [{ id: "r1", axis: "y", value: 2 }, { id: "r2", axis: "x", value: 3 }];
     expect(mergedRefLines(host, right).refLines?.map((r) => [r.id, r.axis])).toEqual([["h", "y"], ["r1", "y2"], ["r2", "x"]]);
     expect(mergedRefLines(undefined, undefined)).toEqual({});
+  });
+});
+
+describe("a split layer's bars", () => {
+  const half = (extra: Partial<OriginFigure> = {}) =>
+    figure({ second_y_pair: true, bars_beneath_lines: true, curves: [{ book: "Book1", x: "", y: "B", plotType: "column" }], ...extra });
+
+  it("are plotted first where Origin lists them before the lines, so lines lie over them on screen and in the export", () => {
+    expect(barsBeneath([0, 1, 2, 3], [2, 3], half())).toEqual([2, 3, 0, 1]);
+    expect(barsBeneath([0, 1, 2], [2], half({ bars_beneath_lines: undefined }))).toEqual([0, 1, 2]); // the order not proven
+    expect(barsBeneath([0, 1, 2], [2], half({ second_y_pair: undefined }))).toEqual([0, 1, 2]); // a second layer lies over the first
+    expect(barsBeneath([0, 1, 2], [2], half({ curves: [{ book: "Book1", x: "", y: "B" }] }))).toEqual([0, 1, 2]); // a line on Y2
   });
 });

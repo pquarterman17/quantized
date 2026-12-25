@@ -148,6 +148,8 @@ export interface OriginFigure {
   row_range?: { from: number; to: number };
   /** F-1604: one half of a layer split over its two Y scales (`opju_second_axis_fields.py`); `originDoubleY` keeps the halves together. */
   second_y_pair?: boolean;
+  /** Origin lists this layer's bar group before its lines, so the lines lie over the bars (`lib/originPanelPairs.barsBeneath`). */
+  bars_beneath_lines?: boolean;
   x_from: number;
   x_to: number;
   x_log: boolean;

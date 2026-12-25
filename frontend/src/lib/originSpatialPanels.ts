@@ -26,7 +26,7 @@ import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
-import { pairShapes } from "./originPanelPairs";
+import { barsBeneath, pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
 import { omittedCurveLines } from "./originCurveOmissions";
@@ -284,7 +284,7 @@ function mergePanelWithY2(
     xAxisLabel: host.xAxisLabel || y2.xAxisLabel || host.xAxisLabel, // the upper layer's X title when the lower has none
     ...(fmt ? { fmt } : {}),
     sourceFigureIds: [...(host.sourceFigureIds ?? []), ...(y2.sourceFigureIds ?? [])],
-    yKeys: [...host.yKeys, ...y2.yKeys.filter((k) => !host.yKeys.includes(k))],
+    yKeys: barsBeneath([...host.yKeys, ...y2.yKeys.filter((k) => !host.yKeys.includes(k))], y2.yKeys, y2Figure),
     seriesStyles: { ...host.seriesStyles, ...y2.seriesStyles },
     seriesLabels: { ...host.seriesLabels, ...y2.seriesLabels },
     ...(legendTitle ? { legendTitle } : {}),

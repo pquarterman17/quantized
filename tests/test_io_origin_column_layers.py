@@ -66,6 +66,13 @@ def test_a_group_beside_lines_and_a_column_of_its_own() -> None:
     assert _single_column_only(_fig(curves))["curves"][0].get("plotType") is None
 
 
+def test_a_group_listed_before_every_line_lies_beneath_them() -> None:
+    bars = [_col("C", "head"), _col("D", "member")]
+    assert numeric_columns_xy(_fig([*bars, _line("F")]), [_book()])["bars_beneath_lines"] is True
+    assert "bars_beneath_lines" not in numeric_columns_xy(_fig([_line("F"), *bars]), [_book()])
+    assert "bars_beneath_lines" not in numeric_columns_xy(_fig(bars), [_book()])
+
+
 def test_columns_that_are_each_their_own_stand_at_one_place() -> None:
     out = numeric_columns_xy(_fig([_col("C", "standalone"), _col("D", "standalone")]), [_book()])
     assert out[XY_COLUMNS] is True and _sides(out) == [False, False]
@@ -155,3 +162,4 @@ def test_realdata_a_page_of_columns_and_lines_draws_its_columns() -> None:
     assert [c.get("plotType") for c in second["curves"]] == ["column"] * 3
     assert len({(c["book"], c["x"]) for c in curves}) == 1
     assert not any("barSide" in c for c in first["curves"])
+    assert second["bars_beneath_lines"] is True

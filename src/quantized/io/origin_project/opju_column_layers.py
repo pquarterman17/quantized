@@ -39,6 +39,7 @@ from quantized.io.origin_project.opju_category_bars import text_cells
 __all__ = ["XY_COLUMNS", "numeric_columns_xy"]
 
 XY_COLUMNS = "xy_column_bars"  # figure: its column plots are XY bar series over a numeric X
+BARS_BENEATH = "bars_beneath_lines"  # figure: the bar group is listed before every line plot
 _OTHER_STAGE = ("bar_layout", "xy_text_bars", "bar_categories")
 
 
@@ -92,4 +93,14 @@ def numeric_columns_xy(fig: dict[str, Any], books: Sequence[Any]) -> dict[str, A
     else:
         for k in group:
             curves[at[k]]["barSide"] = True
-    return {**fig, "curves": curves, XY_COLUMNS: True, "bar_marks_not_decoded": True}
+    # Origin paints a layer's plots in list order: where the group stands before every line, the
+    # lines lie over it. A layer split over its two Y scales keeps that in this mark alone.
+    lines = [i for i, c in enumerate(curves) if i not in at]
+    beneath = bool(group and lines) and at[group[-1]] < lines[0]
+    return {
+        **fig,
+        "curves": curves,
+        XY_COLUMNS: True,
+        "bar_marks_not_decoded": True,
+        **({BARS_BENEATH: True} if beneath else {}),
+    }
