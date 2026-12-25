@@ -57,6 +57,16 @@ second input (join, merge, dataset math, a resample onto another dataset) or
 none in the API yet (stack, unstack, transpose, split, signal recipes, SIMS).
 A step that fails on one input fails that input, never the batch.
 
+A recorded subset range (X or rows) and X unit on a filter or resample are
+applied as the app applies them; rows picked by hand are refused. An input that
+is also the `--background` file fails. When a fit's recorded X extent leaves
+points out, or it fits another number of points than recorded, the report says
+so. A recipe with a step that reads a column it adds takes a file of another
+width as the recording one (extra columns left out); saved before that width was
+recorded, it is refused where the width is or could be wrong (`--match position`
+accepts the second). The exported script checks its input's columns by
+name and unit (`--match position` compares units only).
+
 Not recorded by the app, so not replayed: rows excluded or filtered in the app
 (every row is used) and error-column roles changed by hand. The roles the app
 seeds on import -- Origin designations, a parser's declaration, then the label
