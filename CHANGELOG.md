@@ -8,12 +8,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-<<<<<<< HEAD
 - **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
 - **New text is typed on the graph itself.** Add text here, the text box tool and a double-click on a map open a box where you clicked: Enter or a click elsewhere keeps the text, Escape or an empty box adds nothing, and More… opens its font, colour and frame.
-=======
 - **Library browser.** Browse in the Library header (or View > Library browser) opens the whole project in the main area as a table (name, kind, technique, rows, columns, modified, tags, folder and more) or as tiles. Sort by any column, filter by name, tag or kind, select several rows, drag them, add them to the current graph or delete them. It replaces the Tree / Tiles / Details switch: the Library column is now always the tree, and Esc returns to the plot.
->>>>>>> origin/main
 
 ### Changed
 

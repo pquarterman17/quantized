@@ -717,7 +717,6 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
-<<<<<<< HEAD
 - 2026-12-25 **Step 5.3** (reviewed independently before its pull request): figure popups read [Apply] …… [Cancel] [OK]
   through the shared footer; the Format panel edits the selected object live, one undo step per completed edit
   (`store/liveEditRun.ts`); a mini-bar beside a selected curve or axis (`Stage/minibar/`), placed off the object; new text
@@ -728,10 +727,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   right-click, legend drag onto the bar, click on empty plot). Known limits: on a graph full of curve the bar lies over
   the X axis numbers, so that part of the axis is not draggable until Escape; a range typed end by end from automatic
   is two view steps (each end is a completed edit).
-=======
 - 2026-12-25 **Step 5.5, the remaining part** (reviewed independently before its pull request). Decisions taken:
   search results in the column stay the flat table (L0.26); the browser starts closed each launch and an old Tiles or
   Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
   "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
   a folder or workbook row in the table now deletes it, as in the Tree.
->>>>>>> origin/main
