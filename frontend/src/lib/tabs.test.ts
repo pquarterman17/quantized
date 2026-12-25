@@ -143,3 +143,20 @@ describe("a load that replaced nothing", () => {
     expect(ws.sent[0]).toMatch(/^hello \S+$/);
   });
 });
+
+describe("the presence chunk", () => {
+  it("is asked for before the socket opens, so a quick close is still said", async () => {
+    vi.resetModules();
+    vi.useRealTimers();
+    let asked = false;
+    vi.doMock("./tabs", () => {
+      asked = true;
+      return { tie: () => {} };
+    });
+    const fresh = await import("./lifecycle");
+    fresh.connectLifecycle(); // never opened
+    await vi.dynamicImportSettled();
+    expect(asked).toBe(true);
+    vi.doUnmock("./tabs");
+  });
+});

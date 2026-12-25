@@ -18,6 +18,9 @@ export const useConnection = create<{ connected: boolean; stale: string | null }
 export function connectLifecycle(): void {
   let delay = 500;
   let timer = 0; // a pending retry
+  // Asked for now, not at `onopen`: by then the request queues behind the app's
+  // own, and until `tie` runs a close goes unsaid and the server waits.
+  const tabs = import("./tabs").catch(() => null);
 
   const retry = () => {
     timer = window.setTimeout(connect, delay);
@@ -39,7 +42,7 @@ export function connectLifecycle(): void {
     ws.onopen = () => {
       delay = 500;
       useConnection.setState({ connected: true });
-      import("./tabs").then((m) => m.tie(ws, wake), () => {});
+      void tabs.then((m) => m?.tie(ws, wake));
     };
     ws.onclose = () => {
       useConnection.setState({ connected: false });
