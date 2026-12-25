@@ -25,10 +25,7 @@ export function runOriginFigureApplyTitled(...a: Args): void {
   // Only the styles THIS apply wrote: a page that lands elsewhere (a heat map's own window) leaves the plot that is here alone.
   const drew = get().seriesStyles !== before.seriesStyles && !get().composition;
   const alone = drew ? withLayerAlone(get().seriesStyles, family.map((m) => m.figure)) : null;
-  // A page laid out as panels gives the window its page (Origin's proportions at a default width, `aspectDerived`). That page
-  // is the PANELS' page: a single plot drawn over it afterwards was exported at the other page's shape. A size the user typed stays.
-  const stale = drew && get().pageSetup?.aspectDerived === true;
-  if (alone || stale) set({ ...(alone ? { seriesStyles: alone } : {}), ...(stale ? { pageSetup: null } : {}) });
+  if (alone) set({ seriesStyles: alone });
   // A heat-map page lands in its own map window, never in the focused plot window: none is renamed for it.
   if (mapPageTarget(get, entry, libs)) return;
   const s = get();

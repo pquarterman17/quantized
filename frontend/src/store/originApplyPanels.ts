@@ -13,6 +13,7 @@ import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/o
 import { hostedLayerGroup } from "../lib/originHostedLayers";
 import { multiYLayerGroup } from "../lib/originMultiYLayers";
 import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
+import { FIGURE_MARK_PREFIX, FIGURE_NOTE_PREFIX, keepOwnObjects } from "../lib/originDataMarks";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs, otherHalf } from "../lib/originPanelPairs";
 import { refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
@@ -24,9 +25,10 @@ import { nextDatasetId } from "./idSeq";
 import { figureWindow, pairWindow } from "./originApplyWindow";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { forwardDirection } from "../lib/originAxisDirection";
-import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
+import { startOriginView } from "./originApplyReset";
+import { ORIGIN_FIGURE_AXIS } from "./originApplyState";
 import { toast } from "./toasts";
-import { recordPageShown } from "../lib/originSamePage";
+import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
 import { registerArrangements } from "./windowArrangementsLazy";
 import type { AppState } from "./useApp";
 
@@ -176,6 +178,7 @@ export function applySpatialPanels(
   const spatialResult = libs.resolveSpatialPanels(family, pool);
   if (!spatialResult) return false;
   const { panels: placedAll, layout, droppedOverlays } = spatialResult;
+  const samePage = windowShowsPage(get(), new Set(family.map((m) => m.id))); // before the stage changes
   // a legend Origin places outside its frame, under a layer that stands over that frame, is left out (lib/originLegendCovered)
   const covered = coveredLegendPanels(placedAll, new Map(family.map((e) => [e.id, e.figure] as const)));
   const placed = covered.size ? placedAll.map((p, i) => (covered.has(i) ? { ...p, showLegend: false } : p)) : placedAll;
@@ -191,15 +194,12 @@ export function applySpatialPanels(
       };
     });
   }
-  get().setActive(entry.datasetId);
+  startOriginView(set, get, entry.datasetId, samePage);
   const composition = spatialComposition(placed);
   // showAxisBox is the SINGLETON flag `useMultiPanelStage` reads for
   // every spatial panel (item 4) — Origin layers are boxed by default.
   set({
-    ...ORIGIN_FIGURE_MODE_RESET,
-    ...ORIGIN_FIGURE_Y2_RESET,
     stackMode: true,
-    showLegend: true, // each panel's own switch decides; a stale hide from the figure applied before does not carry over
     composition,
     // #54: a fresh tiled apply starts at the app-wide default fit
     // (Preferences ▸ Plot ▸ Multi-panel fit). The per-window value then
@@ -217,7 +217,10 @@ export function applySpatialPanels(
     // Spatial bands live on each SpatialPanel; clear only the singleton
     // overlay list so a prior single plot cannot leak into this view.
     regionShades: [],
-    ...refLinePatch(get().refLines, [], true), // an earlier page's own lines go (no key when there is none); each panel holds its layer's
+    // the page's own notes, shapes and lines are on its panels: one an earlier single-layer apply left on the plot goes
+    annotations: keepOwnObjects(get().annotations, FIGURE_NOTE_PREFIX, []),
+    shapes: keepOwnObjects(get().shapes, FIGURE_MARK_PREFIX, []),
+    ...refLinePatch(get().refLines, [], true),
   });
   // The window keeps this page when another window takes focus, and is found again by its figure (lib/windowArrangement.ts).
   set((s) => s.focusedWindowId === null || composition?.kind !== "spatial" ? {} : {

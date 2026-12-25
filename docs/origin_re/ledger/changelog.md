@@ -8,6 +8,7 @@ Corpus deltas are "drawn curves" unless stated; "0/0" is lost/changed.
 
 | PR | Date | Summary | Corpus delta |
 |---|---|---|---|
+| Lane origin-extras2 (graph after graph) | 2026-12-25 | A graph opened after another one keeps nothing of it: title, legend corner, number formats (F-1613) | 0/0 |
 | Lane origin-extras2 (see-through symbols) | 2026-12-25 | A see-through solid symbol has no opaque edge (F-1612); the statistics stage shows a caption typed above its frame | 0/0 (14 curves) |
 | Lane origin-extras2 (legend lines) | 2026-12-25 | A legend with a heading, a closing line or a two-line caption reads its typed captions instead of column names (F-1611) | 0/0 |
 | Lane origin-extras2 (titles) | 2026-12-25 | The text box above a `.opju` layer's frame opens as the plot title, or as the panel's label (F-1610); it was a listed note only | 0/0 (886 figures gain a title) |

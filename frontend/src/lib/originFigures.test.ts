@@ -1459,6 +1459,7 @@ describe("originLegendState (decode #52)", () => {
 
   it("carries the decoded corner, the legend title AND the frame anchor together", () => {
     expect(originLegendState({ ...base, legend_pos: { x: 8, y: 75 }, legend_title: "Nb/Au" })).toEqual({
+      plotTitle: "",
       showLegend: true,
       legendPos: "ne",
       legendTitle: "Nb/Au",
@@ -1469,6 +1470,7 @@ describe("originLegendState (decode #52)", () => {
 
   it("always sets legendTitle + legendFrameXY (null when absent) so stale state is cleared on re-apply", () => {
     expect(originLegendState({ ...base, legend_pos: { x: 1, y: 25 } })).toEqual({
+      plotTitle: "",
       showLegend: true,
       legendPos: "sw",
       legendTitle: null,
@@ -1477,14 +1479,16 @@ describe("originLegendState (decode #52)", () => {
     });
     // No decoded position -> legendPos omitted (never guessed), title + anchor null.
     expect(originLegendState({ ...base, legend_title: "S" })).toEqual({
+      plotTitle: "",
       showLegend: true,
       legendTitle: "S",
       legendFrameXY: null,
       legendSize: null,
     });
-    expect(originLegendState({ ...base })).toEqual({ showLegend: true, legendTitle: null, legendFrameXY: null, legendSize: null });
+    expect(originLegendState({ ...base })).toEqual({ plotTitle: "", showLegend: true, legendTitle: null, legendFrameXY: null, legendSize: null });
     // Out-of-frame position (x=8 in a [0,4] frame -> fx 2.0) -> corner-snap only.
     expect(originLegendState({ ...base, legend_pos: { x: 8, y: 75 }, x_to: 4 })).toEqual({
+      plotTitle: "",
       showLegend: true,
       legendPos: "ne",
       legendTitle: null,

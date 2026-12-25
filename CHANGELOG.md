@@ -176,6 +176,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Origin import: one graph after another.** Opening a graph no longer keeps the title, legend corner or number format of the graph that was open before it. Opening the same graph again brings back its own title in place of one you typed; Undo returns yours. (#@@PR@@)
 - **Statistics plots: captions above the graph.** A caption that an imported Origin graph types above a statistics plot was in the export but off the screen. The plot now leaves room for it. (#@@PR@@)
 - **Origin import: see-through symbols.** A faint, transparent symbol from Origin no longer gets a solid dark outline, so light grey points stay light. (#@@PR@@)
 - **Origin import: legend text.** A legend with a heading, a line under the entries (such as "P = 1 kN") or a two-line caption now shows the text typed in Origin instead of column names. A line that Origin draws under the entries appears above them. (#@@PR@@)

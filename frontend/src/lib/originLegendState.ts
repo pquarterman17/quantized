@@ -69,8 +69,8 @@ export function originLegendState(
   fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes" | "legend_order">,
   curveChannels?: Record<number, number>,
 ): {
-  /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
-  plotTitle?: string;
+  /** The decoded plot title (F-141), "" when the file proves none: always present, like the fields below. */
+  plotTitle: string;
   showLegend: boolean;
   legendPos?: "ne" | "nw" | "se" | "sw";
   legendTitle: string | null;
@@ -84,7 +84,7 @@ export function originLegendState(
   const boxes = originLegendBoxes(fig, curveChannels, originLegendFrameXY);
   const rows = originLegendOrder(fig, curveChannels); // the text's own row order (F-872)
   return {
-    ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
+    plotTitle: fig.plot_title ?? "",
     showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
     ...(pos ? { legendPos: pos } : {}),
     legendTitle: fig.legend_title ? fig.legend_title : null,

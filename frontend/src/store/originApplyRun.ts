@@ -59,7 +59,8 @@ import { applyFamily, applySpatialPanels, layerOverlays } from "./originApplyPan
 import { stageCategoryDataset } from "./originApplyCategories";
 import { stageStatTextDataset } from "./originApplyStatText";
 import { figureWindow, pairWindow } from "./originApplyWindow";
-import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
+import { startOriginView } from "./originApplyReset";
+import { ORIGIN_FIGURE_AXIS } from "./originApplyState";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { bookErrorLayer } from "./windowDefaults";
@@ -259,7 +260,7 @@ export function runOriginFigureApply(
       toast(`built overlay — ${overlay.labels.length} curves`, "ok");
     }
     if (targetId) {
-      get().setActive(targetId);
+      startOriginView(set, get, targetId, samePage);
       const src = refreshed.data;
       const n = src?.labels.length ?? 0;
       const y2 = overlayY2Columns(src);
@@ -268,19 +269,6 @@ export function runOriginFigureApply(
       const yn = overlayYnColumns(src); // F-1174: Y3+ columns
       const errs = overlayErrorState(src); // Origin error-bar columns: whiskers only
       set({
-        // F4.4 review L1: every branch below that installs a plot onto an
-        // ALREADY-active dataset must clear the durable `facetKey`
-        // binding explicitly -- `setActive` only resets it on a GENUINE
-        // dataset switch (`datasetViewDefaults`), so re-applying a figure
-        // onto the dataset that's already showing would otherwise leave a
-        // prior `facetByColumn`'s binding in place, and a later focus
-        // round-trip would resurrect that REPLACED facet grid instead of
-        // this plain/spatial one (`useEffectiveComposition`'s fallback).
-        // `composition` itself needs no matching explicit clear here --
-        // `setActive`'s `focusTransientReset()` already nulls it
-        // UNCONDITIONALLY, genuine switch or not.
-        ...ORIGIN_FIGURE_MODE_RESET,
-        ...ORIGIN_FIGURE_Y2_RESET,
         ...(yn.length && yExtra ? { yAxes: yExtra.map(extraYOf), yAxisOf: Object.fromEntries(yn.flatMap(([n, cols]) => cols.map((c) => [c, +n]))) } : {}),
         ...ORIGIN_FIGURE_AXIS,
         // B2: the top layer's own X; each axis' Origin "Divide by" (lib/originTickDivide).
@@ -339,9 +327,8 @@ export function runOriginFigureApply(
         ...baseSel.yKeys,
         ...partnerSel.yKeys.filter((k) => !baseSel.yKeys.includes(k)),
       ];
-      get().setActive(entry.datasetId);
+      startOriginView(set, get, entry.datasetId, samePage);
       set({
-        ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_AXIS,
         ...(fig.second_y_pair ? { rowRange: bookWin.rowRange } : {}), // F-480: a split layer keeps its plot range
         ...withOriginScales(lower.figure, upper.figure, originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt))),
@@ -417,7 +404,7 @@ export function runOriginFigureApply(
   const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id);
   const category = statTextId ? null : stageCategoryDataset(set, get, fig, overlayName, familyIds, overlaySource, entry.id);
   const stageId = statTextId ?? category?.id ?? entry.datasetId;
-  get().setActive(stageId);
+  startOriginView(set, get, stageId, samePage);
   // Decoded curve bindings (partial recall, 100% precision) select the
   // actually-plotted channels; without them the default view stands.
   const ds = get().datasets.find((d) => d.id === stageId);
@@ -435,8 +422,6 @@ export function runOriginFigureApply(
   if (categoryFailed) toast(`${fig.name}: its text categories no longer join (a column, its text X or an error column is missing) — drawn empty, not guessed`, "info");
   noteLines([fig]);
   set({
-    ...ORIGIN_FIGURE_MODE_RESET,
-    ...ORIGIN_FIGURE_Y2_RESET,
     ...ORIGIN_FIGURE_AXIS,
     ...withOriginScales(fig, null, originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt))),
     ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", fig), y: axisTitleLabel("y", fig) }), // a title Origin hides stays blank (F-330)
