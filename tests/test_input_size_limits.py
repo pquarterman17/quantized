@@ -325,7 +325,12 @@ def _nested(depth: int) -> str:
 
 def test_metadata_depth_limit() -> None:
     assert _apply(_nested(90)).status_code == 200
-    for depth in (101, 2000):
+    for depth in (101, 900):
         r = _apply(_nested(depth))
         assert r.status_code == 422, (depth, r.text[:200])
-    assert _apply('{"a":' + "[" * 2000 + "]" * 2000 + "}").status_code == 422
+    assert _apply('{"a":' + "[" * 900 + "]" * 900 + "}").status_code == 422
+    # Past the JSON decoder's own limit (about 1000 levels in Python 3.11) the refusal is a 400.
+    unparsed = (400, '{"detail":"There was an error parsing the body"}')
+    for deep in (_nested(2000), '{"a":' + "[" * 2000 + "]" * 2000 + "}"):
+        r = _apply(deep)
+        assert r.status_code == 422 or (r.status_code, r.text) == unparsed, r.text[:200]
