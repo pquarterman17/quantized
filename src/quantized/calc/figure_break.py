@@ -58,13 +58,12 @@ from quantized.calc.figure_break_title import keep_xlabel_clear, keep_ylabel_cle
 from quantized.calc.figure_cut_note import apply_line_cut_note
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_layout import apply_figure_layout
-from quantized.calc.figure_legend_hand import make_room
 from quantized.calc.figure_legend_order import (
     draw_legend,
     preset_legend_kwargs,
     tag_series_slots,
 )
-from quantized.calc.figure_legend_outside import fit_placed
+from quantized.calc.figure_legend_placed import room_for_placed
 from quantized.calc.figure_legend_seat import seat_row_legend, span_row
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
@@ -360,13 +359,8 @@ def render_breaks_impl(
     apply_figure_layout(fig, ov, default_tight=False)
     if not ov.get("margins"):
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
-    dragged = axes[-1].get_legend()
-    if hasattr(dragged, "_qz_hand"):  # above, below or right of the plot: it gets room there
-        fit_placed(fig, dragged, list(axes))
-        if not ov.get("margins"):
-            make_room(fig, dragged)
-            if x_title is not None:  # the row may have moved: its title stays under its middle
-                x_title.set_x((fig.subplotpars.left + fig.subplotpars.right) / 2)
+    if not ov.get("margins"):
+        room_for_placed(fig, axes[-1].get_legend(), x_title)
     keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
     # a legend above the whole row, once the row is where it stays: its floors are measured there

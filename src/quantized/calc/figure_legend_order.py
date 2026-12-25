@@ -35,11 +35,12 @@ from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_legend_above import is_above, row_major
-from quantized.calc.figure_legend_hand import HandAnchor, seat_by_hand
+from quantized.calc.figure_legend_hand import HandAnchor
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
 from quantized.calc.figure_legend_name import keep_name, legend_name, name_kept
+from quantized.calc.figure_legend_placed import fit_placed, seat_by_place
 from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.calc.figure_stick_swatch import STICK_ATTR, stick_swatch
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
@@ -166,7 +167,7 @@ def draw_legend(
     first = _draw_first(ax, ov, kw, handles)
     hand = kw.get("bbox_to_anchor")
     if first is not None and isinstance(hand, HandAnchor):
-        seat_by_hand(first, hand.place)
+        seat_by_place(first, hand.place)
     if first is not None:  # placed by the app, not the user: a table may move it
         auto = kw.get("loc") == "best" and kw.get("bbox_to_anchor") is None
         first._qz_app_placed = auto
@@ -227,7 +228,7 @@ def _draw_first(
         drawn = _legend(
             ax, found, **{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)}
         )
-        return _placed(ax, drawn, above=above, by_row=False, dragged=False)
+        return _marked(drawn, above=above, by_row=False)
     listed = (
         [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found]
         if swatched
@@ -250,34 +251,35 @@ def _draw_first(
     merged = {**kw, **look_kwargs(look, len(listed))}
     if by_row:
         listed = row_major(listed, int(merged.get("ncols", 1)))
-    loc = (ov.get("legend") or {}).get("loc")
-    # hung beside or over the plot ("outside right", "outside top", auto): the layout's to fit
-    outside = kw.get("bbox_to_anchor") is not None and loc not in ("axes", "custom")
     drawn = ax.legend(
         listed,
         [legend_name(h) for h in listed],
         **{**merged, **fit_kwargs(listed, merged), **swatch_kwargs(listed)},
     )
-    return _placed(
-        ax, drawn, above=above, by_row=by_row, dragged=loc == "custom", outside=outside
-    )
+    return _marked(drawn, above=above, by_row=by_row, legend=ov.get("legend") or {})
 
 
-def _placed(
-    ax: Any, legend: Any, *, above: bool, by_row: bool, dragged: bool, outside: bool = False
+def _marked(
+    drawn: Any, *, above: bool, by_row: bool, legend: Mapping[str, Any] | None = None
 ) -> Any:
-    """What an imported layout needs of a drawn legend: a row-by-row one is marked so a refit
-    keeps the order, one above its frame is seated later, one inside it is fitted now."""
-    if legend is None or not (above or by_row):
-        return legend
-    with heavy_imports("quantized.calc.figure_legend_seat"):  # loads matplotlib: not at startup
-        from quantized.calc.figure_legend_seat import fit_columns, mark_above
-    legend._qz_by_row = by_row
-    legend._qz_dragged = by_row and dragged
-    if legend._qz_dragged:
-        legend.set_in_layout(False)  # a row hung past the page edge must not squeeze the plot
+    """What an imported layout needs of a ``drawn`` legend: a row-by-row one is marked so a refit
+    keeps the order. One above its frame is seated later (``figure_legend_seat``); a row of columns
+    anywhere else on the plot stands by the rule of every placed legend, so it covers no number
+    and squeezes no plot. ``legend``: the override that placed it."""
+    if drawn is None or not (above or by_row):
+        return drawn
+    drawn._qz_by_row = by_row
     if above:
-        mark_above(legend)
-    elif legend._ncols > 1 and not outside:
-        fit_columns(ax, legend)
-    return legend
+        with heavy_imports("quantized.calc.figure_legend_seat"):  # matplotlib: not at startup
+            from quantized.calc.figure_legend_seat import mark_above
+        mark_above(drawn)
+        return drawn
+    loc, anchor = (legend or {}).get("loc"), (legend or {}).get("anchor") or (0.0, 0.0)
+    if loc == "axes":
+        seat_by_place(drawn, (float(anchor[0]), float(anchor[1]), 0.0, 0.0))
+    elif loc == "custom":  # a drag in the Figure Builder: the box's centre on the page, y up
+        seat_by_place(drawn, (float(anchor[0]), 1.0 - float(anchor[1]), 0.5, 0.5), paged=True)
+    elif drawn._bbox_to_anchor is None:  # in a corner: only kept to its frame
+        seat_by_place(drawn, None)
+        fit_placed(drawn)
+    return drawn  # beside or over the plot ("outside right", "outside top", auto): the layout's

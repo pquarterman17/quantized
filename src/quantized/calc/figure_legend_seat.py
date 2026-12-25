@@ -1,22 +1,22 @@
-"""Where a legend that stands above its axes ends up, and a row of columns inside them.
+"""Where a legend that stands above its axes ends up, and the last look at every legend.
 
 From the frame up: the layer's own top-axis texts and factor (and its twins', on the same frame),
 then the legend, then the axes titles. Nothing of another panel lifts it. A legend stands above
 only if it is no wider than its panel's slot, takes at most 30 % of the slot's height, leaves the
 plot 60 % of the height and 90 % of the width it has with the legend inside (measured after the
-layout), and if it and the titles it raised pass the one test of ``figure_legend_seat_clear``. Else it
-takes fewer columns, then smaller text (to 70 %), and then stands inside the frame.
+layout), and if it and the titles it raised pass the one test of ``figure_legend_seat_clear``.
+Else it takes fewer columns, then smaller text (to 70 %), and then stands inside the frame.
 
 One order on every export, at a fixed cost. The figure is laid out with every legend inside and
 measured (once). Each legend takes the first candidate that arithmetic says the layout can hold:
 no wider than the room beside the frame, no taller than the floor allows. One layout judges them
-all (once); what fails it stands inside. :func:`seat_above_legends`, the look at the finished
-figure, only checks: a seat that no longer holds goes inside, and the figure's own layout runs
-after it. No place is chosen without a layout after it, and nothing here draws the figure: a page
-that lays itself out as it is drawn is drawn for each of the two measurements, nothing else is.
+all (once); what fails it stands inside. :func:`settle_legends`, the look at the finished figure,
+only checks: a seat that no longer holds goes inside, and the figure's own layout runs after it.
+No place is chosen without a layout after it, and nothing here draws the figure: a page that lays
+itself out as it is drawn is drawn for each of the two measurements, nothing else is.
 
 Only the legends this feature draws are moved (``_qz_above``, :func:`mark_above`): "outside top"
-and a legend the user placed keep their place. Pure layer: mutates the passed matplotlib figure.
+keeps its place. Pure layer: mutates the passed matplotlib figure.
 """
 
 from __future__ import annotations
@@ -29,22 +29,18 @@ from typing import Any
 from matplotlib.layout_engine import PlaceHolderLayoutEngine
 from matplotlib.transforms import ScaledTranslation
 
-from quantized.calc.figure_legend_seat_clear import (
-    SCALES,
-    clear,
-    frame_of,
-    inside,
-    settle,
-    titles,
-    twins,
-)
+from quantized.calc.figure_legend_placed import by_rule, fit_placed, is_placed, seat_by_place
 from quantized.calc.figure_legend_row import reflow
+from quantized.calc.figure_legend_seat_clear import clear, frame_of, inside, twins
+from quantized.calc.figure_legend_spot import free_spot
+from quantized.calc.figure_legend_texts import held_texts, page_texts, place_texts, titles_of
 
 __all__ = [
-    "fit_columns", "mark_above", "seat_above_legends", "seat_before_layout",
-    "seat_row_legend", "span_row", "unseated_hidden",
+    "lay_with_legends", "mark_above", "seat_before_layout", "seat_row_legend", "settle_legends",
+    "span_row", "unseated_hidden",
 ]
 
+_SCALES = (1.0, 0.9, 0.8, 0.7)  # of its text size: what a legend tries before it gives a place up
 _GAP = 2.0  # pixels kept between the legend and what it stands over or under
 _SHARE = 0.3  # of its slot's height, the most a legend above the frame takes (the screen's share)
 _FLOOR = 0.6  # of the plot's height with the legend inside, the least it keeps with it above
@@ -57,34 +53,6 @@ def mark_above(legend: Any) -> None:
     legend._qz_above = (legend._loc, int(legend._ncols), float(legend._fontsize))
     legend._qz_at = float(legend.get_bbox_to_anchor().transformed(
         legend.axes.transAxes.inverted()).x0)
-
-
-def fit_columns(ax: Any, legend: Any) -> None:
-    """A row of columns inside its axes that runs past their right edge takes fewer columns, then
-    smaller text (to 70 %), and is moved left, so it never stands on the numbers beside the plot
-    or makes the layout squeeze the plot."""
-    size = float(legend._fontsize)
-    ax.apply_aspect()  # a circle or an equal aspect: its drawn box, not its slot
-
-    def wide() -> bool:
-        return bool(legend.get_window_extent().width > ax.get_window_extent().width)
-
-    for ncol in range(int(legend._ncols) - 1, 0, -1):
-        if not wide():
-            break
-        reflow(legend, size, ncol)
-        legend.set_loc(legend._loc)  # the new box stands where the old one did
-    for scale in SCALES[1:]:
-        if not wide():
-            break
-        reflow(legend, size * scale, legend._ncols)
-        legend.set_loc(legend._loc)
-    box, frame = legend.get_window_extent(), ax.get_window_extent()
-    past = box.x1 - frame.x1
-    if past > 0 and legend._bbox_to_anchor is not None:
-        at = legend.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
-        shift = min(past, max(0.0, box.x0 - frame.x0)) / frame.width
-        legend.set_bbox_to_anchor((at.x0 - shift, at.y0), transform=ax.transAxes)
 
 
 def span_row(legend: Any, row: list[Any]) -> None:
@@ -145,11 +113,27 @@ def _own_top(fig: Any, ax: Any, rend: Any, under: Any) -> float:
     return most - top
 
 
-def _anchor(ax: Any, legend: Any, rise: float) -> None:
-    """Stand the legend ``rise`` pixels above its own anchor height."""
+def _anchor(ax: Any, legend: Any, rise: float, aside: float = 0.0) -> None:
+    """Stand the legend ``rise`` pixels above its own anchor height, and ``aside`` to its right."""
     dpi = ax.figure.dpi
-    shift = ScaledTranslation(0.0, rise / dpi, ax.figure.dpi_scale_trans)
+    shift = ScaledTranslation(aside / dpi, rise / dpi, ax.figure.dpi_scale_trans)
     legend.set_bbox_to_anchor((legend._qz_at, 1.02), transform=ax.transAxes + shift)
+
+
+def _off_letters(fig: Any, legend: Any, rend: Any) -> tuple[float, float]:
+    """How far right and up the legend moves off a page letter or note that stands above its frame,
+    within its own slot: Origin sets the two side by side, our letters are wider than its own."""
+    box = legend.get_window_extent(rend)
+    texts = [*held_texts(twins(fig, legend.axes), rend), *page_texts(fig, rend)]
+    frame = frame_of(legend, rend)
+    region = (frame[0], float(box.y0), frame[2], float(fig.bbox.height))
+    if box.width > region[2] - region[0]:
+        return 0.0, 0.0
+    x, y, covers = free_spot(
+        (float(box.x0), float(box.y0)), (float(box.width), float(box.height)), region, texts,
+        gap=_GAP,
+    )
+    return (x - float(box.x0), y - float(box.y0)) if covers == 0 else (0.0, 0.0)
 
 
 def _slot(fig: Any, legend: Any) -> tuple[float, float]:
@@ -169,7 +153,7 @@ def _slot(fig: Any, legend: Any) -> tuple[float, float]:
 
 def _title_over(ax: Any, legend: Any, rend: Any) -> None:
     """The axes titles stand over the legend."""
-    if not titles(ax):
+    if not titles_of(ax):
         return
     pad = legend.__dict__.setdefault("_qz_title_pad", float(ax.titleOffsetTrans._t[1]) * 72.0)
     over = legend.get_window_extent(rend).y1 + _GAP - ax.get_window_extent(rend).y1
@@ -181,12 +165,19 @@ def _stand(fig: Any, legend: Any, rend: Any) -> list[Any]:
     """The legend over its own top texts, and the titles over it. Returns their boxes, the
     legend's first."""
     ax = legend.axes
+    if is_placed(legend):  # an earlier look left it inside
+        seat_by_place(legend, None)
     legend._qz_inside = False
+    legend.set_loc(legend._qz_above[0])
     _anchor(ax, legend, 0.0)
     rise = _own_top(fig, ax, rend, legend.get_window_extent(rend))
-    _anchor(ax, legend, rise + _GAP if rise else 0.0)
+    rise = rise + _GAP if rise else 0.0
+    _anchor(ax, legend, rise)
+    aside, up = _off_letters(fig, legend, rend)
+    if aside or up:
+        _anchor(ax, legend, rise + up, aside)
     _title_over(ax, legend, rend)
-    return [legend.get_window_extent(rend), *(t.get_window_extent(rend) for t in titles(ax))]
+    return [legend.get_window_extent(rend), *(t.get_window_extent(rend) for t in titles_of(ax))]
 
 
 def _quietly(fig: Any, lay: Callable[[], None]) -> Any:
@@ -195,7 +186,7 @@ def _quietly(fig: Any, lay: Callable[[], None]) -> Any:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         lay()
-        return settle(fig)
+        return place_texts(fig)
 
 
 def _lays_itself(fig: Any) -> bool:
@@ -211,15 +202,17 @@ class _Before:
     draws. A legend above that stays within the sides moves no side of the frame."""
 
     def __init__(self, fig: Any, legend: Any, rend: Any) -> None:
-        frame = frame_of(legend, rend)
-        self.wide, self.high = float(frame.width), float(frame.height)
+        x0, y0, x1, y1 = frame_of(legend, rend)
+        self.wide, self.high = x1 - x0, y1 - y0
         group = twins(fig, legend.axes)
-        boxes = [b for a in group if (b := a.get_tightbbox(rend)) is not None]
-        boxes.append(frame)
-        slots = [a.get_position(original=True).transformed(fig.transFigure) for a in group]
-        self.x0 = float(min(b.x0 for b in (*boxes, *slots)))
-        self.x1 = float(max(b.x1 for b in (*boxes, *slots)))
-        self.top = float(max(b.y1 for b in boxes))
+        boxes = [b.extents for a in group if (b := a.get_tightbbox(rend)) is not None]
+        slots = [
+            a.get_position(original=True).transformed(fig.transFigure).extents for a in group
+        ]
+        frame = (x0, y0, x1, y1)
+        self.x0 = float(min(b[0] for b in (frame, *boxes, *slots)))
+        self.x1 = float(max(b[2] for b in (frame, *boxes, *slots)))
+        self.top = float(max(b[3] for b in (frame, *boxes)))
 
     def may_hold(self, boxes: list[Any]) -> bool:
         """Whether the layout can keep the plot's floors with these boxes above it, by
@@ -231,11 +224,11 @@ class _Before:
 
     def kept(self, legend: Any, rend: Any) -> bool:
         """Whether the plot, as laid out now, keeps its floors: measured."""
-        frame = frame_of(legend, rend)
+        x0, y0, x1, y1 = frame_of(legend, rend)
         least = _WIDE  # a polar circle or an equal aspect: its width follows its height
         if legend.axes.name == "polar" or legend.axes.get_aspect() != "auto":
-            least *= min(1.0, frame.height / self.high)
-        return bool(frame.height >= _FLOOR * self.high and frame.width >= least * self.wide)
+            least *= min(1.0, (y1 - y0) / self.high)
+        return y1 - y0 >= _FLOOR * self.high and x1 - x0 >= least * self.wide
 
 
 def _first(
@@ -244,14 +237,13 @@ def _first(
     """Stand the legend as its first candidate that can hold; False when there is none. With a
     layout to follow (``was``) arithmetic picks the one that layout gets to judge; with none the
     frames stay where they are, and the one test decides at once."""
-    loc, cols, size = legend._qz_above
+    _, cols, size = legend._qz_above
     cols = max(1, min(cols, len(legend.get_texts())))
     wide, high = _slot(fig, legend)
-    for scale in SCALES:
+    for scale in _SCALES:
         for ncol in range(cols, 0, -1):
             if float(legend._fontsize) != size * scale or legend._ncols != ncol:
                 reflow(legend, size * scale, ncol)
-            legend.set_loc(loc)  # every candidate: an earlier pass may have left it inside
             boxes = _stand(fig, legend, rend)
             if boxes[0].width > wide or boxes[0].height > _SHARE * high:
                 continue
@@ -279,7 +271,7 @@ def _choose(
         if _first(fig, legend, rend, was.get(id(legend)), seen):
             standing.append(legend)
         else:
-            inside(legend, rend)
+            inside(legend)
         legend._qz_seated = lay is None or legend._qz_inside
         for ax in twins(fig, legend.axes):  # its titles have moved: measured anew for the next
             seen.pop(ax, None)
@@ -297,48 +289,22 @@ def _choose(
         if was[id(legend)].kept(legend, rend) and clear(fig, legend, rend, seen):
             legend._qz_seated = True
             continue
-        inside(legend, rend)
+        inside(legend)
         legend._qz_seated = failed = True
     if failed and not _lays_itself(fig):
-        rend = _quietly(fig, lay)  # a place has changed: its layout follows
-    if failed:
-        _fit_inside(held, rend)
-
-
-def _fit_inside(held: list[Any], rend: Any, *, always: bool = False) -> None:
-    """Fit the legends that stand inside to their frames as they now are."""
+        _quietly(fig, lay)  # a place has changed: its layout follows
     for legend in held:
-        if getattr(legend, "_qz_inside", False):
-            frame = frame_of(legend, rend)
-            size = (round(float(frame.width), 1), round(float(frame.height), 1))
-            if always or size != getattr(legend, "_qz_fitted", None):
-                inside(legend, rend)
+        if legend._qz_inside:  # the frame may have grown back since
+            fit_placed(legend)
+
+
+def _legends(fig: Any) -> list[Any]:
+    found = [ax.get_legend() for ax in fig.axes]
+    return [g for g in found if g is not None and g.get_visible()]
 
 
 def _marked(fig: Any) -> list[Any]:
-    found = [ax.get_legend() for ax in fig.axes]
-    return [g for g in found if g is not None and getattr(g, "_qz_above", None) is not None
-            and g.get_visible()]
-
-
-def _keep_on_page(fig: Any, legend: Any) -> None:
-    """A row-by-row legend the user dragged keeps its columns; where they would leave the page it
-    takes fewer, and is moved back onto it."""
-    fig.draw_without_rendering()
-    rend, page = fig.canvas.get_renderer(), fig.bbox
-    for ncol in range(int(legend._ncols) - 1, 0, -1):
-        if legend.get_window_extent(rend).width <= page.width:
-            break
-        reflow(legend, float(legend._fontsize), ncol)
-        legend.set_loc(legend._loc)
-    box = legend.get_window_extent(rend)
-    dx = max(0.0, -box.x0) - max(0.0, box.x1 - page.width)
-    dy = max(0.0, -box.y0) - max(0.0, box.y1 - page.height)
-    if dx or dy:
-        at = legend.get_bbox_to_anchor().transformed(fig.transFigure.inverted())
-        legend.set_bbox_to_anchor(
-            (at.x0 + dx / page.width, at.y0 + dy / page.height), transform=fig.transFigure
-        )
+    return [g for g in _legends(fig) if getattr(g, "_qz_above", None) is not None]
 
 
 @contextmanager
@@ -363,6 +329,7 @@ def seat_before_layout(
     figure has just been laid out without these legends (:func:`unseated_hidden`), which is not
     done again. Returns whether ``lay`` ran: the figure is then laid out as it will be saved, and
     the caller's own layout would only move what was measured."""
+    fig._qz_lay = lay  # for the look at the finished figure
     held = _marked(fig)
     if not held:
         return False
@@ -371,30 +338,61 @@ def seat_before_layout(
         legend.set_in_layout(False)
     was: dict[int, _Before] = {}
     if lay is None:
-        settle(fig)
+        place_texts(fig)
     else:
-        rend = settle(fig) if laid else _quietly(fig, lay)  # as with every legend inside
+        rend = place_texts(fig) if laid else _quietly(fig, lay)  # as with every legend inside
         was = {id(g): _Before(fig, g, rend) for g in held}
-    fig._qz_lay, fig._qz_was = lay, was  # for the look at the finished figure
+    fig._qz_was = was
     _choose(fig, held, lay, was)
     return lay is not None
 
 
-def seat_above_legends(fig: Any) -> None:
-    """The look at the finished figure. It only checks: a legend above whose seat no longer holds
-    (off the page, on a text, legend or panel, or over a plot under its floors) stands inside,
-    and the figure's own layout runs after it. A legend inside is fitted to its frame as it now
-    is, off the notes and letters as they now stand. One never seated (a figure with no layout of
-    its own) is seated where the frames are."""
-    for ax in fig.axes:
-        legend = ax.get_legend()
-        if legend is not None and getattr(legend, "_qz_above", None) is None:
-            if getattr(legend, "_qz_dragged", False):
-                _keep_on_page(fig, legend)
+def lay_with_legends(fig: Any, lay: Callable[[], None], *, follows: bool) -> None:
+    """Run a single plot's layout ``lay`` with its legends: a legend above its frame is seated for
+    it, a placed one outside the frame gets its room from it, and one inside is fitted to the frame
+    it gives. ``follows``: whether ``lay`` moves the frame at all (not under typed margins)."""
+    others = [g for g in _legends(fig) if by_rule(g) or _hold_on_page(fig, g)]
+    for legend in others:
+        fit_placed(legend, before=True)
+    row = any(getattr(g, "_qz_row", None) is not None for g in _legends(fig))  # figure_break's own
+    if row or not seat_before_layout(fig, lay if follows else None):
+        lay()
+    for legend in others:
+        fit_placed(legend, lay if follows else None)
+
+
+def _off_page(fig: Any, legend: Any, rend: Any) -> bool:
+    box, page = legend.get_window_extent(rend), fig.bbox
+    return bool(box.x0 < 0 or box.y0 < 0 or box.x1 > page.width or box.y1 > page.height)
+
+
+def _hold_on_page(fig: Any, legend: Any) -> bool:
+    """A legend hung by its top left from a point inside its frame (an Origin page's, or one an
+    older release dragged there) that runs off the page: it keeps that place by the rule of every
+    placed legend, whole on the page. One that fits is not touched. Whether it was taken."""
+    if legend._bbox_to_anchor is None or legend._loc != 2 or legend.axes.name == "polar":
+        return False  # a polar plot stands such a legend beside its circle (figure_polar)
+    at = legend.get_bbox_to_anchor().transformed(legend.axes.transAxes.inverted())
+    if not (0.0 <= at.x0 <= 1.0 and 0.0 <= at.y0 <= 1.0):
+        return False
+    if not _off_page(fig, legend, fig.canvas.get_renderer()):
+        return False
+    seat_by_place(legend, (float(at.x0), 1.0 - float(at.y0), 0.0, 0.0))
+    return True
+
+
+def settle_legends(fig: Any) -> None:
+    """The look at the finished figure, of every legend that is not automatic. It only checks: a
+    legend above whose seat no longer holds (off the page, on a text, legend or panel, or over a
+    plot under its floors) stands inside, and the figure's own layout runs after it. A placed one
+    is fitted to the frame and the texts as they now stand. One never seated (a figure with no
+    layout of its own) is seated where the frames are."""
     held = _marked(fig)
-    if not held:
+    others = [g for g in _legends(fig) if g not in held and (by_rule(g) or _hold_on_page(fig, g))]
+    if not (held or others):
         return
-    rend = settle(fig)
+    rend = place_texts(fig)
+    lay = getattr(fig, "_qz_lay", None)
     fresh = [g for g in held if not getattr(g, "_qz_seated", False)]
     if fresh:
         _choose(fig, fresh, None, {})
@@ -407,8 +405,11 @@ def seat_above_legends(fig: Any) -> None:
         )
     ]
     for legend in lost:
-        inside(legend, rend)
-    lay = getattr(fig, "_qz_lay", None)
+        inside(legend)
     if lost and lay is not None and not _lays_itself(fig):
-        rend = _quietly(fig, lay)  # a place has changed: its layout follows
-    _fit_inside(held, rend, always=True)
+        _quietly(fig, lay)  # a place has changed: its layout follows
+    for legend in held:
+        if legend._qz_inside:
+            fit_placed(legend)
+    for legend in others:
+        fit_placed(legend, None if _lays_itself(fig) else lay)

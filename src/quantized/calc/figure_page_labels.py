@@ -23,12 +23,15 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_spot import Box, free_spot
+from quantized.calc.figure_legend_texts import axes_texts
 from quantized.calc.figure_origin_text import fixed_pt
 from quantized.calc.figure_page_label_numbers import clear_of_numbers, tick_number_boxes
 
 __all__ = ["clear_labels_of_titles", "clear_page_label", "draw_page_labels", "page_label_xy"]
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
+_GAP_PT = 2.0  # between a label brought back onto the page and the text beside it
 
 
 def page_label_xy(rect: Sequence[float], u: float, v: float) -> tuple[float, float]:
@@ -155,15 +158,42 @@ def clear_labels_of_titles(fig: Any) -> None:
                 )
             )
     numbers = tick_number_boxes(fig, renderer)  # every panel's tick numbers, measured
+    late: list[Any] = []
     for t, rect, w, h, band, gap in labels:
         x, y_up = t.get_position()
         x2, y2 = clear_page_label(rect, x, 1.0 - y_up, w, h, band, gap, boxes)
         x2, y2 = clear_of_numbers(
             x2, y2, w, h, gap, numbers, boxes
         )  # then clear of every panel's numbers
-        # the export's frames keep less page margin than Origin's: a label past the edge of the
-        # page comes back onto it (the screen reserves that margin instead, framedLabelOutsets.ts)
-        x2 = min(max(x2, 0.0), max(1.0 - w, 0.0))
-        y2 = min(max(y2, 0.0), max(1.0 - h, 0.0))
         if (x2, y2) != (x, 1.0 - y_up):
             t.set_position((x2, 1.0 - y2))
+        if x2 < 0.0 or y2 < 0.0 or x2 + w > 1.0 or y2 + h > 1.0:
+            late.append(t)
+    if late:
+        _back_on_page(fig, late, renderer)
+
+
+def _back_on_page(fig: Any, late: Sequence[Any], renderer: Any) -> None:
+    """The export's frames keep less page margin than Origin's: a label past the edge of the page
+    comes back onto it (the screen reserves that margin instead, ``framedLabelOutsets.ts``), to
+    the nearest spot that covers no number, factor, title, legend or other label."""
+    taken = [b for ax in fig.axes for b in axes_texts(ax, renderer)]
+    taken += [b for b, t in ((_px(t, renderer), t) for t in fig.texts) if t not in late]
+    for ax in fig.axes:
+        legend = ax.get_legend()
+        if legend is not None and legend.get_visible():
+            taken.append(_px(legend, renderer))
+    page = (0.0, 0.0, float(fig.bbox.width), float(fig.bbox.height))
+    gap = _GAP_PT / 72.0 * fig.dpi
+    for t in late:
+        box = _px(t, renderer)
+        size = (box[2] - box[0], box[3] - box[1])
+        x, y, _ = free_spot((box[0], box[1]), size, page, taken, (), gap)
+        at = t.get_position()
+        t.set_position((at[0] + (x - box[0]) / page[2], at[1] + (y - box[1]) / page[3]))
+        taken.append((x, y, x + size[0], y + size[1]))
+
+
+def _px(artist: Any, renderer: Any) -> Box:
+    b = artist.get_window_extent(renderer)
+    return float(b.x0), float(b.y0), float(b.x1), float(b.y1)

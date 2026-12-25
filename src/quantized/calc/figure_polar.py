@@ -50,18 +50,16 @@ from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_axis_titles import apply_axis_titles
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
-from quantized.calc.figure_legend_hand import shrink_off_labels, usable_legend
+from quantized.calc.figure_legend_hand import usable_legend
 from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_legend_outside import (
     clear_tick_labels,
     fit_outside_legend,
-    fit_placed,
     keep_on_page,
 )
-from quantized.calc.figure_legend_polar import off_polar_labels
-from quantized.calc.figure_legend_seat import fit_columns, seat_before_layout
-from quantized.calc.figure_legend_seat_clear import settle
+from quantized.calc.figure_legend_placed import by_rule
+from quantized.calc.figure_legend_seat import lay_with_legends
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -369,32 +367,14 @@ def render_polar_figure(
             _title_on_page(fig, ax)
 
         leg = ax.get_legend()
-        dragged = hasattr(leg, "_qz_hand")  # it places itself: figure_legend_hand
-        if dragged:
-            fit_placed(fig, leg)
-        above = getattr(leg, "_qz_above", None) is not None
-        where = str((legend or {}).get("loc", "auto"))
-        # a row of columns inside the frame (an imported layout): it takes no room from the
-        # circle; it is fitted to the circle the layout gives and then stands off its labels
-        rowed = (
-            not above and getattr(leg, "_qz_by_row", False)
-            and where not in ("auto", "custom") and not where.startswith("outside")
-        )
-        # right of the circle
-        beside = (
-            not (above or dragged or rowed) and getattr(leg, "_bbox_to_anchor", None) is not None
+        # right of the circle: any legend with an anchor but one above the frame, a dragged one and
+        # an imported row of columns, which keep places of their own
+        beside = getattr(leg, "_bbox_to_anchor", None) is not None and not (
+            getattr(leg, "_qz_above", None) is not None or by_rule(leg)
         )
         if beside:
             fit_outside_legend(fig, leg)
-        if rowed:
-            leg.set_in_layout(False)
-        if not (above and seat_before_layout(fig, lay)):  # seated: the layout has left it room
-            lay()
-        if dragged:
-            shrink_off_labels(fig, leg)
-        if rowed:
-            fit_columns(ax, leg)
-            off_polar_labels(leg, settle(fig))
+        lay_with_legends(fig, lay, follows=True)
         if beside:
             if clear_tick_labels(fig, leg):
                 lay()

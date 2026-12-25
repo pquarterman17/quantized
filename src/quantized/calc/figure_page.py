@@ -61,8 +61,8 @@ from quantized.calc import figure_page_scale as fps
 from quantized.calc import figure_page_text_fit as fpt
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_legend_seat import (
-    seat_above_legends,
     seat_before_layout,
+    settle_legends,
     unseated_hidden,
 )
 from quantized.calc.figure_note_frame import keep_notes_in_frame
@@ -419,7 +419,7 @@ def render_figure_page(
                 keep_notes_on_page(fig)  # fixed text on a small page: not cut (F-1212)
             fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
             keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
-            seat_above_legends(fig)  # every seat is checked before the labels are placed
+            settle_legends(fig)  # every seat is checked before the labels are placed
             clear_labels_of_titles(fig)  # a page label off every panel's axis titles
             clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
             if free_placement:  # two panels' end numbers on one spot: the lower one's is left off

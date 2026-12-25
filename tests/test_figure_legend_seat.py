@@ -14,8 +14,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 
 from quantized.calc.figure_legend_order import draw_legend  # noqa: E402
-from quantized.calc.figure_legend_outside import fit_outside_legends  # noqa: E402
-from quantized.calc.figure_legend_seat import seat_above_legends  # noqa: E402
+from quantized.calc.figure_legend_seat import lay_with_legends, settle_legends  # noqa: E402
 from quantized.calc.figure_overrides import legend_kwargs  # noqa: E402
 from quantized.calc.figure_styles import figure_style  # noqa: E402
 
@@ -84,11 +83,9 @@ def _build(n: int, columns: int, align: float, title: str, top: str, panels: flo
     ax.set_title(title)
     ov = _spec(align, columns)
     legend = _legend(fig, ax, ov, n)
-    lay = fig.tight_layout if panels is None else None  # as figure_layout hands it on
-    fit_outside_legends(fig, lay=lay)
-    if lay is not None:
-        lay()
-    seat_above_legends(fig)
+    lay_with_legends(  # as figure_layout and the page builder do
+        fig, fig.tight_layout if panels is None else lambda: None, follows=panels is None)
+    settle_legends(fig)
     fig.canvas.draw()
     return fig, ax, legend
 
@@ -157,7 +154,7 @@ def test_a_legend_above_that_the_user_placed_keeps_its_place() -> None:
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02))
     fig.canvas.draw()
     before = ax.get_legend().get_window_extent().bounds
-    seat_above_legends(fig)
+    settle_legends(fig)
     assert ax.get_legend().get_window_extent().bounds == pytest.approx(before)
 
 
@@ -170,7 +167,7 @@ def test_columns_inside_the_frame_drop_before_the_plot_is_squeezed(columns: int)
     ov = {"legend": {"show": True, "loc": "axes", "anchor": [0.02, 0.02]},
           "text_fonts": {"legend": {"columns": columns, "by_row": True}}}
     legend = _legend(fig, ax, ov, 4)
-    fig.tight_layout()
+    lay_with_legends(fig, fig.tight_layout, follows=True)
     fig.canvas.draw()
     box, frame = legend.get_window_extent(), ax.get_window_extent()
     assert box.x1 <= frame.x1 + 1 and frame.width > 0.7 * fig.bbox.width
@@ -196,8 +193,8 @@ def test_a_dragged_row_of_columns_stays_on_the_page() -> None:
     ov = {"legend": {"show": True, "loc": "custom", "anchor": [0.18, 0.1]},
           "text_fonts": {"legend": {"columns": 4, "by_row": True}}}
     legend = _legend(fig, ax, ov, 4)
-    fig.tight_layout()
-    seat_above_legends(fig)
+    lay_with_legends(fig, fig.tight_layout, follows=True)
+    settle_legends(fig)
     fig.canvas.draw()
     box = legend.get_window_extent()
     assert box.x0 >= -1 and box.y0 >= -1 and box.x1 <= fig.bbox.width + 1
