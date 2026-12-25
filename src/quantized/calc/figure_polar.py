@@ -62,6 +62,7 @@ from quantized.calc.figure_legend_placed import by_rule
 from quantized.calc.figure_legend_seat import lay_with_legends
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_polar_labels import place_centre_label, thin_radius_labels
 from quantized.calc.figure_polar_room import (
     beside_with_title,
     circle_layout,
@@ -296,7 +297,7 @@ def render_polar_figure(
             tol = 1e-12 * max(1.0, abs(lo))
             at_centre = any(np.isclose(t, lo, rtol=0.0, atol=tol) for t in rings)
             if labelled and at_centre:
-                ax.text(np.radians(up), lo, CENTRE_LABEL_FMT.format(lo), ha="center", va="center")
+                place_centre_label(ax, np.radians(up), lo, CENTRE_LABEL_FMT.format(lo), at)
         if not labelled:
             ax.yaxis.set_major_formatter(NullFormatter())
         elif r_scale == "log":  # plain numbers, as the canvas writes them, not powers of ten
@@ -345,6 +346,8 @@ def render_polar_figure(
         elif not beside_with_title(fig, ax, lay):  # the title needs the room: the legend gives way
             seat_beside(leg, legend)
             lay_with_legends(fig, lay, follows=True)
+        if labelled:  # no two radius numbers on top of each other
+            thin_radius_labels(fig, ax)
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths
         )

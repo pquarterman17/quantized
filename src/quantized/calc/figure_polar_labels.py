@@ -1,0 +1,112 @@
+"""The radius numbers of a polar export: the centre one stands clear of the crossing spokes, and
+numbers that would touch are thinned (every ``m``-th ring from the rim inwards keeps its number).
+
+The rings themselves stay; only numbers move or go. A figure whose numbers already clear each other
+keeps them as they were. Pure layer: mutates the passed figure.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from matplotlib.ticker import FuncFormatter
+from matplotlib.transforms import offset_copy
+
+from quantized.calc.figure_probe import probe_of
+from quantized.calc.figure_ring_fit import RIM_GID, fit_ring_numbers
+
+__all__ = ["CENTRE_GID", "place_centre_label", "thin_radius_labels"]
+
+CENTRE_GID = "qz-polar-centre"
+_CENTRE_PT = 3.0  # how far the centre number stands off the lines that cross there
+_GAP_PX_PER_PT = 1.0 / 72.0  # one point of air between two numbers
+
+
+def place_centre_label(ax: Any, theta: float, lo: float, text: str, at: float) -> None:
+    """The centre's number beside the point where every spoke crosses (the canvas writes it up and
+    to the right), never on it."""
+    right = at < 90.0 + 1e-9 or at > 270.0 - 1e-9
+    dx = _CENTRE_PT if right else -_CENTRE_PT
+    ax.text(
+        theta, lo, text, ha="left" if right else "right", va="bottom", gid=CENTRE_GID,
+        transform=offset_copy(ax.transData, ax.figure, x=dx, y=_CENTRE_PT, units="points"),
+    )
+
+
+def _touch(a: Any, b: Any, gap: float) -> bool:
+    return bool(
+        a.x0 < b.x1 + gap and b.x0 < a.x1 + gap and a.y0 < b.y1 + gap and b.y0 < a.y1 + gap
+    )
+
+
+def _numbers(ax: Any, renderer: Any) -> list[tuple[float, Any, Any]]:
+    """Every radius number as ``(value, box, the text written beside the axis or None)``."""
+    lo, hi = ax.get_ylim()
+    tol = 1e-9 * max(1.0, abs(hi - lo))
+    out = [
+        (float(t.get_loc()), t.label1.get_window_extent(renderer), None)
+        for t in ax.yaxis.get_major_ticks()
+        if t.label1.get_visible() and t.label1.get_text() and lo - tol <= t.get_loc() <= hi + tol
+    ]
+    for t in ax.texts:  # the centre's number, the rim's, and any the writer moved inside
+        if t.get_visible() and t.get_gid() in (RIM_GID, CENTRE_GID):
+            value = float(t.xy[1] if hasattr(t, "xy") else t.get_position()[1])
+            out.append((value, t.get_window_extent(renderer), t))
+    return sorted(out, key=lambda n: -n[0])
+
+
+def _clear(boxes: Sequence[Any], gap: float) -> bool:
+    return not any(_touch(a, b, gap) for i, a in enumerate(boxes) for b in boxes[i + 1:])
+
+
+def _choose(numbers: list[tuple[float, Any, Any]], gap: float) -> list[int]:
+    """The numbers to drop: the rim's stays, then the centre's where it is clear of the rim's, then
+    every ``m``-th ring inwards with the smallest ``m`` at which none touches."""
+    count = len(numbers)
+    rim, centre = 0, count - 1
+    ends = [rim]
+    if count > 1 and _clear([numbers[rim][1], numbers[centre][1]], gap):
+        ends.append(centre)
+    kept = ends
+    for m in range(1, count + 1):
+        kept = ends + [i for i in range(1, count - 1) if i % m == 0]
+        if _clear([numbers[i][1] for i in kept], gap):
+            break
+    else:
+        kept = ends
+    return [i for i in range(count) if i not in kept]
+
+
+def thin_radius_labels(fig: Any, ax: Any) -> None:
+    """Drop radius numbers until none touches another."""
+    probe = probe_of(fig)  # measured on a copy: a draw is not neutral to the real figure
+    probe.canvas.draw()
+    fit_ring_numbers(probe)  # where the writer will stand the numbers
+    renderer = probe.canvas.get_renderer()  # type: ignore[attr-defined]
+    gap = _GAP_PX_PER_PT * probe.dpi
+    seen = _numbers(probe.axes[fig.axes.index(ax)], renderer)
+    if _clear([n[1] for n in seen], gap):
+        return
+    fig.canvas.draw()
+    fit_ring_numbers(fig)
+    numbers = _numbers(ax, fig.canvas.get_renderer())
+    drop = _choose(numbers, _GAP_PX_PER_PT * fig.dpi)
+    gone = [numbers[i][0] for i in drop if numbers[i][2] is None]
+    for i in drop:
+        if numbers[i][2] is not None:
+            numbers[i][2].set_visible(False)
+    if not gone:
+        return
+    lo, hi = ax.get_ylim()
+    tol = 1e-9 * max(1.0, abs(hi - lo))
+    written = ax.yaxis.get_major_formatter()
+
+    def keep(v: float, pos: int | None = None) -> str:
+        if any(abs(v - g) <= tol for g in gone):
+            return ""
+        return str(written(v, pos))
+
+    if hasattr(written, "set_locs"):
+        written.set_locs([float(t) for t in ax.get_yticks()])
+    ax.yaxis.set_major_formatter(FuncFormatter(keep))
