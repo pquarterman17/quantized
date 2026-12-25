@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Fit report statistics** from the API or library could read RSS 0 and R² 1 when a residual was not a number, and R² of about −1e15 for constant data; both are now left blank.
+
 - **Quadratic standard curve that turns within the standards**: a response outside their range is reached on both sides; it is now reported as ambiguous instead of as one of the two, marked only "extrapolated".
 
 - **4-parameter logistic standard curve**: when the standards do not determine a parameter (it stops on the fit's limit), the interval and standard errors are no longer given; they described the limit, not the data.

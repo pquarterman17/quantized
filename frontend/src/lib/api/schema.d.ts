@@ -14203,7 +14203,7 @@ export interface components {
             /** Params */
             params: number[];
             /** Residuals */
-            residuals: number[];
+            residuals: (number | null)[];
             /** Weights */
             weights?: number[] | null;
             /** Y */
