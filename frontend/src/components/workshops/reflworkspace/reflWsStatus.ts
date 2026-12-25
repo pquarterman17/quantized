@@ -3,7 +3,8 @@
 //
 // States: idle (nothing fitted), running, good / poor (the verdict of
 // calc/refl_fit_verdict.py), not converged (the optimiser gave up), stale (the
-// result no longer matches the model or data). Running beats everything, stale
+// result no longer matches the model or data), and, for a saved fit, starting
+// values / other values (the table does not hold its result: no verdict). Running beats everything, stale
 // beats the verdict (an out-of-date verdict is not a verdict), and a fit whose
 // optimiser failed is "not converged" whatever its residuals say.
 
@@ -11,8 +12,9 @@ import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { fitStatus, type Tone } from "../reflectivity/reflFitStatus";
 import { DOMAIN_NOTE_TOPIC, domainNote } from "./reflWsDomainNotes";
 import { friendlyParam, type ResultsContext } from "./reflWsResults";
+import type { WsTableValues } from "./reflWsTableState";
 
-export type WsFitState = "blocked" | "idle" | "running" | "good" | "poor" | "not-converged" | "stale";
+export type WsFitState = "blocked" | "idle" | "running" | "good" | "poor" | "not-converged" | "stale" | "start-values" | "other-values";
 
 export interface WsStatusInput {
   running: boolean;
@@ -20,6 +22,8 @@ export interface WsStatusInput {
   result: Pick<ReflFitResult, "success" | "message" | "verdict" | "warnings" | "strategy" | "multistart"> | null;
   /** The fit's model, bindings, settings or data changed since it ran. */
   stale: boolean;
+  /** A saved fit is on show and the table does not hold its fitted values (reflWsTableState). */
+  table?: WsTableValues | null;
   error: string | null;
   /** Why the model cannot be run as it stands (a compile problem); shown while there is no fit on show. */
   blocked?: string | null;
@@ -43,12 +47,15 @@ const CHIP: Record<WsFitState, Omit<WsStatusChip, "state">> = {
   poor: { label: "Poor fit", tone: "danger", title: "The model does not describe the data." },
   "not-converged": { label: "Not converged", tone: "warn", title: "The optimiser stopped without settling on a minimum." },
   stale: { label: "Out of date", tone: "warn", title: "The model or data changed since this fit ran." },
+  "start-values": { label: "Starting values", tone: "muted", title: "The table holds the values this fit started from, not its result. Run the fit, or apply the saved fit to the model." },
+  "other-values": { label: "Not fitted", tone: "muted", title: "The table does not hold this saved fit's values, so its verdict is not shown. Run the fit, or apply the saved fit to the model." },
 };
 
 export function wsFitState(inp: WsStatusInput): WsFitState {
   if (inp.running) return "running";
   if (!inp.result) return inp.blocked ? "blocked" : "idle";
   if (inp.stale) return "stale";
+  if (inp.table) return inp.table === "start" ? "start-values" : "other-values";
   if (!inp.result.success) return "not-converged";
   return inp.result.verdict?.status === "poor" ? "poor" : "good";
 }
@@ -99,6 +106,7 @@ function rawMessages(inp: WsStatusInput): WsMessage[] {
   if (inp.stale && inp.result) out.push({ tone: "warn", text: "The model, bindings, settings or data changed since this fit ran. Run it again to refresh it." });
   const r = inp.result;
   if (!r) return out;
+  if (inp.table && !inp.stale) out.push({ tone: "warn", text: `${CHIP[wsFitState(inp)].title} What follows is about the saved fit.` });
   const status = fitStatus(r);
   out.push(status.quality, status.optimiser);
   if (status.advice) out.push({ tone: "warn", text: `${status.advice} Turn on several starting points.` });

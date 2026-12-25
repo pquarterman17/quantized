@@ -187,6 +187,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- **Combine scans of a polarized measurement uses one scale per scan for all cross sections** ("One scale for all cross sections", on for ++/-- and the like; untick it for one per column). Saved steps keep the scales they were made with. A project saved with the option on opens only in this version or later. (#2068)
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
 - The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
@@ -249,6 +250,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Export: the automatic place of a reference-line label keeps off the curves of every Y axis, not only its own, as on screen. (#2068)
+- Export: a region shade on the right axis lies under the left axis' curves too, as on screen. (#2068)
+- Detector map to reflectivity: saving a second curve no longer repeats a name in the Library; the new one is named by what differs (sample, map file or setting), or numbered. (#2068)
+- Reflectometry: after Restore setup the status chip says "Starting values" instead of repeating the saved fit's verdict; it shows a verdict only while the table holds the fitted values. (#2068)
+- Polarized reflectivity text and CSV files: `dR++`, `dR--`, `dR+-`, `dR-+` (and pp/mm or up/down spellings) open as the error bars of their own R column. When the name does not single out one column, none is chosen. (#2068)
+- Formulas accept function names typed as Excel writes them (`=SUM(A)`, `Sqrt(A)`); they are stored in the app's own spelling. Column names, units and constants keep their exact case. A function that answers differently in Excel (`LOG`, `ATAN2`, `ROUND` and others) is refused with what to type instead, and so are extra arguments, which used to be ignored. (#2068)
 - **Reflectometry: Undo works while a second magnetic domain is on.** It did nothing for an edit of the sample, such as a typed thickness. (#2065)
 - Fit Life by X no longer fails with "did not converge" when the stress values are far from zero compared with their range (for example a linear fit on 2000 to 2009) or span thousands of units.
 - Interval-censored life fits whose data cannot determine the spread (for example every unit inspected once, at the same time) are refused with that reason; they failed with "float division by zero", or returned a sigma with an enormous error.
