@@ -1,0 +1,19 @@
+// A damaged entry in a saved list is reported, and a newer file says what it is.
+
+import { describe, expect, it } from "vitest";
+
+import { parseWorkspace, WORKSPACE_FORMAT } from "./workspace";
+
+const doc = (extra: object) => JSON.stringify({ format: WORKSPACE_FORMAT, version: 4, datasets: [], ...extra });
+
+describe("damaged and newer files", () => {
+  it("names the entries it could not read", () => {
+    const ws = parseWorkspace(doc({ reports: [{ nonsense: true }], collections: [7, 8] }));
+    expect(ws.migrationWarnings).toContain("1 saved report entry could not be read; saving over this file would remove it");
+    expect(ws.migrationWarnings).toContain("2 saved collection entries could not be read; saving over this file would remove them");
+  });
+
+  it("says a newer version came from a newer release", () => {
+    expect(() => parseWorkspace(doc({ version: 99 }))).toThrow("unsupported workspace version: 99 (saved by a newer release of Quantized)");
+  });
+});
