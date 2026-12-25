@@ -40,8 +40,11 @@ BOOK, COLUMN = 10**10, 10**6  # a stamp is book * BOOK + column * COLUMN + row
 ERROR_TYPES = {231, 233}  # Origin's Y and X error-bar plot types
 DATASET = re.compile(r"(.+)_([A-Z]+[0-9]*)(?:@\d+)?$")
 EMBEDDED = re.compile(r"(sparkline|Residual|FitLine|ResIndp)\d*$")
+MARKS = (205, 206, 207, 208, 216, 218)  # floating columns and vectors, drawn as marks of the layer
+HISTOGRAM = 219  # drawn from the bins sheet Origin keeps, as columns
 PIE = 225
 FUNCTION = re.compile(r"F\d+$")  # y = f(x), computed by Origin: no column
+FUNCTIONS = 10**14  # the stamps of function plots: FUNCTIONS + number * COLUMN + row
 XY_TYPES = {200, 201, 202, 203, 204, *ERROR_TYPES}
 RANGE = re.compile(r"(\w+)=\[([^\]]*)\]([^;]*)!([^;]*);")
 
@@ -127,6 +130,9 @@ def _dump_one(job: tuple[int, str, str, str]) -> str:
     for f in figures:  # a worksheet filter reads real values, which the stamps are not
         for c in f.get("curves") or []:
             c.pop("rowFilter", None)
+            if fn := c.get("function"):
+                base = FUNCTIONS + int(c["y"][1:]) * COLUMN
+                fn["y"] = [None if v is None else base + n for n, v in enumerate(fn["y"])]
     books = payload.get("books") or [payload]
     need: dict[str, int] = {}  # book -> the last row a plot range of the project reaches
     for f in figures:
@@ -197,6 +203,8 @@ def read_com(path: Path) -> dict[str, dict[int, dict[str, Any]]]:
                 # no range from Origin, or a bar's own column: the dataset name tells the column
                 sheet = plot["roles"].get("Y", ("", "", ""))[1] if "@" not in f[6] else ""
                 plot["roles"]["Y"] = (own[1], sheet, own[2])
+            if plot["type"] == 200 and FUNCTION.match(f[6]):
+                plot["roles"]["Y"] = ("function", "", f[6])
             pages[f[1]][int(f[2]) + 1]["plots"].append(plot)
     return pages
 
@@ -220,6 +228,10 @@ class Books:
     def column(self, stamp: float | None) -> tuple[str, str, str] | None:
         if stamp is None or stamp < BOOK:
             return None
+        if stamp >= FUNCTIONS:
+            return "function", "", f"F{int((stamp - FUNCTIONS) // COLUMN)}"
+        if stamp >= (len(self.books) + 1) * BOOK:
+            return None  # no stamp: a value the app moved to another scale
         book = self.books[int(stamp // BOOK) - 1]
         n = int(stamp % BOOK // COLUMN)
         cols = book.get("cols") or []
@@ -274,8 +286,28 @@ def own_view(plot: dict[str, Any], kind: str, entry: dict[str, Any], bound: bool
         return "drawn (stat view)"
     if plot["type"] == PIE and "pie" in entry["special"]:
         return "drawn (pie window)"
+    if plot["type"] in MARKS and "data_marks" in entry["special"]:
+        return "drawn (marks)"
+    if plot["type"] == HISTOGRAM and any(c.get("plotType") == "column" for c in entry["curves"]):
+        return "drawn (bars of its bins)"
     if kind == "map" and "map" in entry["special"] and plot["type"] not in XY_TYPES:
         return "drawn (map)"
+    return ""
+
+
+def told(number: int, page: dict[str, Any], opened: dict[str, Any]) -> str:
+    """Where the app says that layer ``number`` is not drawn ('' = nowhere)."""
+    ids = {e["id"] for e in page["layers"] if e["layer"] == number}
+    if any(p.get("note") and ids & set(p.get("layers") or []) for p in opened["panels"]):
+        return "note in its frame"
+    for text in opened["said"]:
+        for names in re.findall(r"[Ll]ayers? (\d+(?:(?:, | and )\d+)*)", text):
+            if str(number) in re.findall(r"\d+", names):
+                return "notice"
+    if any("was not opened" in t or "drawn empty, not guessed" in t for t in opened["said"]):
+        return "notice"  # the whole page is refused, with its reason
+    if any("off_page" in e["special"] for e in page["layers"] if e["layer"] == number):
+        return "off the page in Origin too"
     return ""
 
 
@@ -292,7 +324,9 @@ def with_limits(
     entry = next((e for e in page["layers"] if e["layer"] == number), None)
     if not entry:
         return drawn
-    want = [sorted(entry["lims"][:2]), sorted(entry["lims"][2:4])]
+    pair = "second_y_pair"
+    halves = [e for e in page["layers"] if pair in entry["special"] and pair in e["special"]]
+    wants = [[sorted(e["lims"][:2]), sorted(e["lims"][2:4])] for e in halves or [entry]]
 
     def near(got: Any, lims: list[float]) -> bool:
         if not isinstance(got, list) or None in got or None in lims:
@@ -305,7 +339,9 @@ def with_limits(
         own = not panels or "layers" not in panels[d["panel"]]
         own = own or entry["id"] in (panels[d["panel"]].get("layers") or [])
         if own:  # a hosted or top-X curve is drawn on another axis by an exact map (``mapped``)
-            ok = bool(d.get("mapped")) or (near(d["xLim"], want[0]) and near(d["yLim"], want[1]))
+            ok = bool(d.get("mapped")) or any(
+                near(d["xLim"], x) and (bool(d.get("err")) or near(d["yLim"], y)) for x, y in wants
+            )  # a layer with a second Y axis is two halves; a bar stands on its curve's axis
             out.append({**d, "ok": ok})
     return out
 
@@ -345,11 +381,14 @@ def judge_page(
                 row.update(screen="page not imported", export="page not imported", why="")
                 continue
             entry = next((e for e in page["layers"] if e["layer"] == number), None)
+            for d in (*opened["drawn"], *(opened.get("export") or {}).get("drawn", [])):
+                if (d["cx"] or 0) >= (len(books.books) + 1) * BOOK:  # an X on the top axis
+                    d["mapped"] = True
             y = plot["roles"].get("Y")
             notes = (entry or {}).get("left", [])
             left = [o for o in notes if y and o.get("y") == y[2]]
             left = left or [o for o in notes if not o.get("y") or y is None]
-            row["why"] = left[0]["reason"] if left else ""
+            row["why"] = left[0]["reason"] if left else told(number, page, opened)
             row["function"] = plot["type"] == 200 and FUNCTION.match(plot["data"]) is not None
             row["special"] = entry["special"] if entry else ["layer not imported"]
             row["kind"], row["said"] = opened["kind"], opened["said"]

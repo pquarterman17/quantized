@@ -7,6 +7,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { topForward } from "../../lib/axisTop";
 import { effectiveChannels } from "../../lib/plotdata";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { buildStageFigureSpec } from "../../lib/figureSpecStage";
@@ -43,7 +44,11 @@ function columnOf(cells: (number | null | undefined)[]): number | null {
 function curve(d: Wire, xKey: number | null | undefined, ch: number, rest: Omit<Drawn, "cx" | "cy" | "n">, map?: [number, number]): Drawn {
   const back = (v: number | null) => (map && v != null ? Math.round((v - map[1]) / map[0]) : v); // a hosted layer's Y, off its host's scale
   const pts = d.time.map((t, i) => [xKey == null ? t : d.values[i]?.[xKey], back(d.values[i]?.[ch] ?? null)] as const).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
-  return { ...rest, ...(map ? { mapped: true } : {}), cx: columnOf(pts.map((p) => p[0])), cy: columnOf(pts.map((p) => p[1])), n: pts.length };
+  const cx = columnOf(pts.map((p) => p[0]));
+  // a curve on the top X axis is stored on the bottom one: read its X back through the axis the reader sees
+  const top = cx == null && pts.length ? useApp.getState().xFmt.top : undefined;
+  const topX = top?.kind === "linear" ? columnOf(pts.map((p) => Math.round(topForward(top, p[0]!)))) : null;
+  return { ...rest, ...(map || topX != null ? { mapped: true } : {}), cx: cx ?? topX, cy: columnOf(pts.map((p) => p[1])), n: pts.length };
 }
 
 const hostedOf = (d: DataStruct): Record<number, [number, number]> => (d.metadata?.origin_overlay_hosted ?? {}) as Record<number, [number, number]>;
@@ -82,7 +87,7 @@ function onScreen(): { kind: string; drawn: Drawn[]; panels: unknown[] } {
 }
 
 /** The curves of a figure request (the page's panels, or the one plot). */
-interface Spec { dataset: Wire & DataStruct; x_key?: number | null; y_keys?: number[] | null; y2_keys?: number[]; overrides?: { x_lim?: unknown; y_lim?: unknown; y2_lim?: unknown }; error_spans?: ({ x?: Side; y?: Side } | null)[] }
+interface Spec { y_axes?: { keys: number[]; lim?: unknown }[]; dataset: Wire & DataStruct; x_key?: number | null; y_keys?: number[] | null; y2_keys?: number[]; overrides?: { x_lim?: unknown; y_lim?: unknown; y2_lim?: unknown }; error_spans?: ({ x?: Side; y?: Side } | null)[] }
 type Side = { plus?: (number | null)[] | null; minus?: (number | null)[] | null } | null;
 const pair = (s: Side | undefined): (number | null)[][] => (s ? [s.plus, s.minus].filter((v): v is (number | null)[] => !!v) : []);
 function ofSpec(f: Spec, panel: number): Drawn[] {
@@ -92,7 +97,8 @@ function ofSpec(f: Spec, panel: number): Drawn[] {
   }));
   return [...bars, ...(f.y_keys ?? []).map((ch) => {
     const y2 = !!f.y2_keys?.includes(ch);
-    return curve(f.dataset, f.x_key, ch, { panel, side: y2 ? "y2" : "y", xLim: f.overrides?.x_lim, yLim: y2 ? f.overrides?.y2_lim : f.overrides?.y_lim }, hostedOf(f.dataset)[ch]);
+    const n = (f.y_axes ?? []).findIndex((a) => a.keys.includes(ch));
+    return curve(f.dataset, f.x_key, ch, { panel, side: n >= 0 ? `y${n + 3}` : y2 ? "y2" : "y", xLim: f.overrides?.x_lim, yLim: n >= 0 ? f.y_axes![n].lim : y2 ? f.overrides?.y2_lim : f.overrides?.y_lim }, hostedOf(f.dataset)[ch]);
   })];
 }
 
@@ -153,7 +159,7 @@ describe.skipIf(!DUMPS)("the corpus, curve by curve", () => {
             over: layers.filter((o) => o !== e && !!o.figure.frame && !!e.figure.frame && framesCoincide(o.figure.frame, e.figure.frame)).map((o) => o.figure.layer ?? 1),
             lims: [e.figure.x_from, e.figure.x_to, e.figure.y_from, e.figure.y_to, e.figure.x_log, e.figure.y_log],
             curves: e.figure.curves ?? [],
-            special: Object.keys(e.figure).filter((k) => ["map", "ternary", "pie", "stat_layer", "bar_categories", "coordinates", "row_range", "second_y_pair", "off_page"].includes(k) && (e.figure as unknown as Record<string, unknown>)[k]),
+            special: Object.keys(e.figure).filter((k) => ["map", "ternary", "pie", "stat_layer", "bar_categories", "coordinates", "row_range", "second_y_pair", "off_page", "data_marks"].includes(k) && (e.figure as unknown as Record<string, unknown>)[k]),
             left: (e.figure as unknown as Record<string, unknown>).curve_sheet_omitted ?? [],
             leftLines: omittedCurveLines(e.figure),
             keys: (e.figure as unknown as Record<string, unknown>).tick_labels_hidden ?? null,
