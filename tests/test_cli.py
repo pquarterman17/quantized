@@ -240,6 +240,29 @@ def test_explicit_port_marks_resolve_as_explicit() -> None:
     resolve.assert_called_once_with("127.0.0.1", 9001, explicit=True)
 
 
+@pytest.mark.parametrize(
+    ("argv", "bound", "path"),
+    [
+        ([], 9999, "/?port_busy=8000&"),
+        (["--calc"], 9999, "/?view=calc&port_busy=8000&"),
+        ([], 8000, "/?"),
+        (["--port", "9001"], 9001, "/?"),
+    ],
+)
+def test_the_page_is_told_only_about_a_busy_default_port(
+    argv: list[str], bound: int, path: str
+) -> None:
+    with (
+        patch("quantized.cli._resolve_port", return_value=bound),
+        patch("quantized.cli._foreign_listener", return_value=None),
+        patch("quantized.cli.uvicorn.run"),
+        patch("quantized.cli._open_when_healthy") as opened,
+        patch.dict(os.environ, {"QZ_API_TOKEN": TOKEN}),
+    ):
+        cli.main(argv)
+    assert opened.call_args.args[0] == f"http://127.0.0.1:{bound}{path}token={TOKEN}"
+
+
 # ── API token (quantized.auth) ───────────────────────────────────────
 
 
