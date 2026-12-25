@@ -47,6 +47,7 @@ from quantized.calc.axis_break_look import read_break_look
 from quantized.calc.axis_breaks import apply_y_breaks, normalize_breaks
 from quantized.calc.axis_scales import apply_custom_ticks, apply_scale_extras
 from quantized.calc.axis_x_breaks import apply_x_breaks
+from quantized.calc.figure_reciprocal import ReciprocalTickLabels
 from quantized.calc.number_pattern import decimals_for_increment
 from quantized.calc.tick_multiplier import times_ten
 
@@ -92,6 +93,10 @@ class _DividedFormatter(Formatter):
     def set_locs(self, locs: Any) -> None:
         super().set_locs(locs)
         if self.inner is not None:
+            # A reciprocal axis sizes its decimals from the gaps: of the divided values, over
+            # the ticks in its (undivided) view.
+            if isinstance(self.inner, ReciprocalTickLabels):
+                self.inner.divisor = self.divide
             self.inner.set_locs(locs)
             return
         # A linear axis pads every label to the increment's decimals, as the canvas does

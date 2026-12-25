@@ -227,3 +227,26 @@ def test_a_widened_date_x_gets_its_own_ticks(monkeypatch: pytest.MonkeyPatch) ->
     own = _ticks(_render(monkeypatch, _dates(**lim))[0].axes[0].xaxis)
     got = _ticks(_render(monkeypatch, _dates(x_ticks_at=drawn, **lim))[0].axes[0].xaxis)
     assert got == own
+
+
+@pytest.mark.parametrize(
+    ("x", "divide", "shown"),
+    [
+        ([1 + i / 10 for i in range(41)], 0.01, ["100", "125", "167", "250", "500"]),
+        ([1000 + i * 100 for i in range(41)], 1000, ["1", "1.25", "1.67", "2.5", "5"]),
+    ],
+)
+def test_a_reciprocal_axis_under_divide_by_reads_as_the_screen(
+    monkeypatch: pytest.MonkeyPatch, x: list[float], divide: float, shown: list[str]
+) -> None:
+    body = {
+        "dataset": _data(x, x),
+        "y_keys": [0],
+        "x_scale": "reciprocal",
+        "x_fmt": {"mode": "auto", "digits": 2, "divide": divide},
+    }
+    fig, _ = _render(monkeypatch, body)
+    axis = fig.axes[0].xaxis
+    lo, hi = sorted(axis.get_view_interval())
+    pairs = zip(axis.get_majorticklocs(), axis.get_majorticklabels(), strict=True)
+    assert [t.get_text() for v, t in pairs if lo <= v <= hi] == shown
