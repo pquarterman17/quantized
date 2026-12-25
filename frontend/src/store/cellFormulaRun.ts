@@ -107,7 +107,7 @@ export async function setCellFormula(id: string, row: number, col: number, raw: 
   const before = cellFormulasOf(ds);
   if (!formulaAt(before, row, col) && ext.cells.count(before) >= MAX_CELL_FORMULAS) return { ok: false, error: `a worksheet holds at most ${MAX_CELL_FORMULAS.toLocaleString()} cell formulas` };
   const cf = ext.cells.put(before, [{ row, col, text }]);
-  const why = formulaRefusal(ext, ds, cf ?? {}, row, col, text);
+  const why = formulaRefusal(ext, ds, cf ?? {}, row, col, formulaAt(cf, row, col) ?? text);
   if (why) return { ok: false, error: why };
   commit(id, "cell formula", (d) => withFormulas(d, cf));
   return { ok: true };

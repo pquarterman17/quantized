@@ -31,6 +31,7 @@ import {
 import type { ComputedColumn, Dataset } from "../lib/types";
 import type { ColFormulaMode } from "../lib/columnFormulas";
 import { dropColumnFormulas, setColumnFormula } from "./columnFormulaRun";
+import { canonicalFunctions } from "../lib/formulaCanonical";
 import { addDerivedColumn } from "./derivedColumnRun";
 import { mirrorEditReason } from "../lib/mirrorColumn";
 import { refuseMirrorEdit } from "./mirrorEditRefusal";
@@ -92,7 +93,7 @@ function applyToComputed(ds: Dataset, col: number, req: SetColumnValuesRequest, 
  *  dialog shows it inline; it never escapes as an unhandled rejection. */
 export async function applySetColumnValues(id: string, req: SetColumnValuesRequest): Promise<SetColumnValuesResult> {
   try {
-    return await applyUnguarded(id, req);
+    return await applyUnguarded(id, { ...req, expr: canonicalFunctions(req.expr) });
   } catch (e) {
     const error = `could not apply the formula: ${e instanceof Error ? e.message : String(e)}`;
     get().setStatus(error, "danger");

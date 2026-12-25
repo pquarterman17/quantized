@@ -32,6 +32,7 @@ import { cleanAffix } from "./axisFormatRead";
 import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type LinesDraft } from "./axisLinesModel";
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
+import { canonicalFunctions } from "./formulaCanonical";
 import { topRangeFit } from "./axisTopDraft";
 import { drawableOn, inProbDomain } from "./axisScales";
 import { hasSpans, RICH_MAX, richFor, stripSpans } from "./richSpans";
@@ -384,7 +385,7 @@ function topOf(d: AxisDraft): TopAxis | undefined {
     ...(step !== null && step > 0 ? { step } : {}),
     ...(digits !== null && Number.isInteger(digits) && digits >= 0 && digits <= 12 ? { digits } : {}),
     ...(/^#[0-9a-f]{6}$/.test(color) ? { color } : {}),
-    ...(d.topKind === "expr" ? { expr: d.topExpr.trim() } : {}),
+    ...(d.topKind === "expr" ? { expr: canonicalFunctions(d.topExpr.trim()) } : {}),
     ...(d.topKind !== "dspacing" && d.topKind !== "expr" && !kept && (fitFactor ?? factor) !== null ? { factor: fitFactor ?? factor! } : {}),
     ...(d.topKind === "linear" && !kept && (fitShift ?? shift) !== null ? { shift: fitShift ?? shift! } : {}),
     ...(kept ? { rangeFrom: kept.from, rangeTo: kept.to } : {}),

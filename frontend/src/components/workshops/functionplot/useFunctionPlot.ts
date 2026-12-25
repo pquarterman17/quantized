@@ -12,6 +12,7 @@
 // back into the form instead of being overwritten by it. One undo step per
 // editing session of a curve, not one per keystroke; Undo ends the session.
 
+import { canonicalFunctions } from "../../../lib/formulaCanonical";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { functionParams, functionPlotProblem, readFunctionDef, type FunctionPlotDef } from "../../../lib/functionPlot";
@@ -68,14 +69,15 @@ export function useFunctionPlot(): FunctionPlotState {
   const rangeTouched = useRef(false);
   const inSession = useRef(false);
 
-  const parsed = useMemo(() => functionParams(form.expr), [form.expr]);
+  const expr = canonicalFunctions(form.expr); // typed `SIN(x)` is kept as `sin(x)`
+  const parsed = useMemo(() => functionParams(expr), [expr]);
   const paramNames = parsed.params;
   const params = useMemo(
     () => Object.fromEntries(paramNames.map((p) => [p, p in form.values ? form.values[p] : 1])),
     [paramNames, form.values],
   );
   const def: FunctionPlotDef = {
-    expr: form.expr,
+    expr,
     params: Object.fromEntries(paramNames.map((p) => [p, params[p] ?? 0])),
     xMin: form.xMin,
     xMax: form.xMax,

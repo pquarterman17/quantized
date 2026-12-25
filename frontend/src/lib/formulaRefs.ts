@@ -62,6 +62,7 @@ import { maxOf, minOf } from "./arrayExtent";
 import { channelLetter } from "./formula";
 import { AGGREGATE_NAMES, computeAggregate, type AggregateName } from "./formulaAggregates";
 import { registerFormulaExtension } from "./formulaExt";
+import { canonicalFunctions } from "./formulaCanonical";
 import { COMPLEX_OPS, REAL_COMPLEX_FUNCS } from "./formulaComplex";
 import { tokenize } from "./formulaTokenize";
 import type { FormulaFn, FormulaRowContext, SheetBinding, Tok } from "./formulaTypes";
@@ -100,7 +101,8 @@ const isOp = (t: Tok | undefined, v: string): boolean => !!t && t.t === "op" && 
  *  will then report — are left as written. THROWS when a name is shared by
  *  more than one column (exactly, or case-insensitively with no exact match):
  *  picking the first would silently compute from the wrong column. */
-export function resolveColumnNames(expr: string, labels: readonly string[], props?: ColumnShorts): string {
+export function resolveColumnNames(typed: string, labels: readonly string[], props?: ColumnShorts): string {
+  const expr = canonicalFunctions(typed); // `SUM(A)` is stored as `sum(A)`
   let toks: Tok[];
   try {
     toks = tokenize(expr);

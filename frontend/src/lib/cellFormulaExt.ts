@@ -7,6 +7,7 @@ import { cellRenameRefusal, renameInCells } from "./cellFormulaRename";
 import { renameRefusal, renameSheetRefs } from "./sheetRefs";
 import { cellOrderRefusal, relabelCells, rewriteCellRowsOf } from "./cellFormulaRows";
 import { countCellFormulas, scanRefs, shiftFormula, withCellFormulas } from "./cellFormulaRefs";
+import { canonicalFunctions } from "./formulaCanonical";
 import type { FormulaExtension } from "./formulaExt";
 import { cellFormulaHooks } from "./rowSidecars";
 import type { Dataset } from "./types";
@@ -32,7 +33,7 @@ export const cellExtension: Pick<FormulaExtension, "calcColumns" | "cellOrderRef
     problem: formulaProblem,
     cycleReason: cellCycleReason,
     refs: (text) => scanRefs(text.slice(1)).map((r) => ({ sheet: r.sheet, col: r.col, text: text.slice(1 + r.start, 1 + r.end) })),
-    put: withCellFormulas,
+    put: (cf, changes) => withCellFormulas(cf, changes.map((c) => ({ ...c, text: c.text === null ? null : canonicalFunctions(c.text) }))),
     count: countCellFormulas,
     shift: shiftFormula,
     relabel: relabelCells,
