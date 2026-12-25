@@ -2,7 +2,7 @@
 // clamp, the centre grid shape, splitter share math, and the F6 order.
 import { describe, expect, it } from "vitest";
 
-import { dock, emptyLayout, float, stackOf } from "../../../lib/windowLayout/ops";
+import { dock, emptyLayout, float, stackOf, setStacked } from "../../../lib/windowLayout/ops";
 import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { centreCap, cycleTarget, DEFAULT_EDGE, edgeSize, edgeSizes, gridColumns, MIN_CENTRE_PX, MIN_EDGE, MIN_PLOT_BOTTOM, MIN_PLOT_EDGE, readingOrder, resizeShares, withEdge } from "./layoutGeometry";
 
@@ -71,7 +71,8 @@ describe("centre grid", () => {
 });
 
 describe("resizeShares (a splitter between stacked windows)", () => {
-  const two = () => dock(dock(emptyLayout(), "style", "right"), "tool:fit", "right");
+  // Two non-plot windows have a splitter between them only when one is stacked out of the tabs.
+  const two = () => setStacked(dock(dock(emptyLayout(), "style", "right"), "tool:fit", "right"), "tool:fit", true);
 
   it("moves the boundary and keeps the slot summing to 1", () => {
     const l = resizeShares(two(), "right", "style", "tool:fit", 100, 1000);

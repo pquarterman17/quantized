@@ -96,7 +96,7 @@ describe("PeaksPanel — Label peaks entry point", () => {
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
 
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     vi.mocked(askParams).mockResolvedValue({ template: "{center}", precision: 2 });
@@ -245,7 +245,7 @@ describe("PeaksPanel — peak row selection (RULING 1/3)", () => {
     const detectedRows = within(detectedTable).getAllByRole("row").slice(1);
     fireEvent.click(detectedRows[0]); // select 1 detected peak
 
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("table", { name: /fitted peaks/i });
 
     // The FITTED table must come up with nothing selected (RULING 2) — the
@@ -304,7 +304,7 @@ describe("PeaksPanel — peak row selection (RULING 1/3)", () => {
     fireEvent.click(detectedRows[0]);
     expect(screen.getByRole("button", { name: "Label 1 selected detected peak…" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("table", { name: /fitted peaks/i });
 
     // The stale selection must be gone — no attribute at all (RULING: "no
@@ -345,7 +345,7 @@ describe("PeaksPanel — peak row selection (RULING 1/3)", () => {
       nPeaks: 2,
       model: "Lorentzian",
     });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     // Now a SEPARATE fit run (fitEach) fails on every peak — fitResult.peaks
@@ -385,7 +385,7 @@ describe("PeaksPanel — peak row selection (RULING 1/3)", () => {
     });
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     const fittedTable = await screen.findByRole("table", { name: /fitted peaks/i });
     const fittedRows = within(fittedTable).getAllByRole("row").slice(1);
 
@@ -409,7 +409,7 @@ describe("PeaksPanel — manual durable fitted-peak edits", () => {
     vi.mocked(askParams).mockResolvedValue({ center: 1.25, fwhm: 0.75, height: 5.5, area: 4.4 });
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     const fitted = await screen.findByRole("table", { name: "fitted peaks" });
     fireEvent.click(within(fitted).getAllByRole("row")[1]);
     fireEvent.click(screen.getByRole("button", { name: "Edit selected…" }));
@@ -433,7 +433,7 @@ describe("PeaksPanel — manual durable fitted-peak edits", () => {
     vi.mocked(askParams).mockResolvedValue({ center: 1.25, fwhm: 0, height: 5.5, area: 4.4 });
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     const fitted = await screen.findByRole("table", { name: "fitted peaks" });
     const before = useApp.getState().datasets[0].peakTable;
     const historyBefore = useApp.getState().history.length;
@@ -450,7 +450,7 @@ describe("PeaksPanel — manual durable fitted-peak edits", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     const fitted = await screen.findByRole("table", { name: "fitted peaks" });
     fireEvent.click(within(fitted).getAllByRole("row")[1]);
     expect(screen.getByRole("button", { name: "Edit selected…" })).toBeEnabled();
@@ -463,7 +463,7 @@ describe("PeaksPanel — manual durable fitted-peak edits", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     const fitted = await screen.findByRole("table", { name: "fitted peaks" });
     fireEvent.click(within(fitted).getAllByRole("row")[2]);
     fireEvent.click(screen.getByRole("button", { name: "Remove selected" }));
@@ -492,7 +492,7 @@ describe("PeaksPanel — durable table exclusion column (P2.1)", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     const box1 = screen.getByRole("checkbox", { name: "include peak 1" });
@@ -515,7 +515,7 @@ describe("PeaksPanel — durable table exclusion column (P2.1)", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     fireEvent.click(screen.getByRole("checkbox", { name: "include peak 1" }));
@@ -533,7 +533,7 @@ describe("PeaksPanel — durable table exclusion column (P2.1)", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     fireEvent.click(screen.getByRole("checkbox", { name: "include peak 1" }));
@@ -553,7 +553,7 @@ describe("PeaksPanel — durable table exclusion column (P2.1)", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     const box2 = screen.getByRole("checkbox", { name: "include peak 2" });
@@ -576,7 +576,7 @@ describe("PeaksPanel — durable table exclusion column (P2.1)", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     const box1 = screen.getByRole("checkbox", { name: "include peak 1" });
@@ -590,7 +590,7 @@ describe("PeaksPanel — durable table exclusion column (P2.1)", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("button", { name: "Label all 2 fitted peaks…" });
 
     const rows = within(screen.getByRole("table", { name: "fitted peaks" })).getAllByRole("row");
@@ -609,7 +609,7 @@ describe("PeaksPanel — durable table exclusion column (P2.1)", () => {
     vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
     render(<PeaksPanel />);
     await screen.findByRole("button", { name: "Label all 2 detected peaks…" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("checkbox", { name: "include peak 1" });
 
     const mine = useApp.getState().datasets[0].peakTable!;
@@ -699,5 +699,21 @@ describe("PeaksPanel — a backend that is down (soak item 7)", () => {
     vi.mocked(findPeaks).mockRejectedValue(new TypeError("Failed to fetch"));
     render(<PeaksPanel />);
     expect(await screen.findByText(/Failed to fetch — the qz server is not responding/)).toBeInTheDocument();
+  });
+});
+
+describe("PeaksPanel — Enter in a find setting", () => {
+  it("finds again with the new setting and does not fit", async () => {
+    render(<PeaksPanel />);
+    await screen.findByRole("button", { name: "Fit peaks" });
+    fireEvent.click(screen.getByText("Advanced"));
+    const field = await screen.findByLabelText("SNR threshold");
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "7" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(vi.mocked(findPeaks).mock.calls).toHaveLength(2));
+    await act(async () => {});
+    expect(vi.mocked(findPeaks).mock.calls[1]).toEqual(expect.arrayContaining([expect.objectContaining({ snr_threshold: 7 })]));
+    expect(fitMultiPeak).not.toHaveBeenCalled();
   });
 });

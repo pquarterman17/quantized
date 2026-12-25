@@ -40,14 +40,14 @@ test("the message names the excluded row as the cause and both ways out, and eac
   // way 1: resample
   await page.getByRole("checkbox", { name: /Resample an irregular/ }).check();
   await expect(alert).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Create new worksheet" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Create worksheet" })).toBeEnabled();
   await page.getByRole("checkbox", { name: /Resample an irregular/ }).uncheck();
   await expect(alert).toBeVisible();
 
   // way 2: read every row
   await page.getByRole("checkbox", { name: "Use excluded/filtered rows" }).check();
   await expect(alert).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Create new worksheet" })).toBeEnabled();
-  await page.getByRole("button", { name: "Create new worksheet" }).click();
+  await expect(page.getByRole("button", { name: "Create worksheet" })).toBeEnabled();
+  await page.getByRole("button", { name: "Create worksheet" }).click();
   await waitForDatasetCount(page, 2);
 });

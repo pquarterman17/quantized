@@ -143,7 +143,7 @@ export function createSignalAdapter(panel: SignalPanelHandle): PresetAdapter<Sig
   return {
     workshop: SIGNAL_WORKSHOP,
     label: "Signal processing",
-    runLabel: "Create new worksheet",
+    runLabel: "Create worksheet",
     schema: SIGNAL_SCHEMA,
     defaults: defaultSettings,
     parse: parseSettings,

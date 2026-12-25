@@ -44,7 +44,7 @@ test("the Export dialog draws the peak markers when asked, with the Peaks window
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("transmittance-bands.csv"));
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Find peaks…");
-  await peaksWin(page).getByRole("button", { name: "Fit all together" }).click();
+  await peaksWin(page).getByRole("button", { name: "Fit peaks" }).click();
   await expect(peaksWin(page).getByRole("table", { name: "fitted peaks" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("screen.png") });
 

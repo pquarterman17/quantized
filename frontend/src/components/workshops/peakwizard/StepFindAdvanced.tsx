@@ -37,8 +37,10 @@ export default function StepFindAdvanced({ w }: { w: PeakWizardState }) {
   return (
     <>
       {/* Above Advanced: a user with dips has to find it. A change applies at once, as in the Peaks panel. */}
-      <PeakPointSetting point={value.point} used={w.direction} disabled={w.findBusy}
-        onPoint={(point) => apply({ ...value, point })} />
+      <div data-enter="own">
+        <PeakPointSetting point={value.point} used={w.direction} disabled={w.findBusy}
+          onPoint={(point) => apply({ ...value, point })} />
+      </div>
       <PeakFindAdvanced value={value} busy={w.findBusy} defaults={WIZARD_DEFAULTS} onApply={apply} />
     </>
   );
