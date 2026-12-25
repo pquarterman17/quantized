@@ -59,6 +59,7 @@ export function buildDataCommands(s: StoreGet): Action[] {
       group: "Data",
       section: "Import & query",
       label: "Find in project…",
+      shortcut: "⌘⇧F",
       run: () => s().setSearchOpen(true),
     },
     {
@@ -198,7 +199,7 @@ export function buildDataCommands(s: StoreGet): Action[] {
       label: "Merge selected datasets…",
       run: () => s().mergeSelected(),
     },
-    { id: "duplicate", group: "Data", section: "Combine & split", label: "Duplicate dataset", run: () => { const id = s().activeId; if (id) return s().duplicateDataset(id); } },
+    { id: "duplicate", group: "Data", section: "Combine & split", label: "Duplicate dataset", shortcut: "⌘D", run: () => { const sel = s().selectedIds; const id = sel.length === 1 ? sel[0] : s().activeId; if (id) return s().duplicateDataset(id); } },
     { id: "reimport", group: "Data", section: "Recalculation", label: "Re-import from source", run: () => { const id = s().activeId; if (id) void s().reimportDataset(id); } },
     { id: "split", group: "Data", section: "Combine & split", label: "Split by column value…", run: () => { const id = s().activeId; if (id) s().openSplitDialog(id); } },
   ];

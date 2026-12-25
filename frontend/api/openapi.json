@@ -22119,6 +22119,11 @@
             "title": "Append",
             "type": "boolean"
           },
+          "data": {
+            "default": false,
+            "title": "Data",
+            "type": "boolean"
+          },
           "directory": {
             "default": "",
             "title": "Directory",

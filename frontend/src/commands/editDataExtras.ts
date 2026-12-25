@@ -176,6 +176,15 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
         ),
     },
     {
+      id: "copy-as",
+      group: "Edit",
+      label: "Copy as…",
+      shortcut: "⌘⇧C",
+      description: "Choose how to copy the graph.",
+      keywords: "svg png tsv",
+      run: () => void runLazy("Loading…", () => import("../components/overlays/copyAsMenu")).then((m) => m.openCopyAsMenu(s), onLoadFailure),
+    },
+    {
       // Origin's Ctrl+Backspace (useGlobalShortcuts, lib/repeatKeys.ts).
       id: "repeat-last-action",
       group: "Edit",
@@ -212,6 +221,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
       id: "select-all-datasets",
       group: "Edit",
       label: "Select all datasets",
+      shortcut: "⌘A",
       description: "Select every dataset in the Library.",
       keywords: "every all library selection ctrl a",
       disabled: () => s().datasets.length === 0,

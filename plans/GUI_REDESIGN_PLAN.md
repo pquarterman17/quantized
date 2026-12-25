@@ -48,10 +48,10 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 5.5 Library | merged (PRs #2082, #2090): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
-| 6.3 Technique guidance | in this pull request. Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
+| 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | not started |
-| 6.6 Shortcuts, Help, Preferences | not started |
+| 6.6 Shortcuts, Help, Preferences | in this pull request. Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
 | 6.7 Icons | not started |
 
 ## Design decision
@@ -754,3 +754,10 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   row, Recent and suggested (five recent, Set technique), links on disabled commands, start page. Decided: the
   correction is the existing `technique_override` (guide and suggestions only, no plot defaults); the quick
   examples moved into Sample data; "file kind" doubts are covered through the technique suggestions.
+- 2026-12-25 **Step 6.6** (reviewed independently before its pull request): F1, Ctrl+O/I/N/E/Shift+E/D/A/F/
+  Shift+F/Shift+C from one table (`lib/chords.ts`) that also generates the sheet rows; searchable shortcut sheet; "?"
+  popovers. Decisions: Ctrl+Shift+E is Export worksheet (the step's "Export data…"), not "Export figure again as PDF";
+  Ctrl+N runs step 3.4's New project (Save / Don't save / Cancel when work is unsaved); Ctrl+A selects datasets only
+  from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
+  Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
+  values" in the popovers.

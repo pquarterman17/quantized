@@ -92,7 +92,7 @@ interface InternalRunOptions {
 /** R6 F1/F2 (POST_SPRINT_INDEPENDENT_REVIEW.md code-review round): options
  *  for a batched, self-reporting caller — today only
  *  `store/relink.ts`'s `importChangedAsNewVersion`. Every ordinary caller
- *  (⌘O, drag-drop, the command palette, Recent files, …) omits this entirely
+ *  (⌘I, drag-drop, the command palette, Recent files, …) omits this entirely
  *  and gets today's unchanged behavior. */
 export interface ImportPathsOptions extends InternalRunOptions {
   /** Forward an enclosing `withHistoryBatch`'s token so every dataset this

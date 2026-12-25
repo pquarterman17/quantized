@@ -12,11 +12,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { openHelpTopic } from "../../store/help";
+import { helpBeside } from "../../lib/helpBeside";
 import { useApp } from "../../store/useApp";
 import ToolWindow from "./ToolWindow";
 
-vi.mock("../../store/help", () => ({ openHelpTopic: vi.fn() }));
+// The "?" opens a popover beside itself (redesign 6.6), not the Help dialog.
+vi.mock("../../lib/helpBeside", () => ({ helpBeside: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,7 +33,7 @@ describe("ToolWindow contextual help", () => {
     );
     const help = screen.getByRole("button", { name: "Help for Peaks" });
     fireEvent.click(help);
-    expect(openHelpTopic).toHaveBeenCalledWith("Peaks");
+    expect(helpBeside).toHaveBeenCalledWith(help, "Peaks");
   });
 
   it("opens Help filtered to the panel's topic", () => {
@@ -43,7 +44,7 @@ describe("ToolWindow contextual help", () => {
     );
     const help = screen.getByRole("button", { name: "Help for Peaks" });
     fireEvent.click(help);
-    expect(openHelpTopic).toHaveBeenCalledWith("Find peaks");
+    expect(helpBeside).toHaveBeenCalledWith(help, "Find peaks");
   });
 
   it("the Signal Processing window gets its Help button from the workshop registry (A1 contextual Help)", () => {
@@ -52,8 +53,9 @@ describe("ToolWindow contextual help", () => {
         <div>body</div>
       </ToolWindow>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Help for Signal Processing" }));
-    expect(openHelpTopic).toHaveBeenCalledWith("Signal Processing");
+    const help = screen.getByRole("button", { name: "Help for Signal Processing" });
+    fireEvent.click(help);
+    expect(helpBeside).toHaveBeenCalledWith(help, "Signal Processing");
   });
 
   // NOT TESTED HERE, deliberately: that pressing `?` must not start a window

@@ -22,7 +22,7 @@ describe("primitives", () => {
     expect(screen.getByText("body")).toBeInTheDocument();
   });
 
-  it("Card contextual help opens a filtered topic without toggling the card", () => {
+  it("Card contextual help opens a popover on its topic without toggling the card", async () => {
     useHelp.setState({ open: false, query: "" });
     const { container } = render(
       <Card title="Axes" defaultOpen={false} helpTopic="axis scale">
@@ -33,11 +33,9 @@ describe("primitives", () => {
     expect(details).not.toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: "Help for Axes" }));
     expect(details).not.toHaveAttribute("open");
-    expect(useHelp.getState()).toMatchObject({
-      open: true,
-      section: "search",
-      query: "axis scale",
-    });
+    // The "?" now opens beside itself (redesign 6.6); the Help dialog stays shut.
+    expect(await screen.findByRole("dialog", { name: "Help: axis scale" })).toBeInTheDocument();
+    expect(useHelp.getState().open).toBe(false);
   });
 
   // Regression: the `?` action used to be a bare sibling of a bare title text

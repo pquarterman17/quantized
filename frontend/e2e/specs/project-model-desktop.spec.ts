@@ -107,7 +107,7 @@ test("a named project: the question comes before the Open dialog, Save writes it
 
   // Nothing changed: Open… goes straight to the dialog. Cancelling it changes nothing.
   let opened = page.waitForResponse((r) => r.url().endsWith("/api/desktop/open_project_file"));
-  await runPaletteCommand(page, "Open project…");
+  await runPaletteCommand(page, "Open…");
   shell.reply((await shell.nextDialog()).id, null);
   await (await opened).finished();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -118,7 +118,7 @@ test("a named project: the question comes before the Open dialog, Save writes it
 
   // Edited: the question first, and no dialog behind it. Escape keeps everything.
   const asked = shell.requests.length;
-  await runPaletteCommand(page, "Open project…");
+  await runPaletteCommand(page, "Open…");
   await expect(question.getByRole("button", { name: "Save", exact: true })).toBeFocused();
   expect(shell.requests).toHaveLength(asked);
   await page.keyboard.press("Escape");
@@ -141,7 +141,7 @@ test("a named project: the question comes before the Open dialog, Save writes it
 
   // Save: written in place (no Save dialog), then the Open dialog; cancelling that leaves the saved project open.
   opened = page.waitForResponse((r) => r.url().endsWith("/api/desktop/open_project_file"));
-  await runPaletteCommand(page, "Open project…");
+  await runPaletteCommand(page, "Open…");
   await question.getByRole("button", { name: "Save", exact: true }).click();
   const dialog = await shell.nextDialog();
   expect(dialog.kind).toBe("open");
@@ -154,4 +154,72 @@ test("a named project: the question comes before the Open dialog, Save writes it
   await edit(page, data, "101,9.5\n");
   await page.keyboard.press("Control+s");
   await expect.poll(() => savedRows(project)).toEqual([saved[0] + 2]);
+});
+
+test("unsaved work: Ctrl+O and Ctrl+N ask before anything else, and Cancel keeps the data", async ({ page }) => {
+  test.setTimeout(90_000);
+  const data = path.join(dir, "third.csv");
+  copyFileSync(fixturePath("dataset-a.csv"), data);
+  await gotoApp(page, shell.origin);
+  await importData(page, data);
+  const before = await snapshot(page);
+  const question = page.getByRole("alertdialog", { name: "Save changes to this project?" });
+  const asked = shell.requests.length;
+
+  for (const chord of ["Control+o", "Control+n"]) {
+    await page.keyboard.press(chord);
+    await expect(question.getByRole("button", { name: "Save", exact: true })).toBeFocused();
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toHaveCount(0);
+    expect(shell.requests).toHaveLength(asked); // no native dialog, before the question or after Cancel
+    expect(await snapshot(page)).toEqual(before);
+  }
+});
+
+test("a named project: Ctrl+O with a data file adds it to the project, Save writes the project, and the data file is never written @core", async ({ page }) => {
+  test.setTimeout(90_000);
+  const first = path.join(dir, "a.csv");
+  const second = path.join(dir, "a2.csv");
+  const data = path.join(dir, "b.csv");
+  const project = path.join(dir, "p.dwk");
+  copyFileSync(fixturePath("dataset-a.csv"), first);
+  copyFileSync(fixturePath("dataset-a.csv"), second);
+  copyFileSync(fixturePath("dataset-b.csv"), data);
+  const bytes = readFileSync(data);
+  await gotoApp(page, shell.origin);
+  await importData(page, first);
+  await runPaletteCommand(page, "Import data");
+  shell.reply((await shell.nextDialog()).id, [second]);
+  await waitForDatasetCount(page, 2);
+  await runPaletteCommand(page, "Save as…");
+  shell.reply((await shell.nextDialog()).id, [project]);
+  await expect.poll(async () => await snapshot(page)).toMatchObject({ project, dirty: false });
+  expect(savedRows(project)).toHaveLength(2);
+
+  // Ctrl+O, a data file: no question (nothing is unsaved), and it joins the open project.
+  await page.keyboard.press("Control+o");
+  const open = await shell.nextDialog();
+  expect(open.kind).toBe("open");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  shell.reply(open.id, [data]);
+  await waitForDatasetCount(page, 3);
+  await expect.poll(async () => await snapshot(page)).toMatchObject({ project, dirty: true });
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  // Ctrl+S writes the project's own file, with no native dialog.
+  const asked = shell.requests.length;
+  await page.keyboard.press("Control+s");
+  await expect.poll(async () => (await snapshot(page)).dirty).toBe(false);
+  expect(savedRows(project)).toHaveLength(3);
+  expect(shell.requests).toHaveLength(asked);
+  expect(readFileSync(data)).toEqual(bytes);
+
+  // Save as… onto the data file is refused.
+  await runPaletteCommand(page, "Save as…");
+  const save = await shell.nextDialog();
+  expect(save.kind).toBe("save");
+  shell.reply(save.id, [data]);
+  await expect(page.locator(".qzk-statusbar")).toContainText("save refused — b.csv is a file you imported from");
+  expect((await snapshot(page)).project).toBe(project);
+  expect(readFileSync(data)).toEqual(bytes);
 });

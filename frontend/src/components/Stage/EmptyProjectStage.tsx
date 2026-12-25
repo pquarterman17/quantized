@@ -57,12 +57,13 @@ export default function EmptyProjectStage() {
           </>
         )}
         <div className="qzk-empty-actions">
-          <Button type="button" onClick={() => runCommand("open-workspace")}>
-            Open…
-          </Button>
-          <Button type="button" variant="primary" aria-keyshortcuts={mac ? "Meta+O" : "Control+O"} onClick={() => runCommand("import")}>
-            <span>Import data…</span>
+          <Button type="button" aria-keyshortcuts={mac ? "Meta+O" : "Control+O"} onClick={() => runCommand("open-workspace")}>
+            <span>Open…</span>
             <kbd aria-hidden="true">{formatShortcut("⌘O", mac)}</kbd>
+          </Button>
+          <Button type="button" variant="primary" aria-keyshortcuts={mac ? "Meta+I" : "Control+I"} onClick={() => runCommand("import")}>
+            <span>Import data…</span>
+            <kbd aria-hidden="true">{formatShortcut("⌘I", mac)}</kbd>
           </Button>
           <Button type="button" onClick={() => useLearningDialogs.getState().show("gallery")}>
             Sample data…

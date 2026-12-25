@@ -17504,6 +17504,11 @@ export interface components {
              */
             append?: boolean;
             /**
+             * Data
+             * @default false
+             */
+            data?: boolean;
+            /**
              * Directory
              * @default
              */
