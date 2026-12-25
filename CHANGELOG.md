@@ -251,7 +251,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
 - CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets import.
 - Excel import names the sparse columns it leaves out; file conversion keeps text columns.
-- Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit.
+- Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit (pipelines recorded earlier replay as before, also across the new spelling of derived units).
 - Unknown interpolation method names are refused instead of silently running another method.
 - Region statistics no longer freeze the drag on long records (they are computed on release above 20,000 rows).
 

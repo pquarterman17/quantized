@@ -39,6 +39,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
     }
     return { id: item.id, name: typeof item.name === "string" ? item.name : item.id };
   };
+  const xMeta = raw.xMeta === true ? { xMeta: true as const } : {};
   switch (op) {
     case "transpose": return { op };
     case "stack": {
@@ -46,7 +47,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
       if (!Array.isArray(channels) || !channels.length || !channels.every((item) => Number.isInteger(item))) {
         throw new Error('transform "stack" needs integer "channels"');
       }
-      return { op, channels: channels as number[] };
+      return { op, channels: channels as number[], ...xMeta };
     }
     case "unstack": {
       const aggregate = String(raw.aggregate ?? "mean");
@@ -58,6 +59,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
         category: typeof raw.category === "string" && raw.category ? raw.category : num("category"),
         value: num("value"),
         aggregate: aggregate as AggregateMode,
+        ...xMeta,
       };
     }
     case "join": {
@@ -74,6 +76,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
         rightKey: key("rightKey"),
         mode: mode as JoinMode,
         ...(keyMode ? { keyMode: keyMode as JoinKeyMode } : {}),
+        ...xMeta,
         with: ref(raw.with),
       };
     }
