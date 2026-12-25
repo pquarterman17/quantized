@@ -43,6 +43,7 @@ export interface BaselineParams {
   radius: number; // rolling-ball radius
   order: number; // modpoly / region / poly-n polynomial order
   maxWindowDeg: number; // SNIP clipping window
+  fitX?: number; // modpoly: 1 = fit against X, 0 = against the row number
   regionXMin: number; // region: box left edge (NaN -> data min)
   regionXMax: number; // region: box right edge (NaN -> data max)
   // Optional 2-D y-box (MATLAB `onBGMouseUp` parity, GAP #96/#20): NaN on
@@ -55,7 +56,7 @@ export interface BaselineParams {
 }
 
 const DEFAULTS: BaselineParams = {
-  lam: 1e6, p: 0.01, radius: 100, order: 5, maxWindowDeg: 2.0,
+  lam: 1e6, p: 0.01, radius: 100, order: 5, maxWindowDeg: 2.0, fitX: 0,
   regionXMin: Number.NaN, regionXMax: Number.NaN,
   regionYMin: Number.NaN, regionYMax: Number.NaN,
   maxIter: 50, anchorMethod: "pchip",

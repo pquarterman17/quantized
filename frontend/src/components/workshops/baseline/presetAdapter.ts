@@ -22,6 +22,8 @@ export interface BaselineSettings {
   radius: number;
   order: number;
   maxWindowDeg: number;
+  /** ModPoly: 1 = fit against X (schema 2). */
+  fitX: number;
   /** null = automatic (the panel holds NaN). */
   regionXMin: number | null;
   regionXMax: number | null;
@@ -40,7 +42,7 @@ export interface BaselinePanelHandle {
 }
 
 export const BASELINE_WORKSHOP = "baseline";
-export const BASELINE_SCHEMA = 1;
+export const BASELINE_SCHEMA = 2;
 
 
 const num = (extra?: (n: number) => string | null): FieldCheck => (v) => {
@@ -55,13 +57,13 @@ const nanToNull = (n: number): number | null => (Number.isFinite(n) ? n : null);
 const nullToNan = (n: number | null): number => n ?? Number.NaN;
 
 export const DEFAULT_BASELINE_SETTINGS: Readonly<BaselineSettings> = Object.freeze({
-  method: "als", lam: 1e6, p: 0.01, radius: 100, order: 5, maxWindowDeg: 2,
+  method: "als", lam: 1e6, p: 0.01, radius: 100, order: 5, maxWindowDeg: 2, fitX: 0,
   regionXMin: null, regionXMax: null, regionYMin: null, regionYMax: null, maxIter: 50, anchorMethod: "pchip",
 });
 
 export function settingsFrom(method: BaselineMethod, p: BaselineParams): BaselineSettings {
   return {
-    method, lam: p.lam, p: p.p, radius: p.radius, order: p.order, maxWindowDeg: p.maxWindowDeg,
+    method, lam: p.lam, p: p.p, radius: p.radius, order: p.order, maxWindowDeg: p.maxWindowDeg, fitX: p.fitX ?? 0,
     regionXMin: nanToNull(p.regionXMin), regionXMax: nanToNull(p.regionXMax),
     regionYMin: nanToNull(p.regionYMin), regionYMax: nanToNull(p.regionYMax),
     maxIter: p.maxIter, anchorMethod: p.anchorMethod,
@@ -71,7 +73,7 @@ export function settingsFrom(method: BaselineMethod, p: BaselineParams): Baselin
 /** The knobs each method shows in the panel (BaselinePanel's FIELDS, plus the anchor interpolation). A knob its
  *  method does not use is hidden from the user, so it is never value-checked and never stored as a bad value. */
 const USED_KNOBS: Readonly<Record<BaselineMethod, readonly (keyof BaselineSettings)[]>> = {
-  als: ["lam", "p"], rollingball: ["radius"], modpoly: ["order"], snip: ["maxWindowDeg"],
+  als: ["lam", "p"], rollingball: ["radius"], modpoly: ["order", "fitX"], snip: ["maxWindowDeg"],
   region: ["regionXMin", "regionXMax", "regionYMin", "regionYMax", "order"], anchor: ["anchorMethod"],
   shirley: ["maxIter"], xrdla: [], linear: [], quadratic: [], poly: ["order"],
 };
@@ -84,6 +86,7 @@ const KNOB_CHECKS: { [K in keyof BaselineSettings]: FieldCheck } = {
   radius: num(whole(1)),
   order: num(whole(0)),
   maxWindowDeg: num(positive),
+  fitX: num((n) => (n === 0 || n === 1 ? null : "must be 0 or 1")),
   regionXMin: edge, regionXMax: edge, regionYMin: edge, regionYMax: edge,
   maxIter: num(whole(1)),
   anchorMethod: checkOneOf(ANCHOR_INTERPOLATIONS),
@@ -122,6 +125,8 @@ export function createBaselineAdapter(panel: BaselinePanelHandle): PresetAdapter
     label: "Baseline",
     runLabel: "Estimate",
     schema: BASELINE_SCHEMA,
+    // 1 -> 2: schema 1 presets fitted ModPoly against the row number.
+    migrate: { 1: { run: (old) => ({ ...old, fitX: 0 }) } },
     defaults: () => ({ ...DEFAULT_BASELINE_SETTINGS }),
     parse: (raw) => parseFields<BaselineSettings>(raw, specFor(methodOf(raw))),
     capture: () => storableSettings(settingsFrom(panel.getMethod(), panel.getParams())),
@@ -140,7 +145,7 @@ export function createBaselineAdapter(panel: BaselinePanelHandle): PresetAdapter
       const knob =
         s.method === "als" ? `lambda ${s.lam}, p ${s.p}` : s.method === "rollingball" ? `radius ${s.radius}` : s.method === "snip" ? `window ${s.maxWindowDeg}`
           : s.method === "shirley" ? `${s.maxIter} iterations` : s.method === "anchor" ? `${s.anchorMethod} interpolation`
-            : s.method === "modpoly" || s.method === "poly" || s.method === "region" ? `order ${s.order}` : "";
+            : s.method === "modpoly" || s.method === "poly" || s.method === "region" ? `order ${s.order}${s.method === "modpoly" && s.fitX ? ", against X" : ""}` : "";
       return knob ? `${s.method}, ${knob}` : s.method;
     },
   };

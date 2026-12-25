@@ -94,6 +94,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with no value above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)

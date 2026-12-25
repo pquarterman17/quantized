@@ -6,6 +6,8 @@ import { fftAxisOf, fftSpacingProblem } from "../../../lib/gadgetFftColumn";
 import type { SignalRange } from "../../../lib/signalRange";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { callBaseline } from "../baseline/baselineCall";
+import { baselineSeed } from "../baseline/baselineReopen";
+import { createBaselineAdapter, DEFAULT_BASELINE_SETTINGS } from "../baseline/presetAdapter";
 import type { BaselineParams } from "../baseline/useBaseline";
 import { trendStruct } from "../peaks/batchIntegrate";
 import { seOutputs } from "../spectroextras/spectroOutputs";
@@ -14,10 +16,11 @@ import { useSpectrogramRun } from "./useSpectrogramRun";
 
 const api = vi.hoisted(() => ({
   estimate: vi.fn(async (_body: object) => ({ baseline: [] })),
+  modpoly: vi.fn(async (_body: object) => ({ baseline: [] })),
   spectrogram: vi.fn(async (req: { dataset: DataStruct }) => req.dataset),
 }));
-vi.mock("../../../lib/api", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate }));
-vi.mock("../../../lib/api/baseline", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate }));
+vi.mock("../../../lib/api", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate, baselineModPoly: api.modpoly }));
+vi.mock("../../../lib/api/baseline", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate, baselineModPoly: api.modpoly }));
 vi.mock("../../../lib/api/spectrogram", () => ({ runSpectrogram: api.spectrogram }));
 
 const data = (n: number): DataStruct => ({
@@ -32,6 +35,23 @@ describe("baseline requests", () => {
   it("SNIP sends the window the user typed", async () => {
     await callBaseline("snip", [1, 2, 3], [1, 2, 1], params, []);
     expect(api.estimate.mock.calls[0]?.[0]).toMatchObject({ max_window_deg: 7 });
+  });
+});
+
+describe("modpoly Fit against X", () => {
+  it("sends X only when switched on", async () => {
+    await callBaseline("modpoly", [1, 2, 4], [1, 2, 1], { ...params, order: 2, fitX: 0 }, []);
+    await callBaseline("modpoly", [1, 2, 4], [1, 2, 1], { ...params, order: 2, fitX: 1 }, []);
+    expect(api.modpoly.mock.calls[0]?.[0]).not.toHaveProperty("x");
+    expect(api.modpoly.mock.calls[1]?.[0]).toMatchObject({ x: [1, 2, 4] });
+  });
+
+  it("reads as off in a preset or result saved before it existed", () => {
+    const adapter = createBaselineAdapter({} as never);
+    const { fitX: _fitX, ...old } = DEFAULT_BASELINE_SETTINGS;
+    expect(adapter.migrate?.[1]?.run?.({ ...old, method: "modpoly" })).toMatchObject({ fitX: 0 });
+    const seed = baselineSeed({ method: "modpoly", params: { order: 3 } }, { fitX: 0, order: 5, anchorMethod: "pchip" } as BaselineParams);
+    expect(seed?.params.fitX).toBe(0);
   });
 });
 

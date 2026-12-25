@@ -11,6 +11,7 @@ import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
+import { Checkbox } from "../../primitives/Checkbox";
 import OverlayOutputsButton from "../OverlayOutputsButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { xUnitOf } from "../../../lib/errorRoles";
@@ -159,6 +160,12 @@ function BaselinePanelBody() {
           </span>
         ))}
       </div>
+
+      {method === "modpoly" && (
+        <Checkbox checked={params.fitX === 1} onChange={(on) => setParams({ fitX: on ? 1 : 0 })}>
+          Fit against X (for unevenly spaced X)
+        </Checkbox>
+      )}
 
       {method === "region" && (
         <Button

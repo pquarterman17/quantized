@@ -31,7 +31,13 @@ from quantized.calc.baseline import (
     fit_region_background,
 )
 from quantized.routes._arrayresults import lean_array_fields
-from quantized.routes._datasetrows import XYSource, YSource, source_xy, source_y
+from quantized.routes._datasetrows import (
+    XYSource,
+    YSource,
+    source_optional_x,
+    source_xy,
+    source_y,
+)
 from quantized.routes._errors import CALC_ERRORS, call_calc
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import jsonify, to_jsonable
@@ -94,6 +100,9 @@ class RollingBallRequest(LeanBaseline, YSource):
 
 
 class ModPolyRequest(LeanBaseline, YSource):
+    # Optional: send x to fit the polynomial against it (default: row number).
+    x: list[float | None] | None = None
+    x_channel: int | None = Field(default=None, ge=-1)
     order: int = 5
     max_iter: int = 100
     tol: float = 1e-6
@@ -179,8 +188,9 @@ def rollingball(req: RollingBallRequest, response: Response) -> dict[str, Any]:
 def modpoly(req: ModPolyRequest, response: Response) -> dict[str, Any]:
     """Modified-polynomial (Lieber) baseline."""
     y = source_y(req, response)
+    x = source_optional_x(req, response)
     bg, info = call_calc(baseline_modpoly,
-        y, order=req.order, max_iter=req.max_iter, tol=req.tol
+        y, order=req.order, max_iter=req.max_iter, tol=req.tol, x=x
     )
     return _baseline_body(bg, req, {"info": to_jsonable(info)})
 

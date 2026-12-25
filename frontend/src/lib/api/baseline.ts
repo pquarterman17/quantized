@@ -36,6 +36,7 @@ export function baselineRollingBall(body: {
 }
 
 export function baselineModPoly(body: {
+  x?: number[];
   y: number[];
   order?: number;
 }): Promise<BaselineWithInfo> {
@@ -115,7 +116,7 @@ export function baselineEstimateLean(
   return postJSON("/api/baseline/estimate", body);
 }
 
-export function baselineModPolyLean(body: { y: number[]; order?: number } & LeanOpts): Promise<LeanBaselineResult> {
+export function baselineModPolyLean(body: { x?: number[]; y: number[]; order?: number } & LeanOpts): Promise<LeanBaselineResult> {
   return postJSON("/api/baseline/modpoly", body);
 }
 
