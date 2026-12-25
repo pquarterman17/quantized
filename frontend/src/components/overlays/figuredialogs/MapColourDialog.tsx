@@ -20,6 +20,7 @@ import MapLevelsTab from "./MapLevelsTab";
 import { draftOf, storeOf, type ColourDraft } from "./mapColourDraft";
 import { applyMapLook } from "../../../store/mapLookApply";
 import DialogSubject from "./DialogSubject";
+import { Button } from "../../primitives/ButtonSelect";
 
 const TABS = ["Colours", "Levels and lines", "Colour bar"] as const;
 
@@ -57,9 +58,9 @@ export default function MapColourDialog({ datasetId, windowId, onClose }: { data
         {tab === "Colour bar" && <MapBarTab draft={draft} patch={patch} logZ={view.logZ} on3d={view.view3d !== undefined} titleHint={page?.zLabel} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost" title="Back to the map's default colours and colour bar (applies on Apply)" onClick={() => setDraft(draftOf("viridis", undefined, false))}>
+        <Button type="button" variant="ghost" title="Back to the map's default colours and colour bar (applies on Apply)" onClick={() => setDraft(draftOf("viridis", undefined, false))}>
           Reset colours
-        </button>
+        </Button>
         <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />
       </div>
     </div>

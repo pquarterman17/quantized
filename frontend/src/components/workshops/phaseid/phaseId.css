@@ -25,6 +25,5 @@
 .qz-phid-table tr.qz-phid-detail > td { padding: 4px 0 8px 18px; }
 .qz-phid-name { display: inline-flex; gap: 6px; align-items: baseline; min-width: 0; border: 0; background: none; padding: 2px 0; color: var(--text); font: inherit; text-align: left; cursor: default; }
 .qz-phid-name:hover { color: var(--accent-text); }
-.qz-phid-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 .qz-phid-caret { color: var(--text-faint); font-size: 9px; width: 1em; flex: none; }
 .qz-phid-lines { overflow-x: auto; }

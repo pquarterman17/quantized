@@ -188,7 +188,7 @@ export default function AnalysisResultPanel() {
       : isSnapshot ? "Its source worksheet is kept; the saved result tables are deleted."
       : "Its linked worksheet and scientific data are kept.";
     const yes = await askConfirm(`Delete "${result.name}"?`, `This removes the result record from the Library. ${kept}`, "Delete", true);
-    if (yes) withActions((m) => m.removeAnalysisResult(result.id));
+    if (yes) withActions((m) => m.removeAnalysisResult(result.id, true));
   };
   const duplicate = async () => {
     if (busy) return;

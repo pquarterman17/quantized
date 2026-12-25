@@ -84,7 +84,7 @@ export default function CurieWeissPane() {
         {" "}Also fit a temperature-independent term (χ₀)
       </label>
       <div style={{ marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} onClick={() => void c.fit()}>
+        <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} disabledReason={c.problem ?? (c.busy && "Still working; wait for it to finish.")} onClick={() => void c.fit()}>
           {c.busy ? "Fitting…" : "Create Curie–Weiss fit →"}
         </Button>
       </div>
@@ -99,7 +99,7 @@ export default function CurieWeissPane() {
       {c.reportSource && <div style={{ marginTop: 8 }}><AddToReportButton build={() => c.reportSource?.() ?? null} /></div>}
       {c.notes && <div className="qzk-ds-meta" data-cw-notes="" style={{ marginTop: 8, color: "var(--text-faint)" }}>{c.notes}</div>}
       {c.error && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }}>{c.error}</div>}
-      <CurieWeissBatch active={c.active} yKey={c.yKey} plotXKey={plotXKey} basisChoice={c.basisChoice} fitMin={c.fitMin} fitMax={c.fitMax} />
+      <CurieWeissBatch active={c.active} yKey={c.yKey} plotXKey={plotXKey} basisChoice={c.basisChoice} fitMin={c.fitMin} fitMax={c.fitMax} includeChi0={c.includeChi0} />
     </div>
   );
 }

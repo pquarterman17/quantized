@@ -9,11 +9,11 @@
 // before this).
 
 import { buildMenuItems, type ContextAction, type MenuEntry } from "../../lib/contextActions";
+import { requestLibraryDelete } from "../../lib/datasetRemoval";
 import { isSelfOrDescendant } from "../../lib/foldertree";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { TEMPLATES_KEY } from "../../lib/templateKey";
 import type { Dataset, FolderNode } from "../../lib/types";
-import { toast } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 
@@ -74,8 +74,8 @@ export const folderCoreActions: ContextAction<FolderActionTarget>[] = [
     id: "folder.newSubfolder",
     label: "New subfolder",
     run: (t) => {
-      useApp.getState().createFolder(t.folder.id, "New Folder");
       t.onExpand();
+      void runLazy("Loading folder actions…", () => import("../../lib/libraryNewFolder")).then((m) => m.newLibraryFolder(t.folder.id), onLoadFailure);
     },
   },
   { id: "folder.rename", label: "Rename…", run: (t) => t.onRename() },
@@ -87,13 +87,13 @@ export const folderBulkActions: ContextAction<FolderActionTarget>[] = [
   {
     id: "folder.selectAll",
     label: (t) => `Select all in folder (${t.count})`,
-    enabled: (t) => t.count > 0,
+    hidden: (t) => t.count === 0,
     run: (t) => void folderOps().then((m) => m.selectFolderContents(t.folder), onLoadFailure),
   },
   {
     id: "folder.exportCsv",
     label: "Export folder as consolidated CSV",
-    enabled: (t) => t.count > 0,
+    hidden: (t) => t.count === 0,
     run: (t) => void folderOps().then((m) => m.exportFolderCsv(t.folder), onLoadFailure),
   },
   {
@@ -113,26 +113,16 @@ export const folderBulkActions: ContextAction<FolderActionTarget>[] = [
 export const folderDeleteActions: ContextAction<FolderActionTarget>[] = [
   {
     id: "folder.delete",
-    // M8 (provisional, owner to confirm): says what survives.
-    label: (t) => (t.count > 0 ? "Delete folder (keep datasets)" : "Delete folder"),
-    destructive: true,
-    confirm: (t) => ({ title: `Delete folder "${t.folder.name}"?`, confirmLabel: "Delete" }),
-    run: (t) => {
-      useApp.getState().deleteFolder(t.folder.id); // reparent: contents move up, datasets survive
-      toast(`deleted folder "${t.folder.name}"`);
-    },
+    label: "Delete folder",
+    danger: true,
+    run: (t) => requestLibraryDelete({ kind: "folder", id: t.folder.id }), // contents move up
   },
   {
     id: "folder.deleteWithDatasets",
-    label: (t) => `Delete folder and ${t.count} ${t.count === 1 ? "dataset" : "datasets"}…`,
+    label: (t) => `Delete folder and ${t.count} ${t.count === 1 ? "dataset" : "datasets"}`,
     hidden: (t) => t.count === 0,
-    destructive: true,
-    confirm: (t) => ({
-      title: `Delete "${t.folder.name}" and its ${t.count} ${t.count === 1 ? "dataset" : "datasets"}?`,
-      message: "This can't be undone.",
-      confirmLabel: "Delete",
-    }),
-    run: (t) => void folderOps().then((m) => m.removeFolderWithDatasets(t.folder), onLoadFailure),
+    danger: true,
+    run: (t) => requestLibraryDelete({ kind: "folder", id: t.folder.id, withContents: true }),
   },
 ];
 

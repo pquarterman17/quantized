@@ -123,8 +123,8 @@ export default function ErrorColumnsPanel({
                 options={SIDES}
               />
               <IconButton
-                title="Remove"
-                aria-label={`Remove error binding for ${channelLabel}`}
+                description="Remove"
+                label={`Remove error binding for ${channelLabel}`}
                 onClick={() => removeRowSafely(containerRef.current, () => onRemove(i))}
               >
                 ✕

@@ -5,6 +5,7 @@
 // its edges are drawn but cannot be dragged, and say why.
 
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { chooseModel } from "../../../test/pickModel";
 import uPlot from "uplot";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -135,8 +136,7 @@ beforeEach(() => {
 describe("dragging an edge of Curve Fit's fit range", () => {
   async function open() {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: /^Lorentzian/ });
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "Lorentzian" } });
+    await chooseModel("Lorentzian");
     fireEvent.click(screen.getByTestId("cf-fit-range"));
   }
   const fittedX = (): number[] => vi.mocked(fitModel).mock.calls.at(-1)![0].x;

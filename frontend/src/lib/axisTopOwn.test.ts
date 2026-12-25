@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { sanitizeAxisExtras, type TopAxis } from "./axisFormat";
+import type { TopAxis } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { topRangeProblem, topTicks } from "./axisTop";
 import { logLabel, logRanked } from "./axisTopLog";
 

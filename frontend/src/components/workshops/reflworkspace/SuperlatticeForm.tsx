@@ -82,7 +82,7 @@ export default function SuperlatticeForm({
             </select>
             <BufferedNumberField className="qzk-ws-num" aria-label={`Thickness of layer ${i + 1} of the period`} value={l.thickness} min={0.1} required width={56} onValue={(v) => v !== undefined && patch(l.key, { thickness: v })} />
             <BufferedNumberField className="qzk-ws-num" aria-label={`Roughness of layer ${i + 1} of the period`} value={l.roughness} min={0} required width={48} onValue={(v) => v !== undefined && patch(l.key, { roughness: v })} />
-            <IconButton aria-label={`Remove layer ${i + 1} of the period`} title="Remove this layer from the period" disabled={lines.length <= 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
+            <IconButton label={`Remove layer ${i + 1} of the period`} description="Remove this layer from the period" disabled={lines.length <= 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
               ✕
             </IconButton>
           </div>

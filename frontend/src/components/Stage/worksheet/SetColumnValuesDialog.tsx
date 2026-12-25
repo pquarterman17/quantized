@@ -307,7 +307,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
         )}
         {complexResult && (
           <div className="qz-btn-row" style={{ justifyContent: "flex-start" }}>
-            <Button disabled={busy} onClick={() => void writeParts()}>
+            <Button disabled={busy} disabledReason={busy && "Still working; wait for it to finish."} onClick={() => void writeParts()}>
               {COMPLEX_SPLIT_LABEL}
             </Button>
           </div>
@@ -337,7 +337,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
         )}
         <div className="qz-btn-row">
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={!canApply} aria-describedby={!canApply && shown ? ids.problem : undefined} onClick={() => void apply()}>
+          <Button variant="primary" disabled={!canApply} disabledReason={!canApply && (busy ? "Still working; wait for it to finish." : "Enter a valid formula and a target column.")} aria-describedby={!canApply && shown ? ids.problem : undefined} onClick={() => void apply()}>
             {busy ? "Applying…" : target.kind === "new" ? "Add column" : "Apply"}
           </Button>
         </div>

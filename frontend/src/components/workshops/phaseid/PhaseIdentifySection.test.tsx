@@ -241,7 +241,11 @@ describe("refusals", () => {
     render(<PhaseIdentifySection />);
     typePeaks("42.9, 62.35");
     identify();
-    await screen.findByRole("button", { name: "Identifying…" });
+    const busy = await screen.findByRole("button", { name: "Identifying…" });
+    // The stage stays readable while it runs: no spinner painted over the label.
+    expect(busy).not.toHaveClass("qz-loading");
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toBeDisabled();
     act(() => useApp.setState({ activeId: "d2" }));
     await act(async () => land(answerOf()));
     expect(screen.queryByRole("region", { name: "Identified phases" })).toBeNull();
