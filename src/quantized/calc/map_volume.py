@@ -6,7 +6,8 @@ the region when its CENTRE is inside it (rectangle: inclusive, with a 1e-9
 tolerance of the axis span; polygon: even-odd rule). The volume is the sum of
 ``(z - background) * dx * dy`` over those cells, the area is
 ``cells * dx * dy``. That is the ``"pixel"`` rule (default): every pixel is a
-full cell.
+full cell. On an unevenly spaced axis each pixel has its own width (half-way to
+each neighbour).
 
 ``rule="trapezoid"`` is Origin's ``integ2`` convention instead: the trapezoid
 rule over the grid NODES, i.e. over the cells BETWEEN pixel centres. A cell
@@ -23,7 +24,8 @@ Background, subtracted cell by cell:
   border ring;
 * ``plane``    -- ``a x + b y + c`` least-squares fitted to the border ring.
 
-The border ring is the region's outermost ``border`` cells (default 2), so
+The border ring is the outermost ``border`` cells (default 2) of the region's
+data (a hole inside, or a blank margin around them, is not a border), so
 the ROI is expected to enclose the feature with some flat margin around it.
 A fit that cannot be made (fewer than 3 ring cells, or all collinear) is
 refused.
@@ -40,7 +42,7 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.ndimage import binary_erosion
+from scipy.ndimage import binary_erosion, binary_fill_holes
 
 from quantized.calc._map_points import MapPoints, read_points
 from quantized.datastruct import DataStruct
@@ -135,6 +137,16 @@ def _background(
     }
 
 
+def _widths(u: _Arr) -> _Arr:
+    """Width of each pixel along an axis: half-way to each neighbour, the end pixels as wide
+    as their one step. An evenly spaced axis keeps one width (its median step)."""
+    d = np.diff(u)
+    step = float(np.median(d))
+    if np.allclose(d, step, rtol=1e-3, atol=0.0):
+        return np.full(u.size, step)
+    return np.asarray(np.r_[d[0], 0.5 * (d[1:] + d[:-1]), d[-1]], dtype=float)
+
+
 def _trapezoid_sums(
     ux: _Arr, uy: _Arr, gz: _Arr, surface: _Arr, use: NDArray[np.bool_]
 ) -> tuple[float, float, float, int]:
@@ -192,17 +204,20 @@ def roi_volume(
     use = mask & ~bad
     if not use.any():
         raise ValueError("every cell in the region is empty")
-    surface, bg_info = _background(background or {}, gx, gy, gz, use, border)
+    # The border runs round the cells that hold data, with the holes inside filled: a hole is not
+    # a border, and the blank margin of a map is not one either.
+    outline = np.asarray(binary_fill_holes(use), dtype=bool) & mask
+    surface, bg_info = _background(background or {}, gx, gy, gz, outline, border)
     if rule == "trapezoid":
         raw, bg_vol, area, n_cells = _trapezoid_sums(
             pts.ux, pts.uy, np.where(use, gz, 0.0), surface, use
         )
     else:
-        cell = float(np.median(np.diff(pts.ux)) * np.median(np.diff(pts.uy)))
+        cell = np.outer(_widths(pts.uy), _widths(pts.ux))[use]
         n_cells = int(use.sum())
-        raw = float(gz[use].sum() * cell)
-        bg_vol = float(surface[use].sum() * cell)
-        area = n_cells * cell
+        raw = float((gz[use] * cell).sum())
+        bg_vol = float((surface[use] * cell).sum())
+        area = float(cell.sum())
     vol = raw - bg_vol
     return {
         "volume": vol,

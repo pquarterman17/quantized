@@ -120,6 +120,7 @@ class ExtractRequest(BaseModel):
     maps: list[NamedMap] = Field(min_length=1, max_length=2000)
     x: float
     y: float
+    allow_mismatch: bool = False  # tabulate maps whose axis or value units differ
 
 
 @router.post("/extract", response_model=dict[str, Any], response_class=DataStructResponse)
@@ -129,7 +130,9 @@ def extract(req: ExtractRequest) -> Response:
         grids = [
             (m.name, map_ops.read_grid(DataStruct.from_dict(m.dataset))) for m in req.maps
         ]
-        result = map_extract.extract_pixel(grids, req.x, req.y)
+        result = map_extract.extract_pixel(
+            grids, req.x, req.y, allow_mismatch=req.allow_mismatch
+        )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return DataStructResponse(datastruct_payload(result))

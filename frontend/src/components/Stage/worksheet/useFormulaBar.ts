@@ -30,7 +30,13 @@ export function useFormulaBar(ds: Dataset, setStatus: (message: string) => void)
   const [err, setErr] = useState<string | null>(null);
 
   async function commitColumn(name: string, expr: string, errors: boolean): Promise<boolean> {
-    const { addDerivedColumn } = await import("../../../store/derivedColumnRun");
+    const [{ addDerivedColumn }, { typedFormulaProblem }] = await Promise.all([import("../../../store/derivedColumnRun"), import("../../../lib/formulaExcel")]);
+    const refused = typedFormulaProblem(expr);
+    if (refused) {
+      setStatus(refused);
+      setErr(refused);
+      return false;
+    }
     const r = await addDerivedColumn(ds.id, { name, expr, propagate: errors });
     if (r.ok) setStatus(r.message);
     setErr(r.ok ? (r.warning ?? null) : r.error); // added with a warning (audit #17): inline too

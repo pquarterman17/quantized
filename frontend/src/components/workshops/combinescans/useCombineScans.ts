@@ -12,7 +12,7 @@ import type { CombineCurve } from "../../../lib/api/combineScans";
 import { commonColumns, computeCombine, footprintMissing, type CombineOptions } from "../../../lib/transformCombine";
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import { useApp } from "../../../store/useApp";
-import { buildParams, combineInput, defaultChannels, defaultOptions, initialRows, NOTHING_TYPED, typedProblem, withTyped, type Row, type Typed } from "./combineModel";
+import { buildParams, combineInput, defaultChannels, defaultOptions, initialRows, NOTHING_TYPED, typedProblem, withSharedScale, withTyped, type Row, type Typed } from "./combineModel";
 
 export interface CombineState {
   rows: Row[];
@@ -56,7 +56,6 @@ export function useCombineScans(): CombineState {
   const [rows, setRows] = useState<Row[]>(() => initialRows(picked));
   const [opts, setOpts] = useState<CombineOptions>(() => defaultOptions(picked[0]));
   const [typed, setTypedText] = useState<Typed>(NOTHING_TYPED);
-  const options = useMemo(() => withTyped(opts, typed), [opts, typed]);
   const problem = useMemo(() => typedProblem(rows, typed, opts.normalize), [rows, typed, opts.normalize]);
   // The source worksheets as they are now: a correction, Undo, re-import or row exclusion while the window is open must recombine.
   const now = useApp(useShallow((s) => picked.map((p) => s.datasets.find((d) => d.id === p.id))));
@@ -65,6 +64,7 @@ export function useCombineScans(): CombineState {
     [picked],
   );
   const [channels, setChannels] = useState<string[]>(() => defaultChannels(picked, columns));
+  const options = useMemo(() => withSharedScale(withTyped(opts, typed), picked[0], channels), [opts, typed, picked, channels]);
   const [curves, setCurves] = useState<CombineState["curves"]>([]);
   const [shown, setShown] = useState(0);
   const [notes, setNotes] = useState<string[]>([]);

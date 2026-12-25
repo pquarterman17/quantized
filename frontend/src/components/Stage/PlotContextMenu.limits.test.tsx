@@ -1,11 +1,12 @@
-// The axis menu's "Set Y limits…" dialog and half-open / reversed limits.
+// The axis menu's "Set limits…" dialog and half-open / reversed limits.
 // A blank side is auto for that side (P2.8 residual (b)): the dialog prefills
 // it blank and saves a blank side as null, never as Number("") === 0. A
 // descending committed pair is a deliberately reversed axis (an applied Origin
 // figure, `lib/axisLim.resolveHalfLim`), so confirming it keeps the order; an
 // ordinary axis still sorts a backwards entry, as before.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { clickMenuItem } from "../../test/contextMenuNav";
+import { cleanup, render } from "@testing-library/react";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
@@ -34,7 +35,7 @@ function fakePlot(): uPlot {
 const payload = { series: [{ label: "A", unit: "" }] } as unknown as PlotPayload;
 const actions = { resetView: vi.fn() } as unknown as PlotStageActions;
 
-/** Open the Y-axis menu (left of the plot rect), run "Set Y limits…" and
+/** Open the Y-axis menu (left of the plot rect), run "Set limits…" and
  *  answer the dialog with `answer`; returns the fields the dialog was given. */
 async function setYLimits(answer: ParamValues): Promise<ParamField[]> {
   cleanup(); // one menu at a time (the menu is single-shot)
@@ -47,7 +48,7 @@ async function setYLimits(answer: ParamValues): Promise<ParamField[]> {
     <PlotContextMenu x={80} y={250} plotRef={{ current: fakePlot() }} payload={payload}
       plotted={[0]} hidden={[false]} actions={actions} onClose={vi.fn()} />,
   );
-  fireEvent.click(screen.getByText("Set Y limits…"));
+  clickMenuItem("Set limits…");
   await act(async () => {}); // the dialog's promise
   return fields;
 }

@@ -20,7 +20,7 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: "table", label: "Table (CSV)" }, { value: "curve", label: "Curve data (CSV)" }, { value: "report", label: "Report (text)" },
 ];
 
-export default function ForceResults({ g, curve }: { g: ForceState; curve: { z: number[]; y: number[]; yr: number[] | null } | null }) {
+export default function ForceResults({ g, curve }: { g: ForceState; curve: { z: number[]; y: number[]; yr: number[] | null; zr: number[] | null } | null }) {
   const res = g.result;
   const [kind, setKind] = useState<Kind>("png");
   const [status, setStatus] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export default function ForceResults({ g, curve }: { g: ForceState; curve: { z: 
       else if (kind === "report") saveBlob(new Blob([forceReport(g.fileName, res, g.header?.notes ?? [])], { type: "text/plain" }), `${safe}-force-report.txt`);
       else {
         if (!curve) throw new Error("The curve is not loaded.");
-        const body = forceBody(g.s, curve.z, curve.y, curve.yr);
+        const body = forceBody(g.s, curve.z, curve.y, curve.yr, curve.zr);
         if (typeof body === "string") throw new Error(body);
         await forceFigure(body, kind as ForceFigureFormat, g.fileName, `${safe}-force-distance`);
       }

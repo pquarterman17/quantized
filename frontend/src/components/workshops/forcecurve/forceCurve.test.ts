@@ -35,6 +35,8 @@ describe("force curve window helpers", () => {
     expect(knownUnit("A", Z_UNITS)).toBe("\u00c5");
     expect(knownUnit("mV", DEFL_UNITS)).toBe("mV");
     expect(knownUnit("counts", DEFL_UNITS)).toBe("");
+    expect(knownUnit("Volts", DEFL_UNITS)).toBe("V");
+    expect(knownUnit("nanometers", Z_UNITS)).toBe("nm");
   });
 
   it("refuses a field that is not a number and sends only what was given", () => {

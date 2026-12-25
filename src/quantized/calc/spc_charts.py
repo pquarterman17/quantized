@@ -29,7 +29,7 @@ from quantized.calc.spc_cumulative import (
     cusum_chart,
     ewma_chart,
 )
-from quantized.calc.spc_rules import check_rules
+from quantized.calc.spc_rules import beyond_limits, check_rules
 from quantized.calc.spc_varying import clean_subgroups, needs_varying, xbar_varying
 
 MIN_POINTS = 2
@@ -64,7 +64,7 @@ def _panel(
     )
     flagged = sorted({i for v in viol for i in v["indices"]})
     # "beyond the limits" is judged against the (possibly clamped) drawn limits.
-    beyond = [i for i in range(len(y)) if y[i] > ucl[i] or y[i] < lcl[i]]
+    beyond = beyond_limits(y, ucl, lcl)
     return {
         "name": name,
         "values": y.tolist(),
@@ -166,6 +166,19 @@ def control_chart(
     return _attribute(chart, _arr(counts, "counts"), sizes, rules, run_length)
 
 
+def _flat_warning(spread: float, why: str) -> dict[str, list[str]]:
+    """A chart without spread is still drawn (a constant column is common in a log), and
+    says that its limits mean nothing. Capability, a division by sigma, is refused."""
+    if spread > 0:
+        return {}
+    return {
+        "warnings": [
+            f"The estimated sigma is 0 ({why}), so the control limits have no width and "
+            "say nothing about stability."
+        ]
+    }
+
+
 def _xbar(chart: str, g: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
     k, n = g.shape
     xbar = g.mean(axis=1)
@@ -178,7 +191,7 @@ def _xbar(chart: str, g: np.ndarray, rules: list[str], run_length: int) -> dict[
         half = const["A2"] * dbar
         disp_name, lo, hi = "R", const["D3"] * dbar, const["D4"] * dbar
     else:
-        disp = g.std(axis=1, ddof=1)
+        disp = K.row_std(g)
         dbar = float(disp.mean())
         sigma_w = dbar / const["c4"]
         half = const["A3"] * dbar
@@ -208,6 +221,7 @@ def _xbar(chart: str, g: np.ndarray, rules: list[str], run_length: int) -> dict[
         "dispersion_mean": dbar,
         "constants": const,
         "out_of_control": _count(panels),
+        **_flat_warning(dbar, "no subgroup has any spread inside it"),
     }
 
 
@@ -219,7 +233,9 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
     mean = float(x.mean())
     sigma_w = mrbar / _D2_N2
     half = 3.0 * sigma_w  # 3 MRbar / 1.128 = 2.660 MRbar (NIST 6.3.2.2)
-    k, m = len(x), len(mr)
+    k = len(x)
+    # MR i is plotted at observation i (Montgomery 6.4; Minitab): the first has none.
+    mr_at = np.concatenate(([np.nan], mr))
     d4 = K.d4_upper(2)
     panels = [
         _panel(
@@ -234,10 +250,10 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
         ),
         _panel(
             "Moving range",
-            mr,
+            mr_at,
             mrbar,
-            np.full(m, d4 * mrbar),
-            np.full(m, 0.0),
+            np.full(k, d4 * mrbar),
+            np.full(k, 0.0),
             rules,
             run_length,
             None,
@@ -253,6 +269,7 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
         "dispersion_mean": mrbar,
         "constants": K.published_constants(2),
         "out_of_control": _count(panels),
+        **_flat_warning(mrbar, "every value is the same"),
     }
 
 

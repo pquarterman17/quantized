@@ -40,6 +40,7 @@ class ScanInput:
     footprint_done: bool = False
     scale: float | None = None  # typed / locked absolute scale factor
     bg: list[int] | None = None  # indices of THIS scan's background scans
+    scan: int | None = None  # which scan (file) this column is from: shared_scale
 
 
 @dataclass
@@ -58,6 +59,7 @@ class Options:
     max_shift_bias: float = 0.01  # pairs whose x differs on a slope worse than this are left out
     normalize: bool = False
     plateau: tuple[float, float] | None = None
+    shared_scale: bool = False  # one scale per scan for all its curves
 
 
 @dataclass
@@ -172,6 +174,7 @@ def _per_angstrom(s: ScanInput) -> float:
     # NFKC folds the angstrom sign and superscripts; spaces, braces and ^ are only spelling.
     unit = unicodedata.normalize("NFKC", s.x_unit).lower().replace("\u2212", "-")
     unit = re.sub(r"[\s{}()^*_]", "", unit)
+    unit = unit.strip("[]").removesuffix(".") or unit  # "[1/nm]", "1/Ang."
     for lengths, factor in ((_ANGSTROM, 1.0), (_NANOMETRE, 0.1)):
         if any(unit in (f"1/{n}", f"{n}-1", f"inv{n}", f"inverse{n}", f"rad/{n}")
                for n in lengths):

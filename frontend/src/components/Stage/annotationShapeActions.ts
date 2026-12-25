@@ -165,8 +165,7 @@ export const annotationEditActions: ContextAction<AnnotationActionTarget>[] = [
   // the plugin's precomputed `conv` so the label doesn't jump on the toggle.
   {
     id: "annotation.pinToggle",
-    label: (t) =>
-      getAnnotation(t.id)?.anchor === "page" ? "Pin to data (follows zoom)" : "Pin to page (stays on zoom)",
+    label: "Pin to page", // a check: off = pinned to the data, following zoom
     checked: (t) => getAnnotation(t.id)?.anchor === "page",
     hidden: (t) => t.conv == null,
     run: (t) => {
@@ -294,8 +293,7 @@ export const shapeToggleActions: ContextAction<ShapeActionTarget>[] = [
   // BOTH endpoints in place.
   {
     id: "shape.pinToggle",
-    label: (t) =>
-      getShape(t.id)?.anchor === "page" ? "Pin to data (follows zoom)" : "Pin to page (stays on zoom)",
+    label: "Pin to page",
     checked: (t) => getShape(t.id)?.anchor === "page",
     hidden: (t) => t.conv == null || isMeasureKind(getShape(t.id)?.kind ?? ""), // measurements read data units
     run: (t) => {

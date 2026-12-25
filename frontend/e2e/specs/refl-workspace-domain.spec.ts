@@ -152,7 +152,8 @@ for (const layout of ["windows", "classic"] as const) {
       await shot("fit");
 
       const fresh = await save(page, browser, layout === "classic");
-      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good");
+      // The project keeps the fit, not the sample table: until the fit's values are back, the chip gives no verdict.
+      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "other-values");
       expect(await fitted(fresh)).toEqual(first);
       // The reopened workspace draws the table's values; the saved fit is drawn when it is picked.
       await fresh.locator("#ws-history-pick").selectOption({ index: 1 });
@@ -164,6 +165,9 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(fresh.getByRole("checkbox", { name: "Fit Moment, relative to the first domain" })).toBeChecked();
       await expect(fresh.getByLabel("Second stack layers", { exact: true })).toHaveCount(0);
       await insidePane(fresh, ".qzk-wsw-left");
+      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "start-values");
+      await fresh.getByRole("button", { name: "Apply to model" }).click();
+      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good");
       await fresh.context().close();
     });
   });

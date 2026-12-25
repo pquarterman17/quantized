@@ -16,6 +16,7 @@ import { formulaExtension } from "../lib/formulaExt";
 import { refuseProtected } from "../lib/sheetProtection";
 import { cutSheetRefs } from "../lib/sheetBindings";
 import { pruneEditableFigureRefs } from "./figureLifecycle";
+import { rewritten } from "./historyNav";
 import { pruneOriginFidelityRefs, pruneOriginFigureRefs } from "./originImport";
 import type { AppState } from "./useApp";
 import { pruneWindowDatasetRefs } from "./windowDocuments";
@@ -105,7 +106,7 @@ export function scrubDatasetsFromHistory(
   ids: readonly string[],
 ): Pick<AppState, "history" | "future"> {
   const scrub = (entries: AppState["history"]): AppState["history"] =>
-    entries.map((e) => ({ ...e, snapshot: { ...e.snapshot, ...removeDatasetsPatch(e.snapshot, ids) } }));
+    entries.map((e) => ({ ...e, snapshot: rewritten(e.snapshot, { ...e.snapshot, ...removeDatasetsPatch(e.snapshot, ids) }) }));
   return { history: scrub(s.history), future: scrub(s.future) };
 }
 

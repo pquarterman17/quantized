@@ -42,6 +42,7 @@ from typing import Any, Literal
 from quantized.io.error_axis_uncertainty import axis_uncertainty_bindings
 from quantized.io.error_label_candidates import ErrorSide, flat_norm
 from quantized.io.error_label_classify import classify_error_label_in_labels
+from quantized.io.error_spin_pairs import spin_error_pairs
 
 __all__ = ["ErrorBinding", "infer_error_bindings_from_labels"]
 
@@ -100,10 +101,16 @@ def infer_error_bindings_from_labels(
             None if c and c.axis and flat_norm(lbl) == "d" + c.axis else c
             for c, lbl in zip(classified, labels, strict=True)
         ]
-    is_error = [c is not None for c in classified]
+    spin = spin_error_pairs(labels)  # ``dR++`` of ``R++``, by exact name only
+    is_error = [c is not None or i in spin for i, c in enumerate(classified)]
     bindings: list[ErrorBinding] = []
 
     for ch in range(len(labels)):
+        paired = spin.get(ch)
+        if paired is not None:
+            if paired >= 0:
+                bindings.append(ErrorBinding(channel=ch, target=paired, axis="y", side="both"))
+            continue
         info = classified[ch]
         if info is None:
             continue

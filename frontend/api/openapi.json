@@ -4705,6 +4705,7 @@
               "overlap": "join",
               "profile": "tophat",
               "sampleLength": 0.0,
+              "sharedScale": false,
               "xMode": "theta"
             }
           },
@@ -10124,6 +10125,11 @@
       },
       "ExtractRequest": {
         "properties": {
+          "allow_mismatch": {
+            "default": false,
+            "title": "Allow Mismatch",
+            "type": "boolean"
+          },
           "maps": {
             "items": {
               "$ref": "#/components/schemas/NamedMap"
@@ -13065,7 +13071,14 @@
           },
           "residuals": {
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "Residuals",
             "type": "array"
@@ -22378,6 +22391,11 @@
             "title": "Samplelength",
             "type": "number"
           },
+          "sharedScale": {
+            "default": false,
+            "title": "Sharedscale",
+            "type": "boolean"
+          },
           "wavelength": {
             "anyOf": [
               {
@@ -31685,6 +31703,11 @@
           "scanned": {
             "title": "Scanned",
             "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -32204,6 +32227,17 @@
               }
             ],
             "title": "Scale"
+          },
+          "scan": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan"
           },
           "x": {
             "items": {

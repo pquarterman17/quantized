@@ -9,7 +9,7 @@
 // path pipeline replay uses), which stamps the warnings into the result's
 // metadata and records a replayable `transform` step (B by dataset id).
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import type { DataStruct, Dataset } from "../../../lib/types";
@@ -67,6 +67,16 @@ export function useDatasetMath(): DatasetMathState {
   // Cancel and unmount (Close) abort the pending Combine: it commits nothing.
   const committing = useWorkbenchCommit();
   const [error, setError] = useState<string | null>(null);
+  // The Library's bulk row names the two datasets in the mode: take them, then carry on as "combine".
+  const mode = useApp((s) => s.datasetMathMode);
+  const setOpen = useApp((s) => s.setDatasetMathOpen);
+  useEffect(() => {
+    if (!mode.startsWith("pair:")) return;
+    const [a, b] = mode.slice("pair:".length).split("|");
+    setIdA(a!);
+    setIdB(b!);
+    setOpen(true);
+  }, [mode, setOpen]);
   // Keyed to the pick it acknowledged: changing A, B or the operation asks again.
   const [ackFor, setAckFor] = useState<string | null>(null);
   const pickKey = `${idA}\u0000${idB}\u0000${operation}`;

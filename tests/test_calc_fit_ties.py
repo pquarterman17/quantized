@@ -92,3 +92,18 @@ def test_tying_a_default_held_parameter_is_not_refused(tied: tuple[int, ...]) ->
 def test_the_internal_placeholder_is_not_a_name(ties: list[str]) -> None:
     with pytest.raises(ValueError, match='unknown name "qzp'):
         compile_ties(ties, ["a", "b", "c"])
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-8, 1e-10])
+def test_error_of_a_reciprocal_tie_does_not_depend_on_units(scale: float) -> None:
+    """rate = 1/tau: se(rate) = se(tau) / tau^2 by the delta method."""
+    x = np.linspace(0.0, 3.0, 30) * scale
+    y = 2.0 * np.exp(-x / scale) + 0.01 * np.sin(37.0 * np.arange(30))
+
+    def model(t, p):  # type: ignore[no-untyped-def]
+        return p[0] * np.exp(-t * p[2])
+
+    out = tied_curve_fit(
+        x, y, model, [2.0, scale, 1.0 / scale], ["", "", "1/tau"], ["A", "tau", "rate"])
+    tau, errors = out["params"][1], out["errors"]
+    assert errors[2] == pytest.approx(errors[1] / tau**2, rel=1e-4)

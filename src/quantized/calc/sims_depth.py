@@ -69,6 +69,7 @@ LENGTH_UNITS: dict[str, float] = {
     "μm": 1e-6,
     "micron": 1e-6,
     "nm": 1e-9,
+    "pm": 1e-12,
     "A": 1e-10,
     "Å": 1e-10,
     "ang": 1e-10,
@@ -91,7 +92,7 @@ def length_factor(unit: str) -> float:
     """Metres per ``unit``; raises ``ValueError`` naming an unknown unit."""
     f = _lookup(LENGTH_UNITS, unit)
     if f is None:
-        raise ValueError(f"unknown length unit {unit!r} (use nm, um, A, cm, mm or m)")
+        raise ValueError(f"unknown length unit {unit!r} (use nm, um, A, pm, cm, mm or m)")
     return f
 
 

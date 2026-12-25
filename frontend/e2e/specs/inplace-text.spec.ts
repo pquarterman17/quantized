@@ -97,7 +97,7 @@ test("double-click a legend row: only that row's label changes", async ({ page }
   await shot(page, "legend-row-committed");
 });
 
-test("Alt+double-click, right-click > Properties… and More… open the popup", async ({ page }) => {
+test("Alt+double-click, right-click > Format axis… and More… open the popup", async ({ page }) => {
   const { yTitle } = await openPlot(page);
   await page.mouse.dblclick(yTitle.x, yTitle.y);
   await expect(box(page)).toBeVisible(); // the box is a lazy chunk: wait for it before cancelling

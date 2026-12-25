@@ -116,8 +116,9 @@ export function computeFormulasIncremental(
   const errors: Record<string, string> = {};
   for (const row of rows) {
     const rowArr = prevFull.values[row].slice();
-    const ctx: Record<string, number> = { x: prevFull.time[row] };
-    for (let c = 0; c < baseCount; c++) ctx[channelLetter(c)] = rowArr[c];
+    // `null` (a blank off the wire) is missing, never 0 (lib/formula.ts).
+    const ctx: Record<string, number> = { x: prevFull.time[row] ?? Number.NaN };
+    for (let c = 0; c < baseCount; c++) ctx[channelLetter(c)] = rowArr[c] ?? Number.NaN;
     for (let i = 0; i < formulas.length; i++) {
       const col = baseCount + i;
       let v = Number.NaN;

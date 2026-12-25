@@ -291,3 +291,79 @@ def test_capability_refusals() -> None:
         process_capability([1.0] * 8, lsl=0.0, usl=3.0)
     with pytest.raises(ValueError, match="finite"):
         process_capability([1.0, float("inf")] * 4, lsl=0.0, usl=3.0)
+
+
+@pytest.mark.parametrize(
+    ("chart", "kw"),
+    [
+        # 0.1 is not exact in binary: the mean of three of them is not 0.1, so
+        # every point used to fall outside zero-width limits.
+        ("imr", {"values": [0.1] * 3}),
+        ("xbar-r", {"subgroups": [[0.1] * 3] * 3}),
+        ("xbar-s", {"subgroups": [[0.1] * 3] * 3}),
+        ("imr", {"values": [1e9 + 0.1] * 7}),
+    ],
+)
+def test_constant_data_is_charted_flat_with_a_warning(chart: str, kw: dict) -> None:
+    r = control_chart(chart, rules=["we1", "we2", "we3", "we4"], **kw)
+    assert r["sigma_within"] == 0.0
+    assert r["out_of_control"] == 0
+    assert all(p["beyond_limits"] == [] and p["flagged"] == [] for p in r["panels"])
+    assert "control limits have no width" in r["warnings"][0]
+
+
+def test_subgroups_that_differ_without_inner_spread_are_all_beyond_and_warned() -> None:
+    r = control_chart("xbar-r", subgroups=[[1.0, 1.0], [2.0, 2.0]])
+    assert r["panels"][0]["beyond_limits"] == [0, 1]
+    assert "no subgroup has any spread" in r["warnings"][0]
+
+
+def test_unequal_subgroups_without_spread_have_no_sigma() -> None:
+    with pytest.raises(ValueError, match="sigma is 0"):
+        control_chart("xbar-s", subgroups=[[0.1] * 3, [0.1] * 3, [0.1] * 2])
+
+
+def test_ordinary_chart_has_no_warning() -> None:
+    assert "warnings" not in control_chart("imr", values=[1.0, 2.0, 1.5, 1.7])
+
+
+def test_capability_of_constant_subgroups_is_undefined_not_huge() -> None:
+    # s of [0.1, 0.1, 0.1] is 1.7e-17 in floating point; it gave Cp ~ 1e16.
+    with pytest.raises(ValueError, match="no variation"):
+        process_capability(
+            [], lsl=0.0, usl=1.0, subgroups=[[0.1] * 3, [0.1] * 3], sigma_method="sd"
+        )
+    with pytest.raises(ValueError, match="no variation"):
+        process_capability(
+            [], lsl=0.0, usl=1.0, subgroups=[[0.1] * 3, [0.7] * 3], sigma_method="sd"
+        )
+
+
+@pytest.mark.parametrize("chart", ["p", "np"])
+def test_point_exactly_on_a_limit_is_not_beyond_it(chart: str) -> None:
+    # p-bar = 200/1000 = 0.2 with n = 100: sigma 0.04, LCL exactly 0.08 (8 items).
+    counts = [8] + [22] * 3 + [21] * 6
+    assert sum(counts) == 200
+    r = control_chart(chart, counts=counts, sizes=[100] * 10, rules=["we1"])
+    assert r["grand_mean"] == pytest.approx(0.2)
+    assert r["panels"][0]["beyond_limits"] == []
+    assert r["out_of_control"] == 0
+    # one item fewer is beyond
+    r = control_chart(chart, counts=[7, 23, *counts[2:]], sizes=[100] * 10)
+    assert r["panels"][0]["beyond_limits"] == [0]
+
+
+def test_point_on_the_center_line_ends_a_run() -> None:
+    # The mean of these is exactly 0.2; in binary it comes out 0.19999999999999998,
+    # which put the three 0.2 points "above" and made a run of five.
+    x = [0.1, 0.1, 0.3, 0.3, 0.2, 0.2, 0.2]
+    r = control_chart("imr", values=x, rules=["we4"], run_length=4)
+    assert r["panels"][0]["violations"][0]["indices"] == []
+
+
+def test_zone_rules_exactly_on_the_boundary() -> None:
+    sg = np.full(3, 0.1)
+    on = np.array([0.8, 0.8, 0.8])  # exactly 3 sigma above 0.5
+    assert (0.8 - 0.5) / 0.1 > 3.0  # not exact in binary
+    assert check_rules(on, 0.5, sg, ["we1"])[0]["indices"] == []
+    assert check_rules(on + 1e-6, 0.5, sg, ["we1"])[0]["indices"] == [0, 1, 2]

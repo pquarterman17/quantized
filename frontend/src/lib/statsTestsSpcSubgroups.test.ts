@@ -7,7 +7,7 @@ import fixture from "../../../tests/fixtures/wire/spc_subgroups.json";
 import { ROW_POLICY, resolveAnalysisInputs } from "./analysisInputs";
 import { spcFigureSpec } from "./spcFigureSpec";
 import { testRowsOf } from "./spcSubgroupRows";
-import { fixedSubgroups, numberRanges, subgroupNotes, type SubgroupTrace } from "./spcSubgroups";
+import { fixedSubgroups, numberRanges, pointRowTrace, subgroupNotes, type SubgroupTrace } from "./spcSubgroups";
 import { statisticalTestAnalysisResult, statisticalTestRecipe } from "./statisticalTestAnalysisResult";
 import { buildTestRequest, DEFAULT_PARAMS, DEFAULT_SELECTION, type TestSelection } from "./statsTests";
 import { describeResult } from "./statsTestsResults";
@@ -201,5 +201,20 @@ describe("numberRanges / fixedSubgroups edges", () => {
   it("counts rows from the window, not from the first usable value", () => {
     const cut = fixedSubgroups([NaN, 2, 3, 4], { ids: [4, 5, 6, 7], from: 4, to: 7 }, 2, "worksheet");
     expect(typeof cut !== "string" && cut.groups).toEqual([[null, 2], [3, 4]]);
+  });
+});
+
+describe("the one-point-per-row note", () => {
+  const rows = { ids: [4, 5, 6, 7], from: 4, to: 7 };
+
+  it("claims no skipped row when the range only starts late", () => {
+    const note = subgroupNotes(pointRowTrace([[1, 2, 3, 4]], rows)!).join(" ");
+    expect(note).toContain("point 1 is worksheet row 5");
+    expect(note).not.toMatch(/skipped|across the gap/);
+  });
+
+  it("says the running sum crosses a gap when there is one", () => {
+    const note = subgroupNotes(pointRowTrace([[1, NaN, 3, 4]], rows)!).join(" ");
+    expect(note).toMatch(/skipped, and a moving range or running sum continues across the gap/);
   });
 });

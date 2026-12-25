@@ -3,6 +3,7 @@
 // refused, because reading Q as 2θ — or the reverse — gives a plausible,
 // wrong thickness. The user may declare an unlabeled axis themselves.
 
+import { inverseLength } from "../../../lib/inverseLength";
 import { xAxisIsTwoThetaDegrees, xChannelIdentity } from "../../../lib/peakTableFit";
 import type { DataStruct } from "../../../lib/types";
 
@@ -17,16 +18,10 @@ export const FFT_X_AXES: readonly { value: FftXAxis; label: string }[] = [
 const OTHER_ANGLE = /\b(omega|phi|chi|psi|tilt|rocking)\b|[ωφχψ]/i;
 const TWO_THETA = /2\s*-?\s*(theta|θ)|two[_ -]?theta/i;
 const Q_LABEL = /(^|[^a-z])q[_ ]?[xyz]?($|[^a-z])|momentum transfer/i;
-const PER_ANGSTROM = /^(1\/(å|a|ang|angstrom|angstroms)|(å|a|ang|angstrom|angstroms)(\^?-1|⁻¹))$/;
-const PER_NM = /^(1\/(nm|nanometer|nanometre)|(nm|nanometer|nanometre)(\^?-1|⁻¹))$/;
-
 /** The axis this name and unit state, or null when they do not say. */
 export function detectFftXAxis(axis: { xLabel: string; xUnit: string }): FftXAxis | null {
-  const unit = axis.xUnit.trim().toLowerCase().replace(/\s+/g, "");
-  if (Q_LABEL.test(axis.xLabel)) {
-    if (PER_ANGSTROM.test(unit)) return "q_inv_angstrom";
-    if (PER_NM.test(unit)) return "q_inv_nm";
-  }
+  const per = Q_LABEL.test(axis.xLabel) ? inverseLength(axis.xUnit) : null;
+  if (per) return per === "nm" ? "q_inv_nm" : "q_inv_angstrom";
   if (xAxisIsTwoThetaDegrees(axis) && (TWO_THETA.test(axis.xLabel) || !OTHER_ANGLE.test(axis.xLabel))) {
     return "two_theta_deg";
   }

@@ -100,6 +100,15 @@ describe("delete to Trash", () => {
     useToasts.getState().toasts.find((t) => t.action?.label === "Undo")!.action!.onClick();
   };
 
+  it("deleting a workbook offers Undo, which brings back the workbook and its sheets", async () => {
+    const before = [app().workbooks, app().datasets];
+    requestLibraryDelete({ kind: "workbook", id: "w-b" });
+    expect(app().workbooks.map((w) => w.id)).toEqual(["w-a", "w-c"]);
+    await vi.waitFor(() => expect(useToasts.getState().toasts.at(-1)?.msg).toMatch(/^Deleted B — Undo/));
+    useToasts.getState().toasts.at(-1)!.action!.onClick();
+    expect([app().workbooks, app().datasets]).toEqual(before);
+  });
+
   it("toast Undo then Redo leaves the dataset in the Trash", async () => {
     requestDatasetRemoval(["a"]);
     await toastUndo();

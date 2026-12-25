@@ -57,6 +57,7 @@ is heavier than ``import quantized``; the FastAPI server never imports it.
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -188,6 +189,35 @@ from quantized.io.report_export import figure_target, format_value_error, to_htm
 from quantized.io.report_export import render_report as _render_report_io
 from quantized.io.workspace_dwk_read import Workspace, WorkspaceDataset, WorkspaceVersionError
 from quantized.io.workspace_dwk_read import read_workspace as _read_workspace
+from quantized.recipe_layout import conform_width, width_check
+from quantized.recipe_params import input_check
+from quantized.recipe_range import replay_transform as _replay_transform
+
+
+def replay_transform(data: DataStruct, step: Mapping[str, Any]) -> DataStruct:
+    """One recorded ``resample`` / ``sigop`` pipeline step's params on ``data``,
+    with its X unit checked and its range applied, as the app replays it."""
+    return _replay_transform(data, step)[0]
+
+
+def check_input(
+    data: DataStruct, expects: Mapping[str, Any], *, match: str = "name"
+) -> DataStruct:
+    """``data`` as a recorded pipeline reads it, or ``ValueError`` saying why it
+    cannot: the recorded columns must be there, by name and unit, at their
+    recorded positions (``qz run``'s ``--match``; ``"position"`` compares units
+    only). For a pipeline that reads a column it adds, the result is as wide as
+    the recording input."""
+    problems, notes = input_check(dict(expects), data, match)
+    if not problems:  # a recipe saved before its input's width was recorded
+        why, unsure = width_check(expects.get("widthBounds"), data.n_channels, match)
+        problems, notes = [why] if why else [], [*notes, *unsure]
+    if problems:
+        raise ValueError("input does not match the recorded pipeline: " + "; ".join(problems))
+    out, width_notes = conform_width(dict(expects), data)
+    for note in [*notes, *width_notes]:  # matched by position, columns left out: never silent
+        warnings.warn(note, stacklevel=2)
+    return out
 
 
 def read_workspace(path: str | Path) -> Workspace:
@@ -330,6 +360,7 @@ __all__ = [
     # data + I/O
     "DataStruct",
     "load",
+    "check_input",
     "read_origin_books",
     "convert_origin_project",
     "save_table",
@@ -350,6 +381,7 @@ __all__ = [
     "normalize",
     # resample + signal operations + Reduce XY + dataset math
     "resample",
+    "replay_transform",
     "run_signal_op",
     "median_filter",
     "despike",

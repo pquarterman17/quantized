@@ -56,12 +56,17 @@ def _pairs(ref: Pts, p: Pts, opt: Options) -> tuple[Any, Any]:
     return np.nonzero(ok)[0], j[ok]
 
 
-def fit_scale(ref: Pts, p: Pts, opt: Options) -> tuple[float | None, float, dict[str, Any]]:
-    """Factor f with ref ~ f * p (and its error) over the overlap, or None."""
+def _curve_terms(
+    ref: Pts, p: Pts, opt: Options, shared: bool
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """One curve's share of a seam: its pairs, point selection and
+    negative log-likelihood of log f (``None`` without pairs). ``shared``:
+    other curves count towards ``min_pairs``, so the slope limit holds however
+    few pairs this one has."""
     ib, ja = _pairs(ref, p, opt)
     info: dict[str, Any] = {"nPairs": 0, "nSlopeDropped": 0, "seam": []}
     if ib.size == 0:
-        return None, 0.0, info
+        return info, None
     counted = not (np.isnan(ref.n[ja]).any() or np.isnan(p.n[ib]).any())
     ka, kb = ref.f * ref.k0[ja], p.k0[ib]
     ra, rb = ref.y[ja] * ka, p.y[ib] * kb  # corrected rates (p at f = 1)
@@ -80,17 +85,20 @@ def fit_scale(ref: Pts, p: Pts, opt: Options) -> tuple[float | None, float, dict
         sig = pooled
     keep = sig > opt.min_snr
     dxp = np.abs(ref.x[ja] - p.x[ib])
-    if np.any(dxp > 0) and keep.sum() >= 3:
+    if np.any(dxp > 0) and (shared or keep.sum() >= 3):
         lnmu = np.log(np.maximum(0.5 * (ra + rb * f0), 1e-300))
         order = np.argsort(p.x[ib])
         sl = np.zeros(ib.size)
-        sl[order] = np.abs(np.gradient(lnmu[order], p.x[ib][order])) if ib.size > 1 else 0.0
-        slope_bad = sl * dxp > opt.max_shift_bias
+        if ib.size > 1:
+            sl[order] = np.abs(np.gradient(lnmu[order], p.x[ib][order]))
+        else:  # a lone offset pair: its slope cannot be measured, so it cannot be trusted
+            sl[:] = np.where(dxp > 0, np.finfo(float).max, 0.0)
+        with np.errstate(over="ignore"):
+            slope_bad = sl * dxp > opt.max_shift_bias
         info["nSlopeDropped"] = int(np.sum(keep & slope_bad))
         keep &= ~slope_bad
     info["nPairs"] = int(keep.sum())
-    if keep.sum() < opt.min_pairs:
-        return None, 0.0, info
+    nll: Any
     if counted:
         args = (na[keep], nb[keep], ta[keep], tb0[keep], ba[keep], bb[keep])
 
@@ -105,17 +113,52 @@ def fit_scale(ref: Pts, p: Pts, opt: Options) -> tuple[float | None, float, dict
             v = sa2 + f * f * sb2
             return float(0.5 * np.sum((a_ - f * b_) ** 2 / v + np.log(v)))
 
+    def seam(f: float) -> list[list[float]]:
+        return [
+            [float(p.x[i]), float(ra[m] / (f * rb[m]))]
+            for m, i in enumerate(ib)
+            if keep[m] and rb[m] != 0
+        ]
+
+    return info, {"nll": nll, "ra": ra, "rb": rb, "seam": seam}
+
+
+def fit_shared(
+    pairs: list[tuple[Pts, Pts]], opt: Options
+) -> tuple[float | None, float, list[dict[str, Any]]]:
+    """ONE factor f with ref ~ f * p for every ``(ref, p)`` pair (one per
+    curve), and its error: the minimiser of the SUM of the curves' negative
+    log-likelihoods. ``min_pairs`` counts the pairs of all curves together.
+    Returns ``(f or None, err, one info per curve)``."""
+    got = [_curve_terms(ref, p, opt, len(pairs) > 1) for ref, p in pairs]
+    infos = [info for info, _ in got]
+    used = [t for info, t in got if t is not None and info["nPairs"]]
+    if not used or sum(i["nPairs"] for i in infos) < opt.min_pairs:
+        return None, 0.0, infos
+    every = [t for _, t in got if t is not None]
+    sa, sb = sum(float(np.sum(t["ra"])) for t in every), sum(float(np.sum(t["rb"])) for t in every)
+    f0 = sa / sb if sb > 0 and sa > 0 else 1.0
+
+    def total(lf: float) -> float:
+        return float(sum(t["nll"](lf) for t in used))
+
     c = float(np.log(max(f0, 1e-6)))
-    res = minimize_scalar(nll, bounds=(c - 4.0, c + 4.0), method="bounded", options={"xatol": 1e-9})
+    res = minimize_scalar(
+        total, bounds=(c - 4.0, c + 4.0), method="bounded", options={"xatol": 1e-9}
+    )
     lf = float(res.x)
     h = 0.01
-    curv = (nll(lf + h) - 2 * nll(lf) + nll(lf - h)) / h**2
+    curv = (total(lf + h) - 2 * total(lf) + total(lf - h)) / h**2
     if not curv > 0:
-        return None, 0.0, info
+        return None, 0.0, infos
     f = float(np.exp(lf))
-    info["seam"] = [
-        [float(p.x[i]), float(ra[m] / (f * rb[m]))]
-        for m, i in enumerate(ib)
-        if keep[m] and rb[m] != 0
-    ]
-    return f, float(f / np.sqrt(curv)), info
+    for info, t in got:
+        if t is not None:
+            info["seam"] = t["seam"](f)
+    return f, float(f / np.sqrt(curv)), infos
+
+
+def fit_scale(ref: Pts, p: Pts, opt: Options) -> tuple[float | None, float, dict[str, Any]]:
+    """Factor f with ref ~ f * p (and its error) over the overlap, or None."""
+    f, err, infos = fit_shared([(ref, p)], opt)
+    return f, err, infos[0]

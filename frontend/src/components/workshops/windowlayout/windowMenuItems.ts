@@ -8,7 +8,8 @@ import type { Dataset } from "../../../lib/types";
 import type { Slot, WindowRef } from "../../../lib/windowLayout/types";
 import { dockRef, floatRef } from "../../../store/windowLayoutActions";
 import type { ContextMenuItem } from "../../overlays/contextMenuTypes";
-import { setWindowBackground, setWindowLink, windowCoreActions } from "../../windows/windowMenu";
+import { windowCoreActions } from "../../windows/windowMenu";
+import { changeDataRows, windowLookRows } from "../../windows/windowMenuRows";
 import { focusTitleBarSoon } from "./useLayoutKeyboard";
 
 export const PLACES: readonly { slot: Slot | null; label: string }[] = [
@@ -41,27 +42,6 @@ export interface WindowMenuArgs {
 const part = (ids: readonly string[], win: PlotWindow): ContextMenuItem[] =>
   buildMenuItems(windowCoreActions.filter((a) => ids.includes(a.id)), { win });
 
-const GROUPS = [null, 1, 2, 3] as const;
-const BACKGROUNDS = [["theme", "Theme"], ["light", "Light"], ["dark", "Dark"]] as const;
-
-/** The link group and background as choices that show the current one: the title bar has no button that cycles them. */
-function looks(win: PlotWindow): ContextMenuItem[] {
-  const group = win.linkGroup ?? null;
-  const link: ContextMenuItem = {
-    label: `Link window group: ${group ?? "off"}`,
-    submenu: GROUPS.map((g) => ({
-      label: g === null ? "Off" : `Group ${g}`,
-      checked: g === group,
-      run: () => { if (g !== group) setWindowLink(win.id, g); },
-    })),
-  };
-  const bg: ContextMenuItem = {
-    label: `Window background: ${BACKGROUNDS.find(([v]) => v === win.bg)?.[1] ?? "Theme"}`,
-    submenu: BACKGROUNDS.map(([v, label]) => ({ label, checked: v === win.bg, run: () => { if (v !== win.bg) setWindowBackground(win.id, v); } })),
-  };
-  return win.kind === "plot" ? [link, bg] : [bg];
-}
-
 export function windowMenuItems(a: WindowMenuArgs): ContextMenuItem[] {
   const { win, slot, refId } = a;
   const canRebind = win !== undefined && win.kind !== "snapshot" && win.kind !== "panel" && a.datasets.length > 0;
@@ -70,9 +50,7 @@ export function windowMenuItems(a: WindowMenuArgs): ContextMenuItem[] {
       ? [
           ...part(["window.saveFigure", "window.saveFigureAs", "window.duplicate"], win),
           { label: "Rename window…", run: a.rename },
-          ...(canRebind
-            ? [{ label: "Rebind to", submenu: a.datasets.map((d) => ({ label: d.name, run: () => a.rebind(d.id), disabled: d.id === win.datasetId, title: d.id === win.datasetId ? "This window already shows this dataset." : undefined })) }]
-            : []),
+          ...(canRebind ? changeDataRows(win, a.datasets, a.rebind) : []),
           { separator: true } as const,
         ]
       : []),
@@ -90,7 +68,7 @@ export function windowMenuItems(a: WindowMenuArgs): ContextMenuItem[] {
     ...(a.outsideTabs ? [{ label: "Show outside the tabs", checked: a.outsideTabs.on, run: a.outsideTabs.run }] : []),
     ...(a.popOut ? [{ label: a.popOut.label, run: a.popOut.run }] : []),
     ...(a.maximize ? [{ label: a.maximize.on ? "Restore window" : "Maximize window", run: a.maximize.run }] : []),
-    ...(win && (win.kind === "plot" || win.kind === "snapshot") ? [{ separator: true } as const, ...part(["window.pin"], win), ...looks(win)] : []),
+    ...(win && (win.kind === "plot" || win.kind === "snapshot") ? [{ separator: true } as const, ...part(["window.pin"], win), ...windowLookRows(win)] : []),
     { separator: true },
     { label: "Close window", run: a.close, disabled: a.closeOff !== undefined, title: a.closeOff },
   ];

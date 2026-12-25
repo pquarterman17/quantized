@@ -54,6 +54,11 @@ function ExtractFields({ m }: { m: MapGridState }) {
         <NumberField aria-label="Location X" placeholder="X" value={m.extract.x} onChange={(v) => m.setExtract({ x: v })} />
         <NumberField aria-label="Location Y" placeholder="Y" value={m.extract.y} onChange={(v) => m.setExtract({ y: v })} />
       </div>
+      <div style={gap}>
+        <Checkbox checked={m.extract.allowMismatch === true} onChange={(v) => m.setExtract({ allowMismatch: v })}>
+          Allow maps with different units
+        </Checkbox>
+      </div>
       <Button size="sm" disabled={!m.hasDrawnBox} onClick={m.boxCentre} style={{ marginTop: 8, width: "100%" }} title="Fill X and Y from the centre of the box drawn on the map (Box tool in the map toolbar)">
         Use centre of the box drawn on the map
       </Button>

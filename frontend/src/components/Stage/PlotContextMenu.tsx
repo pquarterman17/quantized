@@ -7,7 +7,7 @@
 // and native plots share every store field, so both edit identically here.
 
 import "../../store/moreActionsWarm";
-import { type RefObject, useMemo } from "react";
+import { type RefObject, useEffect, useMemo, useState } from "react";
 import type uPlot from "uplot";
 
 import { fixedLim, type HalfLim } from "../../lib/axisLim";
@@ -17,16 +17,19 @@ import { drawnSeriesStyle } from "../../lib/drawnSeriesStyle";
 import { exchangeBlocker, toggleExchangeXY } from "../../lib/exchangeXY";
 import { fullPlottedX } from "../../lib/fitselectionActions";
 import type { PlotPayload } from "../../lib/plotdata";
-import { buildPlotMenu, type LegendCorner, type MenuSeries } from "../../lib/plotMenu";
+import { buildPlotMenu, type LegendCorner, type MenuAxis, type MenuSeries, type OrderMove } from "../../lib/plotMenu";
+import { legendBoxMenu } from "./plotmenu/legendMenu";
+import { canReorder, reorder } from "../../lib/plotOrder";
 import { plotRangeSelection } from "../../lib/plotRangeSelection";
 import { excludedSet } from "../../lib/rowstate";
-import type { MarkerShape } from "../../lib/types";
+import type { AxisScale, MarkerShape } from "../../lib/types";
 import { buildFileCommands } from "../../commands/fileCommands";
-import { graphFormatCommand, sendFigureToReport } from "../../commands/plotCommands";
+import { buildPlotCommands, graphFormatCommand, sendFigureToReport } from "../../commands/plotCommands";
 import { runAction } from "../../store/commands";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { requestPeakFitRange } from "../../store/peakFitRange";
-import { useApp } from "../../store/useApp";
+import { usePlotSelection } from "../../store/plotSelection";
+import { useApp, type AppState } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { askParams } from "../overlays/ParamDialog";
 import { sliceItems } from "./plotSliceMenu";
@@ -45,6 +48,8 @@ interface Props {
   /** Client coords of the right-click (the menu anchor). */
   x: number;
   y: number;
+  /** Opened from the keyboard: the plot's own menu, whatever lies at the anchor. */
+  k?: boolean;
   plotRef: RefObject<uPlot | null>;
   payload: PlotPayload;
   /** Dataset channel index for each plotted display-series (overlays excluded). */
@@ -55,18 +60,61 @@ interface Props {
   onClose: () => void;
 }
 
+/** What the open menu's rows were built for: the graph and its columns (a channel is a column number). */
+const menuSubject = (s: AppState): string =>
+  JSON.stringify([s.activeId, s.focusedWindowId, s.datasets.find((d) => d.id === s.activeId)?.data.labels]);
+
+/** From the keyboard: the focused axis' own menu (Stage/axisGestureDom marks them), else the plot's. */
+const focusedAxis = (doc: Document | undefined): "plot" | MenuAxis => {
+  const key = (doc?.activeElement as HTMLElement | null)?.dataset?.qzAxis;
+  return key === "x" || key === "y" || key === "y2" ? key : "plot";
+};
+
+/** Run a pick that loads first; dropped if the graph is another one by the time it has loaded. */
+const picked = (run: (m: typeof import("./plotMenuRun")) => void) => {
+  const subject = menuSubject(useApp.getState());
+  void runLazy("Loading plot actions…", () => import("./plotMenuRun")).then((m) => {
+    if (menuSubject(useApp.getState()) === subject) run(m);
+  }, onLoadFailure);
+};
+
 /** "Link X / Y axis with…" (lib/windowLinkX.ts, loaded on demand). */
 const linkAxis = (name: "linkXAxisWith" | "linkYAxisWith") => () =>
   void runLazy("Loading window links…", () => import("../../lib/windowLinkX")).then((m) => m[name](), onLoadFailure);
 
-export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidden, actions, onClose }: Props) {
+export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hidden, actions, onClose }: Props) {
+  // The rows name columns of the graph they were opened on: once another one is shown they would edit that instead.
+  const subject = useApp(menuSubject);
+  const [openedOn] = useState(subject);
+  useEffect(() => {
+    if (subject !== openedOn) onClose();
+  }, [subject, openedOn, onClose]);
+
   const items = useMemo(() => {
     // Snapshot the store at open time — the menu is single-shot (every action
     // calls onClose), so it never needs to react to later store changes.
     const st = useApp.getState();
     const u = plotRef.current;
     const hasY2 = (st.y2Keys?.length ?? 0) > 0;
-    const { series: nearIdx, zone, dataX, dataY } = hitTest(u, x, y, plotted, hidden, hasY2, HIT_PX);
+
+    // The legend box (its rows stop their own right-click).
+    const doc = u?.root?.ownerDocument;
+    if (!k && doc?.elementFromPoint?.(x, y)?.closest(".qzk-legend")) {
+      return legendBoxMenu({
+        legendPos: st.legendPos as LegendCorner,
+        legendStatic: st.legendStatic,
+        setLegendPos: st.setLegendPos,
+        setLegendStatic: st.setLegendStatic,
+        hide: () => st.setShowLegend(false),
+        format: st.datasets.some((d) => d.id === st.activeId) ? () => openFigureDialog({ kind: "legend" }) : undefined,
+      });
+    }
+
+    const hitAt = hitTest(u, x, y, plotted, hidden, hasY2, HIT_PX);
+    // Shift+F10 / the Menu key has no position of its own: it means the focused axis, else the selected curve, else the plot.
+    const focusSel = k ? usePlotSelection.getState().sel : null;
+    const selected = focusSel?.kind === "series" ? plotted.indexOf(focusSel.channel) : -1;
+    const { series: nearIdx, zone, dataX, dataY } = k ? { ...hitAt, series: selected < 0 ? null : selected, zone: focusedAxis(doc) } : hitAt;
 
     // Resolve the hit-tested series into the menu-spec shape.
     let series: MenuSeries | null = null;
@@ -94,24 +142,10 @@ export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidde
       else set.add(channel);
       st.setY2Keys(set.size ? [...set] : null);
     };
-    // Draw-order reorder (GUI_INTERACTION #3 sub-item 4) — the same swap-with-
-    // neighbor `plotted` mutation PlotLegend's own `move` uses, so the canvas
-    // right-click curve menu and the legend menu agree on what "earlier"/
-    // "later" mean.
-    const seriesIdx = (channel: number) => plotted.indexOf(channel);
-    const canMoveSeries = (channel: number, dir: -1 | 1) => {
-      const i = seriesIdx(channel);
-      const j = i + dir;
-      return i >= 0 && j >= 0 && j < plotted.length;
-    };
-    const moveSeries = (channel: number, dir: -1 | 1) => {
-      const i = seriesIdx(channel);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= plotted.length) return;
-      const order = [...plotted];
-      [order[i], order[j]] = [order[j], order[i]];
-      st.setSeriesOrder(order);
-    };
+    // Draw order: the same `plotted` permutation PlotLegend's own reorder writes, so the canvas menu and the legend
+    // agree on what under and over mean (lib/plotOrder.ts).
+    const canMoveSeries = (channel: number, dir: -1 | 1) => canReorder(plotted, channel, dir);
+    const order = (channel: number, move: OrderMove) => st.setSeriesOrder(reorder(plotted, channel, move));
     const rename = (channel: number) => {
       void askParams("Rename series", [
         { key: "label", label: "Label", type: "text", default: st.seriesLabels[channel] ?? series?.label ?? "" },
@@ -209,7 +243,7 @@ export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidde
       includeAll: () => st.clearRowExclusions(activeDs.id),
     } : undefined;
     // Gap audit 3 N2: mask / unmask the one point under the cursor.
-    const hit = activeDs && zone === "plot" ? pointNear(u, x, y, payload, plotted, activeDs, st.xKey, st.rowRange) : null;
+    const hit = activeDs && zone === "plot" && !k ? pointNear(u, x, y, payload, plotted, activeDs, st.xKey, st.rowRange) : null;
     const near = hit && "row" in hit ? hit.row : null;
     const pointUnder = hit && activeDs ? {
       row: near ?? -1,
@@ -221,73 +255,102 @@ export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidde
       toggle: () => near !== null && st.setRowsExcluded(activeDs.id, excluded.has(near) ? [...excluded].filter((r) => r !== near) : [...excluded, near]),
     } : undefined;
 
+    const axisScale: Record<MenuAxis, AxisScale> = { x: st.xScale, y: st.yScale, y2: y2ScaleEff };
+    const setScale = { x: st.setXScale, y: st.setYScale, y2: st.setY2Scale };
+    const fmt = { x: st.xFmt, y: st.yFmt, y2: st.y2Fmt ?? st.yFmt };
+    const graphWindows = st.plotWindows.filter((w) => w.kind === "plot").length > 1;
+    const fileCommand = (id: string) => {
+      const cmd = buildFileCommands(useApp.getState).find((a) => a.id === id);
+      if (cmd) runAction(cmd);
+    };
+    const stage = plotRef.current?.root?.closest(".qzk-stage");
+    const plotCommand = (id: string) => {
+      const cmd = buildPlotCommands(useApp.getState).find((a) => a.id === id);
+      if (cmd) runAction(cmd);
+    };
+
     return buildPlotMenu({
       series,
       zone,
-      hasY2,
       canHide: visibleCount > 1,
-      xScale: st.xScale,
-      yScale: st.yScale,
-      y2Scale: y2ScaleEff,
+      scale: axisScale,
+      tickMode: { x: fmt.x.mode, y: fmt.y.mode, y2: fmt.y2.mode },
+      reversed: { x: st.xReversed, y: !!st.yFmt.reverse, y2: !!st.y2Fmt?.reverse },
+      setScale: (axis, v) => setScale[axis](v),
+      setTickMode: (axis, mode) => picked((m) => m.editAxis(useApp.getState, axis, (d) => ({ ...d, mode }))),
+      toggleReverse: (axis) => picked((m) => m.editAxis(useApp.getState, axis, (d) => ({ ...d, reverse: !d.reverse }))),
+      autoscaleAxis: (axis) => (axis === "y2" ? st.setY2Lim(null) : navLim(axis)(null)),
+      setLimits: (axis) =>
+        axis === "y2"
+          ? // y2 has no half-open limit: one blank side leaves it unchanged.
+            editLimits("y2", st.y2Lim, (lim) => (!lim || fixedLim(lim)) && st.setY2Lim(fixedLim(lim)))
+          : editLimits(axis, axis === "x" ? st.xLim : st.yLim, navLim(axis)),
+      axisSettings: (axis) => openFigureDialog({ kind: "axis", axis }),
+      linkAxis: graphWindows ? (axis) => linkAxis(axis === "x" ? "linkXAxisWith" : "linkYAxisWith")() : undefined,
+      breakAxis: (axis) =>
+        axis === "x" ? plotCommand("break-x-axis") : openFigureDialog({ kind: "axis", axis: "y" }),
+
       showGrid: st.showGrid,
       showLegend: st.showLegend,
-      legendPos: st.legendPos as LegendCorner,
-      legendStatic: st.legendStatic,
+      setShowGrid: st.setShowGrid,
+      setShowLegend: st.setShowLegend,
+      resetView: actions.resetView,
+      previousView: st.viewHistory.length ? () => useApp.getState().backView() : undefined,
+      copyFigure: actions.copyFigure,
+      copyFigureSvg: actions.copyFigureSvg,
+      copyImage: actions.snapshot,
+      copyData: actions.copyData,
+      // The File > Export figure… command itself (same run body and guards).
+      exportFigure: () => fileCommand("export-figure"),
+      // P3.6: the SAME lazy path as the Plot-menu command (runLazy busy
+      // indicator + load-failure toast); the command and the figure-spec
+      // builder behind it stay off the eager path.
+      sendToReport: () => void sendFigureToReport(useApp.getState),
+      addTextHere: zone === "plot" && !k ? addTextHere : undefined,
+      insert: {
+        title: stage ? () => picked((m) => m.insertTitle(stage)) : undefined,
+        refLine: k || zone !== "plot" || dataX == null ? undefined : () => st.addRefLine("x", dataX),
+        shade: k || zone !== "plot" || dataX == null || !u ? undefined : () => picked((m) => m.insertShade(u, dataX, st.addRegionShade)),
+        arrow: () => st.setDrawShapeKind("arrow"),
+        inset: activeDs ? () => plotCommand("insert-inset") : undefined,
+      },
+      formatAxes: () => openFigureDialog({ kind: "axis", axis: "x" }),
+      legendFormat: activeDs ? () => openFigureDialog({ kind: "legend" }) : undefined,
+      colorGradient: activeDs ? () => openFigureDialog({ kind: "colorGradient" }) : undefined,
+      exchange: { on: st.exchangeXY, blocker: exchangeBlocker(st), toggle: () => toggleExchangeXY(useApp) },
+      pasteFormatParts: activeDs ? () => graphFormatCommand(useApp.getState, (m) => m.pasteStageFormatParts) : undefined,
+      layerContents: activeDs ? openLayerContents : undefined,
+      analyze: {
+        curveFit: () => st.setCurveFitOpen(true),
+        findPeaks: () => st.setPeaksOpen(true),
+        baseline: () => st.setBaselineOpen(true),
+        integrate: () => st.setPlotTool("integ"),
+        regionStats: () => st.setPlotTool("stats"),
+      },
+
+      peakRange,
+      fitPeakRange,
+      pointMask,
+      sliceItems: sliceItems(plotRef.current, st, payload, sel.length),
+      pointUnder,
+
+      defaultTrace: st.defaultTrace,
       setColor: (ch, color) => st.setSeriesStyle(ch, { color }),
+      setStyle: st.setSeriesStyle,
       setLine: (ch, line) => st.setSeriesStyle(ch, { line }),
-      setWidth: (ch, width) => st.setSeriesStyle(ch, { width }),
       setMarker: (ch, marker, shape?: MarkerShape) =>
         st.setSeriesStyle(ch, { marker, ...(shape ? { markerShape: shape } : {}) }),
       resetStyle: st.resetSeriesStyle,
       toggleHidden: st.toggleHidden,
       rename,
       toggleY2,
-      moveSeries,
+      order,
       canMoveSeries,
-      setXScale: st.setXScale,
-      setYScale: st.setYScale,
-      setY2Scale: st.setY2Scale,
-      autoscaleX: () => navLim("x")(null),
-      autoscaleY: () => navLim("y")(null),
-      autoscaleY2: () => st.setY2Lim(null),
-      limitsX: () => editLimits("x", st.xLim, navLim("x")),
-      limitsY: () => editLimits("y", st.yLim, navLim("y")),
-      // y2 has no half-open limit: one blank side leaves it unchanged.
-      limitsY2: () => editLimits("y2", st.y2Lim, (lim) => (!lim || fixedLim(lim)) && st.setY2Lim(fixedLim(lim))),
-      setShowGrid: st.setShowGrid,
-      setShowLegend: st.setShowLegend,
-      setLegendPos: (pos) => st.setLegendPos(pos),
-      setLegendStatic: st.setLegendStatic,
-      resetView: actions.resetView,
-      copyFigure: actions.copyFigure,
-      copyFigureSvg: actions.copyFigureSvg,
-      // P3.6: the SAME lazy path as the Plot-menu command (runLazy busy
-      // indicator + load-failure toast); the command and the figure-spec
-      // builder behind it stay off the eager path.
-      sendToReport: () => void sendFigureToReport(useApp.getState),
-      // The Plot ▸ Export figure… command itself (same run body and guards).
-      exportFigure: () => {
-        const cmd = buildFileCommands(useApp.getState).find((a) => a.id === "export-figure");
-        if (cmd) runAction(cmd);
-      },
-      copyImage: actions.snapshot,
-      savePng: actions.savePng,
-      copyData: actions.copyData,
-      setTool: st.setPlotTool,
-      addTextHere,
-      peakRange,
-      fitPeakRange,
-      pointMask,
-      sliceItems: sliceItems(plotRef.current, st, payload, sel.length),
-      pointUnder,
       curveExtras: series ? curveRebindItems(st, series.channel, plotted) : undefined,
-      layerContents: activeDs ? openLayerContents : undefined,
-      legendFormat: activeDs ? () => openFigureDialog({ kind: "legend" }) : undefined,
-      exchange: { on: st.exchangeXY, blocker: exchangeBlocker(st), toggle: () => toggleExchangeXY(useApp) },
-      pasteFormatParts: activeDs ? () => graphFormatCommand(useApp.getState, (m) => m.pasteStageFormatParts) : undefined,
-      colorGradient: activeDs ? () => openFigureDialog({ kind: "colorGradient" }) : undefined,
-      ...(st.plotWindows.filter((w) => w.kind === "plot").length > 1 ? { linkXAxis: linkAxis("linkXAxisWith"), linkYAxis: linkAxis("linkYAxisWith") } : {}),
-      axisSettings: (axis) => openFigureDialog({ kind: "axis", axis }),
+      fitCurve: (channel) => picked((m) => m.fitCurve(useApp.getState, activeDs?.id, channel)),
+      removeCurve: plotted.some((c) => c !== series?.channel && !st.hiddenChannels.includes(c))
+        ? (channel) => picked((m) => m.removeCurve(useApp.getState, channel, plotted))
+        : undefined,
       openDetails: (channel) => openFigureDialog({ kind: "plotDetails", channel }),
     });
     // Single-shot menu (every action calls onClose): rebuild only if the anchor

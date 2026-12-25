@@ -6,9 +6,10 @@ name that is not in ``constants`` is an unknown and needs a starting value in
 ``guess``; the number of equations must equal the number of unknowns (fewer or
 more is refused, naming the unknowns). The result reports the point, the
 residual of every equation, the residual 2-norm, and whether the solver
-converged: ``converged`` needs both the solver's own success flag AND a
-residual norm below ``1e-8`` times the norm at the starting point (at least
-1e-8), so a solver that stops on a flat spot is not reported as a solution.
+converged: ``converged`` needs the solver's own success flag, every residual
+within ``1e-8`` of that equation's starting size (at least 1e-8), AND a
+Newton step from the point that would remove what is left by barely moving, so
+a solver that stops on a flat spot is not reported as a solution.
 A root-finder is local: another starting point can reach another root.
 When the Jacobian at the solution is rank deficient (central differences, SVD),
 the equations do not pin the point down (``x + y = 3`` with ``2x + 2y = 6``): the
@@ -78,6 +79,84 @@ def _rank_warning(
     )
 
 
+def _jacobian(
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    point: NDArray[np.float64],
+    size: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Central-difference Jacobian with steps relative to ``size``."""
+    jac = np.empty((point.size, point.size))
+    for k in range(point.size):
+        h = 6e-6 * float(size[k])
+        up, down = point.copy(), point.copy()
+        up[k] += h
+        down[k] -= h
+        jac[:, k] = (evaluate(up) - evaluate(down)) / (2 * h)
+    return jac
+
+
+def _step_sizes(point: NDArray[np.float64], x0: NDArray[np.float64]) -> NDArray[np.float64]:
+    return np.asarray(np.maximum(np.abs(point), 1e-6 * np.maximum(np.abs(x0), 1.0)), dtype=float)
+
+
+def _polish(
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    point: NDArray[np.float64],
+    x0: NDArray[np.float64],
+    tol: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Newton steps from a point the solver accepted while an equation is still outside
+    its own tolerance. The solver stops on its step (1.5e-8 of the point), which in a steep
+    equation of a smaller size is a larger residual than that equation may keep. A step is
+    taken only when it lowers the worst residual."""
+    worst = float(np.max(np.abs(evaluate(point)) / tol))
+    for _ in range(5):
+        if worst <= 1.0:
+            break
+        jac = _jacobian(evaluate, point, _step_sizes(point, x0))
+        if not np.all(np.isfinite(jac)):
+            break
+        row = np.max(np.abs(jac), axis=1)
+        row = np.where(row == 0, 1.0, row)
+        step = np.linalg.lstsq(jac / row[:, None], evaluate(point) / row, rcond=1e-10)[0]
+        trial = point - step
+        left = float(np.max(np.abs(evaluate(trial)) / tol))
+        if not left < worst:
+            break
+        point, worst = trial, left
+    return point
+
+
+def _settled(
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    point: NDArray[np.float64],
+    x0: NDArray[np.float64],
+    resid: NDArray[np.float64],
+) -> bool:
+    """True when a Newton step from ``point`` could remove the residual by moving
+    almost nowhere. A small residual alone does not mean a solution:
+    ``x^2 + 1e-10`` is small everywhere near 0 and has none."""
+    if not np.any(resid):
+        return True
+    size = _step_sizes(point, x0)
+    jac = _jacobian(evaluate, point, size)
+    if not np.all(np.isfinite(jac)):
+        return False
+    # rounding in the equation's own terms is not a residual
+    left = np.where(np.abs(resid) <= 1e-12 * (np.abs(jac) @ np.abs(point)), 0.0, resid)
+    if not np.any(left):
+        return True
+    row = np.max(np.abs(jac), axis=1)
+    if np.any((row == 0) & (left != 0)):
+        return False
+    row = np.where(row == 0, 1.0, row)
+    a, b = jac / row[:, None], left / row
+    step = np.linalg.lstsq(a, b, rcond=1e-10)[0]
+    if np.linalg.norm(a @ step - b) > 1e-6 * np.linalg.norm(b):
+        return False
+    return bool(np.all(np.abs(step) <= 1e-4 * size))
+
+
 def solve_system(
     equations: Sequence[str],
     guess: Mapping[str, float],
@@ -108,15 +187,22 @@ def solve_system(
     x0 = np.array([float(guess[n]) for n in names])
     if not np.all(np.isfinite(x0)):
         raise ValueError("every starting value must be a finite number")
-    start = float(np.linalg.norm(comp.evaluate(x0)))
+    at_start = comp.evaluate(x0)
+    start = float(np.linalg.norm(at_start))
     if start >= BIG:
         raise ValueError("an equation is not finite at the starting point; choose another start")
     res = root(comp.evaluate, x0, method=method)
     point = np.asarray(res.x, dtype=float)
+    # Each equation against its own starting size (one large equation must not
+    # excuse another), and the solve must have nowhere left to go.
+    tol = np.asarray(RESIDUAL_TOL * np.maximum(1.0, np.abs(at_start)), dtype=float)
+    if res.success and np.all(np.isfinite(point)):
+        point = _polish(comp.evaluate, point, x0, tol)
     resid = comp.evaluate(point)
     norm = float(np.linalg.norm(resid))
     ok = bool(res.success) and bool(np.all(np.isfinite(point))) and norm < BIG
-    ok = ok and norm <= RESIDUAL_TOL * max(1.0, start)
+    ok = ok and bool(np.all(np.abs(resid) <= tol))
+    ok = ok and _settled(comp.evaluate, point, x0, resid)
     warning = _rank_warning(comp.evaluate, point) if np.all(np.isfinite(point)) else None
     return SystemResult(
         names,
@@ -124,7 +210,9 @@ def solve_system(
         [float(v) for v in resid],
         norm,
         ok,
-        str(res.message),
+        "the solver stopped, but the equations are not satisfied there"
+        if res.success and not ok
+        else str(res.message),
         int(getattr(res, "nfev", 0)),
         method,
         [warning] if warning else [],

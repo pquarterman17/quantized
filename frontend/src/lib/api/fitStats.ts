@@ -66,6 +66,9 @@ export interface CompareEntry {
   params: Num[] | null;
   paramNames: string[] | null;
   chiSqRed: Num;
+  /** False: the fit did not converge (`warnings`); it has no deltas or F-test. */
+  converged?: boolean | null;
+  warnings?: string[];
   R2: Num;
   adjR2: Num;
   aic: Num;

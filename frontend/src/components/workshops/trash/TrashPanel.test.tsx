@@ -158,6 +158,20 @@ describe("TrashPanel restore is an undo step", () => {
   });
 });
 
+describe("TrashPanel right-click menus (GUI_REDESIGN_PLAN 3.3)", () => {
+  it("a row offers Restore and Delete permanently…, the background Empty Trash…", async () => {
+    useApp.setState({ trash: [dsEntry("a")] });
+    render(<TrashPanel />);
+    fireEvent.contextMenu(screen.getByText("a.dat"));
+    expect(screen.getAllByRole("menuitem").map((e) => e.querySelector(".qzk-ctx-label")?.textContent).filter((l) => !l?.startsWith("Help"))).toEqual(["Restore", "Delete permanently…"]);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.contextMenu(screen.getByText(/Emptied when you close/));
+    expect(screen.getByRole("menuitem", { name: "Empty Trash…" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Restore" })).toBeNull();
+  });
+});
+
 describe("TrashPanel cost", () => {
   it("does not re-render for a store change the list does not depend on", () => {
     useApp.setState({ trash: [dsEntry("a")] });

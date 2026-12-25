@@ -1,13 +1,13 @@
 // Small-angle scattering window: one worksheet of a batch (Guinier or power law). Columns are read by
 // NAME (a missing or duplicated name is an error row), through the worksheet's analysis view; every setting
-// is the panel's. A worksheet whose Q unit is known and differs from the panel's, and a slit-smeared one
-// (the route refuses it), are error rows. Nothing here is a new fit: the rows come from the single run's routes.
+// is the panel's. A worksheet whose Q unit is known and differs from the panel's is an error row, and so is a
+// slit-smeared one in a Guinier batch (the route refuses it). Nothing here is a new fit: the rows come from the single run's routes.
 
 import { sansGuinier, sansPowerLaw } from "../../../lib/api/sans";
 import { columnByName, columnValues, statsBatchData, unitOfColumn } from "../../../lib/statsBatchColumns";
 import type { Dataset } from "../../../lib/types";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
-import { guessQUnit, slitLength, type QUnit } from "./sansInput";
+import { guessPicks, guessQUnit, slitLength, type QUnit } from "./sansInput";
 
 export const GUINIER_BATCH_HEADERS = ["Size", "± error", "I(0)", "± error", "Q first", "Q last", "Q·size at the top", "Points"] as const;
 export const POWER_BATCH_HEADERS = ["Exponent n", "± error", "Constant P", "Background B", "Q first", "Q last", "Points"] as const;
@@ -16,6 +16,8 @@ export const POWER_BATCH_HEADERS = ["Exponent n", "± error", "Constant P", "Bac
 export interface SansBatchSettings {
   mode: "guinier" | "power";
   qName: string; iName: string; diName: string | null; dqlName: string | null; dqName: string | null;
+  /** "none" was picked as the slit column of a worksheet that has one: no worksheet's slit is used. */
+  slitOff?: boolean;
   qUnit: QUnit;
   form: "sphere" | "rod" | "disc"; auto: boolean; qMin: number | null; qMax: number | null;
   nFixed: number | null; bgMode: "fit" | "zero" | "hold"; bgValue: number | null;
@@ -34,13 +36,17 @@ export async function sansBatchItem(dataset: Dataset, s: SansBatchSettings): Pro
   const di = s.diName ? columnByName(data, s.diName) : null;
   const dql = s.dqlName ? columnByName(data, s.dqlName) : null;
   const dqc = s.dqName ? columnByName(data, s.dqName) : null;
+  // A worksheet's own dQl column counts even when the panel's worksheet has none: slit data are never run as if
+  // not smeared (the Guinier route refuses them with its reason, the power law smears the model). "None" picked by hand
+  // on a worksheet that has one is a choice, and holds for the batch.
+  const slit = dql ?? (s.slitOff ? null : guessPicks(data).dql);
   const rows = data.time.map((_, k) => k).filter((k) => [q, i, di, dql, dqc].every((c) => c === null || Number.isFinite(columnValues(data, c)[k]!)));
   if (rows.length === 0) throw new Error("no row has a finite value in every column the batch reads.");
   const pick = (c: number): number[] => rows.map((k) => columnValues(data, c)[k]!);
   const body = {
     q: pick(q), i: pick(i), di: di === null ? undefined : pick(di), q_unit: s.qUnit,
     dq: dqc === null ? undefined : pick(dqc),
-    slit_length: dql === null ? undefined : slitLength(pick(dql)) ?? undefined,
+    slit_length: slit === null ? undefined : slitLength(pick(slit)) ?? undefined,
     q_min: s.qMin ?? undefined, q_max: s.qMax ?? undefined,
   };
   if (s.mode === "guinier") {

@@ -75,6 +75,7 @@ test("Exclude selected points, Include all points, and undo both", async ({ page
   // Right-click the plot and exclude the brushed selection.
   const at = await pixelAt(page, lim, 3);
   await page.mouse.click(at.x, at.y, { button: "right" });
+  await page.getByRole("menuitem", { name: "Points" }).click(); // picked points have one submenu
   const excludeItem = page.getByRole("menuitem", { name: `Exclude selected points (${selected})` });
   await expect(excludeItem).toBeEnabled();
   await excludeItem.click();
@@ -84,6 +85,7 @@ test("Exclude selected points, Include all points, and undo both", async ({ page
 
   // Right-click again and include everything back.
   await page.mouse.click(at.x, at.y, { button: "right" });
+  await page.getByRole("menuitem", { name: "Points" }).click();
   const includeAllItem = page.getByRole("menuitem", { name: `Include all points (${selected})` });
   await expect(includeAllItem).toBeEnabled();
   await includeAllItem.click();

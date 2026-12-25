@@ -17,6 +17,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { delayResizeObservers } from "../utils/lateResizeObserver";
 import { clickMenuPath } from "../utils/menu";
 import { runPaletteCommand } from "../utils/palette";
 
@@ -280,22 +281,7 @@ test("the data-cursor readout stays inside the plot frame @core", async ({ page 
   // must therefore wait on the settled frame (state), never on luck. That
   // includes every later delivery: a rebuild after the hover draws a new plot
   // with no cursor, so the readout is gone until the pointer moves again.
-  await page.addInitScript(() => {
-    const w = window as unknown as { __roPending: number };
-    w.__roPending = 0;
-    const Native = window.ResizeObserver;
-    window.ResizeObserver = class extends Native {
-      constructor(cb: ResizeObserverCallback) {
-        super((entries, obs) => {
-          w.__roPending++;
-          setTimeout(() => {
-            w.__roPending--;
-            cb(entries, obs);
-          }, 400);
-        });
-      }
-    };
-  });
+  await delayResizeObservers(page);
   await plotFile(page, "linear-ramp.csv");
   await page.evaluate(() =>
     (window as unknown as { __qz: { useApp: { getState: () => { setPlotTool: (t: string) => void } } } }).__qz.useApp

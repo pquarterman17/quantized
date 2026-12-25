@@ -67,17 +67,17 @@ async function pixelAt(page: Page, lim: [number, number], x: number, yFrac = 0.5
 const wizard = (page: Page) => page.locator(".qzk-win").filter({ has: page.getByText("Peak analyzer", { exact: true }) });
 
 test.describe("Peak analyzer — Fit this range + direct add", () => {
-  test("Peak Fitting ▸ Fit this range opens the analyzer on the brushed range with its peak found", async ({ page }) => {
+  test("Fit peaks in this range opens the analyzer on the brushed range with its peak found", async ({ page }) => {
     const lim: [number, number] = [40, 50];
     await loadPinned(page, lim);
 
     // No selection yet: the entry is there, disabled, with the reason.
-    let at = await pixelAt(page, lim, 42);
+    let at = await pixelAt(page, lim, 48, 0.12);
     await page.mouse.click(at.x, at.y, { button: "right" });
-    await page.locator(".qzk-ctx-subwrap", { hasText: "Peak Fitting" }).hover();
-    const entry = page.getByRole("menuitem", { name: "Fit this range" });
-    await expect(entry).toBeDisabled();
-    await expect(entry).toHaveAttribute("title", /select an x-range first/);
+    await page.getByRole("menu", { name: "Context menu" }).getByRole("menuitem", { name: "Analyze" }).click();
+    const entry = page.getByRole("menuitem", { name: "Fit peaks in this range" });
+    await expect(entry).toHaveAttribute("aria-disabled", "true");
+    await expect(entry).toHaveAttribute("title", /Select an x-range first/);
     await page.keyboard.press("Escape");
 
     // Brush 42..46 with Select rows.
@@ -90,9 +90,9 @@ test.describe("Peak analyzer — Fit this range + direct add", () => {
     await page.mouse.up();
     await expect.poll(async () => (await store(page)).selected).toBeGreaterThan(60);
 
-    at = await pixelAt(page, lim, 44);
+    at = await pixelAt(page, lim, 48, 0.12);
     await page.mouse.click(at.x, at.y, { button: "right" });
-    await page.locator(".qzk-ctx-subwrap", { hasText: "Peak Fitting" }).hover();
+    await page.getByRole("menu", { name: "Context menu" }).getByRole("menuitem", { name: "Analyze" }).click();
     await expect(entry).toBeEnabled();
     await entry.click();
 

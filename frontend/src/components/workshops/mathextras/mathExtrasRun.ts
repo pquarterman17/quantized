@@ -107,7 +107,9 @@ async function runScatter(c: RunCtx): Promise<MathOutcome> {
     card: {
       title: "Interpolated onto the chosen points",
       rows: [["Points", String(queries.length)], ["Data points used", String(meta["n_points"] ?? n)], ["Outside the data", String(outside)]],
-      note: outside > 0 ? "Points outside the convex hull are blank. Tick the fill option to use the nearest value." : undefined,
+      note: outside === 0 ? undefined : settings.extrapolation === "nearest"
+        ? "Points outside the convex hull were filled with the value of the nearest data point."
+        : "Points outside the convex hull are blank. Tick the fill option to use the nearest value.",
     },
     output: { sources: fromSheet && c.query ? [c.active, c.query.ds] : [c.active], name: `${c.active.name} · ${dims}-D interpolation`, data: data3, settings },
   };
@@ -160,7 +162,10 @@ async function runSolve(c: RunCtx): Promise<MathOutcome> {
       card: {
         title: r.roots.length === 1 ? "Root" : `${r.roots.length} roots`,
         rows: [...r.roots.map((v, i): [string, string] => [`x${r.roots.length > 1 ? ` (${i + 1})` : ""}`, fmt(v)]), ["Largest |residual|", fmt(Math.max(...r.residuals.map(Math.abs)))]],
-        note: r.poles_discarded > 0 ? `${plural(r.poles_discarded, "jump")} across a pole was ignored.` : undefined,
+        note: [
+          r.truncated ? `Only the first ${r.roots.length} roots are listed; there are more. Narrow the bracket to see them.` : "",
+          r.poles_discarded > 0 ? `${plural(r.poles_discarded, "jump")} across a pole was ignored.` : "",
+        ].filter(Boolean).join(" ") || undefined,
       },
     };
   }

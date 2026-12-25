@@ -183,7 +183,7 @@ function LegendBox({ m, p, reg, relayout }: { m: MoreLegend; p: MoreLegendsProps
           help={{ label: "plot legend", query: "plot" }}
           onClose={() => setMenu(null)}
           items={[
-            { label: "Legend formatting…", run: () => openFigureDialog({ kind: "legend", id: m.id }) },
+            { label: "Format legend…", run: () => openFigureDialog({ kind: "legend", id: m.id }) },
             { label: "Delete legend", run: () => removeMoreLegend(m.id) },
           ]}
         />

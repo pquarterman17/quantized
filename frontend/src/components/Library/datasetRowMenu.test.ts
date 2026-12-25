@@ -42,15 +42,14 @@ const submenu = (items: ContextMenuItem[], name: string): ContextMenuItem[] => {
 };
 
 describe("buildDatasetRowMenu — Quick Plot ordering (L0.38)", () => {
-  it("keeps Quick Plot right after the plot actions; the worksheet window sits in Open", () => {
+  it("keeps the plot actions on top; Quick Plot and the worksheet window sit in Open", () => {
     const ds = dataset("d1");
     const items = buildDatasetRowMenu(ds, false, false, [], false, false, () => {}, () => {});
     const labels = items.map(labelOf);
     const plotInNewWindowIdx = labels.indexOf("Plot in new window");
     expect(plotInNewWindowIdx).toBeGreaterThanOrEqual(0);
-    expect(labels[plotInNewWindowIdx + 1]).toBe("Quick Plot");
-    expect(labels[plotInNewWindowIdx + 2]).toBe("Open");
-    expect(submenu(items, "Open").map(labelOf)).toContain("Open worksheet in window");
+    expect(labels[plotInNewWindowIdx + 1]).toBe("Open");
+    expect(submenu(items, "Open").map(labelOf)).toEqual(expect.arrayContaining(["Open worksheet in window", "Quick Plot"]));
   });
 
   it("opens the selected dataset as a live worksheet window", () => {
@@ -78,7 +77,7 @@ describe("buildDatasetRowMenu — Quick Plot ordering (L0.38)", () => {
   it("Quick Plot is disabled with a reason for a generic dataset row", () => {
     const ds = dataset("d1", "generic");
     const items = buildDatasetRowMenu(ds, false, false, [], false, false, () => {}, () => {});
-    const quickPlot = items.find((i) => labelOf(i) === "Quick Plot") as { disabled?: boolean; title?: string };
+    const quickPlot = submenu(items, "Open").find((i) => labelOf(i) === "Quick Plot") as { disabled?: boolean; title?: string };
     expect(quickPlot.disabled).toBe(true);
     expect(quickPlot.title).toBe(
       "needs a recognized technique; Configure Quick Plot… assigns columns and previews an editable figure",
