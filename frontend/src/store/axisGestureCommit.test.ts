@@ -50,6 +50,30 @@ describe("commitViewAxis", () => {
     expect(s().yScale).toBe("log");
   });
 
+  it("a later plain zoom drops the gestures' edit entries, so Ctrl+Z has no step that does nothing", () => {
+    commitViewAxis("x", [1, 2], "zoom", held);
+    commitViewAxis("x", [1.2, 1.8], "zoom", held);
+    expect(s().history).toHaveLength(2); // two gestures in a row are both still undoable
+    s().setYScale("linear");
+    s().recordView({ xLim: s().xLim, yLim: s().yLim }, { xLim: [1.4, 1.6], yLim: s().yLim });
+    expect(s().history.map((h) => h.label)).toEqual(["change Y scale"]);
+    s().undo();
+    expect(s().yScale).toBe("log");
+    s().backView();
+    s().backView();
+    s().forwardView();
+    s().forwardView();
+    expect(s().xLim).toEqual([1.4, 1.6]);
+    expect(s().history).toHaveLength(0);
+  });
+
+  it("a plain zoom after an undone gesture leaves no Redo that does nothing", () => {
+    commitViewAxis("x", [1, 2], "zoom", held);
+    s().undo();
+    s().recordView({ xLim: null, yLim: s().yLim }, { xLim: [3, 4], yLim: s().yLim });
+    expect([s().history.length, s().future.length]).toEqual([0, 0]);
+  });
+
   it("moving X pins the auto Y axes to what is shown", () => {
     commitViewAxis("x", [1, 2], "zoom", held);
     expect([s().xLim, s().yLim, s().y2Lim]).toEqual([[1, 2], [-1, 1], [5, 6]]);

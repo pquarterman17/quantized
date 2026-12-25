@@ -24,6 +24,7 @@ import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./ori
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
+import { sameAxisRange } from "./originSameRange";
 import { pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
@@ -162,15 +163,6 @@ function overlaySelection(ds: Dataset, id: string): NonNullable<ReturnType<typeo
   };
 }
 
-/** A relative-tolerance range-equality check (both endpoints) — used to tell
- *  a shared x-axis (double-Y) from a distinct one, and a distinct y-range
- *  from a coincidentally-identical one. Tolerance scales off the range's own
- *  span so it stays meaningful whether the axis reads in nm or in Q (nm⁻¹). */
-function rangesEqual(aFrom: number, aTo: number, bFrom: number, bTo: number): boolean {
-  const tol = 1e-6 * Math.max(1, Math.abs(aTo - aFrom));
-  return Math.abs(aFrom - bFrom) <= tol && Math.abs(aTo - bTo) <= tol;
-}
-
 /** True when `candidate` looks like a genuine Origin double-Y overlay of
  *  `host` — the SAME idiom `doubleYPartner` detects for an exactly-2-layer
  *  graph window, occurring instead as one pair INSIDE a ≥2-layer spatial
@@ -200,8 +192,8 @@ function isFrameCoincidentY2Overlay(host: OriginFigureEntry, candidate: OriginFi
   if (!framesCoincide(hf.frame, cf.frame)) return false;
   if (!host.datasetId || !candidate.datasetId || host.datasetId !== candidate.datasetId) return false;
   if ((hf.curves ?? []).length === 0 || (cf.curves ?? []).length === 0) return false;
-  if (rangesEqual(hf.y_from, hf.y_to, cf.y_from, cf.y_to)) return false; // must DIFFER
-  return rangesEqual(hf.x_from, hf.x_to, cf.x_from, cf.x_to); // must MATCH
+  if (sameAxisRange(hf.y_from, hf.y_to, hf.y_log, cf.y_from, cf.y_to, cf.y_log)) return false; // must DIFFER
+  return sameAxisRange(hf.x_from, hf.x_to, hf.x_log, cf.x_from, cf.x_to, cf.x_log); // must MATCH
 }
 
 /** One frame-coincident overlay group within a spatial family, as indices

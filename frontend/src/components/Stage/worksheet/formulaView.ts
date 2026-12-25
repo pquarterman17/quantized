@@ -63,15 +63,20 @@ export function useShowFormulas(ds: Dataset, windowId?: string): ShowFormulas {
   const latest = useRef({ on, ds });
   latest.current = { on, ds };
   // A LAYOUT effect: a passive one runs after the sheet is on screen, and the command given in between was refused.
-  useLayoutEffect(
-    () =>
-      registerFormulaToggle(windowId ?? STAGE_SHEET_KEY, () => {
-        const { on: now, ds: sheet } = latest.current;
-        if (!now && Object.keys(formulaTextByColumn(sheet)).length === 0 && !sheet.colFormulas) return `Show formulas: "${sheet.name}" has no formula columns`;
-        setOn((v) => !v);
-        return null;
-      }),
-    [windowId],
-  );
+  useLayoutEffect(() => {
+    const why = (): string | null => {
+      const { on: now, ds: sheet } = latest.current;
+      return !now && Object.keys(formulaTextByColumn(sheet)).length === 0 && !sheet.colFormulas ? `Show formulas: "${sheet.name}" has no formula columns` : null;
+    };
+    return registerFormulaToggle(
+      windowId ?? STAGE_SHEET_KEY,
+      () => {
+        const reason = why();
+        if (!reason) setOn((v) => !v);
+        return reason;
+      },
+      () => ({ on: latest.current.on, why: why() }),
+    );
+  }, [windowId]);
   return { on, toggle: () => setOn((v) => !v), cells, fx: useCellFx(ds, on) };
 }

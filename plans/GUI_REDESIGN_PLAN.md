@@ -9,6 +9,48 @@ recommended defaults unless the owner says otherwise.
 review ran against a stale v0.39 bundle; their findings were cross-checked against the current source where
 they shaped this plan, and each implementation step must confirm the problem on the current build first.
 
+## Status (2026-12-24)
+
+"Merged" means on `main`. "In review" means an open PR, or a pushed `claude/reviewed-gui-*` branch whose PR is
+not open yet; nothing in it is on `main`. A branch may cover only part of a step.
+
+| Step | State |
+|---|---|
+| 1.1 Build honesty | merged (PR #2038); the re-check of the stale-bundle findings is not recorded |
+| 1.2 Menu bugs and enablement | merged (PR #2037) |
+| 1.3 Library bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
+| 1.4 Button bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
+| 1.5 Missing feedback and copy | merged (PR #2038), except a toast on undo and redo and an Undo toast on a workbook delete |
+| 1.6 Paste intake | merged (PR #2038) |
+| 1.7 Label pass 1 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
+| 1.8 Toolbar order | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
+| 1.9 Tool-window basics | merged (PR #2038) |
+| 2.1 Menu engine | merged (PR #2037) |
+| 2.2 State rows | merged (PR #2037) |
+| 2.3 Button v2 and ratchets | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
+| 2.4 Dialog footer | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
+| 2.5 Tool frame | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
+| 3.1 Vocabulary pass 2 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
+| 3.2 Menu tree | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
+| 3.3 Context menus | not started as a step; the Library branch has a bulk menu and "Add to current graph" |
+| 3.4 Project model | not started as a step; the labels branch renames the document to "project" and regroups File |
+| 3.5 Delete model | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
+| 3.6 Export | not started as a step; the labels branch has one Export data group |
+| 4.1 Action bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
+| 4.2 Window title bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
+| 4.3 Status bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
+| 4.4 Right dock tabs | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
+| 4.5 Results tab | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
+| 4.6 Top bar merge | not started |
+| 5.1 Axis drag and wheel | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
+| 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
+| 5.3 Mini-bars and live Format | not started |
+| 5.4 Undo reaches the view step | not started as a step; the direct-manipulation branch makes an axis gesture one Ctrl+Z step |
+| 5.5 Library | not started as a step; the Library branch adds "Add to current graph" |
+| 6.1 Palette | in review (PR #2039) |
+| 6.2 Curve fit model picker | in review (PR #2039) |
+| 6.3 to 6.7 | not started |
+
 ## Design decision
 
 Basis: three proposals, the verified problem list, and a read-only check of `frontend/src` at HEAD `01a6eede4`. Nothing was run, built or edited. Click counts after the change are design targets, not measurements.
@@ -612,13 +654,30 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 6. **Ctrl+Z and view changes.** Ctrl+Z undoes a zoom or pan when that was the last thing done in the focused graph; the two histories stay separate internally. Recommended: yes. Minimum if refused: Ctrl+Z never undoes an import while newer view steps exist, and Previous view is a visible button.
 7. **Library interaction.** The whole row is draggable (reverses "the grip is the only draggable element"); Details moves into the stage with Tiles as one Library browser (changes L0.56). Recommended: yes to both.
 
+**Decided by default 2026-12-24, owner may revise** (the recommended defaults the implementation took):
+
+- Tools on the same edge become tabs (decision 4). On the tool-windows branch, not yet on `main`.
+- One Delete to a session Trash (decision 3). On the Library branch, not yet on `main`.
+- Statistics tools open docked beside the plot on a wide screen; Float takes them out. On `main` (PR #2038).
+- Escape closes a docked tool, but never mid-job (it cancels the running job instead). On the tool-windows
+  branch, not yet on `main`.
+- Send to Origin is listed in File > Export only when the backend reports COM available; the palette keeps it.
+  On `main` (PR #2037).
+
+## Known limits
+
+- The Trash is session-only: deleted items are gone when the app closes (Library branch behaviour, not yet on
+  `main`). Options: save the Trash with the project, or warn on close when it is not empty.
+- The eager bundle budget was raised once for this redesign, 816,042 to 817,905 B, for the menu engine plus the quick wins
+  (PR #2038). PR #2040 (open) proposes to take the raise back.
+
 ## Quick wins (phase 1, no owner decision needed)
 
-- [ ] **Warn when the served bundle is stale** (S): Have the Vite build write a stamp file (build SHA and time) next to the bundle. At startup qz reads it, compares it with the checkout HEAD when running from a git checkout, and prints a loud one-line warning with the two SHAs when they differ. Rebuild src/quantized/web afterwards and re-verify the findings that were observed on the 2026-11-21 bundle before working on them (dock squeeze below 340 px, flat Library row menus, missing Library background menu, File Save split, Preferences tabs, import-wizard hint). Files: frontend/vite.config.ts, frontend/src/lib/buildInfo.ts, src/quantized/cli.py, src/quantized/server_launch.py, src/quantized/app.py
-- [ ] **Real About dialog** (S): Replace Help > 'About Quantized' (opens GitHub in a new tab) with a dialog showing version, build SHA, backend version, licence and the repository link, plus a 'Copy version' button. Add 'about' and 'version' as palette aliases. Files: frontend/src/components/Shell/MenuBar.tsx (line ~121), new frontend/src/components/overlays/AboutDialog.tsx, frontend/src/commands/legacyLabels.ts
-- [ ] **Clicking an open menu title closes it** (S): Treat pointerdown on the owning menu title as inside the menu in the outside-click handler, so the title's click handler toggles the menu closed. Add a test that clicks the same title twice and asserts aria-expanded is false. Files: frontend/src/components/Shell/MenuBar.tsx, frontend/src/components/overlays/ContextMenu.tsx, frontend/src/components/Shell/MenuBar.test.tsx
-- [ ] **Disable commands that fail after the click** (S): Give the same disabled / disabledReason treatment the neighbours have to: the five Normalize rows, Next / Previous column and sheet, Arrange panels and Arrange panels in a grid…, Show formulas, Resample…, Graph into sheet…, Dock all / Float all / Tile all, Relink sources…, Save with nothing loaded. Hide platform-impossible rows: Send to Origin off Windows or without COM, Pack project / Take over editing / Open as copy in a browser or with no lock. Files: frontend/src/commands/menuAvailability.ts, frontend/src/commands/*.ts, frontend/src/lib/disabledReasons.test.ts
-- [ ] **Remove two duplicate menu rows** (S): Remove 'Command palette…' from the Edit menu (the search box and Ctrl+K remain) and remove 'Add curve from…' from Plot > Curves & legend (it opens the same dialog as 'Layer contents…' two rows above). Keep both as palette aliases so nothing is lost. Files: frontend/src/components/Shell/appMenuPlacement.ts, frontend/src/commands/plotCommands.ts, frontend/src/commands/legacyLabels.ts
+- [x] **Warn when the served bundle is stale** (S): Have the Vite build write a stamp file (build SHA and time) next to the bundle. At startup qz reads it, compares it with the checkout HEAD when running from a git checkout, and prints a loud one-line warning with the two SHAs when they differ. Rebuild src/quantized/web afterwards and re-verify the findings that were observed on the 2026-11-21 bundle before working on them (dock squeeze below 340 px, flat Library row menus, missing Library background menu, File Save split, Preferences tabs, import-wizard hint). Files: frontend/vite.config.ts, frontend/src/lib/buildInfo.ts, src/quantized/cli.py, src/quantized/server_launch.py, src/quantized/app.py Done: PR #2038 (the re-check of old findings is not recorded).
+- [x] **Real About dialog** (S): Replace Help > 'About Quantized' (opens GitHub in a new tab) with a dialog showing version, build SHA, backend version, licence and the repository link, plus a 'Copy version' button. Add 'about' and 'version' as palette aliases. Files: frontend/src/components/Shell/MenuBar.tsx (line ~121), new frontend/src/components/overlays/AboutDialog.tsx, frontend/src/commands/legacyLabels.ts Done: PR #2038.
+- [x] **Clicking an open menu title closes it** (S): Treat pointerdown on the owning menu title as inside the menu in the outside-click handler, so the title's click handler toggles the menu closed. Add a test that clicks the same title twice and asserts aria-expanded is false. Files: frontend/src/components/Shell/MenuBar.tsx, frontend/src/components/overlays/ContextMenu.tsx, frontend/src/components/Shell/MenuBar.test.tsx Done: PR #2037.
+- [x] **Disable commands that fail after the click** (S): Give the same disabled / disabledReason treatment the neighbours have to: the five Normalize rows, Next / Previous column and sheet, Arrange panels and Arrange panels in a grid…, Show formulas, Resample…, Graph into sheet…, Dock all / Float all / Tile all, Relink sources…, Save with nothing loaded. Hide platform-impossible rows: Send to Origin off Windows or without COM, Pack project / Take over editing / Open as copy in a browser or with no lock. Files: frontend/src/commands/menuAvailability.ts, frontend/src/commands/*.ts, frontend/src/lib/disabledReasons.test.ts Done: PR #2037.
+- [x] **Remove two duplicate menu rows** (S): Remove 'Command palette…' from the Edit menu (the search box and Ctrl+K remain) and remove 'Add curve from…' from Plot > Curves & legend (it opens the same dialog as 'Layer contents…' two rows above). Keep both as palette aliases so nothing is lost. Files: frontend/src/components/Shell/appMenuPlacement.ts, frontend/src/commands/plotCommands.ts, frontend/src/commands/legacyLabels.ts Done: PR #2037 (both stay in the palette).
 - [ ] **F2 renames the focused Library item, whatever its kind** (S): The F2 handler must target the focused tree item (folder, workbook, worksheet, result) instead of the active dataset. Test: focus a folder, press F2, assert the inline editor's aria-label names the folder. Files: frontend/src/components/Library/LibraryTree.tsx, frontend/src/components/Library/FolderRow.tsx, frontend/src/useGlobalShortcuts.library.test.ts
 - [ ] **New folder opens in rename mode** (S): Create the folder next to the current selection (inside a selected folder), immediately in inline rename with the text selected; Esc cancels the creation. Stops repeated clicks from producing several folders all called 'New Folder'. Files: frontend/src/components/Library/Library.tsx, frontend/src/components/Library/folderOps.ts
 - [ ] **Details view: numeric sort and a dismissable Columns popup** (S): Sort 'Rows × cols' on the numeric row count, then the column count (today 8,000 sorts before 10). Make the Columns popup close on Esc and on an outside click by building it on the shared menu/popover. Files: frontend/src/components/Library/LibraryDetails.tsx (sort comparator), frontend/src/components/Library/LibraryDetailsColumnsMenu.tsx
@@ -628,16 +687,16 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - [ ] **Give the danger button a resting style** (S): Today only '.qz-btn.qz-danger:hover' exists, so a destructive confirm looks identical to Cancel until hovered. Add a resting rule: danger-coloured text and border. This stays inside the design guide's 'one word of red' rule; a filled red button is a separate owner decision. Files: frontend/src/styles/components.css (line ~49)
 - [ ] **One focus ring, and none on focused containers** (S): Give .qz-btn and .qz-icon-btn the same 2 px accent :focus-visible ring the tabs and menus have. Remove the outline from programmatically focused containers (the heavy black box around docked Peaks / Signal processing / Peak analyzer and the Analysis heading). Files: frontend/src/styles/components.css, frontend/src/styles/shell.css
 - [ ] **Make names agree on the title bar and toolbar** (S): Use one string for aria-label, tooltip and menu name: 'Library panel', 'Inspector panel', 'Calculators'. Fix 'Draw Arrow' (aria) versus 'Draw Shape' (tooltip). Add the missing tooltip on the Pointer tool ('Select objects. Drag an empty area to zoom') and on the legend swatch ('Click to hide. Double-click to format'). Add aria-pressed to the two panel toggles. Files: frontend/src/components/Shell/TitleBar.tsx, frontend/src/lib/plotToolbarDefs.ts, frontend/src/lib/plotToolbarLabels.ts, the legend row component under frontend/src/components/Stage
-- [ ] **Every undo, redo, delete and export says what happened** (S): Toast every undo and redo with the action name ('Undid: import dataset-b.csv'). Show the same 'Deleted … · Undo' toast after a confirmed single delete that multi-delete already shows. End every data export (XRD CSV, HDF5, consolidated CSV, Origin .ogs) with the same 'Exported <file>' toast the PDF and .opj exports have. Files: frontend/src/store/history.ts, frontend/src/lib/workbookContextActions.ts, frontend/src/lib/datasetRemoval.ts, frontend/src/commands/fileCommandsLazy.ts, frontend/src/components/overlays/Toaster.tsx
-- [ ] **Short status-bar import error that clears** (S): Replace the full raw import error in the status bar with 'Import failed: 1 file' and clear it on the next successful import. Drop the unconditional 'try the Import wizard' suffix when the wizard cannot read the file. Files: frontend/src/components/Shell/StatusBar.tsx, frontend/src/lib/importFailureToast.ts, frontend/src/lib/importFailureHint.ts
-- [ ] **Readable 'empty view' card** (S): Replace 'No curve of this graph is inside the fixed axis range (X -2573.663749712116 to …)' with 'Nothing to show in this view.' and two buttons: 'Back' (previous view) and 'Show all data'. If numbers stay, format them with the axis tick formatter. Files: frontend/src/components/Stage/RangeHiddenNotice.tsx, frontend/src/components/Stage/PanelRangeNotice.tsx
-- [ ] **Copy fixes in confirms, tools and prompts** (S): 'Remove all…' description says 'Permanently clear' while the dialog says it can be undone: make both say 'Removes everything from this project. Undo with Ctrl+Z until you close the app.' Fix plurals ('all 1 dataset', '1 rows · 1 columns'). Baseline: 'lam must be positive' becomes 'Smoothness λ must be greater than 0'. Peak analyzer: replace the solver string with backticks by 'Converged' plus a Details disclosure. Export window discard prompt: 'Publication Preview' becomes 'Export figure'. Files: frontend/src/commands/commandDocs.ts, frontend/src/components/overlays/ConfirmDialogBody.tsx call sites, frontend/src/components/workshops/baseline, the peak-analyzer workshop, frontend/src/components/windows/figureLifecycleUi.ts
-- [ ] **'Clear autosaved workspace…' must confirm** (S): The label ends in an ellipsis but the command deletes the recovery snapshot at once with only a status-bar line. Add the confirm the ellipsis promises: 'Delete the recovery copy? Your open project is not affected.' [Cancel] [Delete recovery copy]. Files: frontend/src/commands/fileCommandsLazy.ts (runClearAutosave)
-- [ ] **Paste: no junk datasets, single columns accepted** (S): If no pasted cell parses as a number, create nothing and toast 'Clipboard has no numeric table'. For one numeric column use the row index as X instead of refusing with 'no y/error columns…'. Count columns the way the user does (2, not 1) and fix '1 rows'. Files: frontend/src/store/pasteDataRun.ts, frontend/src/store/dataIntake.ts
+- [ ] **Every undo, redo, delete and export says what happened** (S): Toast every undo and redo with the action name ('Undid: import dataset-b.csv'). Show the same 'Deleted … · Undo' toast after a confirmed single delete that multi-delete already shows. End every data export (XRD CSV, HDF5, consolidated CSV, Origin .ogs) with the same 'Exported <file>' toast the PDF and .opj exports have. Files: frontend/src/store/history.ts, frontend/src/lib/workbookContextActions.ts, frontend/src/lib/datasetRemoval.ts, frontend/src/commands/fileCommandsLazy.ts, frontend/src/components/overlays/Toaster.tsx Partly done (PR #2038): exports, plot-object, result and dataset deletes toast. Undo and redo report on the status line only; a workbook delete toasts with no Undo.
+- [x] **Short status-bar import error that clears** (S): Replace the full raw import error in the status bar with 'Import failed: 1 file' and clear it on the next successful import. Drop the unconditional 'try the Import wizard' suffix when the wizard cannot read the file. Files: frontend/src/components/Shell/StatusBar.tsx, frontend/src/lib/importFailureToast.ts, frontend/src/lib/importFailureHint.ts Done: PR #2038.
+- [x] **Readable 'empty view' card** (S): Replace 'No curve of this graph is inside the fixed axis range (X -2573.663749712116 to …)' with 'Nothing to show in this view.' and two buttons: 'Back' (previous view) and 'Show all data'. If numbers stay, format them with the axis tick formatter. Files: frontend/src/components/Stage/RangeHiddenNotice.tsx, frontend/src/components/Stage/PanelRangeNotice.tsx Done: PR #2038.
+- [x] **Copy fixes in confirms, tools and prompts** (S): 'Remove all…' description says 'Permanently clear' while the dialog says it can be undone: make both say 'Removes everything from this project. Undo with Ctrl+Z until you close the app.' Fix plurals ('all 1 dataset', '1 rows · 1 columns'). Baseline: 'lam must be positive' becomes 'Smoothness λ must be greater than 0'. Peak analyzer: replace the solver string with backticks by 'Converged' plus a Details disclosure. Export window discard prompt: 'Publication Preview' becomes 'Export figure'. Files: frontend/src/commands/commandDocs.ts, frontend/src/components/overlays/ConfirmDialogBody.tsx call sites, frontend/src/components/workshops/baseline, the peak-analyzer workshop, frontend/src/components/windows/figureLifecycleUi.ts Done: PR #2038.
+- [x] **'Clear autosaved workspace…' must confirm** (S): The label ends in an ellipsis but the command deletes the recovery snapshot at once with only a status-bar line. Add the confirm the ellipsis promises: 'Delete the recovery copy? Your open project is not affected.' [Cancel] [Delete recovery copy]. Files: frontend/src/commands/fileCommandsLazy.ts (runClearAutosave) Done: PR #2038.
+- [x] **Paste: no junk datasets, single columns accepted** (S): If no pasted cell parses as a number, create nothing and toast 'Clipboard has no numeric table'. For one numeric column use the row index as X instead of refusing with 'no y/error columns…'. Count columns the way the user does (2, not 1) and fix '1 rows'. Files: frontend/src/store/pasteDataRun.ts, frontend/src/store/dataIntake.ts Done: PR #2038.
 - [ ] **Label pass 1: one spelling and one name per action, no moves** (M): Sentence case for the remaining Title Case strings (Library row 'Reimport All', 'Reveal Source', 'Create Derived Worksheet'; toolbar 'More Tools', 'Toolbar Options'; 'Plot Details…', 'Peak Fitting'). 'Re-import' everywhere. 'Autoscale' for the six autoscale / reset names. 'Export PNG' for 'Save PNG' / 'Save as PNG'. 'Add to report' for '→ Report', 'Send to report', '+rpt'. 'Export CSV / JSON / script' for the three 'Download' buttons. Move remaining parenthetical explanations into the description. Add the ellipsis to 'Save editable figure' (it opens a Name dialog). Register every old label as a palette alias and add a string-lint test. Files: frontend/src/commands/*.ts, frontend/src/commands/legacyLabels.ts, frontend/src/lib/plotMenu.ts, frontend/src/lib/plotToolbarLabels.ts, frontend/src/components/Library/*Menu*.ts, frontend/src/components/overlays/ResultsWindow.tsx, frontend/src/components/Inspector/MacroCard.tsx, frontend/src/components/Stage/MapToolbar.tsx
 - [ ] **Export never hides in the toolbar overflow** (S): Change the overflow priority so the Export group (Copy figure, Copy data, Export PNG) is the last to collapse and the least-used groups go first. Draw the overflow list with the same SVG icons as the bar instead of the old Unicode glyphs. Files: frontend/src/components/Stage/PlotToolbar.tsx, frontend/src/components/Stage/PlotToolbarGroup.tsx, frontend/src/lib/plotToolbarDefs.ts
 - [ ] **Quick export dialog tidy-up** (S): Upper-case format names (PDF, SVG, EPS, PNG, TIFF). Disable 'DPI (raster)' while a vector format is selected. Add placeholders 'auto' / '(none)' to Title, X label and Y label. Show one unit that follows the selected style. Files: The quick-export parameter dialog called from frontend/src/commands/fileCommandsLazy.ts, frontend/src/components/overlays/ParamFields.tsx
-- [ ] **Statistics tools: dockable, with Help, not stacked** (S): Pass the existing 'dockable' prop to Distribution, Fit Y by X, Test chooser, Statistical tests and Outlier screening so they get the Dock button every other tool has. Add the missing Help '?' to Distribution and Fit Y by X. Offset each new floating window by 24 px so they stop opening exactly on top of each other at x=238, y=90. Files: The five statistics workshops under frontend/src/components/workshops, frontend/src/lib/workshopHelp.ts, frontend/src/components/overlays/useNewToolPlacement.ts
+- [x] **Statistics tools: dockable, with Help, not stacked** (S): Pass the existing 'dockable' prop to Distribution, Fit Y by X, Test chooser, Statistical tests and Outlier screening so they get the Dock button every other tool has. Add the missing Help '?' to Distribution and Fit Y by X. Offset each new floating window by 24 px so they stop opening exactly on top of each other at x=238, y=90. Files: The five statistics workshops under frontend/src/components/workshops, frontend/src/lib/workshopHelp.ts, frontend/src/components/overlays/useNewToolPlacement.ts Done: PR #2038 (they now open docked on a wide screen).
 
 ## Owner decisions, taken at the recommended default
 
@@ -651,4 +710,9 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
-(nothing yet)
+- 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
+  a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
+  are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
+- 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
+  refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
+  exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.

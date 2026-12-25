@@ -54,3 +54,28 @@ describe("a legend row dragged over the plot", () => {
     expect(useApp.getState().legendXY).toHaveLength(4);
   });
 });
+
+describe("what a row drop did, in the status line", () => {
+  const data = { time: [1], values: [[1]], labels: ["Voltage"], units: ["V"], metadata: {} };
+  const status = async () => {
+    await new Promise((done) => setTimeout(done, 0));
+    return useApp.getState().status;
+  };
+  beforeEach(() => useApp.setState({ datasets: [{ id: "d", name: "d", data }], y2Keys: null, status: "" }));
+
+  it("names the axis a band drop re-plotted the curve on", async () => {
+    stageDrop.mockImplementationOnce(() => useApp.setState({ y2Keys: [0] })); // the stage's own band drop
+    fire("drop", 740, 200);
+    expect(await status()).toBe("Voltage is now plotted on Y2 (Ctrl+Z undoes it)");
+  });
+
+  it("says the legend moved", async () => {
+    fire("drop", 400, 200);
+    expect(await status()).toBe("Legend moved (Ctrl+Z undoes it)");
+  });
+
+  it("says nothing when the drop changed nothing", async () => {
+    fire("drop", 740, 200);
+    expect(await status()).toBe("");
+  });
+});

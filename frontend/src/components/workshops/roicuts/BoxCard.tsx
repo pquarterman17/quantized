@@ -66,7 +66,7 @@ export default function BoxCard({ roi }: { roi: RoiCutsState }) {
           value={roi.boxCollapse}
           onChange={roi.setBoxCollapse}
         />
-        <Select
+        <Select aria-label="Collapse reduction"
           value={roi.boxReduce}
           onChange={(e) => roi.setBoxReduce(e.target.value as "sum" | "mean" | "max")}
           options={[

@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import LegendSample from "./LegendSample";
 import PlotLegend from "./PlotLegend";
@@ -9,8 +9,8 @@ import { displayPositions } from "../../lib/seriesStyleCycle";
 import type { DataStruct, SeriesStyle } from "../../lib/types";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { useInPlaceText } from "../../store/inPlaceText";
-import { preloadLegendDrag } from "../../lib/legendDrag";
 import { useApp } from "../../store/useApp";
+import { preloadLegendMove } from "../../lib/legendMoveLoader";
 
 const series: PlotSeriesSpec[] = [
   { label: "A", unit: "" },
@@ -61,10 +61,7 @@ function setParentRect(el: Element, rect: { width: number; height: number; left?
   } as DOMRect);
 }
 
-beforeAll(async () => {
-  preloadLegendDrag(); // the box mover loads on demand; a mounted legend has asked for it long before a press
-  await vi.dynamicImportSettled();
-});
+beforeAll(async () => void (await preloadLegendMove())); // the legend fetches its box move when it mounts
 
 describe("PlotLegend position", () => {
   it("applies the store legend-position class", () => {

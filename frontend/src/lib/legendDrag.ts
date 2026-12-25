@@ -3,7 +3,6 @@
 // must decide early (is this a reorder, a re-axis, a move to another plot?) ask `legendDrag()`.
 
 import { listenEachDocument } from "./focusedDoc";
-import { ownerDoc } from "./ownDocument";
 import { onLoadFailure, runLazy } from "./runLazy";
 
 /** What a legend-row drag carries besides its CHANNEL_DND payload. */
@@ -33,25 +32,8 @@ const clear = () => {
 export const legendDrag = (): LegendDragState | null => current;
 
 const targets = () => import("../store/legendDragTargets");
-type Mover = typeof import("../store/legendMove");
-let mover: Mover | undefined;
-const loadMover = () => import("../store/legendMove").then((m) => (mover = m));
-/** Run `use` with the box mover: at once when it is here already, so a press is not late for the pointer. */
-export const withLegendMove = (run: (m: Mover) => void): void => (mover ? run(mover) : void loadMover().then(run, onLoadFailure));
-/** A press on the box: start its drag. A button let go before the mover arrived starts nothing. */
-export function dragLegendBox(press: { x: number; y: number }, box: HTMLElement): void {
-  if (mover) return mover.dragLegend(press, box);
-  const doc = ownerDoc(box);
-  let released = false;
-  const up = () => (released = true);
-  doc.addEventListener("mouseup", up, { once: true });
-  withLegendMove((m) => {
-    doc.removeEventListener("mouseup", up);
-    if (!released) m.dragLegend(press, box);
-  });
-}
-/** Fetch the drop targets and the box mover ahead of a drag, so a quick first drag still lands. */
-export const preloadLegendDrag = (): void => void Promise.all([targets(), loadMover()]).catch(() => undefined);
+/** Fetch the drop targets ahead of a drag (the pointer is on a legend), so a quick first drag still lands. */
+export const preloadLegendDrag = (): void => void targets().catch(() => undefined);
 
 export function beginLegendDrag(state: LegendDragState): void {
   off();

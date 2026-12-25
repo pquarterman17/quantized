@@ -13,7 +13,6 @@
 // newer edits (point at Edit ▸ Undo / the Trash rather than guessing).
 
 import { TOAST_ACTION_TTL, toast, type ToastKind } from "../store/toasts";
-import { scrubDatasetsFromTrash } from "../store/removeDatasets";
 import { useApp } from "../store/useApp";
 import { formatShortcut, isMacPlatform } from "./shortcutFormat";
 
@@ -36,14 +35,17 @@ export function historyTop(): HistoryTop | undefined {
  *  argument, never re-read here: a caller that loads this module lazily must
  *  have captured it synchronously; `undefined` means nothing was recorded, so
  *  no Undo is offered). `block` is asked BEFORE anything is restored and may
- *  refuse with a reason. The toast stays long enough to read and decide. */
-export function toastWithUndo(msg: string, kind: ToastKind, top: HistoryTop | undefined, block?: () => string | null): void {
+ *  refuse with a reason. The toast stays long enough to read and decide.
+ *  `family`: a newer notice of the same family takes this one down, so a run
+ *  of deletes does not stack Undo buttons that would refuse. */
+export function toastWithUndo(msg: string, kind: ToastKind, top: HistoryTop | undefined, block?: () => string | null, family?: string): void {
   if (top === undefined) {
     toast(msg, kind); // nothing recorded, so nothing an Undo could restore
     return;
   }
   toast(`${msg} — Undo, or ${formatShortcut("⌘Z", isMacPlatform())}`, kind, {
     ttlMs: TOAST_ACTION_TTL * 2,
+    replaces: family,
     action: {
       label: "Undo",
       onClick: () => {
@@ -67,13 +69,8 @@ export function toastWithUndo(msg: string, kind: ToastKind, top: HistoryTop | un
           toast(`Can't undo — ${why}.`, "info");
           return;
         }
-        const before = new Set(s.datasets.map((d) => d.id));
+        // Trash entries stay: it lists only what is not live (lib/trashVisible.ts), so a Redo finds them there.
         s.undo();
-        // Trash sits outside history: the removal sent a copy there, and the
-        // datasets this Undo brought back are live again — leave no second
-        // copy to "Restore" later (a Redo removes them again, recoverable by
-        // Undo, not via Trash).
-        useApp.setState((st) => scrubDatasetsFromTrash(st, st.datasets.map((d) => d.id).filter((id) => !before.has(id))));
       },
     },
   });

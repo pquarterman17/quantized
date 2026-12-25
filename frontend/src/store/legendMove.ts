@@ -117,3 +117,6 @@ export function nudgeLegend(box: HTMLElement, dx: number, dy: number): void {
   useApp.setState(next);
   settle(at);
 }
+
+// The legend's keys ride this chunk: one load for both.
+export { runLegendKey } from "./legendKeyRun";

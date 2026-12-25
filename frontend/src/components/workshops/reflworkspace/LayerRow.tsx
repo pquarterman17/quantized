@@ -224,16 +224,16 @@ export default function LayerRow({
             <>
               <span className="qzk-ws-move">
                 <IconButton
-                  aria-label={`Move ${layer.name} up`}
-                  title="Move up"
+                  label={`Move ${layer.name} up`}
+                  description="Move up"
                   disabled={index <= 1}
                   onClick={() => edits.move(layer.id, index - 1)}
                 >
                   ▲
                 </IconButton>
                 <IconButton
-                  aria-label={`Move ${layer.name} down`}
-                  title="Move down"
+                  label={`Move ${layer.name} down`}
+                  description="Move down"
                   disabled={index >= count - 2}
                   onClick={() => edits.move(layer.id, index + 1)}
                 >
@@ -242,8 +242,8 @@ export default function LayerRow({
               </span>
               {allowGraded && <IconButton
                 className="qzk-ws-a-graded"
-                aria-label={`${graded ? "Graded profile of" : "Make graded:"} ${layer.name}`}
-                title={graded ? "Show the graded profile" : "Make this layer graded"}
+                label={`${graded ? "Graded profile of" : "Make graded:"} ${layer.name}`}
+                description={graded ? "Show the graded profile" : "Make this layer graded"}
                 active={graded !== undefined && open}
                 onClick={toggleGraded}
               >
@@ -252,12 +252,12 @@ export default function LayerRow({
             </>
           )}
           {index < count - 1 && (
-            <IconButton className="qzk-ws-a-add" aria-label={`Add a layer after ${layer.name}`} title="Add a layer below" onClick={() => edits.add(layer.id)}>
+            <IconButton className="qzk-ws-a-add" label={`Add a layer after ${layer.name}`} description="Add a layer below" onClick={() => edits.add(layer.id)}>
               +
             </IconButton>
           )}
           {!end && (
-            <IconButton className="qzk-ws-a-remove" aria-label={`Remove ${layer.name}`} title="Remove layer" disabled={count <= 2} onClick={() => edits.remove(layer.id)}>
+            <IconButton className="qzk-ws-a-remove" label={`Remove ${layer.name}`} description="Remove layer" disabled={count <= 2} onClick={() => edits.remove(layer.id)}>
               ✕
             </IconButton>
           )}

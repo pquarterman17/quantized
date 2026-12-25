@@ -26,10 +26,13 @@ import { beginLegendDrag, endLegendDrag, preloadLegendDrag } from "../../lib/leg
 import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
+import { IconButton } from "../primitives/IconButton";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");
 const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
 const LegendRowMenu = lazyRegion(() => import("./LegendRowMenu"), "Legend row menu"); // the right-click menu: its items load on the first right-click
+
+const ROW_KEYS = " · right-click for more · keys: Space hides, Enter renames, Ctrl+↑↓ reorders, Shift+arrows move";
 
 export interface PlotLegendProps {
   series: PlotSeriesSpec[];
@@ -293,9 +296,9 @@ export default function PlotLegend(props: PlotLegendProps) {
               polar && interactive
                 ? "Double-click: swatch edits, label renames"
                 : interactive
-                ? tool === "pointer"
-                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag: between rows to reorder, onto the plot to move the legend, onto an axis to re-plot · right-click for more"
-                  : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
+                ? (tool === "pointer"
+                    ? "Click selects · swatch or Alt+click hides/shows · double-click: swatch edits, label renames · drag: reorder, move the legend, or onto an axis"
+                    : "Click hides/shows · double-click: swatch edits, label renames · drag: reorder, or onto an axis") + ROW_KEYS
                 : undefined
             }
             style={{
@@ -314,6 +317,8 @@ export default function PlotLegend(props: PlotLegendProps) {
               // Fallback name when the label span renders empty (UX8-I).
               aria-label={live ? defaultLabel(s) : undefined}
               {...keys}
+              data-tip={live ? "Show or hide curve" : undefined}
+              title={live ? "" : undefined} // keeps the row's long native title off the swatch
               onClick={
                 live
                   ? (e) => {
@@ -335,12 +340,11 @@ export default function PlotLegend(props: PlotLegendProps) {
                 {/* ▲ always moves the row UP the list: earlier in draw order,
                     or under a waterfall (rows listed top trace first) later. */}
                 {[up, -up].map((dir) => (
-                  <button
+                  <IconButton
                     key={dir}
-                    aria-label={dir < 0 ? "Move earlier" : "Move later"}
-                    className="qz-icon-btn"
+                    label={dir < 0 ? "Move earlier" : "Move later"}
+                    description={dir < 0 ? "Move earlier (draw under)" : "Move later (draw over)"}
                     tabIndex={-1} // the legend is one tab stop: Ctrl+Up / Down reorders from the keyboard
-                    title={dir < 0 ? "Move earlier (draw under)" : "Move later (draw over)"}
                     disabled={dir < 0 ? i === 0 : i === plotted.length - 1}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -348,7 +352,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                     }}
                   >
                     {dir === up ? "▲" : "▼"}
-                  </button>
+                  </IconButton>
                 ))}
               </span>
             )}

@@ -61,7 +61,12 @@ test("@core wheel on the X axis zooms about the cursor: one undo step, the popup
   const t = 0.25; // a quarter of the way along
   const at = (v: View) => v.x[0] + t * (v.x[1] - v.x[0]);
   await page.mouse.move(plot.x + t * plot.width, ax.y + ax.height / 2);
-  for (let n = 0; n < 3; n++) await page.mouse.wheel(0, -100);
+  // Three ticks in ONE task: sent one at a time, a loaded runner can put them further apart than the burst's idle
+  // time (axisGestureDom's BURST_MS), which is then rightly two gestures and two undo steps.
+  await page.evaluate(([x, y]) => {
+    const strip = document.elementFromPoint(x, y)!;
+    for (let n = 0; n < 3; n++) strip.dispatchEvent(new WheelEvent("wheel", { clientX: x, clientY: y, deltaY: -100, bubbles: true, cancelable: true }));
+  }, [plot.x + t * plot.width, ax.y + ax.height / 2] as const);
   await expect.poll(async () => (await view(page)).history).toBe(start.history + 1); // one burst, one step
   const zoomed = await view(page);
   expect(zoomed.x[1] - zoomed.x[0]).toBeCloseTo((start.x[1] - start.x[0]) / 1.18 ** 3, 6);

@@ -202,6 +202,8 @@ function applyDecorBlock(decor: DecorBlock | undefined, s: StoreGet): void {
   }
   if (decor.legend) {
     if (decor.legend.pos !== undefined) state.setLegendPos(decor.legend.pos);
+    // A corner alone means no hand placement: a dragged one would win over it (this clears the frame anchor too).
+    if (decor.legend.pos !== undefined && decor.legend.xy === undefined && decor.legend.frameXY === undefined) state.setLegendXY(null);
     if (decor.legend.xy !== undefined) state.setLegendXY(decor.legend.xy);
     if (decor.legend.frameXY !== undefined) state.setLegendFrameXY(decor.legend.frameXY); // after xy: each clears the other
     // decor.legend.title: no setLegendTitle action exists — see module doc.

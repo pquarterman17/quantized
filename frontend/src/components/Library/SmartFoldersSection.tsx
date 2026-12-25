@@ -14,6 +14,7 @@ import { folderPathLabel } from "../../lib/foldertree";
 import { smartFolderMembers } from "../../lib/smartfolders";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   /** Click a tag chip inside a member row to filter the library to it. */
@@ -70,8 +71,7 @@ export default function SmartFoldersSection({ onFilterTag }: Props) {
         <span className="qzk-lib-title" style={{ flex: 1, padding: "4px 6px" }}>
           Smart folders
         </span>
-        <button
-          className="qz-btn qz-ghost qz-sm"
+        <Button variant="ghost" size="sm"
           aria-label="New smart folder"
           title="New smart folder…"
           onClick={() => {
@@ -81,7 +81,7 @@ export default function SmartFoldersSection({ onFilterTag }: Props) {
           }}
         >
           ＋
-        </button>
+        </Button>
       </div>
       {smartFolders.map((sf) => {
         const members = smartFolderMembers(datasets, sf);
@@ -102,8 +102,7 @@ export default function SmartFoldersSection({ onFilterTag }: Props) {
                 <span className="qzk-group-name">☆ {sf.name}</span>
                 <span className="qzk-group-count">{members.length}</span>
               </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              <Button variant="ghost" size="sm"
                 aria-label="Edit smart folder"
                 title="Edit smart folder…"
                 onClick={() => {
@@ -113,15 +112,14 @@ export default function SmartFoldersSection({ onFilterTag }: Props) {
                 }}
               >
                 ✎
-              </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              </Button>
+              <Button variant="ghost" size="sm"
                 aria-label="Delete smart folder"
                 title="Delete smart folder (datasets are untouched)"
                 onClick={() => removeRowSafely(containerRef.current, () => removeSmartFolder(sf.id))}
               >
                 ×
-              </button>
+              </Button>
             </div>
             {open &&
               members.map((d) => (

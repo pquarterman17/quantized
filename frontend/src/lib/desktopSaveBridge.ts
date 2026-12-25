@@ -86,6 +86,11 @@ export function saveErrorStatus(error: string): string {
   return `save failed — ${error}`;
 }
 
+/** The write's own "ask first" refusals (desktop_file_identity.py). */
+export function isNotOurs(error: string): boolean {
+  return error === "changed on disk" || error === "not saved here";
+}
+
 function isRefusal(error: string): boolean {
   return REFUSAL_PREFIXES.some((prefix) => error.startsWith(prefix));
 }
@@ -153,16 +158,18 @@ export async function saveProjectAs(
  *  to this function's pre-I2 behavior. A `SaveRefused` is the backend
  *  declining the destination itself (a declared raw source) — distinct from
  *  both `null` and `LOCK_LOST`, since the caller must say why and must not
- *  fall back to a download. */
+ *  fall back to a download. `quick`: a save that follows no
+ *  dialog, so the backend drops an answer left by an abandoned Save As. */
 export async function saveProjectTo(
   path: string,
   contents: string,
   lockToken?: string,
+  quick = false,
 ): Promise<SaveProjectResult | LockLost | SaveRefused | null> {
   const bridge = api();
   if (!bridge?.write_project_file) return null;
   try {
-    const out = await bridge.write_project_file(path, contents, lockToken ?? "");
+    const out = await bridge.write_project_file(path, contents, lockToken ?? "", quick);
     const error = str(out.error);
     if (error === "lock lost") return LOCK_LOST;
     // P1.2 box 4, self-review on #291: the WRITE can refuse too — the
@@ -170,7 +177,7 @@ export async function saveProjectTo(
     // the frontend pre-check and the dialog's cached set never matched).
     // A refusal must reach the caller as one, never as a generic `null`
     // that Save As would turn into a browser download with an OK toast.
-    if (error !== null && isRefusal(error)) return { refused: error };
+    if (error !== null && (isRefusal(error) || isNotOurs(error))) return { refused: error };
     if (!bool(out.ok)) return null;
     return { path: str(out.path) ?? path };
   } catch {

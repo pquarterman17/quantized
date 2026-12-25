@@ -5,9 +5,9 @@
 // different format filter depending on which Import command they chose.
 
 import { waitFor } from "@testing-library/react";
-import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell } from "../test/fakeShell";
 
 import { buildFileCommands } from "./fileCommands";
 import { importFile, uploadFile } from "../lib/api";
@@ -31,8 +31,7 @@ const data = (t: number[]): DataStruct => ({ time: t, values: t.map((v) => [v]),
 const ds = (id: string, name: string, workbookId: string): Dataset => ({ id, name, workbookId, data: data([0]) });
 const run = (id: string) => buildFileCommands(useApp.getState).find((c) => c.id === id)!.run();
 
-let shell: ShellKind = "pywebview";
-const setShell = (paths: string[]): void => setShellOf(shell, { pick_files: async () => ({ paths }) });
+const attach = (paths: string[]): void => setShell({ pick_files: async () => ({ paths }) });
 
 beforeEach(() => {
   vi.mocked(openFilePicker).mockReset();
@@ -43,18 +42,14 @@ beforeEach(() => {
   useApp.setState({ datasets: [], workbooks: [], activeId: null, history: [], future: [], status: "idle" });
 });
 afterEach(() => {
-  setShellOf(shell, null);
+  setShell(null);
 });
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("Import as sheets", () => {
   it("on desktop imports the natively picked paths (no browser picker) into one workbook", async () => {
-    setShell(["/d/a.csv", "/d/b.csv"]);
+    attach(["/d/a.csv", "/d/b.csv"]);
     const importPaths = vi.fn(async (_paths: string[], _opts?: unknown) => {
       useApp.setState((s) => ({
         datasets: [...s.datasets, ds("a", "a.csv", "wb-a"), ds("b", "b.csv", "wb-b")],
@@ -79,7 +74,7 @@ describe("Import as sheets", () => {
 
 describe("Import & append", () => {
   it("on desktop appends the natively picked paths into ONE dataset", async () => {
-    setShell(["/d/a.dat", "/d/b.dat"]);
+    attach(["/d/a.dat", "/d/b.dat"]);
     vi.mocked(importFile).mockImplementation(async (p: string) => (p.endsWith("a.dat") ? data([1, 2]) : data([3, 4])));
     run("import-append");
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(1));
@@ -91,7 +86,7 @@ describe("Import & append", () => {
   });
 
   it("on desktop a cancelled dialog imports nothing and opens no browser picker", async () => {
-    setShell([]);
+    attach([]);
     run("import-append");
     await new Promise((r) => setTimeout(r, 20));
     expect(openFilePicker).not.toHaveBeenCalled();

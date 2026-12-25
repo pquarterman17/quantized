@@ -228,10 +228,10 @@ export default function PlotObjectsCard() {
           <span className="qz-v" title={curveName(channel)} style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
             {active.data.labels[channel] ?? `Channel ${channel + 1}`}
           </span>
-          <IconButton aria-label={`Move ${curveName(channel)} up`} title="Move up" disabled={i === 0} onClick={() => moveCurve(channel, -1)}>↑</IconButton>
-          <IconButton aria-label={`Move ${curveName(channel)} down`} title="Move down" disabled={i === channels.length - 1} onClick={() => moveCurve(channel, 1)}>↓</IconButton>
+          <IconButton label={`Move ${curveName(channel)} up`} description="Move up" disabled={i === 0} onClick={() => moveCurve(channel, -1)}>↑</IconButton>
+          <IconButton label={`Move ${curveName(channel)} down`} description="Move down" disabled={i === channels.length - 1} onClick={() => moveCurve(channel, 1)}>↓</IconButton>
           <Button size="sm" aria-label={`${curveName(channel)} on ${y2Keys?.includes(channel) ? "Y2" : "Y"} axis`} title="Toggle the curve between the Y and Y2 axes" onClick={() => toggleCurveAxis(channel)}>{y2Keys?.includes(channel) ? "Y2" : "Y"}</Button>
-          <IconButton aria-label={`${curveName(channel)} properties`} title="Properties" onClick={(e) => openSeriesProperties(e.currentTarget.ownerDocument, channel, statBox ? active.data.labels[channel] : undefined)}>⚙</IconButton>
+          <IconButton label={`${curveName(channel)} properties`} description="Properties" onClick={(e) => openSeriesProperties(e.currentTarget.ownerDocument, channel, statBox ? active.data.labels[channel] : undefined)}>⚙</IconButton>
         </div>
       ))}
 
@@ -250,9 +250,9 @@ export default function PlotObjectsCard() {
             onClick={() => { setSelection(new Set([annotationKey(a.id)])); setSelectedShapeId(null); setSelectedAnnotationId(a.id); }}
             style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", textAlign: "left" }}
           >{a.text}</button>
-          <IconButton aria-label={`Duplicate annotation ${ai + 1}`} title="Duplicate" onClick={() => duplicateAnnotation(a)}>⧉</IconButton>
-          <IconButton aria-label={`Annotation ${ai + 1} properties`} title="Properties" onClick={() => { setSelectedAnnotationId(a.id); setStatus("Annotation selected; edit it in Annotations below"); }}>⚙</IconButton>
-          <IconButton aria-label={`Delete annotation ${ai + 1}`} title="Delete" onClick={() => removeAnnotation(a.id)}>×</IconButton>
+          <IconButton label={`Duplicate annotation ${ai + 1}`} description="Duplicate" onClick={() => duplicateAnnotation(a)}>⧉</IconButton>
+          <IconButton label={`Annotation ${ai + 1} properties`} description="Properties" onClick={() => { setSelectedAnnotationId(a.id); setStatus("Annotation selected; edit it in Annotations below"); }}>⚙</IconButton>
+          <IconButton label={`Delete annotation ${ai + 1}`} description="Delete" onClick={() => removeAnnotation(a.id, true)}>×</IconButton>
         </div>
       ))}
 
@@ -271,9 +271,9 @@ export default function PlotObjectsCard() {
             onClick={() => { setSelection(new Set([shapeKey(shape.id)])); setSelectedAnnotationId(null); setSelectedShapeId(shape.id); }}
             style={{ flex: 1, textAlign: "left" }}
           >{shape.kind}</button>
-          <IconButton aria-label={`Duplicate shape ${si + 1}`} title="Duplicate" onClick={() => { const { id: _id, ...copy } = shape; addShape(copy); }}>⧉</IconButton>
-          <IconButton aria-label={`Shape ${si + 1} properties`} title="Properties" onClick={() => { setSelectedShapeId(shape.id); setStatus("Shape selected; edit it in Shapes below"); }}>⚙</IconButton>
-          <IconButton aria-label={`Delete shape ${si + 1}`} title="Delete" onClick={() => removeShape(shape.id)}>×</IconButton>
+          <IconButton label={`Duplicate shape ${si + 1}`} description="Duplicate" onClick={() => { const { id: _id, ...copy } = shape; addShape(copy); }}>⧉</IconButton>
+          <IconButton label={`Shape ${si + 1} properties`} description="Properties" onClick={() => { setSelectedShapeId(shape.id); setStatus("Shape selected; edit it in Shapes below"); }}>⚙</IconButton>
+          <IconButton label={`Delete shape ${si + 1}`} description="Delete" onClick={() => removeShape(shape.id, true)}>×</IconButton>
         </div>
       ))}
     </Card>

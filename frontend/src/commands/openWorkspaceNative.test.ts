@@ -7,9 +7,9 @@
 // cancel is a no-op (never a picker fallback), and a genuine native open
 // records a Recent Projects entry.
 
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell as attachShell } from "../test/fakeShell";
 
 import { buildFileCommands } from "./fileCommands";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
@@ -28,9 +28,8 @@ vi.mock("../lib/openFilePicker", async (orig) => ({
 interface FakeApi {
   open_project_file?: (dir?: string) => Promise<Record<string, unknown>>;
 }
+const setShell = (api: FakeApi | null): void => attachShell(api);
 
-let shell: ShellKind = "pywebview";
-const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 const WS = JSON.stringify({ format: WORKSPACE_FORMAT, version: 3, datasets: [], folders: [] });
 
@@ -97,11 +96,7 @@ beforeEach(() => {
   });
 });
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("open-workspace — native branch", () => {
   it("imports the natively picked workspace and never opens the browser picker", async () => {

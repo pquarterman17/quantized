@@ -1,13 +1,13 @@
 // New P1.1 desktopBridge.ts surface (`openFiles`, `probe`, `openProject`,
-// `readProject`, `saveProjectAs`, `saveProjectTo`). Mocks `window.pywebview`
+// `readProject`, `saveProjectAs`, `saveProjectTo`). Fakes the shell's bridge
 // the same way lib/importEntry.test.ts mocks it for the pre-existing
 // `pick_files` surface. The one rule every test here is really checking:
 // `null` ("no usable bridge") and a well-formed cancel/empty result must
 // never collapse into each other.
 
-import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell as attachShell } from "../test/fakeShell";
 
 import {
   CANCELLED,
@@ -35,18 +35,13 @@ interface FakeApi {
   save_file_dialog?: (name?: string) => Promise<Record<string, unknown>>;
   write_project_file?: (path: string, content: string, lockToken?: string) => Promise<Record<string, unknown>>;
 }
+const setShell = (api: FakeApi | null): void => attachShell(api);
 
-let shell: ShellKind = "pywebview";
-const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 beforeEach(() => setShell(null));
 afterEach(() => setShell(null));
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("probe — no bridge", () => {
   it("reports unavailable", async () => {
@@ -189,12 +184,6 @@ describe("pickSaveDestination", () => {
     expect(seen).toEqual([["w.dwk", "/data/runs"], ["w.dwk", ""]]);
   });
 
-  // pywebview only: the HTTP shell always has every route.
-  it.skipIf(kind === "http")("returns null when the shell exposes only one of the two required methods", async () => {
-    setShell({ save_file_dialog: async () => ({ path: "/p/w.dwk" }) });
-    expect(await pickSaveDestination("w.dwk")).toBeNull();
-  });
-
   it("returns the dialog's own refusal reason — NOT a silent CANCELLED — when it reports an error with no path (P1.2 box 4)", async () => {
     setShell({
       save_file_dialog: async () => ({
@@ -301,14 +290,14 @@ describe("saveProjectTo", () => {
       const write = vi.fn(async (path: string) => ({ ok: true, path }));
       setShell({ write_project_file: write });
       await saveProjectTo("/p/w.dwk", "{}", "the-token");
-      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "the-token");
+      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "the-token", false);
     });
 
     it("passes an empty string when no token is supplied — pre-I2 behavior preserved", async () => {
       const write = vi.fn(async (path: string) => ({ ok: true, path }));
       setShell({ write_project_file: write });
       await saveProjectTo("/p/w.dwk", "{}");
-      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "");
+      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "", false);
     });
 
     it('returns LOCK_LOST (not null) when the backend reports "lock lost"', async () => {
@@ -358,7 +347,7 @@ describe("pickRelinkDirectory", () => {
         throw new Error("boom");
       },
     });
-    expect(await pickRelinkDirectory()).toEqual({ error: kind === "http" ? "HttpError: Error: boom" : "Error: boom" });
+    expect(await pickRelinkDirectory()).toEqual({ error: "HttpError: Error: boom" });
   });
 });
 

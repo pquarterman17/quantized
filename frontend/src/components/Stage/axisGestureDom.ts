@@ -232,13 +232,15 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     focused = { plot: adapter.plots().indexOf(a.u), key: a.key };
     label(a.u, a.key, a.el);
   };
-  // A press or a key anywhere commits a pending burst FIRST: it may switch the dataset, autoscale, or undo. Not the
-  // keys that continue the burst: a held modifier repeats its keydown, and the burst's own axis takes plain keys.
+  // A press or a key anywhere commits a pending burst FIRST: it may switch the dataset, autoscale, or undo. Not a held
+  // modifier (it repeats its keydown), nor the arrows / plus / minus that continue the burst on its own axis.
   const settle = (e: Event) => {
-    if (e.type === "pointerdown") return flush();
+    if (!burst || e.type === "pointerdown") return flush();
     const k = e as KeyboardEvent;
     if (MODIFIERS.has(k.key)) return;
-    if (k.ctrlKey || k.metaKey || k.target !== burst?.a.el) flush();
+    const { el, horizontal, len } = burst.a;
+    const more = k.target === el && !k.ctrlKey && !k.metaKey && !k.altKey && keyIntent(k.key, horizontal, len);
+    if (!more || more === "auto") flush();
   };
   // A focus or press anywhere else forgets the remembered axis (a rebuilt plot then steals nothing).
   const forget = (e: Event) => {

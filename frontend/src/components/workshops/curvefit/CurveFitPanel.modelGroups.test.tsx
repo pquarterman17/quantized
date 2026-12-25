@@ -3,6 +3,7 @@
 // with each alias spelled out and the custom equations last.
 
 import { render, screen, within } from "@testing-library/react";
+import { modelOption, modelsListed, openModelPicker } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listFitModels } from "../../../lib/api/curvefit";
@@ -39,15 +40,12 @@ describe("CurveFitPanel — the model list is grouped by Origin category (re-aud
       ],
     });
     render(<CurveFitPanel />);
-    const picker = await screen.findByRole("combobox", { name: "Model" });
-    // The "Add a model to compare" picker lists the same models, so an unscoped
-    // role query can find an option twice once both pickers have populated
-    // (it flaked under full-suite load). Assert on the Model picker alone.
-    await within(picker).findByRole("option", { name: "ExpDec1" });
+    const picker = await modelsListed("ExpDec1");
+    expect(picker).toHaveAttribute("data-value", "Linear");
+    openModelPicker(picker);
     // Both twins listed: same curve, different parameters (e2e and Quick Fit pick this one by value).
-    expect(within(picker).getByRole("option", { name: "Exponential Decay (ExpDec1's curve; A, τ, C)" })).toHaveValue("Exponential Decay");
-    const groups = [...picker.querySelectorAll("optgroup")].map((g) => g.label);
-    expect(groups).toEqual(["Polynomial", "Exponential", "Custom equations"]);
-    expect((picker as HTMLSelectElement).value).toBe("Linear");
+    expect(modelOption("Exponential Decay")).toHaveAccessibleName("Exponential Decay (ExpDec1's curve; A, τ, C)");
+    const groups = within(screen.getByRole("listbox", { name: "Models" })).getAllByRole("group");
+    expect(groups.map((g) => g.firstChild?.textContent)).toEqual(["Polynomial", "Exponential", "Custom equations"]);
   });
 });

@@ -13,6 +13,7 @@ import { useApp } from "../../store/useApp";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import FigurePdfTick from "./FigurePdfTick";
 import { warmFigureLifecycle } from "../../store/figureLifecycleLazy";
+import { Button } from "../primitives/ButtonSelect";
 
 // Open, rename, duplicate, delete and preview-in-place run in the figure lifecycle bodies; start their load (bundle diet slice 36).
 void warmFigureLifecycle();
@@ -76,8 +77,7 @@ export default function EditableFiguresSection() {
                 {frozenFigureNote(document) ? ` · ${frozenFigureNote(document)}` : ""}
               </span>
             </button>
-            <button
-              className="qz-btn qz-ghost qz-sm"
+            <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24 }}
               aria-label={`Preview "${document.name}" in Publication Preview`}
               title={sessionBusy ? SESSION_BUSY_MSG : (unavailable ?? `open "${document.name}" in Publication Preview; Apply updates it in place`)}
@@ -85,9 +85,8 @@ export default function EditableFiguresSection() {
               onClick={() => previewInPlace(document.id)}
             >
               ⎙
-            </button>
-            <button
-              className="qz-btn qz-ghost qz-sm"
+            </Button>
+            <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24 }}
               aria-label="Rename figure"
               title="rename editable figure"
@@ -104,18 +103,16 @@ export default function EditableFiguresSection() {
               }}
             >
               ✎
-            </button>
-            <button
-              className="qz-btn qz-ghost qz-sm"
+            </Button>
+            <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24 }}
               aria-label="Duplicate figure"
               title="duplicate editable figure"
               onClick={() => duplicate(document.id)}
             >
               ⧉
-            </button>
-            <button
-              className="qz-btn qz-ghost qz-sm"
+            </Button>
+            <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24, marginLeft: 6 }}
               aria-label="Delete figure"
               title="delete editable figure (undo available)"
@@ -144,7 +141,7 @@ export default function EditableFiguresSection() {
               }}
             >
               ×
-            </button>
+            </Button>
           </div>
         );
       })}

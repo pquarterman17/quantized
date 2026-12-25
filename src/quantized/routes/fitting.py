@@ -17,8 +17,8 @@ from numpy.typing import NDArray
 from pydantic import BaseModel
 
 from quantized.calc.fit_autoguess import auto_guess
-from quantized.calc.fit_bootstrap import fit_posterior
 from quantized.calc.fit_collapse import flag_pole_collapse
+from quantized.calc.fit_constraints import active_ties, free_bounds, tied_curve_fit
 from quantized.calc.fit_equation import (
     EquationSyntaxError,
     check_param_vectors,
@@ -30,6 +30,7 @@ from quantized.calc.fit_equation import (
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
 from quantized.calc.fit_holds import check_start_rows, check_vector_lengths
+from quantized.calc.fit_model_formulas import model_catalog
 from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_peak_range import attach_peak_range_notes
 from quantized.calc.fit_scan import scan_models
@@ -76,6 +77,8 @@ class FitRequest(FitOptions, XYSource):
     resolution: list[float] | None = None
     resolution_kind: Literal["pinhole", "slit"] = "pinhole"
     resolution_name: str = ""
+    # One per parameter: "" = free, else an expression of free ones ("2*amp", "p1+0.5").
+    constraints: list[str] | None = None
 
 
 def _require_model(name: str) -> None:
@@ -86,21 +89,7 @@ def _require_model(name: str) -> None:
 @router.get("/models")
 def list_models() -> dict[str, Any]:
     """Registry of fit models with their parameter names and defaults."""
-    models = [
-        {
-            "name": name,
-            "category": spec["category"],
-            "paramNames": spec["paramNames"],
-            "nParams": spec["nParams"],
-            "p0": spec["p0"],
-            "lb": spec["lb"],
-            "ub": spec["ub"],
-            "hold": [i in spec.get("hold", ()) for i in range(spec["nParams"])],
-            "note": spec.get("note", ""),
-        }
-        for name, spec in FIT_MODELS.items()
-    ]
-    return {"models": to_jsonable(models)}
+    return {"models": to_jsonable(model_catalog())}
 
 
 @router.post("/autoguess")
@@ -116,7 +105,7 @@ def autoguess(req: GuessRequest, response: Response) -> dict[str, Any]:
 def fit(req: FitRequest, response: Response) -> dict[str, Any]:
     """Bounded nonlinear least-squares fit of a named model to (x, y)."""
     _require_model(req.model)
-    req = req.model_copy(update={"fixed": default_fixed(req.model, req.fixed)})
+    req = req.model_copy(update={"fixed": default_fixed(req.model, req.fixed, req.constraints)})
     x, y, dy_col, w_col = source_xyw(req, response, req.dy_channel, req.weights_channel)
 
     smear, smeared_fcn = smearing_for(req.model, x, req)
@@ -130,16 +119,24 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
         check_vector_lengths(
             req.model, FIT_MODELS[req.model]["paramNames"],
             p0=req.p0, lower=req.lower, upper=req.upper, fixed=req.fixed,
+            constraints=req.constraints,
         )
         auto = req.p0 is None
         p0 = req.p0 if req.p0 is not None else auto_guess(req.model, x, y)
         lower, upper = with_domain_bounds(req.model, req.lower, req.upper)
         # curve_fit would clip a held start into its bounds and still call it
         # held; refuse instead (P2.7 review, shared with /equation/fit).
-        check_start_rows(FIT_MODELS[req.model]["paramNames"], p0, req.fixed, lower, upper)
+        names, ties = FIT_MODELS[req.model]["paramNames"], active_ties(req.constraints)
+        check_start_rows(
+            names, p0, req.fixed, free_bounds(ties, lower), free_bounds(ties, upper))
         weights = resolve_weights(req, len(x), dy_col, w_col)
 
         def run(start: Sequence[float]) -> dict[str, Any]:
+            if ties:
+                return tied_curve_fit(
+                    x, y, model_fcn, start, ties, names, lower=lower, upper=upper,
+                    weights=weights, fixed=req.fixed, calc_errors=req.calc_errors,
+                    **stats_kwargs(req))
             return curve_fit(
                 x,
                 y,
@@ -391,45 +388,6 @@ def scan_job(req: ScanRequest) -> dict[str, Any]:
         return {"job_id": jobs.submit(run_job)}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
-
-
-class PosteriorRequest(BaseModel):
-    model: str
-    x: list[float]
-    y: list[float]
-    p0: list[float]
-    num_steps: int = 10000
-    burn_in: int = 1000
-    seed: int = 0
-    lower: list[float] | None = None
-    upper: list[float] | None = None
-
-
-@router.post("/posterior")
-def posterior(req: PosteriorRequest) -> dict[str, Any]:
-    """MCMC posterior for a registry-model fit (calc.fit_bootstrap.fit_posterior)."""
-    _require_model(req.model)
-
-    def model_fcn(xa: NDArray[np.float64], p: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(evaluate(req.model, xa, p), dtype=float)
-
-    try:
-        lower, upper = with_domain_bounds(req.model, req.lower, req.upper)
-        return to_jsonable(  # type: ignore[no-any-return]
-            fit_posterior(
-                np.asarray(req.x, dtype=float),
-                np.asarray(req.y, dtype=float),
-                model_fcn,
-                req.p0,
-                num_steps=req.num_steps,
-                burn_in=req.burn_in,
-                seed=req.seed,
-                lower=lower,
-                upper=upper,
-            )
-        )
-    except CALC_ERRORS as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 # ── Find X from Y / Y from X on a fitted curve (MAIN #15) ──────────────────

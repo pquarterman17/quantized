@@ -4,6 +4,7 @@
 
 import { createContext, useContext } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../primitives/ButtonSelect";
 
 /** The popup frame's footer (`FigureDialogs`): the buttons render THERE, below the scrolling body, so they are always in view.
  *  `undefined` = no frame (a popup mounted alone): the buttons stay where the popup put them; `null` = the footer is not mounted yet. */
@@ -16,9 +17,9 @@ export default function ApplyButtons({
   if (slot === null) return null;
   const buttons = (
     <span style={{ display: "flex", gap: 6 }}>
-      <button type="button" className="qz-btn qz-primary" onClick={onOk} disabled={disabled} aria-describedby={describedBy}>OK</button>
-      <button type="button" className="qz-btn" onClick={onCancel}>Cancel</button>
-      <button type="button" className="qz-btn" onClick={onApply} disabled={disabled} aria-describedby={describedBy}>Apply</button>
+      <Button type="button" variant="primary" onClick={onOk} disabled={disabled} aria-describedby={describedBy}>OK</Button>
+      <Button type="button" onClick={onCancel}>Cancel</Button>
+      <Button type="button" onClick={onApply} disabled={disabled} aria-describedby={describedBy}>Apply</Button>
     </span>
   );
   return slot ? createPortal(buttons, slot) : buttons;

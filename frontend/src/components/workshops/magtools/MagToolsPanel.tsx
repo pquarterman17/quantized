@@ -167,7 +167,7 @@ function MagToolsBody() {
             <Button
               variant="primary"
               size="sm"
-              disabled={!m.active || m.busy || !m.bgPath}
+              disabled={!m.active || m.busy || !m.bgPath} disabledReason={!m.active ? "Select a dataset first." : m.busy ? "Still working; wait for it to finish." : !m.bgPath && "Choose a background file."}
               onClick={() => void m.subtractBackground()}
             >
               {m.busy ? "Working…" : "Subtract background →"}

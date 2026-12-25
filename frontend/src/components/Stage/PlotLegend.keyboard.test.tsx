@@ -1,9 +1,9 @@
 // The legend's click-to-hide entries were mouse-only (a clickable row with no
-// role or tab stop). Each entry's toggle is now a checkbox: Space/Enter toggle
-// with the click's own last-visible guard; the row's menu (Shift+F10) renames.
+// role or tab stop). Each entry's toggle is now a checkbox: Space toggles with
+// the click's own last-visible guard, Enter types the label; the row's menu (Shift+F10) renames.
 
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PlotLegend from "./PlotLegend";
 import { preloadContextMenu } from "../overlays/ContextMenuLazy";
@@ -30,8 +30,9 @@ beforeEach(() => {
 const legend = () => <PlotLegend series={series} plotted={[0, 1]} hidden={series.map((_, i) => useApp.getState().hiddenChannels.includes(i))} />;
 
 describe("PlotLegend entries by keyboard", () => {
-  it("Space toggles a series and the last visible one stays; Enter types its label", () => {
+  it("Space toggles a series and the last visible one stays; Enter types its label", async () => {
     const { rerender } = render(legend());
+    await act(() => vi.dynamicImportSettled()); // the legend fetches what its keys do when it mounts
     const b = screen.getByRole("checkbox", { name: "B" });
     expect(fireEvent.keyDown(b, { key: " " })).toBe(false); // handled: no page scroll
     expect(useApp.getState().hiddenChannels).toEqual([1]);
@@ -44,6 +45,13 @@ describe("PlotLegend entries by keyboard", () => {
     fireEvent.keyDown(screen.getByRole("checkbox", { name: "A" }), { key: "Enter" });
     expect(useInPlaceText.getState().spec).toMatchObject({ text: "A", label: "Legend label for A" });
     expect(useApp.getState().hiddenChannels).toEqual([]);
+  });
+
+  it.each(["pointer", "zoom"] as const)("a row's tooltip lists its keys, Enter's rename among them (%s tool)", (plotTool) => {
+    useApp.setState({ plotTool });
+    render(legend());
+    const row = screen.getByRole("checkbox", { name: "A" }).closest(".it")!;
+    expect(row.getAttribute("title")).toContain("keys: Space hides, Enter renames, Ctrl+↑↓ reorders, Shift+arrows move");
   });
 
   it("other keys pass through, and the context-menu key reaches Rename", async () => {

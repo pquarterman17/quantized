@@ -19,4 +19,4 @@ export type ContextMenuItem =
   | { header: string }
   | { swatches: Swatch[] }
   | { label: string; submenu: ContextMenuItem[]; disabled?: boolean; title?: string }
-  | { label: string; run: () => void; disabled?: boolean; danger?: boolean; checked?: boolean; title?: string; shortcutLabel?: string }; // title: disabled-reason tooltip (L0.36)
+  | { label: string; run: () => void; disabled?: boolean; danger?: boolean; checked?: boolean; radio?: boolean; title?: string; shortcutLabel?: string }; // title: the disabled reason (L0.36), else a tooltip. radio: `checked` is one choice of a group

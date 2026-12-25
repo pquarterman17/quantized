@@ -5,7 +5,7 @@
 
 import { openFigureDialog, type AxisId } from "./figureDialogs";
 import { markNavUndoable } from "./historyNav";
-import { pairViewStep } from "./historyPair";
+import { pairViewStep, recordPairedView } from "./historyPair";
 import { useApp } from "./useApp";
 import { axisDraft } from "../lib/axisDialogModel";
 import type { AxisDomain } from "../lib/axisGesture";
@@ -79,7 +79,7 @@ export function commitViewAxis(key: string, range: Range, verb: AxisVerb, held: 
   s.recordHistory(`${verb} ${AXIS_NAME(key)} axis`);
   const entry = useApp.getState().history.at(-1);
   const viewTop = useApp.getState().viewHistory.at(-1);
-  s.recordView(before, after);
+  recordPairedView(() => s.recordView(before, after));
   const step = useApp.getState().viewHistory.at(-1);
   if (entry && step && step !== viewTop) pairViewStep(entry.snapshot, step);
   // Back view clears both tick steps; the axis that did not move keeps its own.

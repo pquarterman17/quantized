@@ -101,12 +101,36 @@ describe("a wheel burst on an axis", () => {
     vi.useFakeTimers();
     const { el, commit, detach } = setup();
     wheel(el);
-    el.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
-    expect(commit).not.toHaveBeenCalled();
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
+    expect(commit).toHaveBeenCalledTimes(0);
     let seen = -1;
     document.body.addEventListener("keydown", () => (seen = commit.mock.calls.length), { once: true });
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(seen).toBe(1);
+    detach();
+  });
+
+  it.each([
+    ["a plain letter", { key: "a" }],
+    ["Alt+Left", { key: "ArrowLeft", altKey: true }],
+  ])("commits before %s on its own axis runs", (_name, init) => {
+    vi.useFakeTimers();
+    const { el, commit, detach } = setup();
+    wheel(el);
+    let seen = -1;
+    document.addEventListener("keydown", () => (seen = commit.mock.calls.length), { once: true });
+    el.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+    expect(seen).toBe(1);
+    detach();
+  });
+
+  it("keeps a pan burst open for its own arrows", () => {
+    vi.useFakeTimers();
+    const { el, commit, detach } = setup();
+    for (let n = 0; n < 3; n++) el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    expect(commit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(500);
+    expect(commit).toHaveBeenCalledTimes(1);
     detach();
   });
 });

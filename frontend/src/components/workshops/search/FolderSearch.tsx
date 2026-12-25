@@ -10,6 +10,7 @@ import { searchProjectFolder, type FolderSearchResponse } from "../../../lib/api
 import { hasDesktopShell, pickNativeDirectory } from "../../../lib/desktopBridge";
 import { plural } from "../../../lib/plural";
 import { NumberField } from "../../primitives/NumberField";
+import { Button } from "../../primitives/ButtonSelect";
 
 const baseName = (p: string): string => p.split(/[\\/]/).pop() ?? p;
 
@@ -52,8 +53,8 @@ export default function FolderSearch({ query }: { query: string }) {
         <NumberField numeric={false} value={folder} width={hasDesktopShell() ? 230 : 290}
           placeholder="folder of saved projects (.dwk)" title="Folder to search; its sub-folders are searched too"
           onChange={setFolder} />
-        {hasDesktopShell() && <button className="qz-btn" onClick={() => void browse()}>Browse…</button>}
-        <button className="qz-btn" disabled={!ready} onClick={() => void run()}>Search</button>
+        {hasDesktopShell() && <Button onClick={() => void browse()}>Browse…</Button>}
+        <Button disabled={!ready} onClick={() => void run()}>Search</Button>
       </div>
       {!ready && !busy && (
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>
@@ -73,7 +74,7 @@ export default function FolderSearch({ query }: { query: string }) {
               <div style={{ display: "flex", gap: 6, alignItems: "baseline" }}>
                 <span className="qzk-menu-trunc" style={{ flex: 1, fontWeight: 600 }} title={m.path}>{m.relpath}</span>
                 <span className="qz-shortcut">{m.hit_count} hit{plural(m.hit_count)}</span>
-                <button className="qz-btn" onClick={() => void open(m.path)}>Open</button>
+                <Button onClick={() => void open(m.path)}>Open</Button>
               </div>
               {m.hits.map((h, i) => (
                 <div key={i} className="qzk-ds-meta" style={{ display: "flex", gap: 6 }}>

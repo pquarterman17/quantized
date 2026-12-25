@@ -9,6 +9,8 @@ export interface FitParameterRow {
   value: number | null;
   error: number | null;
   fixed: boolean;
+  /** The expression this parameter was tied to; absent = free. */
+  tie?: string;
 }
 
 export function fitParameterRows(spec: FitSpec, names: readonly string[] = []): FitParameterRow[] {
@@ -18,6 +20,7 @@ export function fitParameterRows(spec: FitSpec, names: readonly string[] = []): 
     value: spec.params?.[index] ?? null,
     error: spec.errors?.[index] ?? null,
     fixed: spec.fixed?.[index] === true,
+    ...(spec.constraints?.[index] ? { tie: spec.constraints[index] } : {}),
   }));
 }
 

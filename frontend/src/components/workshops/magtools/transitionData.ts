@@ -1,6 +1,7 @@
 // The Transition tab's pure parts: what the inputs must be, how a result is written
 // as text, the result table as a worksheet, and the marks drawn on the plot.
 
+import type { OriginDesignation } from "../../../lib/columnmeta";
 import { detectMagXKind, magXAxis } from "../../../lib/magDataKind";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { TransitionBranch, TransitionResponse, TransitionRow } from "../../../lib/api/magneticTransition";
@@ -111,14 +112,40 @@ export function transitionTable(res: TransitionResponse, file: string): DataStru
   };
 }
 
-/** Smoothed M and dM/dT of every branch, to plot under the transition. */
-export function transitionCurves(res: TransitionResponse, yLabel: string, yUnit: string): DataStruct | null {
-  const b = res.branches[0];
-  if (!b) return null;
+/** Smoothed M and dM/dT of every branch, to plot under the transition. Each branch has its own temperature grid,
+ *  so a second and later branch brings its own X column (`columnDesignations`); short branches end in gaps. */
+export function transitionCurves(
+  res: TransitionResponse, yLabel: string, yUnit: string,
+): { data: DataStruct; columnDesignations: Record<number, OriginDesignation> } | null {
+  const first = res.branches[0];
+  if (!first) return null;
+  const many = res.branches.length > 1;
+  const rows = Math.max(...res.branches.map((b) => b.curve.t.length));
+  const pad = (v: readonly number[]): number[] => Array.from({ length: rows }, (_, i) => v[i] ?? Number.NaN);
+  const labels: string[] = [];
+  const units: string[] = [];
+  const cols: number[][] = [];
+  const columnDesignations: Record<number, OriginDesignation> = {};
+  res.branches.forEach((b, i) => {
+    const tag = many ? ` [${b.label}]` : "";
+    if (i > 0) {
+      columnDesignations[cols.length] = "X";
+      labels.push(`Temperature${tag}`); units.push("K"); cols.push(pad(b.curve.t));
+    }
+    columnDesignations[cols.length] = "Y";
+    columnDesignations[cols.length + 1] = "Y";
+    labels.push(`${yLabel} (smoothed)${tag}`, `d${yLabel}/dT${tag}`);
+    units.push(yUnit, yUnit ? `${yUnit}/K` : "1/K");
+    cols.push(pad(b.curve.m), pad(b.curve.dmdt));
+  });
   return {
-    time: b.curve.t,
-    values: b.curve.t.map((_, i) => [b.curve.m[i]!, b.curve.dmdt[i]!]),
-    labels: [`${yLabel} (smoothed)`, `d${yLabel}/dT`], units: [yUnit, yUnit ? `${yUnit}/K` : "1/K"],
-    metadata: { source: "mag-transition-curve", x_column_name: "Temperature", x_column_unit: "K", branch: b.label, window_k: b.window_k },
+    data: {
+      time: pad(first.curve.t), values: Array.from({ length: rows }, (_, r) => cols.map((c) => c[r]!)), labels, units,
+      metadata: {
+        source: "mag-transition-curve", x_column_name: "Temperature", x_column_unit: "K",
+        branch: res.branches.map((b) => b.label).join(", "), window_k: first.window_k,
+      },
+    },
+    columnDesignations,
   };
 }

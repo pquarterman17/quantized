@@ -18,7 +18,7 @@ describe("buildAppMenuItems", () => {
         run: vi.fn(),
       },
       {
-        id: "xLog",
+        id: "axis-settings",
         group: "Plot",
         section: "Axes",
         label: "X scale",

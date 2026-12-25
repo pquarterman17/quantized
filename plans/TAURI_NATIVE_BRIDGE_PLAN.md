@@ -1,10 +1,11 @@
 # TAURI_NATIVE_BRIDGE_PLAN — native file/project bridge for the installed app
 
-**Status:** PRIORITY (owner, 2026-12-23): next after the 2026-12-23 numeric-correctness
-fixes. Closes PRIMARY_SOFTWARE_AUDIT_PLAN P1.1. Design verified by reading the repo;
-the design pass compiled and ran nothing. The design pass read a v0.39.0 checkout; the core premise (no bridge in
-the Tauri shell, `hasDesktopShell()` = `window.pywebview` present) was rechecked on v0.59.0, but PR 1 must re-read
-`src-tauri/src/main.rs` and the new `popout.rs` before any code. **[A]** marks an assumption to confirm during implementation.
+**Status:** CODE COMPLETE, MANUAL ACCEPTANCE OWED (2026-12-24). PR 1 to 6 merged in PR #2023, PR 7 in PR #2035.
+The owner acceptance checklist below has not been run on a packaged Windows release candidate, and `qz --desktop`
+has not been tried in a real window on Windows or macOS. Closes PRIMARY_SOFTWARE_AUDIT_PLAN P1.1 once accepted.
+Design history: priority set by the owner 2026-12-23; the design was verified by reading the repo (the design pass
+compiled and ran nothing, on a v0.39.0 checkout; the core premise was rechecked on v0.59.0). **[A]** marks an
+assumption made at design time.
 
 ## Problem
 
@@ -99,7 +100,7 @@ Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a 
 - [x] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
 - [x] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
 - [x] **PR 6** Close guard (Rust + page).
-- [ ] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
+- [x] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
 
 Tests that must exist: every public `DesktopApi` method has a route or an explicit
 exclusion; a path in a request body never changes any grant count; 404 without a bridge;
@@ -147,6 +148,41 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 - RELEASE.md says the shell reuses a dev server on :8000; `main.rs` never does.
 
 ## Completed
+
+- 2026-12-24 **PR 7**, merged as PR #2035 (`qz --desktop` on the routes, `js_api` removed, Python
+  close guard `desktop_close_guard.py` + `desktop_pywebview.py`,
+  `routes/desktop_clipboard.py`; Linux shutdown fix `src-tauri/src/shutdown.rs`).
+  Deviations: the reused-server window is opened with `?bridge=0` (the other
+  process's cookie must not reach it, and clearing it would hit that process's
+  window); no bridge when `--host` is not loopback; `QZ_NATIVE_BRIDGE=0` also
+  turns it off here; on exit this shell now releases its locks and drops all
+  consent; the Python guard has no update intent; its "not responding" box has
+  OK/Cancel buttons; a page reload is not reported to it (no navigation-start
+  event), so a page that never re-arms gets the "not responding" box.
+  Dialogs run on the same kind of worker thread `js_api` used; GTK, Cocoa and Qt
+  marshal themselves, WinForms shows on the calling thread as before.
+  Also fixed on the way: pywebview drops downloads by default, so they are now
+  allowed (checked on GTK; unverified on WebView2 and WKWebView); the floor is
+  `pywebview>=5.4` for `run_js`.
+  Verified on Linux only: one real `qz --desktop` window (GTK/WebKit2 under
+  xvfb, dialog function replaced in the driver process) picked and imported a
+  file, asked on close, stayed on Cancel and closed on Don't save.
+  **Unverified until run on real Windows and macOS:** dialogs (threading,
+  parenting), the close button, Cmd+Q and logoff, the "not responding" box, the
+  clipboard write through the route, how long WKWebView lets a dialog request
+  stay open (it may cut it at 60 s; `js_api` had no limit), and the shell cookie
+  there. Also unverified: the Linux Tauri shutdown on a real desktop.
+  Merged with it: only the `qz --desktop` window itself is a bridge client (any
+  other page on the same server is refused on the desktop routes), the close
+  prompt follows the "Warn before closing with unsaved changes" preference, and
+  the installed app's tray cannot bring the window back while it is closing.
+  The PR description records that no real pywebview window was exercised in
+  its review, so treat the Linux run above as an implementation-time check only.
+  The packaged Windows checklist ("Owner acceptance") is still to be run by the
+  owner; it does not cover `qz --desktop`, which needs its own Windows pass
+  (open, Save As, Ctrl+S, figure export, close with unsaved changes with all
+  three answers, close with the page frozen). PR #2040 (open, not merged)
+  repairs saving and project locks found by trying the packaged app.
 
 - 2026-12-23 **PR 6** (close guard: `close_guard.rs`, `close_flow.rs`,
   `routes/desktop_window.py`, `lib/closeGuard.ts`). Deviations: the routes are

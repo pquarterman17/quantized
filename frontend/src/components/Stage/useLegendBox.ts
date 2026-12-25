@@ -1,8 +1,8 @@
-import { useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
-import { dragLegendBox } from "../../lib/legendDrag";
 import type { LegendXY } from "../../lib/legendHand";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
+import { preloadLegendMove, withLegendMove } from "../../lib/legendMoveLoader";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp, type PlotTool } from "../../store/useApp";
 
@@ -15,6 +15,7 @@ export function useLegendBox(tool: PlotTool) {
   const legendFrameXY = useApp((s) => s.legendFrameXY);
   const legendSize = useApp((s) => s.legendSize);
   const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => void preloadLegendMove(), []);
 
   // Anywhere on the box moves it, except a row that drags itself (its drag moves the box too, store/legendDragTargets),
   // a control, a resize edge or the row menu.
@@ -22,7 +23,8 @@ export function useLegendBox(tool: PlotTool) {
     const box = boxRef.current;
     if (tool !== "pointer" || e.button !== 0 || !box || (e.target as HTMLElement).closest(OWN_DRAG)) return;
     e.preventDefault();
-    dragLegendBox({ x: e.clientX, y: e.clientY }, box);
+    const press = { x: e.clientX, y: e.clientY };
+    withLegendMove((m) => m.dragLegend(press, box));
   };
 
   // A row's swatch and label handle their own double-click (PlotLegend). Everything else on

@@ -55,6 +55,7 @@ import uvicorn
 
 from quantized import __version__
 from quantized.auth import ensure_launch_token, launch_url
+from quantized.build_info import checkout_root, stale_warning
 from quantized.desktop_shell_channel import claim_stdio
 from quantized.heavy_import import heavy_imports
 from quantized.server_launch import (
@@ -182,6 +183,10 @@ def _serve(argv: list[str]) -> None:
         else:
             _run_dev(args.host, port)
         return
+    # From a source checkout only; --dev (above) serves live, and the shell
+    # channel's stdout belongs to its protocol.
+    if shell_streams is None and (stale := stale_warning(_WEB_DIR, checkout_root())):
+        print(stale, flush=True)
     if args.desktop:
         if args.calc:
             # 600x860 (owner report, 2026-08-02): 520x680 was too small — the

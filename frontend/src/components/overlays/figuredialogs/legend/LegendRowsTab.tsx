@@ -8,6 +8,8 @@ import { Checkbox } from "../../../primitives/Checkbox";
 import type { DraftRow, LegendDraft } from "./legendDraft";
 import RichSpanBar from "../RichSpanBar";
 import type { SetLegend } from "./LegendBoxTab";
+import { IconButton } from "../../../primitives/IconButton";
+import { Button } from "../../../primitives/ButtonSelect";
 
 export default function LegendRowsTab({ draft, set, own, natural, off, extra = false, spans = false }: {
   /** The first legend's popup: a bar sets colour, size, font and underline of the selected part of a row's text (`lib/richSpans.ts`). */
@@ -61,13 +63,13 @@ export default function LegendRowsTab({ draft, set, own, natural, off, extra = f
               onChange={(e) => patch(i, { text: e.target.value })}
             />
             {hidden.includes(r.channel) && <span className="qzk-helptext">curve hidden</span>}
-            <button type="button" className="qz-icon-btn" aria-label={`Move ${own(r.channel)} up`} disabled={!!off || i === 0} onClick={() => move(i, -1)}>▲</button>
-            <button type="button" className="qz-icon-btn" aria-label={`Move ${own(r.channel)} down`} disabled={!!off || i === draft.rows.length - 1} onClick={() => move(i, 1)}>▼</button>
+            <IconButton label={`Move ${own(r.channel)} up`} disabled={!!off || i === 0} onClick={() => move(i, -1)}>▲</IconButton>
+            <IconButton label={`Move ${own(r.channel)} down`} disabled={!!off || i === draft.rows.length - 1} onClick={() => move(i, 1)}>▼</IconButton>
           </li>
         ))}
       </ul>
       <div className="qzk-helptext">{off ? `${off} Entry texts still name its series.` : extra ? "Tick the curves this legend lists and order them with the arrows. A curve you untick that no other legend lists goes back to the first legend." : "Untick a row to leave it out of the legend; its curve stays drawn. Overlay, linked-curve and fit rows are renamed in the legend itself (double-click the row)."}</div>
-      {!extra && <div><button type="button" className="qz-btn qz-ghost" disabled={!!off} onClick={reset}>Reset to curves</button></div>}
+      {!extra && <div><Button type="button" variant="ghost" disabled={!!off} onClick={reset}>Reset to curves</Button></div>}
     </div>
   );
 }

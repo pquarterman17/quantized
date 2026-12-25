@@ -6,10 +6,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import type { Dataset } from "../../lib/types";
 import { useFigureDialog } from "../../store/figureDialogs";
-import { preloadLegendDrag } from "../../lib/legendDrag";
 import { useApp } from "../../store/useApp";
 import FigureDialogs from "../overlays/figuredialogs/FigureDialogs";
 import PolarStage from "./PolarStage";
+import { preloadLegendMove } from "../../lib/legendMoveLoader";
 
 const st = () => useApp.getState();
 const ds: Dataset = {
@@ -35,10 +35,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-beforeAll(async () => {
-  preloadLegendDrag(); // the box mover loads on demand; a mounted legend has asked for it long before a press
-  await vi.dynamicImportSettled();
-});
+beforeAll(async () => void (await preloadLegendMove())); // the legend fetches its box move when it mounts
 
 describe("polar legend on the stage", () => {
   it("lists every curve and goes with the legend switch", () => {

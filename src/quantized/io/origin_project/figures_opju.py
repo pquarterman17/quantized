@@ -176,6 +176,7 @@ from quantized.io.origin_project.opju_page_record import assign_page_sizes, page
 from quantized.io.origin_project.opju_pair_look import keep_captions
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
+from quantized.io.origin_project.opju_second_axis import second_axis_fields
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
 from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_text_records import layer_text_pt
@@ -474,6 +475,7 @@ def extract_figures_opju(
                     pages[page_idx] if is_graph_page and not legacy else None,
                 ),
                 **({"curve_sheet_omitted": [n for _, n in omitted]} if omitted else {}),
+                **second_axis_fields(b, anchor, window_end, curves),  # F-1600
                 **row_range_field(win),
             }
         )
