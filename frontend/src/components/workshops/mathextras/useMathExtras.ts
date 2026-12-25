@@ -128,10 +128,17 @@ export function useMathExtras(): MathExtrasState {
     const ids = [active?.id];
     await committing.run(async (signal) => {
       try {
+        // Stamp the inputs BEFORE the request, so an edit made while it runs leaves the card
+        // out of date. A lazily loaded input is loaded first: its preview is not what is computed on.
+        const used = inputOf(mode) === "none" ? [] : [active?.id, mode === "correlate" ? other?.id : null, mode === "scatter" ? query?.ds.id : null];
+        const read: Stamp[] = [];
+        for (const id of new Set(used)) {
+          const d = id ? await resolveDataset(id) : null;
+          if (d) read.push({ id: d.id, print: analysisDataFingerprint(d) });
+        }
+        signal.throwIfAborted();
         const out = await runMath({ mode, form, active: active ?? null, columns, picks, other, query, load, resolve: resolveDataset, signal });
         signal.throwIfAborted();
-        const used = inputOf(mode) === "none" ? [] : [active?.id, mode === "correlate" ? other?.id : null, mode === "scatter" ? query?.ds.id : null];
-        const read = useApp.getState().datasets.filter((d) => used.includes(d.id)).map((d) => ({ id: d.id, print: analysisDataFingerprint(d) }));
         setShown({ ids, mode, card: out.card, read });
         if (!out.output) return;
         const o = commitComputedOutput({

@@ -85,6 +85,19 @@ describe("MathExtrasPanel", () => {
     expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
   });
 
+  it("does not show a card when the data is edited while the request is running", async () => {
+    let answer: (v: unknown) => void = () => {};
+    api.polygonArea.mockReturnValue(new Promise((r) => { answer = r; }));
+    render(<MathExtrasPanel />);
+    click(/Calculate/);
+    await waitFor(() => expect(api.polygonArea).toHaveBeenCalled());
+    const edited = { ...sheet, values: [[0, 5], [3, 6], [1, 7], [1, 8]] };
+    act(() => useApp.setState({ datasets: useApp.getState().datasets.map((d) => (d.id === "s" ? { ...d, data: edited } : d)) }));
+    await act(async () => answer({ area: 1, signed_area: -1, perimeter: 4, n_points: 4, dropped: 0, self_intersecting: false }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Calculate/ })).toBeEnabled());
+    expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
+  });
+
   it("drops the card when the data it was computed from changes", async () => {
     render(<MathExtrasPanel />);
     click(/Calculate/);
