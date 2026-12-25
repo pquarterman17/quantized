@@ -35,3 +35,18 @@ def test_fft_route_still_reads_an_even_axis(flip: bool) -> None:
     r = client.post("/api/spectral/fft", json={**body, "window": "none"}).json()
     k = int(np.argmax(r["mag"] if "mag" in r else r["magnitude"]))
     assert r["freq"][k] == pytest.approx(f0, rel=1e-9)
+
+
+def _dataset(x: np.ndarray, y: np.ndarray) -> dict[str, object]:
+    return {"time": x.tolist(), "values": [[v] for v in y.tolist()], "labels": ["A"],
+            "units": ["V"], "metadata": {}}
+
+
+@pytest.mark.parametrize("window", ["hanning", "hamming", "blackman", "flattop"])
+def test_workbench_filter_refuses_a_window(window: str) -> None:
+    x = np.arange(512) * 0.01
+    body = {"dataset": _dataset(x, 5 + np.sin(2 * np.pi * x + 1)), "operation": "filter",
+            "channels": [0], "filter_type": "lowpass", "cutoff": [10.0], "window": window}
+    r = client.post("/api/spectral/workbench", json=body)
+    assert r.status_code == 422
+    assert "window" in r.json()["detail"]

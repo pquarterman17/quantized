@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Signal Processing filter with a window selected (Hann, Hamming, Blackman, flat top): the filtered signal was distorted, at the ends by its whole amplitude and with flat top everywhere. A filter with a window is now refused; set Window to None.
 - Map peak fit: a peak too broad for its fit window could be reported as a good fit with the background stopped at a hidden limit (for a 100-pixel sigma: background 75 instead of 5, volume 8 % of the true value). Such a peak is now reported as not fitted, with the reason.
 - Map volume, pixel rule, on an unevenly spaced grid (for example log-spaced X): every pixel was given the median step's area. Each pixel now has its own width.
 - Map volume with "skip empty cells" and an automatic background: cells around a hole inside the region counted as its border, so the background was read off the peak and the volume could come out negative.
