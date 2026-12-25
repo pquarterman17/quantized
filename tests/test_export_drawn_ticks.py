@@ -194,7 +194,7 @@ def test_an_anchored_divided_axis_keeps_its_exact_labels(monkeypatch: pytest.Mon
     assert "0.25" in texts and "2.75" in texts, texts
 
 
-def test_a_band_on_a_turned_plot_keeps_each_axis_its_own_range(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_band_on_a_turned_plot_keeps_each_axis_range(monkeypatch: pytest.MonkeyPatch) -> None:
     x = [1000.0 + i for i in range(10)]
     body = {
         "dataset": _data(x, [10, 20, 30, 20, 10, 20, 30, 20, 10, 20]), "y_keys": [0],

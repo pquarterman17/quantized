@@ -46,7 +46,7 @@ class ReciprocalTickLabels(Formatter):
 
     def __init__(self) -> None:
         self._decimals = 0
-        #: The axis' divide-by factor: the ticks arrive as positions, the text shows value / divisor.
+        #: The divide-by factor: ticks arrive as positions, the text shows value / divisor.
         self.divisor = 1.0
 
     def set_locs(self, locs: Any) -> None:
