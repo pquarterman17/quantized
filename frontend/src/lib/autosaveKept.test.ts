@@ -166,6 +166,26 @@ describe("what is kept stays bounded", () => {
     expect(kept).toContain("L8-2"); // the session before this one
   });
 
+  it("reports an unreadable autosave once, not at every launch", async () => {
+    const { memoryBackend } = await import("./autosaveBackend");
+    const { serializeWorkspace } = await import("./workspace");
+    const newer = (n: string) => serializeWorkspace({ datasets: [ds(n)] }).replace(/"version":\s*\d+/, '"version":99');
+    const backend = memoryBackend([{ at: Date.now() - 1000, text: newer("X") }]);
+    const said: number[] = [];
+    const launch = async (n: number) => {
+      const p = await page(backend);
+      const { useToasts } = await import("../store/toasts");
+      said.push(useToasts.getState().toasts.filter((t) => t.msg.includes("could not be read")).length);
+      await p.autosave.saveAutosave({ datasets: [ds(`C${n}`)] } as never, Date.now());
+      p.stop();
+      await new Promise((r) => setTimeout(r, 10));
+    };
+    for (let n = 0; n < 3; n++) await launch(n);
+    await backend.write([...(await backend.read()), { at: Date.now(), text: newer("Y") }]);
+    await launch(3); // another one is news again
+    expect(said).toEqual([1, 0, 0, 1]);
+  });
+
   it("keeps two unreadable generations, and forgets the mark once one reads", async () => {
     const { memoryBackend } = await import("./autosaveBackend");
     const { serializeWorkspace } = await import("./workspace");

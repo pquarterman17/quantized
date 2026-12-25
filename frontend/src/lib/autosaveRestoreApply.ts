@@ -57,9 +57,9 @@ function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean, older
  *  — then it is only offered. A recovery carried over from the previous page
  *  is offered too, beside this page's newest save (review F2). */
 export function applyRestored(picked: Picked, contended: boolean, unclean: boolean, setStatus: (msg: string) => void): void {
-  if (autosaveState.unreadable?.ats.size) {
+  if (autosaveState.unreadable?.news) {
     const one = autosaveState.backend?.kind === "localstorage";
-    toast(`An autosaved session could not be read (saved by a newer version, or damaged). ${one ? "This browser keeps only one autosave, so the next one replaces it." : "It is kept in this browser."}`, "danger");
+    toast(`An autosaved session could not be read (saved by a newer version, or damaged). ${one ? "This browser keeps only one autosave, so the next one replaces it." : "It is kept in this browser until you run 'Clear autosaved workspace'."}`, "danger");
   }
   const carried = picked?.carried;
   const onlyCarried = carried !== undefined && carried.at === picked?.at;
