@@ -33,12 +33,16 @@ export function writeFailedMessage(path: string, cause: string | null, asked: bo
 }
 
 /** Save As could not take the destination's lock. `cannotCreate`: no lock file
- *  is there and none could be made, so nobody holds it: the folder is the cause. */
-export function destinationLockMessage(destination: string, status: LockStatus, cannotCreate: boolean): string {
+ *  is there and none could be made, so nobody holds it: the folder is the cause.
+ *  `unverifiable`: the lock could not be read, so no other window is claimed. */
+export function destinationLockMessage(destination: string, status: LockStatus, cannotCreate: boolean, unverifiable = false): string {
   if (cannotCreate) {
     const folder = baseName(parentDirectory(destination));
     const named = folder ? `the folder ${folder}` : "that folder";
     return `save failed — files cannot be created in ${named} (it may be read-only). Choose another folder.`;
+  }
+  if (unverifiable) {
+    return `save refused — could not read the lock file ${baseName(destination)}.lock. If no other window has this project open, delete that file and save again, or choose another name.`;
   }
   return status === "held-by-other-live"
     ? `save refused — "${baseName(destination)}" is open for editing in another instance`

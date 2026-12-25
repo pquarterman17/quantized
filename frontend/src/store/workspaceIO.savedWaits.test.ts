@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setShell } from "../test/fakeShell";
 
+import * as codecLazy from "../lib/workspaceCodecLazy";
 import { createDesktopLockProvider } from "../lib/desktopLockProvider";
 import { needsReplaceConfirm, replaceConfirmMessage, replaceWorkspace } from "../lib/openWorkspaceReplace";
 import { CHECKING_DRIVE, statusTitle } from "../lib/statusLine";
@@ -425,5 +426,93 @@ describe("Save As waiting on the chosen file's lock", () => {
     read.give(null);
     await saving;
     expect(status()).toBe(`saved project to ${X.path} — 1 dataset`);
+  });
+});
+
+/** The next call of `mock` answers with `answer`; `asked` resolves once it has been made. */
+function holdNext<T>(mock: { mockImplementationOnce: (f: () => Promise<T>) => unknown }, answer: Promise<T>) {
+  const asked = held<void>();
+  mock.mockImplementationOnce(() => {
+    asked.give();
+    return answer;
+  });
+  return asked.answer;
+}
+
+describe("a second Ctrl+S with nothing new, and the project replaced", () => {
+  it("does not say that changes were lost", async () => {
+    const shell = bridge();
+    await holding();
+    await state().saveWorkspace();
+    const drive = held<Out>();
+    const asked = holdNext(shell.api.path_status, drive.answer);
+    const again = state().saveWorkspace();
+    await asked;
+    open(B);
+    drive.give({ state: "ok", path: A.path });
+    await again;
+    expect(status()).toBe("the earlier save of a.dwk finished; this save was cancelled: the project was replaced or cleared first");
+  });
+});
+
+describe("Save As while a slow Ctrl+S is still preparing", () => {
+  const SAVED = `saved project to ${X.path} — 1 dataset`;
+  const quiet = () => expect(useToasts.getState().toasts.filter((t) => t.kind === "danger")).toEqual([]);
+
+  it("while it asks about the old file: no false cancel message", async () => {
+    const shell = bridge();
+    await holding();
+    const read = held<Out>();
+    const asked = holdNext(shell.api.project_lock_read, read.answer);
+    const quick = state().saveWorkspace();
+    await asked;
+    await state().saveWorkspaceToFile();
+    read.give({ record: shell.locks.get(A.path) ?? null });
+    await quick;
+    expect(status()).toBe(SAVED);
+    quiet();
+  });
+
+  it("while it serializes: the old file is not written and the new one is not marked clean", async () => {
+    const shell = bridge();
+    await holding();
+    const codec = await codecLazy.workspaceCodecOrReport("save", () => undefined);
+    const slow = held<typeof codec>();
+    const spy = vi.spyOn(codecLazy, "workspaceCodecOrReport");
+    const asked = holdNext(spy, slow.answer);
+    const quick = state().saveWorkspace();
+    await asked;
+    await state().saveWorkspaceToFile();
+    state().markProjectDirty();
+    slow.give(codec);
+    await quick;
+    spy.mockRestore();
+    expect(shell.calls).not.toContain(`write ${A.path}`);
+    expect(state().projectDirty).toBe(true);
+    expect(status()).toBe(SAVED);
+    quiet();
+  });
+});
+
+describe("a lock file that cannot be read", () => {
+  it("is named at the open, without another instance, and Ctrl+S does not repeat it", async () => {
+    const shell = bridge();
+    const unread = { record: null, unverifiable: true, error: "corrupt lock file" };
+    shell.api.project_lock_read.mockResolvedValue(unread);
+    shell.api.project_lock_acquire.mockResolvedValue({ acquired: false, ...unread });
+    shell.chosen.path = null; // the Save dialog is backed out of
+    open(B);
+    const msgs = () => useToasts.getState().toasts.map((t) => t.msg);
+    const about = () => msgs().filter((m) => /lock file|another instance/.test(m));
+    await vi.waitFor(() => expect(about()).toHaveLength(1), PATIENCE);
+    expect(about()[0]).toContain("could not read the lock file b.dwk.lock");
+    expect(about()[0]).toContain("delete that file");
+    useToasts.setState({ toasts: [] });
+    state().markProjectDirty();
+    await state().saveWorkspace();
+    await state().saveWorkspace();
+    await settle();
+    expect(shell.api.save_file_dialog).toHaveBeenCalledTimes(2);
+    expect(about()).toEqual([]);
   });
 });

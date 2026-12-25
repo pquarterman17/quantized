@@ -9,18 +9,19 @@ import { CHECKING_DRIVE, sayWhileSlow } from "../lib/slowStatus";
 import type { ProjectIdentity } from "./project";
 import { useProjectLock } from "./projectLock";
 import { DETACHED_LOCK } from "./projectLockEpoch";
-import { readOnlyOpenReason } from "./projectLockPaths";
+import { readOnlyOpenReason, unverifiedLockReason } from "./projectLockPaths";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
 /** `stillCurrent` is asked after every wait: a later open, close or undo must
  *  never have this project's answer written over it. */
-export function bindProjectLock(project: ProjectIdentity, stillCurrent: () => boolean): Promise<void> {
+/** `quiet`: a second look (Ctrl+S), whose open has already said why it is read-only. */
+export function bindProjectLock(project: ProjectIdentity, stillCurrent: () => boolean, quiet = false): Promise<void> {
   // The lock's own calls can wait on a slow drive, or on a release still on its way.
-  return sayWhileSlow(bind(project, stillCurrent), CHECKING_DRIVE, useApp.getState);
+  return sayWhileSlow(bind(project, stillCurrent, quiet), CHECKING_DRIVE, useApp.getState);
 }
 
-async function bind({ name, path }: ProjectIdentity, stillCurrent: () => boolean): Promise<void> {
+async function bind({ name, path }: ProjectIdentity, stillCurrent: () => boolean, quiet: boolean): Promise<void> {
   if (!stillCurrent()) return;
   // No shell, no extra turn of the event loop before the lock is taken.
   if (hasDesktopShell()) {
@@ -39,7 +40,7 @@ async function bind({ name, path }: ProjectIdentity, stillCurrent: () => boolean
       const mine = useProjectLock.getState().instanceId;
       const live = holder !== null && classifyLock({ ...holder, pid: String(holder.pid) }, mine, Date.now()) === "held-by-other-live";
       useProjectLock.setState({ ...DETACHED_LOCK, path, status: live ? "held-by-other-live" : "unlocked", needsSaveDialog: true });
-      if (live) toast(`"${name}": ${readOnlyOpenReason("held-by-other-live")}`, "info");
+      if (live && !quiet) toast(`"${name}": ${readOnlyOpenReason("held-by-other-live")}`, "info");
       return;
     }
   }
@@ -47,5 +48,7 @@ async function bind({ name, path }: ProjectIdentity, stillCurrent: () => boolean
   // Another window holds it: Ctrl+S says it is read-only rather than opening a Save dialog.
   const held = useProjectLock.getState();
   if (result.readOnly && held.path === path && held.record !== null) useProjectLock.setState({ needsSaveDialog: false });
-  if (result.readOnly) toast(`"${name}": ${readOnlyOpenReason(result.status)}`, "info");
+  const { refused } = result;
+  const why = refused ? unverifiedLockReason(path, refused.cannotCreate === true) : readOnlyOpenReason(result.status);
+  if (result.readOnly && !quiet) toast(`"${name}": ${why}`, "info", refused && { ttlMs: 10_000 });
 }

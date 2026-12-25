@@ -24,13 +24,13 @@ export async function acquireDestinationLock(
   provider: LockProvider,
   instanceId: string,
   destination: string,
-): Promise<{ ok: true; record: LockRecord } | { ok: false; status: LockStatus; cannotCreate?: boolean }> {
+): Promise<{ ok: true; record: LockRecord } | { ok: false; status: LockStatus; cannotCreate?: boolean; unverifiable?: boolean }> {
   const now = Date.now();
   let current: LockRecord | null;
   try {
     current = await provider.read(destination);
   } catch {
-    return { ok: false, status: "held-by-other-live" };
+    return { ok: false, status: "held-by-other-live", unverifiable: true };
   }
   const status = classifyLock(current, instanceId, now);
   if (status === "held-by-other-live") return { ok: false, status };
@@ -54,10 +54,10 @@ export async function acquireDestinationLock(
       // drifted to check only `unverifiable` and silently ignore
       // `contended` (F4, code review follow-up); a single shared function
       // is what keeps every CAS-refusal call site honest going forward.
-      return { ok: false, status: statusFromRefusal(result, instanceId, Date.now()), cannotCreate: result.cannotCreate === true };
+      return { ok: false, status: statusFromRefusal(result, instanceId, Date.now()), cannotCreate: result.cannotCreate === true, unverifiable: result.unverifiable };
     }
     return { ok: true, record: result.record };
   } catch {
-    return { ok: false, status: "held-by-other-live" };
+    return { ok: false, status: "held-by-other-live", unverifiable: true };
   }
 }

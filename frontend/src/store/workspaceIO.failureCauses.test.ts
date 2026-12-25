@@ -188,10 +188,11 @@ describe("Save As into a folder that takes no new files", () => {
     expect(useProjectLock.getState().path).toBeNull();
   });
 
-  it("still refuses as held when the lock merely could not be verified", async () => {
+  // Was "open for editing in another instance": nothing says one does.
+  it("refuses, naming the lock file, when the lock could not be verified", async () => {
     const api = folder({ acquired: false, record: null, unverifiable: true, error: "corrupt lock file" });
     await useApp.getState().saveWorkspaceToFile();
-    expect(status()).toBe('save refused — "run.dwk" is open for editing in another instance');
+    expect(status()).toBe("save refused — could not read the lock file run.dwk.lock. If no other window has this project open, delete that file and save again, or choose another name.");
     expect(api.write_project_file).not.toHaveBeenCalled();
   });
 });

@@ -112,11 +112,11 @@ function badPick(get: SliceGet, destination: Awaited<ReturnType<typeof pickSaveD
 }
 
 /** `drive`: where the open project's drive stands, when the caller has just asked. */
-export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): Promise<void> {
+export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck, at = get().dirtyRevision): Promise<void> {
   // A save that waited goes on only if the document it was pressed on is still open.
   const { docEpoch: pressedOn, currentProject: pressed } = get();
   const moved = (): boolean => get().docEpoch !== pressedOn;
-  const cancel = (): void => sayCancelled(get, pressed, pressedOn);
+  const cancel = (): void => sayCancelled(get, pressed, pressedOn, at);
   // P1.7 PR 3: gather state (resolve pending books, fold the live view) at
   // exactly the point the pre-existing flow always did — but hold off on the
   // actual `JSON.stringify` until AFTER the destination below is picked, so
@@ -200,7 +200,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
       ? { ok: true as const, record: own }
       : await sayWhileSlow(acquireDestinationLock(lock.provider, lock.instanceId, destination), CHECKING_DRIVE, get);
     if (!acquired.ok) {
-      const msg = destinationLockMessage(destination, acquired.status, acquired.cannotCreate === true);
+      const msg = destinationLockMessage(destination, acquired.status, acquired.cannotCreate === true, acquired.unverifiable);
       fail(get, msg, destination);
       return; // a deliberate refusal, not a failure — no download fallback either
     }
@@ -307,14 +307,14 @@ const browserReport = (get: SliceGet, snap: () => Written | undefined) => ({
 });
 
 /** Save As instead of a quick save, saying `why` first (or that someone else changed the file). */
-function askWhereToSave(get: SliceGet, name: string, reason: string | undefined, drive: PathCheck, why?: { msg: string; path: string }): Promise<void> {
+function askWhereToSave(get: SliceGet, at: number, name: string, reason: string | undefined, drive: PathCheck, why?: { msg: string; path: string }): Promise<void> {
   const msg = why?.msg ?? askWhereMessage(name, reason);
   if (msg !== null) {
     if (why) noteStatusPath(msg, why.path);
     get().setStatus(msg);
     toast(msg, "info", { ttlMs: 10_000 }); // read behind a native dialog
   }
-  return runSaveWorkspaceToFile(get, drive);
+  return runSaveWorkspaceToFile(get, drive, at);
 }
 
 /** "Save" (Ctrl+S) — P1.2 box 1: write straight to the CURRENT project's
@@ -341,27 +341,33 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
       browserReport(get, () => saved),
     );
   }
-  const { docEpoch: doc, currentProject: pressed } = get();
+  const { docEpoch: doc, currentProject: pressed, dirtyRevision: at } = get();
   const run = async (): Promise<void> => {
-    if (get().docEpoch !== doc) return sayCancelled(get, pressed, doc); // it waited for a save
+    if (get().docEpoch !== doc) return sayCancelled(get, pressed, doc, at); // it waited for a save
     const now = get().currentProject; // that save may have named it
-    return now === null ? runSaveWorkspaceToFile(get) : quickSaveTo(get, now);
+    return now === null ? runSaveWorkspaceToFile(get, undefined, at) : quickSaveTo(get, now, at);
   };
   const name = pressed?.name ?? "this project";
   return saveOnce(`${doc} ${pressed?.path ?? ""}`, () => get().dirtyRevision, run, { docEpoch: doc, name });
 }
 
-/** The document changed (an Open, Remove all, a restore) while this save was still preparing. */
-function sayCancelled(get: SliceGet, project: ProjectIdentity | null, doc: number): void {
+/** The document or its file changed (an Open, Remove all, a restore, a Save As) while this
+ *  save was still preparing. `at`: the change count when Save was pressed. */
+function sayCancelled(get: SliceGet, project: ProjectIdentity | null, doc: number, at: number): void {
+  // A Save As of this document took over and has said so: what was asked for is in that file.
+  const now = get().currentProject?.path;
+  if (project && now !== project.path && get().docEpoch === doc && landed?.doc === doc && landed.path === now && landed.revision >= at) return;
   const wrote = landed?.doc === doc && (!project || landed.path === project.path) ? landed : null;
   const name = project?.name ?? (wrote ? baseName(wrote.path) : "the project");
-  const msg = wrote
-    ? `the earlier save of ${name} finished, but the changes made after it were not saved: the project was replaced or cleared first`
-    : `save cancelled — the project was replaced or cleared before ${name} was written`;
+  const msg = !wrote
+    ? `save cancelled — the project was replaced or cleared before ${name} was written`
+    : wrote.revision !== at
+      ? `the earlier save of ${name} finished, but the changes made after it were not saved: the project was replaced or cleared first`
+      : `the earlier save of ${name} finished; this save was cancelled: the project was replaced or cleared first`;
   fail(get, msg, wrote?.path);
 }
 
-async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<void> {
+async function quickSaveTo(get: SliceGet, project: ProjectIdentity, at: number): Promise<void> {
   const doc = get().docEpoch; // the document Ctrl+S was pressed on: `project` is ITS file
   // P1.1: a project on an UNMOUNTED share is temporarily offline, not a
   // write target (a failed write reads as "the save is broken, use Save As",
@@ -371,12 +377,12 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   // lock file went with the folder: say that, and ask where to save at once.
   // A file not ours to overwrite, or one this window holds no lock on, goes to the Save dialog.
   const looked = await lookBeforeSave(project, get, () => get().docEpoch === doc && get().currentProject?.path === project.path);
-  if (looked === null) return sayCancelled(get, project, doc);
+  if (looked === null) return sayCancelled(get, project, doc, at);
   const { drive, problem, access } = looked;
-  if (problem?.askWhere) return askWhereToSave(get, project.name, undefined, drive, problem);
+  if (problem?.askWhere) return askWhereToSave(get, at, project.name, undefined, drive, problem);
   if (problem) return fail(get, problem.msg, problem.path);
   const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
-  if (!access?.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, project.name, access?.reason, drive);
+  if (!access?.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, at, project.name, access?.reason, drive);
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
   // with no fresh dialog — the exact write "never permit silent concurrent
   // writes to one project" guards. This first check is a CHEAP, CACHED
@@ -407,7 +413,8 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   let snap: Written | undefined;
   const content = await serializeCurrentWorkspace(get, parentDirectory(project.path) || undefined, (w) => (snap = w));
   if (content === null || snap === undefined) return;
-  if (snap.doc !== doc) return sayCancelled(get, project, doc); // that content must never go into this file
+  // Nor after a Save As meanwhile: that moved the project, and its lock, to another file.
+  if (snap.doc !== doc || get().currentProject?.path !== project.path) return sayCancelled(get, project, doc, at); // that content must never go into this file
 
   // I2 (P0-3/P1-1): THE actual enforcement point — the CURRENTLY held
   // token (re-reads `useProjectLock.getState()` fresh, not the `cachedLock`
@@ -455,7 +462,7 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
     return;
   }
   if (isSaveRefused(result) && isNotOurs(result.refused) && !elsewhere()) {
-    return askWhereToSave(get, project.name, result.refused, drive);
+    return askWhereToSave(get, at, project.name, result.refused, drive);
   }
   if (isSaveRefused(result)) {
     // The named project's own path is now one of its declared sources (a

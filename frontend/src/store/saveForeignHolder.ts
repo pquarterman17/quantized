@@ -25,5 +25,5 @@ export async function recheckForeignHolder(project: ProjectIdentity, stillCurren
   // Nobody holds it: the read-only line is no longer true.
   const { status, setStatus } = useApp.getState();
   if (status.includes("another instance")) setStatus("");
-  await bindProjectLock(project, stillCurrent);
+  await bindProjectLock(project, stillCurrent, true);
 }

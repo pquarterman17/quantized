@@ -12,7 +12,9 @@ export function takeOverEditing(): void {
   const lock = useProjectLock.getState();
   if (lock.status !== "held-by-other-stale") {
     toast(
-      lock.status === "held-by-other-live"
+      lock.status === "held-by-other-live" && (lock.record === null || lock.record.instanceId === lock.instanceId)
+        ? "Take over editing is not available: the lock could not be read."
+        : lock.status === "held-by-other-live"
         ? "Take over editing is not available: the other instance is still responding."
         : "Nothing to take over: this project is not locked by another instance.",
       "info",

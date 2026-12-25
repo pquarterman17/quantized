@@ -883,12 +883,9 @@ describe("Save As destination lock — R4 unverifiable CAS refusal", () => {
     // itself being wired to succeed — the destination-lock acquisition
     // refused first.
     expect(useApp.getState().currentProject).toBeNull();
-    // The specific wording chosen distinguishes "someone has it open" from
-    // a generic refusal — proving `result.unverifiable` was actually
-    // checked (before this fix, `classifyLock(null, ...)` would report
-    // "unlocked", which is neither branch of this message and would have
-    // fallen through to the generic "currently locked" wording instead).
-    expect(useApp.getState().status).toMatch(/open for editing in another instance/i);
+    // The wording proves `result.unverifiable` was checked.
+    // Fail closed, but no window is claimed: the lock was never read.
+    expect(useApp.getState().status).toMatch(/could not read the lock file dest\.dwk\.lock/i);
   });
 
   // R1's landed backend contract (main@fc85560): `contended` rides a
