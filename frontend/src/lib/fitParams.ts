@@ -71,7 +71,8 @@ export function rowsFromFitSpec(model: FitModel | undefined, spec: FitSpec): Fit
     ...(spec.p0?.[index] !== undefined ? { start: String(spec.p0[index]) } : {}),
     ...(spec.lower?.[index] !== undefined ? { min: spec.lower[index] === null ? "" : String(spec.lower[index]) } : {}),
     ...(spec.upper?.[index] !== undefined ? { max: spec.upper[index] === null ? "" : String(spec.upper[index]) } : {}),
-    fixed: spec.fixed?.[index] ?? false,
+    // No flags recorded: the fit ran with the model's own holds (on the untied parameters).
+    fixed: spec.fixed?.[index] ?? (spec.constraints?.[index] ? false : row.fixed),
     ...(spec.constraints?.[index] ? { tie: spec.constraints[index] } : {}),
   }));
 }
