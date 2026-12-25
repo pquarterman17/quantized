@@ -17,7 +17,7 @@ export interface PresetWorkshopInfo {
 }
 
 export const PRESET_WORKSHOPS: Readonly<Record<string, PresetWorkshopInfo>> = {
-  baseline: { label: "Baseline", schema: 1, runLabel: "Estimate", generic: true },
+  baseline: { label: "Baseline", schema: 2, runLabel: "Estimate", generic: true },
   curvefit: { label: "Curve Fit", schema: 1, runLabel: "Fit", generic: false },
   distribution: { label: "Distribution", schema: 1, runLabel: "Save result", generic: true },
   doe: { label: "Design of experiments", schema: 1, runLabel: "Generate worksheet", generic: true },

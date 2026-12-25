@@ -80,6 +80,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
 - Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again. A Q axis in any unit other than Å⁻¹ or nm⁻¹ is now refused rather than read as Å⁻¹.
 - DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°. The parameter table, whose numbers are unchanged, now warns when an angle's draws wrap past ±180°.
+- The Baseline window's SNIP "Window" value was never sent to the calculation, which always used 2 (in X units). Recheck any SNIP baseline where you had typed another value. Saved Baseline presets and last-used settings with a SNIP window other than 2 now use that window, so they give a different baseline than before.
+- The FFT filter with the flat-top window returned wrong values (by several times the signal); it is now refused.
+- The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
+- The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
+- A spectrogram added after changing the signal range held the previous rows while recording the new range.
 
 ### Changed
 
@@ -126,7 +131,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- The only graph's close button, which is off, no longer has a dashed box around it.
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
 - **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
@@ -231,6 +235,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
 - Pausing in the middle of a drag on a reflectometry plot, layer strip or slider no longer splits it into two Undo steps.
 - The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example). Plots in the tool windows, such as the reflectometry workspace, keep their crosshair too.
+- Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
+- SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
+- Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
+- The only graph's close button, which is off, no longer has a dashed box around it.
 - Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
 
 ## [0.61.0] - 2026-12-24
