@@ -131,8 +131,7 @@ test("line/scatter, color, width, errors, scale, limits, legend, and label edits
   await expect(page.locator(".qzk-stage .u-over")).toBeVisible();
 
   // ── Line/scatter mode, width, color — the curve's Format curves popup
-  //    (plan item 50: the popup is the only curve editor; the panel's
-  //    Selection section offers Edit…). curve-restyle.spec.ts covers the
+  //    (the panel's live controls are select-curve-inspector.spec.ts's). curve-restyle.spec.ts covers the
   //    right-click route to the same store fields. Apply commits the draft. ──
   const curve = await openCurvePopup(page, /Signal/);
   await curve.getByRole("radio", { name: "Scatter" }).click();

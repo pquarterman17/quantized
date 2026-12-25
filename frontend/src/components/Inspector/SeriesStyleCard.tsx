@@ -3,8 +3,8 @@
 // channel index; PlotStage maps them onto the plotted (display-order) series.
 // Colors are stored either as a palette-token name ("--series-3", re-themeable)
 // or a literal hex from the custom picker. Renders for any dataset (≥1 channel).
-// Plan item 50: not mounted while `lib/objectEditorMode.ts` is "popup" (the Plot
-// details popup is the curve editor); kept whole for "panel" mode.
+// Not mounted while `lib/objectEditorMode.ts` is "popup" (the Plot details popup
+// is then the only curve editor).
 
 import { useMemo, useState } from "react";
 
@@ -300,7 +300,7 @@ function StyleRow({
                   const n = Number(v);
                   if (!Number.isFinite(n) || n <= 0) return;
                   if (originSymbolNumber(style) === undefined) return setSeriesStyle(channel, { markerSize: n });
-                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.sizeEditPatch(style, style.markerKind ?? style.markerShape ?? "circle", n)), onLoadFailure);
+                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.sizeEditPatch(style, style.markerKind ?? style.markerShape ?? "circle", n), `symbol-size:${channel}`), onLoadFailure);
                 }}
               />
             </>
