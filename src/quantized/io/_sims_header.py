@@ -75,7 +75,9 @@ _SIZE_LINE_RE = re.compile(
 #: axis's unit ("Units: um, area 60 %"; not "Raster 250, units: um"): kept even from such
 #: a line.
 _DEPTH_UNIT_RE = re.compile(
-    r"(?:^\s*(?:x(?:[\s-]?axis)?(?:\s+units?)?|units?|profile)|\bdepths?)"
+    r"(?:^\s*(?:(?:x[\s-]?)?axis(?:\s+units?)?|x(?:\s+units?)?|units?|profile)|\bdepths?"
+    # "Depth measured in microns", but not "Depth of crater in um"
+    r"(?:(?:\s+(?!(?:of|and|or|raster|area|region|spot|beam|crater|size)\b)[a-z]+){1,3}(?=\s+in\b))?)"
     r"(?:\s+(?:scale|axis|units?|values?|step(?:\s+size)?))?"
     r"(?:\s*(?:[-:=,/(\[]|\b(?:is|are|in)\b))*\s*"
     r"(?:um|µm|μm|nm|microns?|Å|angstroms?|micromet(?:er|re)s?|nanomet(?:er|re)s?)(?![a-z])",
