@@ -5,9 +5,13 @@
 
 import { checkProjectDrive } from "./saveDriveCheck";
 import { useApp } from "./useApp";
+import { useWorkingPaths } from "./workingPaths";
 
-/** `folder`, or none while its drive does not answer. */
-export async function dialogStartFolder(folder: string | undefined): Promise<string | undefined> {
+export { useWorkingPaths };
+
+/** `folder` (the working folder when none is given), or none while its drive
+ *  does not answer. */
+export async function dialogStartFolder(folder = useWorkingPaths.getState().current): Promise<string | undefined> {
   if (!folder) return undefined;
   return (await checkProjectDrive(folder, useApp.getState)).state === "offline" ? undefined : folder;
 }

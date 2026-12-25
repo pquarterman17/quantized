@@ -52,18 +52,15 @@ export async function chooseImportSources(
 ): Promise<void> {
   if (hasDesktopShell()) {
     const working = await runLazy("Loading working folders…", () =>
-      import("../store/workingPaths"),
-    ).then((module) => module.useWorkingPaths, onLoadFailure);
+      import("../store/dialogStartFolder"),
+    ).then((module) => module, onLoadFailure);
     if (!working) return;
     // MAIN #31: open where the user already works. This is the half that
     // actually removes the pain of a long network path — a native dialog
     // only fixes picking a file ONCE; starting in the right folder is what
     // makes the second and tenth time fast.
-    const current = working.getState().current;
-    // A share that stopped answering would hold the dialog back in silence (store/dialogStartFolder.ts).
-    const paths = await pickNativeFiles(
-      current ? await runLazy("Loading working folders…", () => import("../store/dialogStartFolder")).then((m) => m.dialogStartFolder(current), () => current) : undefined,
-    );
+    // Not on a share that stopped answering: the dialog would wait on it in silence.
+    const paths = await pickNativeFiles(await working.dialogStartFolder());
     if (paths !== null) {
       // Includes the empty (cancelled) case — deliberately NOT a fallback.
       if (paths.length > 0) {
@@ -71,7 +68,7 @@ export async function chooseImportSources(
         // Remember the folder they actually picked from, so it floats to
         // the top of the working-path list next time.
         const dir = parentDirectory(paths[0]);
-        if (dir) working.getState().use(dir);
+        if (dir) working.useWorkingPaths.getState().use(dir);
       }
       return;
     }
