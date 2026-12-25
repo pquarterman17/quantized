@@ -358,7 +358,8 @@ def render_breaks_impl(
     apply_figure_layout(fig, ov, default_tight=False)
     if not ov.get("margins"):
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
-    seat_row_legend(fig, sup, placed=bool(ov.get("margins")))  # a legend above the whole row
     keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
+    # a legend above the whole row, once the row is where it stays: its floors are measured there
+    seat_row_legend(fig, sup, placed=bool(ov.get("margins")))
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)
