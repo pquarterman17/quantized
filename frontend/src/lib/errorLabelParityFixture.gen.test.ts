@@ -87,6 +87,9 @@ const CASES: CaseSpec[] = [
     labels: ["R", "dR", "M_err+", "M_err-", "M"],
   },
   { note: "dQ base-name match (second delta-convention letter)", labels: ["Q", "dQ"] },
+  { note: "polarized: each dR<state> to its own R<state>", labels: ["Q", "R++", "dR++", "R--", "dR--", "R+-", "dR+-", "R-+", "dR-+"] },
+  { note: "polarized: pp/mm and up/down spellings", labels: ["Q", "Rpp", "Rmm", "dRpp", "dRmm", "R_up", "dR_up", "R down", "dR down"] },
+  { note: "polarized: dR<state> with no R<state>, or two, pairs with nothing", labels: ["Q", "R++", "dR--", "R++", "dR++"] },
 
   // ── errorLabelInvariant.test.ts: the never-classify corpus, with siblings ──
   { note: "never-classify: Kerr beside T,R (no K sibling) -> unbound", labels: ["T", "R", "Kerr"] },

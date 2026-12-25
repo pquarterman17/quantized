@@ -21,6 +21,7 @@ import type { DataStruct, Dataset } from "./types";
 import { classifyErrorLabel, classifyErrorLabelInLabels, type ErrorSide } from "./errorLabelClassify";
 import { flatNorm } from "./errorLabelCandidates";
 import { axisUncertaintyBindings } from "./errorAxisUncertainty";
+import { spinErrorPairs } from "./errorSpinPairs";
 import { compareUnits } from "./errorUnitEvidence";
 
 export type { ErrorSide };
@@ -72,10 +73,16 @@ export function inferErrorBindingsFromLabels(labels: readonly string[], delta = 
     const c = classifyErrorLabelInLabels(labels, i);
     return c && !delta && c.axis && flatNorm(l) === "d" + c.axis ? null : c;
   });
-  const isError = classified.map((c) => c !== null);
+  const spin = spinErrorPairs(labels); // `dR++` of `R++`, by exact name only
+  const isError = classified.map((c, i) => c !== null || spin.has(i));
   const bindings: ErrorBinding[] = [];
 
   for (let ch = 0; ch < labels.length; ch++) {
+    const paired = spin.get(ch);
+    if (paired !== undefined) {
+      if (paired >= 0) bindings.push({ channel: ch, target: paired, axis: "y", side: "both" });
+      continue;
+    }
     const info = classified[ch];
     if (!info) continue;
 

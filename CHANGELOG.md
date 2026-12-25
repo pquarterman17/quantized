@@ -123,6 +123,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Polarized reflectivity text and CSV files: `dR++`, `dR--`, `dR+-`, `dR-+` (and pp/mm or up/down spellings) open as the error bars of their own R column. When the name does not single out one column, none is chosen. (#@@PR@@)
 - Formulas accept function names typed as Excel writes them (`=SUM(A)`, `Sqrt(A)`); they are stored in the app's own spelling. Column names, units and constants keep their exact case. (#@@PR@@)
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
 - **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.

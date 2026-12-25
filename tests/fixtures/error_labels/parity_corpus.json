@@ -229,6 +229,97 @@
       ]
     },
     {
+      "note": "polarized: each dR<state> to its own R<state>",
+      "labels": [
+        "Q",
+        "R++",
+        "dR++",
+        "R--",
+        "dR--",
+        "R+-",
+        "dR+-",
+        "R-+",
+        "dR-+"
+      ],
+      "bindings": [
+        {
+          "channel": 2,
+          "target": 1,
+          "axis": "y",
+          "side": "both"
+        },
+        {
+          "channel": 4,
+          "target": 3,
+          "axis": "y",
+          "side": "both"
+        },
+        {
+          "channel": 6,
+          "target": 5,
+          "axis": "y",
+          "side": "both"
+        },
+        {
+          "channel": 8,
+          "target": 7,
+          "axis": "y",
+          "side": "both"
+        }
+      ]
+    },
+    {
+      "note": "polarized: pp/mm and up/down spellings",
+      "labels": [
+        "Q",
+        "Rpp",
+        "Rmm",
+        "dRpp",
+        "dRmm",
+        "R_up",
+        "dR_up",
+        "R down",
+        "dR down"
+      ],
+      "bindings": [
+        {
+          "channel": 3,
+          "target": 1,
+          "axis": "y",
+          "side": "both"
+        },
+        {
+          "channel": 4,
+          "target": 2,
+          "axis": "y",
+          "side": "both"
+        },
+        {
+          "channel": 6,
+          "target": 5,
+          "axis": "y",
+          "side": "both"
+        },
+        {
+          "channel": 8,
+          "target": 7,
+          "axis": "y",
+          "side": "both"
+        }
+      ]
+    },
+    {
+      "note": "polarized: dR<state> with no R<state>, or two, pairs with nothing",
+      "labels": [
+        "Q",
+        "R++",
+        "dR--",
+        "R++",
+        "dR++"
+      ],
+      "bindings": []
+    },
+    {
       "note": "never-classify: Kerr beside T,R (no K sibling) -> unbound",
       "labels": [
         "T",
