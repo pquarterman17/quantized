@@ -23,7 +23,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from quantized.data_roots import allowed_data_prefixes, allowed_data_roots
+from quantized.data_roots import allowed_data_prefixes, allowed_data_roots, is_refused_network_path
 from quantized.io.workspace_search import ScanLimits, scan_folder
 
 router = APIRouter(prefix="/api/project-search", tags=["project-search"])
@@ -72,8 +72,17 @@ class FolderSearchResponse(BaseModel):
 
 
 def _confine_folder(raw: str) -> str:
+    denied = HTTPException(
+        status_code=403,
+        detail="folder is outside the allowed folders (your home, the temp folder "
+        "and the working folder unless it is a drive or filesystem root; "
+        "set QZ_DATA_ROOTS to widen)",
+    )
     try:
-        resolved = os.path.realpath(os.path.expanduser(raw))
+        expanded = os.path.expanduser(raw)
+        if is_refused_network_path(expanded):  # lexical, before realpath touches it
+            raise denied
+        resolved = os.path.realpath(expanded)
     except (OSError, ValueError, ArithmeticError) as exc:
         raise HTTPException(status_code=400, detail="invalid folder") from exc
     # Inline startswith containment: the form CodeQL's path barrier models. A
@@ -89,11 +98,7 @@ def _confine_folder(raw: str) -> str:
             if resolved == root:
                 safe = root
     if safe is None:
-        raise HTTPException(
-            status_code=403,
-            detail="folder is outside the allowed folders (your home, the working "
-            "folder and the temp folder; set QZ_DATA_ROOTS to widen)",
-        )
+        raise denied
     if not Path(safe).is_dir():
         raise HTTPException(status_code=404, detail=f"folder not found: {raw}")
     return safe

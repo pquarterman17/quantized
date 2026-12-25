@@ -21,13 +21,15 @@ from pathlib import Path
 
 from quantized.datastruct import DataStruct
 from quantized.heavy_import import heavy_imports
-from quantized.io.excel import import_excel, sheet_titles
+from quantized.io._excel_grid import SheetTooLarge, padding_budget
+from quantized.io.excel import MAX_CELLS, import_excel, sheet_titles
 from quantized.io.sims import import_sims, is_sims_sheet
 from quantized.io.technique import stamp_technique
 
 __all__ = ["MAX_SHEETS", "import_workbook_sheets"]
 
-# Each sheet is read under excel.MAX_CELLS; this bounds how many are read.
+# Each sheet is read under excel.MAX_CELLS (and the file's sheets share that many
+# blank padding cells, io/_excel_grid.py); this bounds how many are read.
 MAX_SHEETS = 64
 # A sheet that fails to parse as data: no numeric rows, an empty grid.
 _NOT_DATA = (ValueError, IndexError, KeyError)
@@ -74,18 +76,26 @@ def import_workbook_sheets(
     found: list[DataStruct] = []
     skipped: list[str] = []
     first_error: Exception | None = None
-    for index, title in enumerate(titles[:MAX_SHEETS]):
-        try:
-            ds = first_sheet(path) if index == 0 else _other_sheet(path, index)
-        except _NOT_DATA as exc:
-            first_error = first_error or exc
-            skipped.append(title)
-            continue
-        found.append(_with_meta(ds, sheet_name=title))
+    with padding_budget(MAX_CELLS):  # one budget for the file, not one per sheet
+        for index, title in enumerate(titles[:MAX_SHEETS]):
+            try:
+                ds = first_sheet(path) if index == 0 else _other_sheet(path, index)
+            except SheetTooLarge as exc:
+                first_error = first_error or exc
+                skipped.append(
+                    f"Sheet '{title}' is too large to import (a far-off cell is the usual "
+                    "cause); not imported."
+                )
+                continue
+            except _NOT_DATA as exc:
+                first_error = first_error or exc
+                skipped.append(f"Sheet '{title}' has no numeric data; not imported.")
+                continue
+            found.append(_with_meta(ds, sheet_name=title))
     if not found:
         raise first_error or ValueError(f"no sheet of {path.name} holds data")
     notes = [str(n) for n in found[0].metadata.get("notes", [])]
-    notes += [f"Sheet '{t}' has no numeric data; not imported." for t in skipped]
+    notes += skipped
     if len(titles) > MAX_SHEETS:
         notes.append(f"Only the first {MAX_SHEETS} of {len(titles)} sheets were read.")
     if notes:

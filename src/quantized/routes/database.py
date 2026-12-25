@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from quantized.data_roots import is_refused_network_path
 from quantized.io.sqlite_query import query_sqlite
 from quantized.routes._errors import CALC_ERRORS_IO
 from quantized.routes.parsers import _allowed_prefixes
@@ -30,6 +31,11 @@ def _resolve_db_path(raw_path: str) -> Path:
     factored) so CodeQL sees the taint->sink path inside one function body,
     matching the sibling routes' deliberate choice.
     """
+    if is_refused_network_path(raw_path):  # lexical, before realpath touches it
+        raise HTTPException(
+            status_code=403,
+            detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
+        )
     try:
         resolved = os.path.realpath(raw_path)
     except (OSError, ValueError, ArithmeticError) as exc:

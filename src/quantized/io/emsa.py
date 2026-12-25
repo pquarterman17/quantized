@@ -35,8 +35,8 @@ from quantized.io.base import read_text
 __all__ = ["import_emsa", "is_emsa"]
 
 _FORMAT = re.compile(r"^#FORMAT\s*:\s*EMSA/MAS", re.IGNORECASE)
-_KEY = re.compile(r"^#(#?[^:]*?)\s*(?:-\s*([A-Za-z%]+)\s*)?:\s*(.*)$")
-_UNIT_IN_NAME = re.compile(r"^(.*?)\s*\(([^()]+)\)$")
+_KEY = re.compile(r"^#(#?[^:]*?)(?<!\s)\s*(?:-\s*([A-Za-z%]+)\s*)?:\s*(.*)$")
+_UNIT_IN_NAME = re.compile(r"^(.*?)(?<!\s)\s*\(([^()]+)\)$")
 
 
 def is_emsa(path: Path) -> bool:

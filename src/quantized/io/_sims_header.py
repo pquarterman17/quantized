@@ -10,11 +10,16 @@ import re
 from collections.abc import Sequence
 
 from quantized.io import _delimited_layout as layout
+from quantized.io.base import split_trailing_unit
 from quantized.time_units import TIME_UNIT_CANON
 
 _BARE_UNIT_RE = re.compile(r"^\(([^)]+)\)$")
-_PAREN_RE = re.compile(r"(.+?)\s*\(([^)]+)\)\s*$")
-_BRACK_RE = re.compile(r"(.+?)\s*\[([^\]]+)\]\s*$")
+
+
+def _unit_suffix(header: str) -> tuple[str, str] | None:
+    """``(name, unit)`` of a ``name (unit)`` or ``name [unit]`` header."""
+    return split_trailing_unit(header) or split_trailing_unit(header, "[", "]")
+
 
 
 def _numeric_score(row: Sequence[str]) -> float:
@@ -84,10 +89,10 @@ def _unit_words(line: str) -> str:
 
 
 def _depth_header_unit(x_header: str) -> str | None:
-    m = _PAREN_RE.match(x_header.strip()) or _BRACK_RE.match(x_header.strip())
-    if m is None or "depth" not in m.group(1).lower():
+    m = _unit_suffix(x_header.strip())
+    if m is None or "depth" not in m[0].lower():
         return None
-    return _DEPTH_HEADER_UNITS.get(m.group(2).strip().lower())
+    return _DEPTH_HEADER_UNITS.get(m[1].strip().lower())
 
 
 def _detect_depth_unit(col_headers: Sequence[str], header_meta: Sequence[str]) -> str:
@@ -141,8 +146,8 @@ _CYCLE_NAME_RE = re.compile(r"^\s*cycles?(?:\s*(?:no\.?|number|#))?\s*$", re.IGN
 
 
 def _is_cycle_axis(x_header: str) -> bool:
-    m = _PAREN_RE.match(x_header.strip()) or _BRACK_RE.match(x_header.strip())
-    return bool(_CYCLE_NAME_RE.match(m.group(1) if m else x_header))
+    m = _unit_suffix(x_header.strip())
+    return bool(_CYCLE_NAME_RE.match(m[0] if m else x_header))
 
 
 #: The header NAME (with any unit stripped) must be time-like -- "time",
@@ -169,9 +174,9 @@ def _detect_time_axis(x_header: str) -> str | None:
     """
     h = x_header.strip()
     unit = ""
-    m = _PAREN_RE.match(h) or _BRACK_RE.match(h)
+    m = _unit_suffix(h)
     if m:
-        h, unit = m.group(1).strip(), m.group(2).strip()
+        h, unit = m[0].strip(), m[1].strip()
     if not _TIME_NAME_RE.match(h):
         return None
     if not unit:

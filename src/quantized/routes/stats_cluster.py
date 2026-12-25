@@ -22,6 +22,7 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    FigureInches,
     _attachment,
     _safe_name,
 )
@@ -139,8 +140,8 @@ class DendrogramFigureRequest(BaseModel):
     fmt: str = "pdf"
     style: str = "default"
     dpi: int | None = None
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "dendrogram"
 
 
