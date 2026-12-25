@@ -162,6 +162,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Fixed** 2026-12-25: orientations are screened before sampling; a run that does not fit says so |
 | BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Fixed** 2026-12-25: an early guard cancels the default and hands the file to the handler |
 | BUG-050 | P3 | Curve fit models | Known limits left by the fit-model audit: bounded exponential fits can stop short and report converged, Approach to Saturation is often marked not converged at the right answer, a 4-parameter logistic without an upper plateau has no interval, and a piecewise segment with fewer than two X values is not found | — | **Open** 2026-12-25: measured, not fixed |
+| BUG-051 | P3 | Project round trip and recovery | Known limits left by the project round-trip audit: a fourth waiting recovery session ends protection of one of the first three without a message, a few damaged list entries are still dropped silently, and an unresolved source link is written back even into a different folder | — | **Open** 2026-12-25: known, not fixed |
 
 ---
 
@@ -10255,3 +10256,17 @@ own drag.
   the fit's limit; the concentration is given, with a warning. An interval would need a profile likelihood.
 - [ ] **A piecewise-linear segment that holds fewer than two X values is not found**, even in exact data: every segment
   must hold two (its slope rests on no data otherwise). The neighbouring breakpoint is then placed off its true value.
+
+## BUG-051 — known limits of saving, reopening and recovery after the audit
+
+**Priority:** P3 — each needs several crashes in a row, a damaged file or a moved project  
+**State:** Open  
+**Found:** 2026-12-25, in the review of PR #2076.
+
+- [ ] **A fourth unanswered recovery session ends protection of the second-oldest**, without a message.
+- [ ] **Waiting sessions are offered one at a time.** With three waiting, the third is offered again only at a later
+  start.
+- [ ] **Where the browser allows only one autosave slot**, the next save still replaces a waiting or unreadable session.
+- [ ] **Some damaged entries are still dropped without a message:** folders, workbooks, quick-plot templates and results
+  log entries, and saved regions without a usable id or name.
+- [ ] **An unresolved source link is written back** even if the project is saved into a different folder.
