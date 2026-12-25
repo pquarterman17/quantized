@@ -4,12 +4,17 @@
 
 import { autosaveRestorePending, autosaveState, writeMarker } from "./autosave";
 
+/** Sessions protected at once. Past it the second-oldest goes back to the
+ *  ordinary rotation: the oldest, waiting longest, and the newest stay. */
+export const MAX_PINS = 3;
+
 /** The session captured before `at` is waiting for an answer: raise the pin to
  *  cover it (a bare failure, `autosaveRestorePending`, keeps the pin). */
 export function holdSession(error: string, at: number, kept = false): void {
   const { pins } = autosaveState;
   autosaveState.pinBefore = Math.max(at, autosaveState.pinBefore ?? 0);
   if (at > (pins.at(-1) ?? 0)) pins.push(at);
+  if (pins.length > MAX_PINS) pins.splice(1, 1);
   autosaveRestorePending(error, at, kept);
 }
 

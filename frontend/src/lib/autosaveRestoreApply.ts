@@ -31,9 +31,9 @@ function lastKnownProject(): LastProjectRef | null {
 }
 
 /** Hand a late, contended or carried-over restore to the lazy prompt. */
-function offerLater(picked: NonNullable<Picked>): void {
+function offerLater(picked: NonNullable<Picked>, older?: NonNullable<Picked>): void {
   void import("./lateRestore").then(
-    (m) => m.offerLateRestore(picked),
+    (m) => m.offerLateRestore(picked, older),
     (e: unknown) => {
       autosaveRestorePending(`Couldn't show the recovery prompt (${why(e)}) — reload to try again; the previous session is kept`);
       report();
@@ -42,9 +42,9 @@ function offerLater(picked: NonNullable<Picked>): void {
 }
 
 /** Hold a session for the welcome screen's "Restore last session" card. */
-function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean): void {
+function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean, older?: NonNullable<Picked>): void {
   void import("./lateRestore").then(
-    (m) => m.holdForWelcome(picked, crashed, picked.carried?.at === picked.at ? undefined : picked.carried),
+    (m) => m.holdForWelcome(picked, crashed, older),
     (e: unknown) => {
       autosaveRestorePending(`Couldn't hold the previous session (${why(e)}) — reload to try again; it is kept`);
       report();
@@ -57,24 +57,29 @@ function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean): void
  *  — then it is only offered. A recovery carried over from the previous page
  *  is offered too, beside this page's newest save (review F2). */
 export function applyRestored(picked: Picked, contended: boolean, unclean: boolean, setStatus: (msg: string) => void): void {
-  if (autosaveState.unreadable) toast("An autosaved session could not be read (saved by a newer version, or damaged). It is kept in this browser.", "danger");
+  if (autosaveState.unreadable?.ats.size) {
+    const one = autosaveState.backend?.kind === "localstorage";
+    toast(`An autosaved session could not be read (saved by a newer version, or damaged). ${one ? "This browser keeps only one autosave, so the next one replaces it." : "It is kept in this browser."}`, "danger");
+  }
   const carried = picked?.carried;
   const onlyCarried = carried !== undefined && carried.at === picked?.at;
   // A carried-over recovery is never applied silently (it asks); on the welcome
   // screen it is held like any other autosave, so only "reopen" treats it as contended.
   const reopen = workflowPrefsSlot.load().onStartup === "reopen";
-  const held = restorePicked(picked, contended || (onlyCarried && reopen), unclean, setStatus);
-  // A session held for the welcome screen is the newest; the older carried one
-  // stays pinned in storage behind it, offered again once this one is answered.
-  if (carried && !onlyCarried && !held) {
-    holdSession("The previous session's autosave is waiting: choose Append, Replace or Discard", carried.at + 1);
+  const older = onlyCarried ? undefined : carried;
+  const applied = restorePicked(picked, older, contended || (onlyCarried && reopen), unclean, setStatus);
+  // One question at a time, so an answer settles the session it was asked
+  // about: behind a prompt, the older carried one waits its turn (it stays in
+  // the marker either way).
+  if (older && applied) {
+    holdSession("The previous session's autosave is waiting: choose Append, Replace or Discard", older.at + 1);
     report();
-    offerLater(carried);
+    offerLater(older);
   }
 }
 
-/** Returns true when the session was HELD for the welcome screen. */
-function restorePicked(picked: Picked, contended: boolean, unclean: boolean, setStatus: (msg: string) => void): boolean {
+/** Returns true when nothing is left to ask about `picked`. */
+function restorePicked(picked: Picked, older: Picked | undefined, contended: boolean, unclean: boolean, setStatus: (msg: string) => void): boolean {
   const lastProject = lastKnownProject();
   const action = decideStartup({
     mode: workflowPrefsSlot.load().onStartup,
@@ -83,9 +88,9 @@ function restorePicked(picked: Picked, contended: boolean, unclean: boolean, set
     contended,
     newerThanLastProject: picked ? shouldOfferRecoveryChoice(picked.at, lastProject) : false,
   });
-  if (action === "nothing" || !picked) return (autosaveRestoreSettled(), report(), false);
-  if (action === "late-prompt") return (offerLater(picked), false);
-  if (action === "welcome-offer") return (holdForWelcomeLazy(picked, unclean), true);
+  if (action === "nothing" || !picked) return (autosaveRestoreSettled(), report(), true);
+  if (action === "late-prompt") return (offerLater(picked, older ?? undefined), false);
+  if (action === "welcome-offer") return (holdForWelcomeLazy(picked, unclean, older ?? undefined), false);
   const { workspace: restored, at: autosaveAt } = picked;
   const n = restored.datasets.length;
   const what = `${n} dataset${n === 1 ? "" : "s"}`;
@@ -110,5 +115,5 @@ function restorePicked(picked: Picked, contended: boolean, unclean: boolean, set
   // status-line fold: the toast below is the only channel that survives it.
   setStatus(`restored ${what} from autosave`);
   notifyMigrationWarnings(restored.migrationWarnings);
-  return false;
+  return true;
 }

@@ -3,7 +3,6 @@
 // reader keeps one entry per valid record, and does not already warn, count.
 
 const LISTS = [
-  ["reports", "report"],
   ["figureDocs", "figure document"],
   ["pages", "figure page"],
   ["originFigures", "imported Origin figure"],
@@ -18,6 +17,6 @@ export function droppedEntryWarnings(file: Record<string, unknown>, read: object
     const saved = file[key];
     const kept = (read as Record<string, unknown>)[key];
     const lost = Array.isArray(saved) && Array.isArray(kept) ? saved.length - kept.length : 0;
-    return lost > 0 ? [`${lost} saved ${noun} entr${lost === 1 ? "y" : "ies"} could not be read; saving over this file would remove ${lost === 1 ? "it" : "them"}`] : [];
+    return lost > 0 ? [`${lost} ${noun} entr${lost === 1 ? "y" : "ies"} could not be read; saving over this file would remove ${lost === 1 ? "it" : "them"}`] : [];
   });
 }

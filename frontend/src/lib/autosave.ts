@@ -38,8 +38,8 @@ export interface AutosaveState {
   /** The pin of each unanswered session, oldest first: answering the newest
    *  leaves the ones before it pinned. */
   pins: number[];
-  /** The newest generation the last restore could not read. */
-  unreadable?: { at: number; be: AutosaveBackend } | null;
+  /** The generations the last restore could not read. */
+  unreadable?: { ats: Set<number>; be: AutosaveBackend } | null;
   /** An unanswered recovery carried over from the previous page (review F2):
    *  generations before this time are that session, still to be offered. */
   carried: number | null;

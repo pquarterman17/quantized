@@ -82,7 +82,8 @@ onWorkspaceReplace(() => {
 });
 
 /** Hold `picked` and ask. The pin stays until Discard or a Replace. */
-export function offerLateRestore(picked: Held): void {
+export function offerLateRestore(picked: Held, carried?: Held): void {
+  older = carried ?? older;
   setHeld({ workspace: picked.workspace, at: picked.at }, false);
   holdSession(PENDING, picked.at + 1);
   report();

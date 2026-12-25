@@ -146,3 +146,40 @@ describe("a waiting autosave is kept", () => {
     expect(JSON.stringify([offered, p.autosave.autosaveHealth().restoreError ?? ""])).toMatch(/"A"|waiting/);
   });
 });
+
+describe("what is kept stays bounded", () => {
+  it("does not grow with every launch that leaves the offer unanswered", async () => {
+    const { memoryBackend } = await import("./autosaveBackend");
+    const { serializeWorkspace } = await import("./workspace");
+    const t = Date.now() - 100_000;
+    const backend = memoryBackend([{ at: t, text: serializeWorkspace({ datasets: [ds("A")] }) }]);
+    for (let launch = 0; launch < 10; launch++) {
+      const p = await page(backend);
+      for (let i = 0; i < 3; i++) await p.autosave.saveAutosave({ datasets: [ds(`L${launch}-${i}`)] } as never, Date.now() + i);
+      p.stop();
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    const { parseWorkspace } = await import("./workspace");
+    const kept = (await backend.read()).map((g) => parseWorkspace(g.text).datasets[0].name);
+    expect(kept.length).toBeLessThanOrEqual(7);
+    expect(kept).toContain("A"); // waiting longest
+    expect(kept).toContain("L8-2"); // the session before this one
+  });
+
+  it("keeps two unreadable generations, and forgets the mark once one reads", async () => {
+    const { memoryBackend } = await import("./autosaveBackend");
+    const { serializeWorkspace } = await import("./workspace");
+    const newer = (n: string) => serializeWorkspace({ datasets: [ds(n)] }).replace(/"version":\s*\d+/, '"version":99');
+    const good = serializeWorkspace({ datasets: [ds("G")] });
+    const backend = memoryBackend([
+      { at: Date.now() - 3000, text: good, unreadable: true },
+      { at: Date.now() - 2000, text: newer("X") },
+      { at: Date.now() - 1000, text: newer("Y") },
+    ]);
+    const p = await page(backend);
+    for (let i = 0; i < 4; i++) await p.autosave.saveAutosave({ datasets: [ds(`C${i}`)] } as never, Date.now() + i);
+    const after = await backend.read();
+    expect(after.filter((g) => g.unreadable)).toHaveLength(2);
+    expect(after.find((g) => g.text === good)?.unreadable).toBeUndefined();
+  });
+});

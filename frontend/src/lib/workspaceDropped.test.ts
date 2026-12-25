@@ -8,9 +8,9 @@ const doc = (extra: object) => JSON.stringify({ format: WORKSPACE_FORMAT, versio
 
 describe("damaged and newer files", () => {
   it("names the entries it could not read", () => {
-    const ws = parseWorkspace(doc({ reports: [{ nonsense: true }], collections: [7, 8] }));
-    expect(ws.migrationWarnings).toContain("1 saved report entry could not be read; saving over this file would remove it");
-    expect(ws.migrationWarnings).toContain("2 saved collection entries could not be read; saving over this file would remove them");
+    const ws = parseWorkspace(doc({ savedPlotSpecs: [{ nonsense: true }], collections: [7, 8] }));
+    expect(ws.migrationWarnings).toContain("1 saved graph entry could not be read; saving over this file would remove it");
+    expect(ws.migrationWarnings).toContain("2 collection entries could not be read; saving over this file would remove them");
   });
 
   it("says a newer version came from a newer release", () => {
