@@ -100,6 +100,23 @@ test.describe("Library whole-row drag @core", () => {
     await expect.poll(() => rowNames(page)).toEqual(["dataset-b.csv", "dataset-c.csv", "dataset-a.csv"]);
   });
 
+  for (const names of [["dataset-c.csv"], ["dataset-b.csv", "dataset-c.csv"]]) {
+    test(`${names.length} row(s) dropped on a folder tile move into it`, async ({ page }) => {
+      await load(page);
+      const folder = await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { createFolder: (p: null, n: string) => string } } } }).__qz.useApp.getState().createFolder(null, "Bin"));
+      await page.getByRole("button", { name: "Tiles" }).click();
+      for (const [i, name] of names.entries()) await row(page, name).click({ modifiers: i ? ["Control"] : [] });
+      await page.getByRole("button", { name: "Project", exact: true }).last().click();
+      const tile = page.locator(`[data-library-tile="folder:${folder}"]`);
+      await dragOver(page, row(page, "dataset-c.csv"), tile, 60);
+      await expect(tile).toHaveClass(/dropinto/);
+      const before = (await snapshot(page)).history.length;
+      await page.mouse.up();
+      for (const name of names) await expect(page.locator("[data-library-tile]").filter({ hasText: name })).toHaveCount(0);
+      expect((await snapshot(page)).history.length).toBe(before + 1);
+    });
+  }
+
   test("clicks, a jittery double-click and row controls never start a drag", async ({ page }) => {
     await load(page);
     await page.evaluate(() => {
