@@ -4,7 +4,7 @@
 
 import { copyText } from "../../lib/clipboard";
 import { saveBlob } from "../../lib/download";
-import { pipelineToScript } from "../../lib/pipeline";
+import { pipelineToScript } from "../../lib/pipelineScript";
 import { useApp } from "../../store/useApp";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
