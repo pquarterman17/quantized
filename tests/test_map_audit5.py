@@ -9,6 +9,7 @@ import pytest
 
 from quantized.calc.map import map_from_datastruct
 from quantized.calc.map_ops import read_grid
+from quantized.calc.map_peaks import find_map_peaks
 from quantized.calc._map_points import MapPoints
 from quantized.calc.map_stack_fit import fit_map_stack
 from quantized.calc.map_volume import roi_volume
@@ -67,3 +68,13 @@ def test_volume_pixel_rule_on_an_uneven_grid() -> None:
     # pixel widths, by hand: 1, 1, 4.5, 8 in x and 1, 1 in y
     assert res["area"] == pytest.approx(29.0)
     assert res["volume"] == pytest.approx(29.0)
+
+
+@pytest.mark.parametrize("sigma", [60.0, 100.0])
+def test_a_peak_too_broad_to_show_its_background_is_not_reported_ok(sigma: float) -> None:
+    u = np.arange(400.0)
+    gx, gy = np.meshgrid(u, u)
+    z = 5.0 + 100.0 * np.exp(-((gx - 200.0) ** 2 + (gy - 200.0) ** 2) / (2 * sigma**2))
+    res = find_map_peaks(_pts(z, u, u), model="gaussian", n_peaks=1)
+    peak = res["peaks"][0]
+    assert not peak["ok"], (peak["params"] if "params" in peak else peak)
