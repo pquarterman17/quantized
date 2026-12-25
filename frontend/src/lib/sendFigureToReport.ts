@@ -57,7 +57,7 @@ export { NEW_REPORT, reportChoices }; // lib/reportChoices.ts
  *  (300), and an SVG has no DPI. */
 export const REPORT_FIGURE_DPI = 300;
 /** The one undo label every send records. */
-export const SEND_UNDO_LABEL = "send figure to report";
+export const SEND_UNDO_LABEL = "add figure to report";
 
 /** The Send dialog's field list, shared by both send paths (the active-plot
  *  command and the Library editable-figure action below) so the target
@@ -155,8 +155,8 @@ export async function askSendToReport(
   const labels = reportChoices(reports);
   const openIdx = reports.findIndex((r) => r.id === s().openReportId);
   const params = await askParams(
-    "Send figure to report",
-    sendToReportFields(labels, openIdx >= 0 ? labels[openIdx] : NEW_REPORT, captionDefault, defaultReportName).filter((f) => !omitKeys.includes(f.key)), { confirmLabel: "Send" },
+    "Add figure to report",
+    sendToReportFields(labels, openIdx >= 0 ? labels[openIdx] : NEW_REPORT, captionDefault, defaultReportName).filter((f) => !omitKeys.includes(f.key)), { confirmLabel: "Add" },
   );
   if (!params) return null;
   const pick = labels.indexOf(String(params.target));
@@ -314,7 +314,7 @@ async function sendActivePlot(s: StoreGet, requirement?: SendRequirement): Promi
       const notice = largeSpecNotice(estimateJsonBytes(block.spec));
       if (notice) toast(notice, "info", { ttlMs: TOAST_ACTION_TTL });
     },
-    { verb: "send", past: "sent to report:" },
+    { verb: "send", past: "added to report:" },
   );
   return added;
 }
@@ -480,7 +480,7 @@ export async function runSendEditableFigureToReport(s: StoreGet, figureId: strin
         fail(`send failed: ${error instanceof Error ? error.message : "error"}`);
         return;
       }
-      toast(`sent to report: ${stem}`, "ok");
+      toast(`added to report: ${stem}`, "ok");
       // Estimated by walking the spec, never by serializing it (see
       // estimateJsonBytes): a heads-up, not a refusal — the send already happened.
       const notice = largeSpecNotice(estimateJsonBytes(block.spec));

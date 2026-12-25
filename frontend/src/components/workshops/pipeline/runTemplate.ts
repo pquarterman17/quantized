@@ -327,7 +327,7 @@ async function applyOne(recipe: AnalysisTemplate, plan: ApplyPlan, ackUnits: boo
   const s = useApp.getState;
   const listed = s().datasets.find((d) => d.id === plan.datasetId);
   const base = { datasetId: plan.datasetId, name: listed?.name ?? plan.datasetId };
-  if (!listed) return { ...base, status: "refused", note: "no longer in the workspace" };
+  if (!listed) return { ...base, status: "refused", note: "no longer in the project" };
   let ds;
   try {
     ds = await s().resolveDataset(plan.datasetId);

@@ -158,18 +158,18 @@ describe("Optical gap over a chosen range", () => {
     expect(taucMock).not.toHaveBeenCalled();
   });
 
-  it("a drag is enabled when the plot's X is the spectrum's X, and the typed boxes name the column", async () => {
+  it("a drag is enabled when the graph's X is the spectrum's X, and the typed boxes name the column", async () => {
     await shown();
     fireEvent.click(header());
     expect(screen.getByRole("button", { name: "Drag on plot" })).toBeEnabled();
     expect(screen.getByText("X (Energy) From")).toBeInTheDocument();
   });
 
-  it("fails closed when the plot's X is another column: drag, visible range and offers are off, with the reason", async () => {
+  it("fails closed when the graph's X is another column: drag, visible range and offers are off, with the reason", async () => {
     useApp.setState({ xKey: 0, xLim: [2.6, 3.8] });
     await shown();
     fireEvent.click(header());
-    const why = "the plot's X is alpha, this tool reads Energy";
+    const why = "the graph's X is alpha, this tool reads Energy";
     expect(screen.getByRole("button", { name: "Drag on plot" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Drag on plot" })).toHaveAttribute("title", why);
     expect(screen.getByRole("button", { name: "Use visible range" })).toBeDisabled();
@@ -182,7 +182,7 @@ describe("Optical gap over a chosen range", () => {
     expect(sent().x).toEqual(T.subsetX);
   });
 
-  it("draws no edge lines while the plot's X is another column, and says the range in the header", async () => {
+  it("draws no edge lines while the graph's X is another column, and says the range in the header", async () => {
     useApp.setState({ xKey: 0 });
     await shown();
     fireEvent.click(header());
@@ -192,7 +192,7 @@ describe("Optical gap over a chosen range", () => {
     expect(useRangeEdges.getState().byTool["optical-gap"]).toBeUndefined();
   });
 
-  it("draws them when the plot's X is the spectrum's X", async () => {
+  it("draws them when the graph's X is the spectrum's X", async () => {
     await shown();
     fireEvent.click(header());
     type("X from", "2.6");

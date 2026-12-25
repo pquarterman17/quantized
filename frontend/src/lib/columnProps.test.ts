@@ -43,7 +43,7 @@ describe("column props map", () => {
     ).toEqual({ [-1]: { comment: "time" }, 0: { format: { kind: "sci", digits: 3 } } });
   });
 
-  it("round-trips through a saved workspace", () => {
+  it("round-trips through a saved project", () => {
     const ds: Dataset = {
       id: "a",
       name: "a",

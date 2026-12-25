@@ -70,7 +70,7 @@ export const isReduced = (p: PlotPayload): boolean => !!(p.rowIds || p.decimated
 const fullX = (ds: Dataset, xKey: number | null): number[] =>
   xKey == null || xKey < 0 || xKey >= ds.data.labels.length ? ds.data.time : ds.data.values.map((r) => r[xKey]);
 
-const REFUSED = "this plot shows a reduced set of points that can't be traced exactly to their rows — zoom in further, or pick in the worksheet";
+const REFUSED = "this graph shows a reduced set of points that can't be traced exactly to their rows — zoom in further, or pick in the worksheet";
 
 /** A reduced payload's row map, verified: each drawn row's X and plotted Ys
  *  equal its dataset row's. A string (the reason) when it can't be trusted. */

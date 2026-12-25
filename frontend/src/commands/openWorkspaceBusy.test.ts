@@ -54,13 +54,13 @@ beforeEach(() => {
   useApp.setState({ datasets: [], activeId: null, selectedIds: [] });
 });
 
-describe("Open workspace — busy state", () => {
-  it("registers a busy op labeled 'Opening workspace…' as soon as a file is picked", async () => {
+describe("Open project — busy state", () => {
+  it("registers a busy op labeled 'Opening project…' as soon as a file is picked", async () => {
     const { file, release } = deferredFile(WS);
     runCommand("open-workspace");
     pickFile(file);
     await Promise.resolve(); // let the withOp/parseWorkspaceFile call start
-    expect(usePendingOps.getState().ops.map((o) => o.label)).toEqual(["Opening workspace…"]);
+    expect(usePendingOps.getState().ops.map((o) => o.label)).toEqual(["Opening project…"]);
     release();
     await vi.waitFor(() => expect(usePendingOps.getState().ops).toHaveLength(0));
   });
@@ -69,7 +69,7 @@ describe("Open workspace — busy state", () => {
     runCommand("open-workspace");
     pickFile({ text: () => Promise.resolve(WS) } as unknown as File);
     await vi.waitFor(() => {
-      expect(useApp.getState().status).toMatch(/loaded workspace/);
+      expect(useApp.getState().status).toMatch(/loaded project/);
       expect(usePendingOps.getState().ops).toHaveLength(0);
     });
     expect(useApp.getState().datasets).toEqual([]);
@@ -105,19 +105,19 @@ describe("Open workspace — busy state", () => {
   });
 });
 
-describe("Append workspace — busy state", () => {
+describe("Append project — busy state", () => {
   it("does not open the picker while an import is running", () => {
     useImportBatch.setState({ running: true });
     runCommand("append-workspace");
     expect(openFilePicker).not.toHaveBeenCalled();
   });
 
-  it("registers a busy op labeled 'Appending workspace…'", async () => {
+  it("registers a busy op labeled 'Appending project…'", async () => {
     const { file, release } = deferredFile(WS);
     runCommand("append-workspace");
     pickFile(file);
     await Promise.resolve();
-    expect(usePendingOps.getState().ops.map((o) => o.label)).toEqual(["Appending workspace…"]);
+    expect(usePendingOps.getState().ops.map((o) => o.label)).toEqual(["Appending project…"]);
     release();
     await vi.waitFor(() => expect(usePendingOps.getState().ops).toHaveLength(0));
   });

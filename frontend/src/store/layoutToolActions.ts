@@ -151,7 +151,7 @@ export function pinTool(id: string): string {
   const refused = pinRefusal(id, title);
   if (refused) return refused;
   const datasetId = toolDataset(id);
-  if (!datasetId) return `${title} has no dataset to pin; focus a plot first.`;
+  if (!datasetId) return `${title} has no dataset to pin; focus a graph first.`;
   freezeSelection(id, datasetId);
   applyLayout((l) => setPin(l, toolRef(id), datasetId));
   patchLayoutTool(id, { autoPin: null });
@@ -171,7 +171,7 @@ export function unpinTool(id: string): string {
   }
   patchLayoutTool(id, { autoPin: null });
   thawSelection(id);
-  return `${title} follows the focused plot`;
+  return `${title} follows the focused graph`;
 }
 
 /** A tool reported a run starting or ending (its `busy` prop, already in the
@@ -203,7 +203,7 @@ export function toolBusyChanged(id: string, busy: boolean): string | null {
   const chosen = inputBeforeRun.get(id);
   inputBeforeRun.delete(id);
   thawSelection(id, chosen);
-  return `${entry.title} finished and follows the focused plot again`;
+  return `${entry.title} finished and follows the focused graph again`;
 }
 
 /** A tool mounted with a saved pin: put its frozen selection back. From now on
@@ -229,7 +229,7 @@ export function watchToolPins(onLost: (sentence: string) => void): () => void {
       if (held) continue;
       applyLayout((l) => clearPin(l, toolRef(id)));
       patchLayoutTool(id, { autoPin: null });
-      const msg = `${entry.title} is no longer pinned: another tool took the shared input selection, so it follows the focused plot.`;
+      const msg = `${entry.title} is no longer pinned: another tool took the shared input selection, so it follows the focused graph.`;
       useApp.getState().setStatus(msg, "warn");
       onLost(msg);
     }

@@ -310,7 +310,7 @@ describe("loadWorkspace — legacy/fresh path (no persisted plot-window layout)"
   // appear: the `...(restoredView ?? {})` spread never fires on this path,
   // so their poisoned values SURVIVE untouched — the behavior this whole
   // describe block exists to pin.
-  it("a minimal fresh workspace (no datasets, no persisted layout) writes exactly this key set", () => {
+  it("a minimal fresh project (no datasets, no persisted layout) writes exactly this key set", () => {
     const before = snapshot();
     useApp.getState().loadWorkspace({ datasets: [] });
     expect(changedSince(before)).toEqual([
@@ -430,7 +430,7 @@ describe("loadWorkspace — legacy/fresh path (no persisted plot-window layout)"
     expect(changed).toContain("datasets");
     expect(changed).toContain("activeId");
     expect(useApp.getState().activeId).toBe("w1"); // first dataset becomes active
-    expect(useApp.getState().status).toBe("loaded workspace — 2 datasets");
+    expect(useApp.getState().status).toBe("loaded project — 2 datasets");
   });
 
   // toolWindowLayout is a KEY that is either present (written) or absent
@@ -502,7 +502,7 @@ describe("loadWorkspace — legacy/fresh path (no persisted plot-window layout)"
       datasets: [ds("w1")],
       migrationWarnings: ["first warning", "second warning"],
     });
-    expect(useApp.getState().status).toBe("loaded workspace — 1 dataset — first warning (+1 more)");
+    expect(useApp.getState().status).toBe("loaded project — 1 dataset — first warning (+1 more)");
   });
 });
 
@@ -699,7 +699,7 @@ describe("loadWorkspace — restored plot-window layout path (restoredHasPlot tr
   // plotWindows[0]` — the FALLBACK path — lands on the same id the persisted
   // value names either way. A second window, focused, tells the two paths
   // apart: the fallback always picks the FIRST plot window.
-  it("restores the persisted focusedWindowId, not just the first restored plot window", () => {
+  it("restores the persisted focusedWindowId, not just the first restored graph window", () => {
     useApp.getState().loadWorkspace({
       datasets: [ds("w1")],
       plotWindows: [
@@ -734,7 +734,7 @@ describe("loadWorkspace — restored plot-window layout path (restoredHasPlot tr
   // dataset binding with no extra payload, lib/plotview.test.ts's "item 17")
   // makes `restored` genuinely non-empty and non-plot, so this is really
   // exercising "some window restored, none of them a plot window".
-  it("a doc whose surviving windows are all non-plot still gets a fresh maximized plot window", () => {
+  it("a doc whose surviving windows are all non-plot still gets a fresh maximized graph window", () => {
     useApp.getState().loadWorkspace({
       datasets: [ds("w1")],
       plotWindows: [{ ...win({ id: "ws1", datasetId: "w1" }), kind: "worksheet" } as unknown as PlotWindow],
@@ -779,16 +779,16 @@ describe("loadWorkspace — mapPaintedLimits / mapViews (P2.8)", () => {
 // provably still wired to the same function with the same arguments.
 
 describe("appendWorkspace — the additive .dwk join", () => {
-  it("an empty incoming workspace changes NOTHING and toasts, pushing no undo entry", async () => {
+  it("an empty incoming project changes NOTHING and toasts, pushing no undo entry", async () => {
     useApp.setState({ datasets: [ds("d1")], activeId: "d1" });
     const before = snapshot();
     await useApp.getState().appendWorkspace(asLoaded([]));
     expect(changedSince(before)).toEqual([]);
-    expect(toastTexts()).toEqual(["workspace has no datasets to append"]);
+    expect(toastTexts()).toEqual(["project has no datasets to append"]);
     expect(labels()).toEqual([]);
   });
 
-  it("a non-empty incoming workspace writes exactly this key set and pushes ONE undo entry", async () => {
+  it("a non-empty incoming project writes exactly this key set and pushes ONE undo entry", async () => {
     useApp.setState({ datasets: [ds("d1")], activeId: "d1" });
     const before = snapshot();
     await useApp.getState().appendWorkspace(asLoaded([ds("n1"), ds("n2")]));
@@ -797,7 +797,7 @@ describe("appendWorkspace — the additive .dwk join", () => {
     // unconditionally (runAppendWorkspace), so its identity
     // changes regardless of content.
     expect(changedSince(before)).toEqual(["analysisResults", "datasets", "future", "history", "status", "workbooks"]);
-    expect(labels()).toEqual(["append workspace"]);
+    expect(labels()).toEqual(["append project"]);
     // F5 (review): the header claims the extraction's delegate call is
     // "provably still wired to the same function with the SAME ARGUMENTS" --
     // but nothing above pins the ARGUMENTS `appendWorkspace` forwards, only

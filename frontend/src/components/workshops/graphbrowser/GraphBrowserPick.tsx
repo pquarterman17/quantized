@@ -16,7 +16,7 @@ export function GraphBrowserPick({ armed, arm }: { armed: boolean; arm: (on: boo
         <Button size="sm" pressed={armed} onClick={() => arm(!armed)} title="Click data points on the graph; Escape ends the tool">
           {armed ? "Picking: click the graph" : "Pick points"}
         </Button>
-        <Button size="sm" disabled={points.length === 0} onClick={() => usePickedPoints.getState().clear()}>Clear</Button>
+        <Button size="sm" disabled={points.length === 0} onClick={() => usePickedPoints.getState().clear()}>Clear points</Button>
       </div>
       {points.length > 0 && (
         <ol aria-label="Picked points" style={{ margin: "8px 0 0", paddingLeft: 20, maxHeight: 160, overflow: "auto" }}>

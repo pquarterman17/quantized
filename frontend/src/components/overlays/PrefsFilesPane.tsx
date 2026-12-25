@@ -39,7 +39,7 @@ export default function PrefsFilesPane() {
         />
       </PrefRow>
       <PrefRow
-        label="Remember import wizard settings"
+        label="Remember Import with options settings"
         hint="start the next wizard import with the last delimiter and header / units lines (encoding is always UTF-8)"
       >
         <Switch

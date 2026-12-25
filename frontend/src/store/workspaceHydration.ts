@@ -113,7 +113,7 @@ export function relinkLoadedGraphs(datasets: WorkspaceToLoad["datasets"]): void 
 async function runAppendWorkspace(set: SliceSet, get: SliceGet, ws: LoadedWorkspace): Promise<boolean> {
   const n = ws.datasets.length;
   if (n === 0) {
-    toast("workspace has no datasets to append", "danger");
+    toast("project has no datasets to append", "danger");
     return false;
   }
   // Load before recording history: a rotated/missing lazy chunk must leave

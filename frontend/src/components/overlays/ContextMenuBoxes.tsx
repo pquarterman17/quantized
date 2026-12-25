@@ -77,6 +77,7 @@ export function FlyoutBox({
   const menuDoc = useContext(MenuDoc);
   const [side, setSide] = useState<"right" | "left">("right");
   const [shiftY, setShiftY] = useState(0);
+  const [shiftX, setShiftX] = useState(0);
   const [fixed, setFixed] = useState<{ left: number; top: number } | null>(null);
   // Taller than the window: it scrolls (rows never shrink), and its own flyouts portal out so it cannot clip them.
   const [tall, setTall] = useState(false);
@@ -92,7 +93,7 @@ export function FlyoutBox({
       const place = () => {
         const a = anchor.getBoundingClientRect();
         const r = el.getBoundingClientRect();
-        const left = a.right + r.width + pad > win.innerWidth ? a.left - r.width + 3 : a.right - 3;
+        const left = a.right + r.width + pad > win.innerWidth ? Math.max(pad, a.left - r.width + 3) : a.right - 3;
         const top = Math.max(pad, Math.min(a.top - 4, win.innerHeight - pad - r.height));
         setFixed({ left, top });
       };
@@ -103,12 +104,17 @@ export function FlyoutBox({
     }
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return;
-    if (r.right > win.innerWidth - pad) setSide("left");
+    if (r.right > win.innerWidth - pad) {
+      setSide("left");
+      // Neither side has room (a wide flyout in a narrow window): slide it back inside, over its parent.
+      const a = el.parentElement!.getBoundingClientRect();
+      setShiftX(Math.max(0, pad - (a.left + 3 - r.width)));
+    }
     const overflowY = r.bottom - (win.innerHeight - pad);
     // Never past the top edge either.
     if (overflowY > 0) setShiftY(-Math.min(overflowY, r.top - pad));
   }, [scrolling]);
-  const sidePos = side === "right" ? { left: "calc(100% - 3px)" } : { right: "calc(100% - 3px)" };
+  const sidePos = side === "right" ? { left: "calc(100% - 3px)" } : { right: `calc(100% - ${3 + shiftX}px)` };
   const box = (
     <div
       ref={(node) => {

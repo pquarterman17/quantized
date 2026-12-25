@@ -12,6 +12,6 @@ export function useSignalPlotXGuard(sheet: Dataset | null): { dragDisabled?: str
   const plotted = useApp((s) => s.datasets.find((d) => d.id === s.activeId));
   if (!sheet) return {};
   const xName = columnName(sheet, null);
-  if (activeId !== sheet.id) return { xName, dragDisabled: `the plot shows ${plotted?.name ?? "another worksheet"}, this tool reads ${sheet.name} (X: ${xName})` };
+  if (activeId !== sheet.id) return { xName, dragDisabled: `the graph shows ${plotted?.name ?? "another worksheet"}, this tool reads ${sheet.name} (X: ${xName})` };
   return { xName, dragDisabled: plotXMismatch(sheet, null, plotXKey) };
 }

@@ -1,4 +1,4 @@
-// Curve measurements — view. Intersection of two curves, level crossings and
+// Crossings and rise time — view. Intersection of two curves, level crossings and
 // rise / fall time, measured on the raw data as drawn (straight lines between
 // samples). Logic lives in useCurveMeasure; the controls and the readout are
 // their own components.
@@ -23,7 +23,7 @@ function CurveMeasurePanelBody() {
   const plotX = useApp((s) => s.xKey);
   const toolX = g.xCol < 0 ? null : g.xCol; // -1 is the X / time axis
   return (
-    <ToolWindow id="curve-measure" title="Curve measurements" width={460} onClose={() => hide("curve-measure")}>
+    <ToolWindow id="curve-measure" title="Crossings and rise time" width={460} onClose={() => hide("curve-measure")}>
       <ReopenBanner tool="curve-measure" />
       {!g.hasData ? (
         <div className="qzk-helptext">Select a dataset with an X column and at least one Y column.</div>

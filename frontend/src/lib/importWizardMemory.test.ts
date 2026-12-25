@@ -1,4 +1,4 @@
-// Import wizard memory (P1-10): opt-in, remembers delimiter and header / units
+// Import with options memory (P1-10): opt-in, remembers delimiter and header / units
 // lines, fails closed when the remembered lines do not fit the new file.
 
 import { beforeEach, describe, expect, it } from "vitest";

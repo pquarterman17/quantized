@@ -345,7 +345,7 @@ describe(".dwk round trip", () => {
     expect(loaded.recipeSourcesComplete).toBe(true);
   });
 
-  it("re-serializing a PARSED workspace writes the library + carry, never the file's own models (PR #432 review)", () => {
+  it("re-serializing a PARSED project writes the library + carry, never the file's own models (PR #432 review)", () => {
     // The old "present = exactly these" branch: a parsed file handed to
     // serializeWorkspace wrote ITS models, not the library's.
     const theirs = model("Theirs", "y = t");

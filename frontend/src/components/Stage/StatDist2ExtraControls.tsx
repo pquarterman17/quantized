@@ -148,7 +148,7 @@ export function RidgeStyleControls({ st }: { st: StatStageState }) {
       <Picker label="x title" title="The ridgeline's x axis title (blank: the value column's name)">
         <TitleField value={e.ridgeTitle ?? ""} onCommit={(ridgeTitle) => st.setDist2Extra({ ridgeTitle })} />
       </Picker>
-      <Checkbox checked={!!e.ridgeLegend} onChange={(v) => st.setDist2Extra({ ridgeLegend: v || undefined })} title="A legend of the ridges, shown while the plot's legend setting is on">
+      <Checkbox checked={!!e.ridgeLegend} onChange={(v) => st.setDist2Extra({ ridgeLegend: v || undefined })} title="A legend of the ridges, shown while the graph's legend setting is on">
         legend
       </Checkbox>
       <RidgeLookControls st={st} />

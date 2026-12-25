@@ -64,8 +64,8 @@ describe("Edit menu flyout", () => {
   it("shows the history, current state marked, and a click jumps there", () => {
     addN(4);
     const items = buildAppMenuItems("Edit", buildHistoryActions(null, null), (s) => s);
-    const fly = items.find((i) => "submenu" in i && i.label === "Undo history");
-    if (!fly || !("submenu" in fly)) throw new Error("no Undo history flyout");
+    const fly = items.find((i) => "submenu" in i && i.label === "History");
+    if (!fly || !("submenu" in fly)) throw new Error("no History flyout");
     expect(fly.submenu).toHaveLength(4);
     expect(fly.submenu[0]).toMatchObject({ checked: true, radio: true });
     const third = fly.submenu[2];
@@ -76,6 +76,6 @@ describe("Edit menu flyout", () => {
 
   it("is disabled with a reason when there is nothing to undo", () => {
     const items = buildAppMenuItems("Edit", [], (s) => s);
-    expect(items).toContainEqual(expect.objectContaining({ label: "Undo history", disabled: true, title: "Nothing to undo yet" }));
+    expect(items).toContainEqual(expect.objectContaining({ label: "History", disabled: true, title: "Nothing to undo yet" }));
   });
 });

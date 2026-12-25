@@ -78,7 +78,7 @@ export default function PointLabelsCard() {
               Label
               <Select
                 aria-label="Which points"
-                options={[...(spec.mode === "every" ? [{ value: "every", label: "Every n-th point (set in Plot details)" }] : []), ...POINT_LABEL_MODES.map((m) => ({ value: m, label: POINT_LABEL_MODE_NAMES[m] }))]}
+                options={[...(spec.mode === "every" ? [{ value: "every", label: "Every n-th point (set in Format curves)" }] : []), ...POINT_LABEL_MODES.map((m) => ({ value: m, label: POINT_LABEL_MODE_NAMES[m] }))]}
                 value={spec.mode}
                 onChange={(e) => write(clean({ ...spec, mode: e.target.value as CurveLabels["mode"] }))}
               />
@@ -104,7 +104,7 @@ export default function PointLabelsCard() {
             )}
             <PointLabelAvoidControls avoid={spec.avoid} onChange={(avoid) => write(clean({ ...spec, avoid }))} />
             <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11 }}>
-              This is the first curve; each curve has its own in Plot details. Rows excluded or filtered out are not labelled. Hover shows the row number and label.
+              This is the first curve; each curve has its own in Format curves. Rows excluded or filtered out are not labelled. Hover shows the row number and label.
             </div>
             {message && (
               <div role="status" className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11 }}>

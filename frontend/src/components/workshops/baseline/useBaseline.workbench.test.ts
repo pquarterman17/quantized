@@ -124,7 +124,7 @@ describe("Baseline estimate on the workbench shell (lane WB)", () => {
     const { result } = renderHook(() => useBaseline());
     act(() => result.current.setMethod("anchor"));
     await act(async () => { await result.current.compute(); });
-    expect(result.current.error).toBe("place at least 2 anchors on the plot");
+    expect(result.current.error).toBe("place at least 2 anchors on the graph");
     const bridge = () => useApp.getState().baselineAnchorEdit!;
     act(() => { bridge().addAnchor(1, 10); });
     act(() => { bridge().addAnchor(4, 13); });
@@ -145,7 +145,7 @@ describe("Baseline estimate on the workbench shell (lane WB)", () => {
     });
     act(() => result.current.setMethod("anchor"));
     await act(async () => { await result.current.compute(); });
-    expect(result.current.error).toBe("place at least 2 anchors on the plot");
+    expect(result.current.error).toBe("place at least 2 anchors on the graph");
     const bridge = () => useApp.getState().baselineAnchorEdit!;
     act(() => { bridge().addAnchor(1, 10); });
     act(() => { bridge().addAnchor(4, 13); });

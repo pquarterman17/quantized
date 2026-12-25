@@ -81,7 +81,7 @@ export default function DigitizerView() {
       >
         <strong style={{ color: "var(--accent)" }}>Graph digitizer</strong>
         <span className="qzk-ds-meta" style={{ color: "var(--text-dim)" }}>
-          {d.image ? STEP[d.mode] : "Load or paste an image of a plot to begin."}
+          {d.image ? STEP[d.mode] : "Load or paste an image of a graph to begin."}
         </span>
         <span style={{ flex: 1 }} />
         {/* A real button: the old <label> around a display:none input was
@@ -198,7 +198,7 @@ export default function DigitizerView() {
           )}
           <span style={{ flex: 1 }} />
           <Button size="sm" onClick={d.reset}>
-            Reset
+            Reset digitizer
           </Button>
         </div>
       )}

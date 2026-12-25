@@ -117,7 +117,7 @@ export function useFitPreview(enabled: boolean, rows: readonly FitParamRow[], in
     else if (parsed?.constraints) message = "No preview while parameters are tied.";
     else if (cleared) message = "A fit landed and replaced the preview. Edit a start value to preview again.";
     else if (shifted) message = "Not drawn: a waterfall or decade offset is shifting the plotted data.";
-    else if (!onPlotAxis) message = "Not drawn: the plot's X is not the X channel being fitted.";
+    else if (!onPlotAxis) message = "Not drawn: the graph's X is not the X channel being fitted.";
   }
   return { message, effective: params ? [...params] : null, drawn: curve !== null };
 }

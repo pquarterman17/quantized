@@ -13,7 +13,8 @@ here from the generator words, never read from a table.
 Default generators ("standard"): the set that maximises the LOWEST order of any
 confounded effect (so the sacrificed effects are the highest-order ones), ties
 broken by the fewest confounded effects of that lowest order, then the
-smallest masks. The search is exhaustive over the ``b``-subgroups it can reach
+smallest masks. The search walks one word per alias class (the class minimum)
+and is exhaustive over the ``b``-subgroups it can reach
 (provisional, owner to confirm: capped at ``_SEARCH_CAP`` candidate sets per
 target order). The user may pick the generators instead.
 
@@ -101,10 +102,22 @@ def block_group_orders(words: list[int], relation: list[int]) -> list[int]:
     return out
 
 
-def _best_at_target(order_of: dict[int, int | None], target: int, bits: int) -> list[int] | None:
+def _best_at_target(
+    order_of: dict[int, int | None], rep: dict[int, int], target: int, bits: int
+) -> list[int] | None:
     """Best ``bits`` independent words whose whole group has class order >= target
-    (fewest confounded effects of order ``target``, then smallest masks)."""
-    allowed = [m for m, o in order_of.items() if o is not None and o >= target]
+    (fewest confounded effects of order ``target``, then smallest masks).
+
+    The search runs over one word per alias class (``rep``: the smallest mask of
+    the class). Every word of a class confounds the same effects, so the other
+    members only repeat the same block structures, 2^p times per generator in a
+    2^(k-p) fraction; and the smallest-masks tie-break always picks the class
+    minimum anyway. Each group is visited once, through its smallest basis
+    (every generator the smallest word of its coset over the earlier ones),
+    which is also the basis the tie-break picks, so the candidate cap counts
+    distinct block structures.
+    """
+    allowed = [m for m, o in order_of.items() if o is not None and o >= target and rep[m] == m]
     best: tuple[tuple[int, tuple[int, ...]], list[int]] | None = None
     seen = 0
 
@@ -122,8 +135,10 @@ def _best_at_target(order_of: dict[int, int | None], target: int, bits: int) -> 
             w = allowed[idx]
             if w in group:
                 continue
-            new = [g ^ w for g in group]
-            if all((order_of[x] or 0) >= target for x in [w, *new]):
+            new = [rep[g ^ w] for g in group]
+            if min(new, default=w) < w:
+                continue  # not the smallest word of its coset: the same group, seen already
+            if all((order_of[x] or 0) >= target for x in new):
                 dfs(idx + 1, [*chosen, w], [*group, w, *new])
 
     dfs(0, [], [])
@@ -133,8 +148,9 @@ def _best_at_target(order_of: dict[int, int | None], target: int, bits: int) -> 
 def _standard_words(k: int, bits: int, relation: list[int]) -> list[int]:
     rel_group = [0, *relation]
     order_of = {m: _class_order(m, rel_group) for m in range(1, 2**k)}
+    rep = {m: min(_coset(m, rel_group)) for m in range(2**k)}
     for target in range(k, 1, -1):
-        found = _best_at_target(order_of, target, bits)
+        found = _best_at_target(order_of, rep, target, bits)
         if found is not None:
             return found
     raise ValueError(

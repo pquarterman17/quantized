@@ -12,15 +12,15 @@ publishing on [[Figures and Publication|Figures-and-Publication]].
 Quantized starts in the **window layout** (the default since 0.46): each plot
 is its own movable, resizable window over the stage, with the Library, Inspector
 and tool windows around it. Switch layouts under **Preferences ▸ Interaction ▸
-Window layout** or **View ▸ Panels & workspace ▸ Window layout**.
+Window layout** or **View ▸ Layout ▸ Docked windows**.
 
 | Command | What it does |
 |---|---|
-| **Plot ▸ Plot in new window** / **Window ▸ New graph window** | Open the active dataset in another window to compare or restyle it |
-| **Window ▸ Duplicate window**, **Snapshot to new window** | Clone a window, or freeze its current picture |
-| **Window ▸ Tile windows**, **Cascade windows** | Arrange; **Window ▸ Arrange** also has **Tile all**, **Dock all**, **Float all**, **Plot \| Data side by side** and **Reset layout…** |
-| **Window ▸ Pin window** | Pin the focused window |
-| **Window ▸ Link window group (1 / 2 / 3 / off)** | Windows in the same group share a crosshair and X zoom/pan, so you can compare them point by point |
+| **Plot in new window** (Library right-click) / **Window ▸ New graph window** | Open the active dataset in another window to compare or restyle it |
+| **Window ▸ Duplicate window**, **Window ▸ Open in window ▸ Snapshot of this graph** | Clone a window, or freeze its current picture |
+| **Window ▸ Arrange ▸ Tile**, **Cascade** | Arrange; the same flyout has **Graph and worksheet side by side**, **Dock all** and **Float all**, and **View ▸ Layout ▸ Reset layout…** restores the default |
+| **Window ▸ This window ▸ Pin window** | Pin the focused window |
+| **Window ▸ This window**, then a **Link window group** | Windows in the same group share a crosshair and X zoom/pan, so you can compare them point by point |
 
 ## Tools on the plot toolbar
 
@@ -29,18 +29,18 @@ move the legend). Beside it: **Zoom** (drag a box), **Pan**, **Data cursor**,
 **Measure** (Δx, Δy, slope), **Region stats**, **Select rows** and **Lasso mask**
 (mask points; right-click to mask), and **Pick points** (collect clicked points
 into a worksheet). **Reset view** and **Smart auto-scale** restore the range;
-**Plot ▸ Back to previous view / Forward to next view** step through view
+**Plot ▸ View ▸ Previous view / Next view** step through view
 history (Alt+Left / Alt+Right).
 
 **Gadgets** are drag-a-range tools that read the plotted curve: **Integrate**,
 **Peak / FWHM**, **Live fit / quick analysis**, and an FFT gadget. See
 [[Curve Fitting|Curve-Fitting]] and [[Analysis Tools|Analysis-Tools]] for the
-full tools they hand off to. **Preferences ▸ Plot ▸ Toolbar button labels** adds
+full tools they hand off to. **View ▸ Toolbar labels** adds
 captions to the icons.
 
 ## Plot types
 
-**Plot ▸ Curves & legend ▸ Plot type…** opens a gallery grouped by family:
+**Plot ▸ Plot type ▸ Change plot type…** opens a gallery grouped by family:
 
 | Family | Types |
 |---|---|
@@ -53,37 +53,37 @@ captions to the icons.
 A type that the data cannot draw is greyed out with the reason. More ways to
 build plots:
 
-- **Plot ▸ Layout ▸ Waterfall…**, **Facet by column…**, **Break x-axis at gaps…**,
-  **Break y-axis…**; **Plot ▸ Curves & legend ▸ Stack curves…**.
-- **Plot ▸ Create ▸ Function plot (y = f(x))…**, **Contour from scattered
-  XYZ…**, **Ternary diagram…**, **Vector field…**, **Graph builder…**.
+- **Plot ▸ More plot types ▸ Waterfall**; **Plot ▸ Panels and overlays ▸ Facet by column…**
+  and **Offset curves…**; **Plot ▸ Axes ▸ Break x-axis at gaps…** and **Break y-axis…**.
+- **Plot ▸ New plot ▸ Function plot…** and **Graph builder…**;
+  **Plot ▸ More plot types ▸ Contour from XYZ…**, **Ternary…** and **Vector field…**.
 - **Colour map…** (maps and contours) has 12 palettes, your own colours, colour
   bar looks and contour levels and labels.
 - Maps and 3-D: 3-D bars, vectors and scatter (with colour-by and error bars)
   draw on screen and in export.
-- **Insert ▸ Inset graph…** (also **Image…**, **Table…**) and the **Magnifier
+- **Plot ▸ Insert ▸ Inset graph…** (also **Image…**, **Table…**) and the **Magnifier
   inset** toolbar button.
 
 ## Several datasets in one view
 
-Select two or more datasets in the Library, then use **Plot ▸ Create**:
+Select two or more datasets in the Library, then use **Plot ▸ Panels and overlays**:
 
-- **Overlay in one plot**: one live graph with a curve per dataset; it follows
-  edits and re-imports of its sources. **Plot ▸ Curves & legend ▸ Add curve
-  from…** adds another, and **Layer contents…** lists, reorders and re-binds
+- **Overlay in one graph**: one live graph with a curve per dataset; it follows
+  edits and re-imports of its sources. **Add curve
+  from…** (from **Ctrl+K**) adds another, and **Plot ▸ Graph data…** lists, reorders and re-binds
   curves.
-- **Panel: side by side / stacked / grid**: aligned panels in one window.
-- **Panel: overlay (separate scales)**: one shared X axis, with automatic dual
+- **Panels side by side / stacked / Panel grid**: aligned panels in one window.
+- **Overlay with separate Y scales**: one shared X axis, with automatic dual
   Y by unit. The first unit family keeps the left axis and the second goes on
   the right; a third collapses back to the left with a one-time warning.
 
-**Plot ▸ Curves & legend ▸ Plot setup…** is the role grid: choose X, Y, error and label
-columns and see every plot with its columns and rows. **Plot ▸ Browse ▸ Graph browser…** steps
+**Plot ▸ Plot setup…** is the role grid: choose X, Y, error and label
+columns and see every plot with its columns and rows. **Plot ▸ View ▸ Graph browser** steps
 a graph through columns and sheets.
 
 ## Axes
 
-**Plot ▸ Axes ▸ X axis settings… / Y axis settings…** (or double-click an axis)
+**Plot ▸ Axes ▸ Format axes…** (or double-click an axis)
 opens the **Axis popup** with three tabs: **Scale & text**, **Line & ticks**
 and **Labels**. A double-click on a number tick label lands on **Labels**.
 
@@ -105,19 +105,19 @@ and **Labels**. A double-click on a number tick label lands on **Labels**.
 
 ## Curves
 
-Double-click a curve (or right-click ▸ **Properties…**) for **Plot details**,
+Double-click a curve (or right-click ▸ **Properties…**) for **Format curves**,
 one popup for the whole curve with tabs **Line**, **Symbol**, **Error bars**,
 **Fill and bars**, **Marks**, **Labels**, **Vectors**, **Offset** and **Rows**.
 It covers connect kinds (straight, spline, steps and more), dashes, transparency,
 symbol shape and edge, fills, bars, vectors from columns (XYXY or angle and
 magnitude), an offset and factor per curve, and a row window per curve (from,
 to, every n-th row). In the Inspector's **Series style** card, **Color by** and
-**Size by** map a column onto colour or marker size. **Plot ▸ Curves & legend ▸
-Color gradient…** spreads a colormap across curves.
+**Size by** map a column onto colour or marker size.
+**Plot ▸ Format ▸ Color gradient…** spreads a colormap across curves.
 
 ## Legend
 
-Double-click the legend, or **Plot ▸ Curves & legend ▸ Legend…**: tabs **Box**, **Text**
+Double-click the legend, or **Plot ▸ Format ▸ Format legend…**: tabs **Box**, **Text**
 and **Rows** set position, frame, fonts and the entry text, and a second legend
 can hold its own rows. **Toggle legend** shows or hides it.
 
@@ -132,7 +132,7 @@ the **More…** button opens the full popup. Labels accept Origin-style markup:
 
 ## Notes, shapes and reference lines
 
-- **Insert ▸ Arrow, Line, Rectangle, Ellipse, Text box, Significance bracket**
+- **Plot ▸ Insert ▸ Arrow, Line, Rectangle, Ellipse, Text, Significance bracket**
   draw on the plot. The toolbar's shape menu adds Slope, Distance, Angle, Scale
   bar, Polyline, Polygon, Curve and Freehand.
 - Right-click the plot ▸ **Add note here…** or **Add text here…**. Notes can be
@@ -143,8 +143,8 @@ the **More…** button opens the full popup. Labels accept Origin-style markup:
 
 ## Undo, redo and formats
 
-**Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z** undo and redo app-wide; **Edit ▸ Undo
-history** jumps back to any of the last 20 edits. **Plot ▸ Templates & format**
+**Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z** undo and redo app-wide; **Edit ▸
+History** jumps back to any of the last 20 edits. **Plot ▸ Templates** and **Plot ▸ Format**
 saves and applies graph templates, copies and pastes formatting (also to other
 graphs), and sets a default for new graphs.
 

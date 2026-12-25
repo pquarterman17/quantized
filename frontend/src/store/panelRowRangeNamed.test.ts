@@ -44,7 +44,7 @@ describe("a panel window that follows a named range", () => {
     expect(held()).toBeUndefined();
   });
 
-  it("the panel draws exactly the named rows (numpy: np.arange(n)[10:20] * 3), and the plot's other panel is untouched", () => {
+  it("the panel draws exactly the named rows (numpy: np.arange(n)[10:20] * 3), and the graph's other panel is untouched", () => {
     linkPanelRowRange(ke, id);
     const s = useApp.getState();
     const w = windowSpatialSheets(s.composition, panels, s.datasets, { rowRange: null, panelRowRanges: s.panelRowRanges, activeId: "d" });
