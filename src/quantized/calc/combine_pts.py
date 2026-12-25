@@ -40,6 +40,7 @@ class ScanInput:
     footprint_done: bool = False
     scale: float | None = None  # typed / locked absolute scale factor
     bg: list[int] | None = None  # indices of THIS scan's background scans
+    scan: int | None = None  # which scan (file) this column is from: shared_scale
 
 
 @dataclass
@@ -58,6 +59,7 @@ class Options:
     max_shift_bias: float = 0.01  # pairs whose x differs on a slope worse than this are left out
     normalize: bool = False
     plateau: tuple[float, float] | None = None
+    shared_scale: bool = False  # one scale per scan for all its curves
 
 
 @dataclass

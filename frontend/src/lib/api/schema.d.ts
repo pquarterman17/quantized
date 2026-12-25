@@ -11237,6 +11237,7 @@ export interface components {
              *       "overlap": "join",
              *       "profile": "tophat",
              *       "sampleLength": 0,
+             *       "sharedScale": false,
              *       "xMode": "theta"
              *     }
              */
@@ -17630,6 +17631,11 @@ export interface components {
              * @default 0
              */
             sampleLength?: number;
+            /**
+             * Sharedscale
+             * @default false
+             */
+            sharedScale?: boolean;
             /** Wavelength */
             wavelength?: number | null;
             /**
@@ -21357,6 +21363,8 @@ export interface components {
             quantity?: string;
             /** Scale */
             scale?: number | null;
+            /** Scan */
+            scan?: number | null;
             /** X */
             x: number[];
             /**

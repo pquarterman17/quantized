@@ -4702,6 +4702,7 @@
               "overlap": "join",
               "profile": "tophat",
               "sampleLength": 0.0,
+              "sharedScale": false,
               "xMode": "theta"
             }
           },
@@ -22293,6 +22294,11 @@
             "title": "Samplelength",
             "type": "number"
           },
+          "sharedScale": {
+            "default": false,
+            "title": "Sharedscale",
+            "type": "boolean"
+          },
           "wavelength": {
             "anyOf": [
               {
@@ -32106,6 +32112,17 @@
               }
             ],
             "title": "Scale"
+          },
+          "scan": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan"
           },
           "x": {
             "items": {

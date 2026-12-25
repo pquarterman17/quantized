@@ -21,12 +21,13 @@ Pure numpy; no web imports. ``routes/combine_scans`` is the thin adapter.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 
 from quantized.calc.combine_pts import F, Options, Pts, ScanInput, prepare
-from quantized.calc.combine_scale import _step, fit_scale
+from quantized.calc.combine_scale import _step, fit_shared
 
 __all__ = [
     "Options",
@@ -172,8 +173,20 @@ def plateau_of(res: dict[str, F], opt: Options, notes: list[str]) -> dict[str, A
     }
 
 
-def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) -> dict[str, Any]:
-    """Join ONE curve. Raises ValueError (one sentence) when it cannot."""
+@dataclass
+class _Curve:
+    """One curve on its way to being joined, its scans by scan key."""
+
+    name: str
+    pts: dict[int, Pts] = field(default_factory=dict)
+    infos: dict[int, dict[str, Any]] = field(default_factory=dict)
+    ins: dict[int, ScanInput] = field(default_factory=dict)
+    index: dict[int, int] = field(default_factory=dict)  # key -> place in the curve's input list
+    notes: list[str] = field(default_factory=list)
+    seams: list[dict[str, Any]] = field(default_factory=list)
+
+
+def _check(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) -> None:
     if not scans:
         raise ValueError("no scans to combine")
     for s in scans:
@@ -186,39 +199,106 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
             raise ValueError(f"{s.name} is {s.quantity}, not {scans[0].quantity}")
     if opt.footprint and (opt.beam_width <= 0 or opt.sample_length <= 0):
         raise ValueError("footprint needs a beam width and a sample length")
-    prepared = [prepare(s, backgrounds, opt) for s in scans]
-    order = sorted(
-        range(len(scans)),
-        key=lambda i: float(prepared[i][0].x.min()) if prepared[i][0].x.size else 0.0,
-    )
-    pts = [prepared[i][0] for i in order]
-    infos = [prepared[i][1] for i in order]
-    ins = [scans[i] for i in order]
-    notes: list[str] = []
-    seams: list[dict[str, Any]] = []
-    for i, (p, s, inf) in enumerate(zip(pts, ins, infos, strict=True)):
+
+
+def _load(
+    name: str,
+    scans: list[ScanInput],
+    keys: list[int],
+    backgrounds: list[ScanInput],
+    opt: Options,
+    may_lack: bool,
+) -> _Curve:
+    """``scans`` prepared, each under its key. ``may_lack``: an input with no
+    point at all is a scan this curve was not measured in, and is left out."""
+    cur = _Curve(name)
+    for i, (key, s) in enumerate(zip(keys, scans, strict=True)):
+        p, info = prepare(s, backgrounds, opt)
+        if may_lack and not np.asarray(s.x).size:
+            continue
         if not p.x.size:
             raise ValueError(f"{s.name} has no points left (all outside the background?)")
-        if s.scale is not None:
-            p.f, p.ferr, inf["scaleSource"] = float(s.scale), 0.0, "typed"
-        elif i == 0:
-            p.f, inf["scaleSource"] = 1.0, "reference"
+        cur.pts[key], cur.infos[key], cur.ins[key], cur.index[key] = p, info, s, i
+    if not cur.pts:
+        raise ValueError(f"{name or 'the curve'} has no points")
+    return cur
+
+
+def _order(curves: list[_Curve]) -> list[int]:
+    """Scan keys by where each scan starts, over all its curves."""
+    lo: dict[int, float] = {}
+    for c in curves:
+        for key, p in c.pts.items():
+            lo[key] = min(lo.get(key, np.inf), float(p.x.min()))
+    return sorted(sorted(lo), key=lambda k: lo[k])
+
+
+def _scale(curves: list[_Curve], keys: list[int], opt: Options, shared: bool) -> None:
+    """One scale per scan key, along the chain, for every curve that has it."""
+    chain: dict[int, tuple[float, float]] = {}
+    for k, key in enumerate(keys):
+        here = [c for c in curves if key in c.pts]
+        typed = {c.ins[key].scale for c in here}
+        if len(typed) > 1:
+            raise ValueError(f"{here[0].ins[key].name}: one scale for all cross sections, "
+                             "but the typed scales differ")
+        given = typed.pop()
+        ferr = 0.0
+        if given is not None:
+            f, source = float(given), "typed"
+        elif k == 0:
+            f, source = 1.0, "reference"
         else:
-            f, err, fi = fit_scale(pts[i - 1], p, opt)
-            seams.append({"between": [pts[i - 1].name, p.name], **fi, "factor": f, "err": err})
-            if f is None:
-                p.f, inf["scaleSource"] = 1.0, "none"
-                notes.append(f"{p.name}: too few shared points above background; scale left at 1.")
+            prev = keys[k - 1]
+            both = [c for c in here if prev in c.pts]
+            fitted, err, fits = fit_shared([(c.pts[prev], c.pts[key]) for c in both], opt)
+            on = [c.name for c, fi in zip(both, fits, strict=True) if fi["nPairs"]]
+            total = sum(fi["nPairs"] for fi in fits)
+            for c, fi in zip(both, fits, strict=True):
+                seam: dict[str, Any] = {
+                    "between": [c.pts[prev].name, c.pts[key].name],
+                    **fi, "factor": fitted, "err": err,
+                }
+                if shared:
+                    seam["nPairs"], seam["fittedOn"] = total, on
+                c.seams.append(seam)
+                if fi["nSlopeDropped"]:
+                    c.notes.append(
+                        f"{c.pts[key].name}: {fi['nSlopeDropped']} shared points left out "
+                        "(steps differ on a steep slope)."
+                    )
+            if fitted is None:
+                f, source = 1.0, "none"
+                for c in here:
+                    c.notes.insert(
+                        len(c.notes) - sum(n.startswith(c.pts[key].name) for n in c.notes),
+                        f"{c.pts[key].name}: too few shared points above background; "
+                        "scale left at 1.",
+                    )
             else:
-                prev = pts[i - 1]
-                rel = np.hypot(err / f, prev.ferr / prev.f)
-                p.f, p.ferr, inf["scaleSource"] = f, f * float(rel), "fitted"
-            if fi["nSlopeDropped"]:
-                notes.append(
-                    f"{p.name}: {fi['nSlopeDropped']} shared points left out "
-                    "(steps differ on a steep slope)."
-                )
-        inf["scale"], inf["scaleErr"] = p.f, p.ferr
+                pf, pferr = chain[prev]
+                f, source = fitted, "fitted"
+                ferr = f * float(np.hypot(err / f, pferr / pf))
+                if shared:
+                    for c in here:
+                        c.notes.append(
+                            f"{c.pts[key].name}: one scale for all cross sections, "
+                            f"fitted on {' and '.join(on)}."
+                        )
+        chain[key] = (f, ferr)
+        for c in here:
+            p, inf = c.pts[key], c.infos[key]
+            p.f, p.ferr, inf["scaleSource"] = f, ferr, source
+            inf["scale"], inf["scaleErr"] = f, ferr
+
+
+def _finish(c: _Curve, keys: list[int], opt: Options) -> dict[str, Any]:
+    present = [k for k in keys if k in c.pts]
+    order = [c.index[k] for k in present]
+    pts = [c.pts[k] for k in present]
+    infos = [c.infos[k] for k in present]
+    notes = c.notes
+    for p, inf in zip(pts, infos, strict=True):
         if inf["nOneSided"]:
             notes.append(
                 f"{p.name}: {inf['nOneSided']} points are covered by only some of "
@@ -245,7 +325,7 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
         "dx": res["dx"].tolist(),
         "scans": infos,
         "order": order,
-        "seams": seams,
+        "seams": c.seams,
         "reference": infos[0]["name"],
         "notes": notes,
         "nNegative": n_neg,
@@ -258,11 +338,38 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
     }
 
 
+def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) -> dict[str, Any]:
+    """Join ONE curve. Raises ValueError (one sentence) when it cannot."""
+    _check(scans, backgrounds, opt)
+    keys = list(range(len(scans)))
+    cur = _load("", scans, keys, backgrounds, opt, False)
+    order = _order([cur])
+    _scale([cur], order, opt, False)
+    return _finish(cur, order, opt)
+
+
 def combine_by_curve(
     scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options
 ) -> dict[str, dict[str, Any]]:
-    """Join each curve (e.g. ++ and --) with its own scans and backgrounds."""
-    out: dict[str, dict[str, Any]] = {}
-    for c in dict.fromkeys(s.curve for s in scans):
-        out[c] = combine([s for s in scans if s.curve == c], backgrounds, opt)
-    return out
+    """Join each curve (e.g. ++ and --) with its own scans and backgrounds.
+
+    With ``opt.shared_scale`` each scan (``ScanInput.scan``) gets ONE scale,
+    fitted on all its curves together; the order of the scans, the reference
+    scan and the chain are then the same for every curve. A curve's ``order``
+    and ``source`` index its own inputs, in the order given."""
+    names = list(dict.fromkeys(s.curve for s in scans))
+    mine = {c: [s for s in scans if s.curve == c] for c in names}
+    if not (opt.shared_scale and len(names) > 1):
+        return {c: combine(mine[c], backgrounds, opt) for c in names}
+    _check(scans, backgrounds, opt)
+    curves = []
+    for name, group in mine.items():
+        keys = [s.scan for s in group]
+        if any(k is None for k in keys) or len(set(keys)) != len(keys):
+            raise ValueError("one scale for all cross sections needs each input to say "
+                             "which scan it is, once per cross section")
+        curves.append(_load(name, group, [int(k) for k in keys if k is not None],
+                            backgrounds, opt, True))
+    order = _order(curves)
+    _scale(curves, order, opt, True)
+    return {c.name: _finish(c, order, opt) for c in curves}
