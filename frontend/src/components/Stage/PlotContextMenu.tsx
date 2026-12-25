@@ -7,7 +7,7 @@
 // and native plots share every store field, so both edit identically here.
 
 import "../../store/moreActionsWarm";
-import { type RefObject, useMemo } from "react";
+import { type RefObject, useEffect, useMemo, useState } from "react";
 import type uPlot from "uplot";
 
 import { fixedLim, type HalfLim } from "../../lib/axisLim";
@@ -28,7 +28,7 @@ import { buildPlotCommands, graphFormatCommand, sendFigureToReport } from "../..
 import { runAction } from "../../store/commands";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { requestPeakFitRange } from "../../store/peakFitRange";
-import { useApp } from "../../store/useApp";
+import { useApp, type AppState } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { askParams } from "../overlays/ParamDialog";
 import { sliceItems } from "./plotSliceMenu";
@@ -59,20 +59,36 @@ interface Props {
   onClose: () => void;
 }
 
+/** What the open menu's rows were built for: the graph and its columns (a channel is a column number). */
+const menuSubject = (s: AppState): string =>
+  JSON.stringify([s.activeId, s.focusedWindowId, s.datasets.find((d) => d.id === s.activeId)?.data.labels]);
+
 /** From the keyboard: the focused axis' own menu (Stage/axisGestureDom marks them), else the plot's. */
 const focusedAxis = (doc: Document | undefined): "plot" | MenuAxis => {
   const key = (doc?.activeElement as HTMLElement | null)?.dataset?.qzAxis;
   return key === "x" || key === "y" || key === "y2" ? key : "plot";
 };
 
-const picked = (run: (m: typeof import("./plotMenuRun")) => void) =>
-  void runLazy("Loading plot actions…", () => import("./plotMenuRun")).then(run, onLoadFailure);
+/** Run a pick that loads first; dropped if the graph is another one by the time it has loaded. */
+const picked = (run: (m: typeof import("./plotMenuRun")) => void) => {
+  const subject = menuSubject(useApp.getState());
+  void runLazy("Loading plot actions…", () => import("./plotMenuRun")).then((m) => {
+    if (menuSubject(useApp.getState()) === subject) run(m);
+  }, onLoadFailure);
+};
 
 /** "Link X / Y axis with…" (lib/windowLinkX.ts, loaded on demand). */
 const linkAxis = (name: "linkXAxisWith" | "linkYAxisWith") => () =>
   void runLazy("Loading window links…", () => import("../../lib/windowLinkX")).then((m) => m[name](), onLoadFailure);
 
 export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hidden, actions, onClose }: Props) {
+  // The rows name columns of the graph they were opened on: once another one is shown they would edit that instead.
+  const subject = useApp(menuSubject);
+  const [openedOn] = useState(subject);
+  useEffect(() => {
+    if (subject !== openedOn) onClose();
+  }, [subject, openedOn, onClose]);
+
   const items = useMemo(() => {
     // Snapshot the store at open time — the menu is single-shot (every action
     // calls onClose), so it never needs to react to later store changes.

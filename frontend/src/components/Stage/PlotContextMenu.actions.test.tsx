@@ -2,7 +2,7 @@
 // axis reverse / tick format / scale, Insert, Fit this curve, Remove from graph,
 // the legend box and Shift+F10.
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
@@ -101,6 +101,27 @@ describe("curve rows", () => {
     useApp.setState({ hiddenChannels: [1] });
     onCurve();
     expect(screen.getByRole("menuitem", { name: "Remove from graph" })).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+describe("the graph changes while its menu is open", () => {
+  it("closes the menu, so its rows never edit another graph", () => {
+    const onClose = vi.fn();
+    render(<PlotContextMenu x={300} y={250} plotRef={{ current: fakePlot() }} payload={payload} plotted={[0, 1]} hidden={[false, false]} actions={actions} onClose={onClose} />);
+    act(() => useApp.setState({ seriesStyles: { 0: { width: 2 } } })); // a change to the same graph keeps it open
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => useApp.setState({ datasets: [ds, { ...ds, id: "d2" }], activeId: "d2" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("drops a pick that was still loading", async () => {
+    onCurve();
+    clickMenuItem("Remove from graph");
+    act(() => useApp.setState({ datasets: [ds, { ...ds, id: "d2" }], activeId: "d2" }));
+    await import("./plotMenuRun");
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(useApp.getState().yKeys).toBeNull();
+    expect(useApp.getState().history).toHaveLength(0);
   });
 });
 
