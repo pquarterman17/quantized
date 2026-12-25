@@ -87,3 +87,57 @@ def test_a_root_where_the_derivatives_vanish_still_warns(equations: list[str]) -
 
 def test_one_equation_with_a_double_root_has_no_warning() -> None:
     assert solve_system(["(x - 1)^2 = 0"], {"x": 3.0}).warnings == []
+
+
+@pytest.mark.parametrize(
+    ("equations", "guess"),
+    [
+        (["d^2 = 1e-13", "t = 2*d"], {"d": 1.0, "t": 1.0}),
+        (["x^2 = 1e-12", "y = 1"], {"x": 1.0, "y": 1.0}),
+        (["x^2 = 1e-12", "y = 1"], {"x": 1000.0, "y": 1.0}),
+        (["x^2 = 1e-6", "x + y = 1"], {"x": 1000.0, "y": 0.0}),
+        (["x^2 = 1", "x + y = 3"], {"x": 1e6, "y": 0.0}),
+        (["x^3 = 8", "x + y = 3"], {"x": 1e6, "y": 0.0}),
+        (["x*y = 1e-6", "x = y"], {"x": 1000.0, "y": 1000.0}),
+        (["x^2 + y^2 = 1e-12", "x = y"], {"x": 1.0, "y": 1.0}),
+    ],
+)
+def test_a_simple_root_reached_from_a_far_start_has_no_warning(
+    equations: list[str], guess: dict[str, float]
+) -> None:
+    r = solve_system(equations, guess)
+    assert r.converged
+    assert r.warnings == []
+
+
+@pytest.mark.parametrize("start", [1.0, 1e3])
+@pytest.mark.parametrize(
+    "equations",
+    [
+        ["x^2 + y^2 = 4", "x = 2"],
+        ["(x - y)^2 = 0", "x + y = 2"],
+        ["x*y = 0", "x = y"],
+        ["x^2 = 0", "y = 1"],
+        ["(x - 1)^2 = 0", "x + y = 3"],
+    ],
+)
+def test_a_tangent_or_double_root_warns_from_near_and_far(
+    equations: list[str], start: float
+) -> None:
+    assert _dependent(solve_system(equations, {"x": start, "y": start}).warnings)
+
+
+@pytest.mark.parametrize(
+    ("total", "guess"),
+    [
+        (2.625514894948464, {"x": 3.670658449496376, "y": 4996.090511731164}),
+        (1.474600733340861, {"x": 19.57596925469499, "y": 0.06434008280207114}),
+    ],
+)
+def test_a_double_root_at_a_small_value_warns_from_a_far_start(
+    total: float, guess: dict[str, float]
+) -> None:
+    # the solver is left a few 1e-9 from 0.001: not small beside 1e-4 of the value
+    r = solve_system(["(x - 0.001)^2 = 0", f"x + y = {total!r}"], guess)
+    assert r.converged
+    assert _dependent(r.warnings)
