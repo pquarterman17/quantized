@@ -49,6 +49,11 @@ describe("the overlay of such a layer", () => {
     expect(d.labels[0]).toContain("aitch");
   });
 
+  it("marks no plotted column as X: the export pairs the columns after an X column with it (F-1672)", () => {
+    const d = buildOverlayDataset(fig(curve("H", "G"), curve("G", "I")), [book])!;
+    expect(Object.values(d.metadata!.column_designations as Record<string, string>)).toEqual(["Y", "Y"]);
+  });
+
   it("draws one column against each of its two X columns", () => {
     const d = buildOverlayDataset(fig(curve("H", "I"), curve("G", "I", { color: "#FF0000" })), [book])!;
     const cells = [0, 1].map((ch) => d.values.map((r) => r[ch]).filter((v) => v != null && Number.isFinite(v)));

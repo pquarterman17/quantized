@@ -208,7 +208,8 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       label: c.function ? label : `${bookKey(c.book, ds)}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
       style: withOriginPage(originCurveSeriesStyle(c, figure), figure), // Origin's page rides with the sizes (F-530)
-      designation: cd && !plotsXColumn(book!, c) ? String(cd[c.y] ?? "Y") : "Y", // a plotted X column is a curve here
+      // a plotted X column is a curve here: still marked X, the export would pair the columns after it with it (F-1672)
+      designation: cd && cd[c.y] !== "X" ? String(cd[c.y] ?? "Y") : "Y",
       legendLabel: figure.legend_unlisted?.includes(curveIdx)
         ? "" // no row in Origin's legend; the curve stays plotted (F-501)
         : (curveIdx < legend.length && legend[curveIdx]
