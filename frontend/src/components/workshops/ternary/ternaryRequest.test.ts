@@ -47,6 +47,7 @@ describe("buildTernaryRequest", () => {
       [0.5, 0.25, 0.25],
     ]);
     expect(built.spec?.values).toEqual([10, 11]);
+    expect(built.spec?.z_label).toBe("Tc (K)"); // the colour bar names its column
     expect(built.dropped).toBe(4);
   });
 

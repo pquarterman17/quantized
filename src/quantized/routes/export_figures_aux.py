@@ -384,8 +384,8 @@ def export_ternary_figure(req: TernaryFigureRequest) -> Response:
     with collect_figure_warnings() as notes:
         img = call_calc(render_ternary_figure,
             req.data, labels=req.labels, values=req.values,
-            fmt=req.fmt, style=req.style, dpi=dpi, marker_size=req.marker_size,
-            title=req.title,
+            z_label=req.z_label, fmt=req.fmt, style=req.style, dpi=dpi,
+            marker_size=req.marker_size, title=req.title,
         )
     headers = _attachment(_safe_name(req.filename, f".{req.fmt}"))
     if notes:

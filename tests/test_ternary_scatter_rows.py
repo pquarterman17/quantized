@@ -31,3 +31,9 @@ def test_percent_rows_carry_no_note() -> None:
     res = client.post(URL, json={"data": [[20, 30, 50]], "fmt": "svg"})
     assert res.status_code == 200
     assert "X-Figure-Warnings" not in res.headers
+
+
+def test_the_scatter_colour_bar_names_the_column_it_shows() -> None:
+    body = {"data": ROWS, "values": [1, 2, 3], "z_label": "Tc (K)", "fmt": "svg"}
+    svg = client.post(URL, json=body).text
+    assert ">Tc (K)</text>" in svg and ">Value</text>" not in svg

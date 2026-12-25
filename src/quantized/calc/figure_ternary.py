@@ -41,6 +41,7 @@ def render_ternary_figure(
     *,
     labels: tuple[str, str, str] = ("A", "B", "C"),
     values: ArrayLike | None = None,
+    z_label: str = "Value",
     fmt: str = "pdf",
     style: str = "default",
     dpi: int | None = None,
@@ -57,7 +58,8 @@ def render_ternary_figure(
     ``labels`` names the three corners (default: A, B, C, positioned at the
     top, bottom-left, and bottom-right respectively). ``values`` (length n)
     colors the scatter points by an optional fourth dimension (e.g. an
-    experimental result); if None, all points are the same color.
+    experimental result), with ``z_label`` on the colour bar; if None, all
+    points are the same color.
 
     Ternary gridlines are drawn at 10% intervals. ``fmt``, ``style``, and
     ``dpi`` follow ``render_figure``'s conventions: ``dpi`` defaults to the
@@ -123,6 +125,7 @@ def render_ternary_figure(
         # reacquires the SAME re-entrant lock this scope already holds --
         # one real acquire per render, not one per label.
         title = safe_mathtext_label(title)
+        z_label = safe_mathtext_label(z_label)
         labels = (
             safe_mathtext_label(str(labels[0])),
             safe_mathtext_label(str(labels[1])),
@@ -132,7 +135,7 @@ def render_ternary_figure(
         ax = fig.subplots()
         _draw_ternary_scatter(
             ax, normalized, labels=labels, values=vals,
-            marker_size=marker_size, style=st,
+            marker_size=marker_size, style=st, z_label=z_label,
         )
         if title:
             fig.suptitle(title, fontsize=st.title_font_size)
@@ -147,6 +150,7 @@ def _draw_ternary_scatter(
     values: NDArray[np.float64] | None,
     marker_size: float | None,
     style: Any,
+    z_label: str,
 ) -> None:
     """Draw ternary triangle, gridlines, labels, and scatter points."""
     draw_ternary_frame(ax, labels, style.font_size)
@@ -160,7 +164,7 @@ def _draw_ternary_scatter(
         scatter = ax.scatter(x_pts, y_pts, c=values, s=ms, alpha=0.7,
                              edgecolors="black", linewidth=0.5, cmap="viridis")
         fig = ax.get_figure()
-        fig.colorbar(scatter, ax=ax, label="Value")
+        fig.colorbar(scatter, ax=ax, label=z_label)
     else:
         ax.scatter(x_pts, y_pts, s=ms, alpha=0.7, c="C0",
                    edgecolors="black", linewidth=0.5)
