@@ -22,6 +22,7 @@ import { panelCellCount } from "../lib/panelChannelCells";
 import { NEEDS_DATASET } from "../lib/menuReasons";
 import { formulaView, resolveWorksheetTarget } from "../lib/worksheetTarget";
 import type { Action } from "../store/commands";
+import { ownStep } from "../store/viewHistory";
 
 export { NEEDS_DATASET };
 const NEEDS_TWO_SELECTED = "Select 2 or more datasets in the Library first";
@@ -153,8 +154,8 @@ const RULES: Record<string, Rule> = {
   "scale-y-log": noActive,
   "scale-y-linear": noActive,
   "remove-all": { off: (s) => s().datasets.length === 0, why: "Nothing to remove" },
-  "view-back": { off: (s) => s().viewHistory.length === 0, why: "No earlier view to go back to" },
-  "view-forward": { off: (s) => s().viewFuture.length === 0, why: "No later view to go forward to" },
+  "view-back": { off: (s) => !ownStep(s()), why: "No earlier view to go back to" },
+  "view-forward": { off: (s) => !ownStep(s(), true), why: "No later view to go forward to" },
 };
 
 /** UX menus audit M1: while a Plots2 or polar-map view is the stage, these act on the HIDDEN XY

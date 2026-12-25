@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { withMenuAvailability } from "../commands/menuAvailability";
 import { pendingViews } from "../lib/pendingView";
 import { commitViewAxis } from "./axisGestureCommit";
 import { scrollAxisTo } from "./graphBrowserActions";
@@ -121,6 +122,22 @@ describe("the guarantee: no import, delete or data edit is undone while a newer 
 });
 
 describe("one order per graph", () => {
+  it("Previous and Next view are offered only where the graph in front has such a view", () => {
+    const off = (id: string) => {
+      const run = () => {};
+      const [a] = withMenuAvailability([{ id, group: "Plot", label: id, run }], app);
+      return typeof a.disabled === "function" ? a.disabled() : !!a.disabled;
+    };
+    app().focusWindow("A");
+    zoom([1, 2]);
+    expect([off("view-back"), off("view-forward")]).toEqual([false, true]);
+    app().focusWindow("B");
+    expect([off("view-back"), off("view-forward")]).toEqual([true, true]);
+    app().focusWindow("A");
+    app().backView();
+    expect([off("view-back"), off("view-forward")]).toEqual([true, false]);
+  });
+
   it("edits and view steps come back newest first, and go again in the same order", () => {
     const seen = [picture()];
     const step = (fn: () => void) => (fn(), seen.push(picture()));
