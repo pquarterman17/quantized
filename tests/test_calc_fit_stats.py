@@ -187,3 +187,18 @@ def test_residual_kurtosis_respects_fit_weights() -> None:
     w[[2, 7]] = 0.0
     got = residual_diagnostics(r, weights=w)["kurtosis"]
     np.testing.assert_allclose(got, kurtosis(r[w > 0], bias=False), rtol=1e-12)
+
+
+@pytest.mark.parametrize("tau", [1.0, 1e-9, 1e-13])
+def test_band_of_a_tiny_parameter_matches_the_delta_method(tau: float) -> None:
+    """A exp(-x/tau) with its analytic gradient: the units of tau must not matter."""
+    x = np.linspace(0.0, 3.0, 7) * tau
+    cov = np.diag([0.01, (0.02 * tau) ** 2])
+
+    def model(t, p):  # type: ignore[no-untyped-def]
+        return p[0] * np.exp(-t / p[1])
+
+    out = fit_bands(x, model, [2.0, tau], cov, 20, 2)
+    jac = np.array([np.exp(-x / tau), 2.0 * x / tau**2 * np.exp(-x / tau)]).T
+    half = student_t.ppf(0.975, 18) * np.sqrt(np.sum((jac @ cov) * jac, axis=1))
+    np.testing.assert_allclose(out["ciHi"] - out["yFit"], half, rtol=1e-5)

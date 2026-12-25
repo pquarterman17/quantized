@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Confidence and prediction bands** were wrong when a fitted parameter was very small in its units, such as a lifetime of nanoseconds in seconds (up to 36 % off).
+
 - **Compare models** fitted registry models differently from the Fit button (no retry from the default start, no default holds) and ranked fits that had not converged, with ΔAICc and F-test p-values. It now fits them as Fit does and marks unconverged ones, which get neither.
 
 - **`qz run` did not report fits that failed.** A fit step that did not converge, or whose peak was not where the data are, was listed as ok with its parameters in the summary; `run-report.json` and the console now say so.

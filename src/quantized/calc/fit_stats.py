@@ -262,7 +262,10 @@ def fit_bands(
                 "ciHi": nan_col, "piLo": nan_col, "piHi": nan_col, "level": level}
 
     y_fit = np.asarray(model_fcn(xg, pp), dtype=float)
-    dp = np.maximum(np.abs(pp) * 1e-7, 1e-10)
+    # The step follows the parameter's own size, or its standard error when it
+    # is near zero. A fixed floor of 1e-10 was 10 % of a 1 ns lifetime in seconds.
+    dp = np.maximum(np.abs(pp) * 1e-7, np.sqrt(np.maximum(np.diag(cov), 0.0)) * 1e-5)
+    dp = np.where(dp > 0, dp, 1e-10)
     jac = np.zeros((m, p_count))
     for j in range(p_count):
         p_plus = pp.copy()
