@@ -234,7 +234,7 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(),
+    () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
     savedPath!,
   );
   // Replacing a non-empty workspace confirms first (hasWorkspaceContent).

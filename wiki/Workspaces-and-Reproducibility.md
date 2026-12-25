@@ -10,7 +10,7 @@ Related pages: [[Worksheets|Worksheets]] · [[Curve Fitting|Curve-Fitting]] · [
 |---|---|
 | Save (quick save to the current project) | **File ▸ Save** |
 | Save under a new name or location | **File ▸ Save as…** |
-| Open (replaces the current project, with a confirm) | **File ▸ Open project…** |
+| Open (replaces the current project, with a confirm) | **File ▸ Open…** |
 | Open without restoring window layout (recovery from a bad layout) | **File ▸ Project ▸ Open without window layout…** |
 | Merge another project's datasets into this one | **File ▸ Project ▸ Append project…** |
 | Bundle a project and its sources into a folder (desktop app only) | **File ▸ Project ▸ Pack project…** |

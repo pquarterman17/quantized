@@ -206,10 +206,14 @@ export async function runExportConsolidated(
 }
 
 /** File ▸ Delete all… — confirm, then clear the whole session. Undoable, and the Library items go to the Trash. */
-export async function runRemoveAll(s: StoreGet): Promise<void> {
+export async function runNewProject(s: StoreGet): Promise<void> {
+  if (!rejectIfImportRunning()) await runRemoveAll(s, true);
+}
+
+export async function runRemoveAll(s: StoreGet, fresh = false): Promise<void> {
   const n = s().datasets.length;
   if (!hasWorkspaceContent(s)) {
-    s().setStatus("library is already empty");
+    s().setStatus(fresh ? "this is already a new, empty project" : "library is already empty");
     return;
   }
   const subject =
@@ -217,9 +221,9 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
       ? `${n === 1 ? "the dataset" : `all ${n} datasets`}, plus every folder, report, and imported figure`
       : "every folder, workbook, report, page, and saved figure in this dataset-free project";
   const ok = await askConfirm(
-    "Delete everything?",
-    `This deletes ${subject}. The items go to the Trash. Edit ▸ Undo brings them back while this delete is still in the undo history.`,
-    "Delete all",
+    fresh ? "Start a new project?" : "Delete everything?",
+    `${fresh ? "Changes you have not saved are lost. This closes the project and" : "This"} deletes ${subject}. The items go to the Trash. Edit ▸ Undo brings them back while this delete is still in the undo history.`,
+    fresh ? "New project" : "Delete all",
     true,
   );
   if (!ok) return;
@@ -232,7 +236,8 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
   trashAll();
   void closeProjectLockAwaitable(); // after the clear: a throwing clear keeps the loaded project's lock
   const lost = takeTrashNotice();
-  toastWithUndo(lost ? `Deleted everything. ${lost}` : "Deleted everything", "ok", historyTop(), removeAllUndoBlock);
+  const done = fresh ? "Started a new project" : "Deleted everything";
+  toastWithUndo(lost ? `${done}. ${lost}` : done, "ok", historyTop(), removeAllUndoBlock);
 }
 
 /** File ▸ Import & append as one dataset… — marks the import batch running

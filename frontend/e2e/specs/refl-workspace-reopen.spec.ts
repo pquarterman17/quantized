@@ -51,7 +51,7 @@ async function reopen(page: Page, browser: Browser, classic: boolean): Promise<P
   await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), path!);
   await waitForDatasetCount(fresh, 1);
   await runPaletteCommand(fresh, "Reflectometry workspace…");
   await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();

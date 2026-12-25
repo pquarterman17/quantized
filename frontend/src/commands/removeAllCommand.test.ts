@@ -120,3 +120,38 @@ describe("File ▸ Remove all", () => {
     expect(useApp.getState().techniqueViewMemory).toEqual(techniqueViewMemory);
   });
 });
+
+// Redesign 6.6: Ctrl+N / File ▸ New ▸ Project is the same confirmed, undoable clear under its own words.
+describe("File ▸ New ▸ Project", () => {
+  const run = async () => {
+    buildFileCommands(useApp.getState).find((item) => item.id === "new-project")!.run();
+    await vi.waitFor(() => expect(usePendingOps.getState().ops).toHaveLength(0));
+    await settle();
+  };
+  const one = { id: "d1", name: "data", data: { time: [], values: [], labels: [], units: [], metadata: {} } };
+
+  beforeEach(() => {
+    vi.mocked(askConfirm).mockReset();
+    useImportBatch.setState({ running: false });
+    usePendingOps.setState({ ops: [] });
+    useApp.setState({ datasets: [one], history: [], future: [], currentProject: { name: "p.dwk", path: "/p.dwk" } });
+  });
+
+  it("asks first, and keeps everything when declined", async () => {
+    vi.mocked(askConfirm).mockResolvedValue(false);
+    await run();
+    expect(vi.mocked(askConfirm).mock.calls[0][0]).toBe("Start a new project?");
+    expect(vi.mocked(askConfirm).mock.calls[0][1]).toContain("Changes you have not saved are lost");
+    expect(useApp.getState().datasets).toHaveLength(1);
+  });
+
+  it("empties the project, unbinds its file, and Undo brings both back", async () => {
+    vi.mocked(askConfirm).mockResolvedValue(true);
+    await run();
+    await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(0));
+    // Save must not write the empty project over the old file.
+    expect(useApp.getState().currentProject).toBeNull();
+    useApp.getState().undo();
+    expect(useApp.getState().datasets).toHaveLength(1);
+  });
+});

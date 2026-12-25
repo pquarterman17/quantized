@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 from quantized.desktop_bridge import DesktopApi
+from quantized.desktop_bridge_dialogs import IMPORT_FILE_TYPES, OPEN_FILE_TYPES
 from quantized.desktop_consent import (
     clear_consent,
     declared_source_count,
@@ -815,6 +816,31 @@ def test_open_project_file_reads_content_and_grants_read_consent(tmp_path: Path)
     assert out["path"] == resolved
     assert out["content"] == '{"v": 1}'
     assert is_consented(resolved)
+
+
+def test_open_with_data_files_returns_a_picked_data_path_unread(tmp_path: Path) -> None:
+    f = _csv(tmp_path)
+    window = FakeWindow([str(f)])
+    api = DesktopApi()
+    api.attach(window)
+    out = api.open_project_file(data=True)
+    resolved = os.path.realpath(str(f))
+    assert out == {"path": None, "data_path": resolved}
+    assert is_consented(resolved)
+
+
+def test_open_with_data_files_still_reads_a_project(tmp_path: Path) -> None:
+    f = _csv(tmp_path, "workspace.dwk")
+    f.write_text('{"v": 1}', encoding="utf-8")
+    api = DesktopApi()
+    api.attach(FakeWindow([str(f)]))
+    assert api.open_project_file(data=True)["content"] == '{"v": 1}'
+
+
+def test_open_file_types_offer_projects_and_every_data_extension() -> None:
+    projects_and_data = OPEN_FILE_TYPES[0]
+    assert "*.dwk;*.json;" in projects_and_data
+    assert IMPORT_FILE_TYPES[0].split("(")[1] in projects_and_data
 
 
 def test_open_project_file_cancel_returns_none_without_reading() -> None:

@@ -84,7 +84,7 @@ export interface DesktopBridgeApi {
   path_status?: (path: string) => Promise<Record<string, unknown>>;
   save_file_dialog?: (suggestedName?: string, directory?: string) => Promise<Record<string, unknown>>;
   write_project_file?: (path: string, content: string, lockToken?: string, quick?: boolean) => Promise<Record<string, unknown>>;
-  open_project_file?: (directory?: string) => Promise<Record<string, unknown>>;
+  open_project_file?: (directory?: string, data?: boolean) => Promise<Record<string, unknown>>;
   read_project_file?: (path: string) => Promise<Record<string, unknown>>;
   probe_source?: (path: string) => Promise<Record<string, unknown>>;
   grant_source_paths?: (paths: string[]) => Promise<Record<string, unknown>>;
@@ -194,11 +194,14 @@ export async function pickNativeFiles(directory?: string): Promise<string[] | nu
  *  more useful than leaving the user stuck. */
 export async function openProject(
   directory?: string,
-): Promise<OpenProjectResult | Cancelled | null> {
+  data = false, // also offer data files; a picked one comes back as `dataPath`, unread
+): Promise<OpenProjectResult | { dataPath: string } | Cancelled | null> {
   const bridge = api();
   if (!bridge?.open_project_file) return null;
   try {
-    const out = await bridge.open_project_file(directory ?? "");
+    const out = await bridge.open_project_file(directory ?? "", data);
+    const dataPath = str(out.data_path);
+    if (dataPath !== null) return { dataPath };
     const path = str(out.path);
     if (path === null) return CANCELLED;
     const content = str(out.content);

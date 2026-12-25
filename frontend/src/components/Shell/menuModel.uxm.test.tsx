@@ -125,9 +125,9 @@ describe("M3: SPC and life tests have direct commands and an Analyze flyout", ()
 });
 
 describe("M9: Ctrl+N cannot reach a browser tab", () => {
-  it("New workbook shows no chord in a browser and says why, like the window chords", () => {
-    expect(find("New workbook")?.shortcutLabel).toBeUndefined(); // no chord a tab cannot deliver
-    expect(find("New workbook")?.title).toContain("desktop app only");
+  it("New project shows no chord in a browser and says why, like the window chords", () => {
+    expect(find("New project…")?.shortcutLabel).toBeUndefined(); // no chord a tab cannot deliver
+    expect(find("New project…")?.title).toContain("desktop app only");
   });
 });
 

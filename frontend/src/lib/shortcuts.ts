@@ -13,6 +13,7 @@
 // Entries with NO registry command (mouse gestures, single-key plot tools
 // handled directly in useGlobalShortcuts) are sheet-only by design.
 
+import { CHORDS } from "./chords";
 import { formatShortcut } from "./shortcutFormat";
 
 export interface Shortcut {
@@ -27,15 +28,34 @@ export interface ShortcutGroup {
   items: Shortcut[];
 }
 
+/** What each chord of lib/chords does; a row per key, in the table's order. */
+export const CHORD_TEXT: Readonly<Record<string, string>> = {
+  F1: "Help",
+  o: "Open… (a project, or data files to import)",
+  i: "Import data…",
+  n: "New project (desktop app only: browsers reserve this key)",
+  e: "Export figure…",
+  "+e": "Export data: the worksheet…",
+  d: "Duplicate the selected dataset (in a worksheet: fill down)",
+  a: "Select all in the focused surface: worksheet cells, or the Library's datasets",
+  f: "Find: in the focused worksheet, otherwise in the project",
+  "+f": "Find in project…",
+  "+c": "Copy as… (figure, vector, screen image or data)",
+};
+
+const chordRows: Shortcut[] = Object.keys(CHORDS).map((k) => ({
+  keys: k === "F1" ? k : `⌘ ${k.startsWith("+") ? "⇧ " : ""}${k.slice(-1).toUpperCase()}`,
+  desc: CHORD_TEXT[k],
+}));
+
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "Global",
     items: [
       { keys: "⌘ K", desc: "Open the command palette" },
-      { keys: "⌘ O", desc: "Import data files" },
+      ...chordRows,
       { keys: "⌘ S", desc: "Save project (in place once a file is chosen: its project file, or in Chromium the file you picked)" },
       { keys: "⌘ ⇧ S", desc: "Save project as… (always asks where)" },
-      { keys: "⌘ N", desc: "New workbook (desktop window only: browsers reserve ⌘N, so use the palette there)" },
       { keys: "⌘ J", desc: "Copy the figure to the clipboard" },
       { keys: "F2", desc: "Rename the active dataset" },
       { keys: "⌘ Z", desc: "Undo the last change" },
@@ -65,7 +85,6 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "↑ / ↓", desc: "Previous / next dataset (wraps)" },
       { keys: "⌘ Click", desc: "Add / remove from the selection" },
       { keys: "⇧ Click", desc: "Select a range from the last clicked row" },
-      { keys: "⌘ A", desc: "Select every visible dataset (Tree view)" },
       { keys: "Double-click", desc: "Open (plot) a dataset; on the open dataset's name, rename it (or F2)" },
       { keys: "⌃ Q", desc: "Worksheet: Set Column Values for the focused column (Ctrl only, never ⌘)" },
       { keys: "Right-click", desc: "Row menu (plot · duplicate · merge · remove…)" },

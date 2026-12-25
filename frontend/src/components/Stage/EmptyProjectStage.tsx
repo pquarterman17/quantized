@@ -24,9 +24,9 @@ export default function EmptyProjectStage() {
   };
 
   const actions: { label: string; keys: string; run: () => void; primary?: boolean }[] = [
-    { label: "Import data…", keys: "⌘O", run: () => runCommand("import"), primary: true },
+    { label: "Import data…", keys: "⌘I", run: () => runCommand("import"), primary: true },
     { label: "Paste from clipboard", keys: "⌘V", run: () => void pasteData() },
-    { label: "Open project…", keys: "", run: () => runCommand("open-workspace") },
+    { label: "Open…", keys: "⌘O", run: () => runCommand("open-workspace") },
     { label: "Add demo dataset", keys: "", run: () => runCommand("demo") },
   ];
   return (
@@ -41,7 +41,7 @@ export default function EmptyProjectStage() {
         ) : (
           <>
             <h2>No data loaded</h2>
-            <p>Drop a data file here, or use Import data… ({formatShortcut("⌘O", mac)}). The whole window accepts drops.</p>
+            <p>Drop a data file here, or use Import data… ({formatShortcut("⌘I", mac)}). The whole window accepts drops.</p>
           </>
         )}
         <div className="qzk-empty-actions">

@@ -24,10 +24,14 @@ export async function openNativeWorkspace(
   dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity) => void | Promise<void>,
   viaPicker: () => void,
 ): Promise<void> {
-  const native = await openProject(useWorkingPaths.getState().current || undefined);
+  const native = await openProject(useWorkingPaths.getState().current || undefined, verb === "open");
   if (native === CANCELLED) return; // the user backed out — never fall back
   if (native === null) {
     viaPicker();
+    return;
+  }
+  if ("dataPath" in native) {
+    void s().importPaths([native.dataPath]);
     return;
   }
   const op = beginOp(label);

@@ -9,10 +9,18 @@ On macOS the modifier is **⌘**; on Windows and Linux read it as **Ctrl**. **�
 | Keys | Action |
 |---|---|
 | ⌘K | Command palette |
-| ⌘O | Import data files |
+| F1 | Help |
+| ⌘O | Open… (a project, or data files to import) |
+| ⌘I | Import data… |
+| ⌘E / ⌘⇧E | Export figure… / export the worksheet's data… |
+| ⌘D | Duplicate the selected dataset (in a worksheet: fill down) |
+| ⌘A | Select all in the focused surface: worksheet cells, or the Library's datasets |
+| ⌘F | Find: in the focused worksheet, otherwise in the project |
+| ⌘⇧F | Find in project… |
+| ⌘⇧C | Copy as… |
 | ⌘S | Save project (in place once a file is chosen) |
 | ⌘⇧S | Save project as... |
-| ⌘N | New workbook (desktop window only; browsers reserve it, so use the palette there) |
+| ⌘N | New project (desktop app only; browsers reserve it). Asks first |
 | ⌘J | Copy the figure to the clipboard |
 | F2 | Rename the active dataset |
 | ⌘Z / ⌘⇧Z / ⌘Y | Undo / redo / redo (Windows and Origin chord) |
@@ -21,7 +29,7 @@ On macOS the modifier is **⌘**; on Windows and Linux read it as **Ctrl**. **�
 | ⌘Backspace | Repeat the last signal-processing or resample step on the selected dataset(s) |
 | ⌘⇧Backspace | Reopen the last tool panel or dialog |
 | ⌘[ or ⌘B | Toggle the Library panel |
-| ⌘] | Toggle the Inspector panel |
+| ⌘] | Toggle the Format panel |
 | ⌘⇧L | Toggle light / dark theme |
 | F6 / ⇧F6 | Window layout: focus next / previous window |
 | ? | Show the shortcuts sheet |
@@ -36,7 +44,6 @@ On macOS the modifier is **⌘**; on Windows and Linux read it as **Ctrl**. **�
 | ↑ / ↓ | Previous / next dataset (wraps) |
 | ⌘Click | Add or remove from the selection |
 | ⇧Click | Select a range from the last clicked row |
-| ⌘A | Select every visible dataset (Tree view) |
 | Double-click | Open (plot) a dataset; on the open dataset's name, rename it |
 | Ctrl+Q | Worksheet: Set Column Values for the focused column (Ctrl only, even on a Mac) |
 | Right-click | Row menu (plot, duplicate, merge, remove...) |

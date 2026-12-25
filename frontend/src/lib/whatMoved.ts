@@ -49,6 +49,8 @@ const MOVED_LISTS: readonly (readonly [string, string])[] = [
   ["Edit ▸ Undo history", "Edit ▸ History"],
   ["File ▸ Recent", "File ▸ Open recent"],
   ["File ▸ Manage recent", "File ▸ Open recent ▸ Remove from list, or Clear recent"],
+  ["Ctrl/Cmd+O for Import data", "Ctrl/Cmd+I (Ctrl/Cmd+O is Open…, which takes data files too)"],
+  ["Ctrl/Cmd+N for New workbook", "File ▸ New ▸ Workbook (Ctrl/Cmd+N is New project in the desktop app)"],
 ];
 
 const plain = (label: string): string => label.replace(/…$/, "");
