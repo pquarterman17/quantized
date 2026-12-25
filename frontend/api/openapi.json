@@ -10124,6 +10124,11 @@
       },
       "ExtractRequest": {
         "properties": {
+          "allow_mismatch": {
+            "default": false,
+            "title": "Allow Mismatch",
+            "type": "boolean"
+          },
           "maps": {
             "items": {
               "$ref": "#/components/schemas/NamedMap"

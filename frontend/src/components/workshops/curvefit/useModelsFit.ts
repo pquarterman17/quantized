@@ -29,6 +29,7 @@ import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { modelsFitRecordInput } from "./modelsFitRecord";
 
 export type ModelsMode = "piecewise" | "convolution" | "ode";
@@ -115,6 +116,8 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
       const refused = ds && !d ? fitSelectionRefusal(ds, xKey, yKeys, seriesOrder) : null;
       if (refused) throw new Refusal(refused);
       if (!ds || !d) throw new Refusal("no data to fit");
+      const badQ = settings.mode === "convolution" ? sansQRefusal(ds, modelName, d.xKey) : null; // the one mode that fits the picked model
+      if (badQ) throw new Refusal(badQ);
       let res: number[] | null = null;
       if (settings.mode === "convolution" && settings.resCol !== "") {
         const col = Number(settings.resCol);

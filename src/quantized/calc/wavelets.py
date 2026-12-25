@@ -378,4 +378,10 @@ def cwt_scalogram(
     coefs, freqs = pywt.cwt(
         arr, np.asarray(scales, dtype=float), w, sampling_period=dt, method="fft"
     )
-    return np.abs(coefs), np.asarray(freqs, dtype=float), float(pywt.central_frequency(w))
+    fc = float(pywt.central_frequency(w))
+    if wavelet.startswith("cmor"):
+        # The complex Morlet's centre frequency is its C exactly; PyWavelets estimates it in
+        # steps of 1/16, so a chosen C = 0.3 put every row's frequency 4 % out.
+        fc = float(wavelet.rsplit("-", 1)[1])
+        freqs = fc / (np.asarray(scales, dtype=float) * dt)
+    return np.abs(coefs), np.asarray(freqs, dtype=float), fc

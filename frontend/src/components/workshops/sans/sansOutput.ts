@@ -145,8 +145,9 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
 
   if (run.mode === "power") {
     const r = run.res;
-    const used = new Set(r.used_indices);
-    const model = (x: number): number => r.constant * x ** -r.exponent + r.background;
+    // The route's curve (smeared when the fit was), never P·Q^-n + B rebuilt here: that is the unsmeared law.
+    const used = new Map(r.used_indices.map((idx, k) => [idx, k] as const));
+    const smeared = r.smearing === "pinhole" || r.smearing === "slit";
     const lineAt = di ? 2 : 1;
     const axes = logLooks(q, i, valid);
     return {
@@ -155,8 +156,8 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
       errorRoles: roles(1),
       data: {
         time: valid.map((k) => q[k]!),
-        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) && r.describes_data !== false ? model(q[k]!) : NAN]),
-        labels: ["I", ...(di ? ["I error"] : []), "P·Q^-n + B"],
+        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) && r.describes_data !== false ? r.curve[used.get(k)!]! : NAN]),
+        labels: ["I", ...(di ? ["I error"] : []), smeared ? "P·Q^-n + B, smeared" : "P·Q^-n + B"],
         units: [iUnit, ...(di ? [iUnit] : []), iUnit],
         metadata: {
           x_column_name: "Q", x_column_unit: qLabel(unit),
@@ -164,7 +165,7 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
         },
       },
       look: {
-        yKeys: r.describes_data === false ? [0] : [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: "power-law fit" }, // no curve: no legend entry for it
+        yKeys: r.describes_data === false ? [0] : [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: smeared ? "smeared power-law fit" : "power-law fit" }, // no curve: no legend entry for it
         xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: axes.xLim, yLim: axes.yLim, legendPos: axes.legendPos, title: "",
       },
     };
@@ -197,9 +198,10 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
   const r = run.res;
   const withErr = r.y_err !== null && r.y_err !== undefined;
   const xName = r.x_label.replace(/ \(.*\)$/, "");
-  const xUnit = (/\((.*)\)$/.exec(r.x_label)?.[1]) ?? "";
+  // A unit is the parenthesis AFTER A SPACE: "I/I(0)" ends in one that is part of the name.
+  const xUnit = (/ \((.*)\)$/.exec(r.x_label)?.[1]) ?? "";
   const yName = r.y_label.replace(/ \(.*\)$/, "");
-  const yUnit = (/\((.*)\)$/.exec(r.y_label)?.[1]) ?? "";
+  const yUnit = (/ \((.*)\)$/.exec(r.y_label)?.[1]) ?? "";
   return {
     name: `${sourceName} (${r.name})`,
     errorRoles: withErr ? [{ channel: 1, target: 0, axis: "y", side: "both" }] : [],

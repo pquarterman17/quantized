@@ -25,6 +25,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.spatial import cKDTree
 
+from quantized.calc._grid_detect import detect_regular_grid
 from quantized.calc.map import MapData
 
 __all__ = ["mask_gaps"]
@@ -39,11 +40,19 @@ def mask_gaps(
     pts = np.column_stack([x[ok], y[ok]])
     if len(pts) < 6:
         return m
-    tree = cKDTree(pts)
-    d, _ = tree.query(pts, k=5)
+    layout = detect_regular_grid(pts[:, 0], pts[:, 1])
+    scale = np.ones(2)
+    if layout is not None and layout.nx > 1 and layout.ny > 1:
+        steps = np.array([np.median(np.diff(layout.ux)), np.median(np.diff(layout.uy))])
+        if steps.max() > 1.5 * steps.min():
+            # Long pixels: the nearest points all lie along the fine axis, so a complete image
+            # lost up to 60 % of its cells. Measure each direction in its own step.
+            scale = 1.0 / steps
+    tree = cKDTree(pts * scale)
+    d, _ = tree.query(pts * scale, k=5)
     spacing = np.asarray(np.median(d[:, 1:], axis=1), dtype=float)
     gx, gy = np.meshgrid(m.x_axis, m.y_axis)
-    dist, idx = tree.query(np.column_stack([gx.ravel(), gy.ravel()]))
+    dist, idx = tree.query(np.column_stack([gx.ravel(), gy.ravel()]) * scale)
     far = (dist > factor * spacing[idx]).reshape(m.z_grid.shape)
     newly = far & np.isfinite(m.z_grid)
     z = np.where(far, np.nan, m.z_grid)
