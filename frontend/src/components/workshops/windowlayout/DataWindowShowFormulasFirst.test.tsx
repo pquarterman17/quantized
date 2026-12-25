@@ -1,7 +1,7 @@
 // Show formulas given the moment the sheet appears (CI 2026-12-23: the command was refused as "isn't ready yet").
 // Alone in its file: the gap exists only while the sheet's code loads for the first time.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEditDataExtras } from "../../../commands/editDataExtras";
@@ -10,6 +10,7 @@ import { defaultPlotView, type PlotWindow } from "../../../lib/plotview";
 import type { Dataset } from "../../../lib/types";
 import { dock, emptyLayout } from "../../../lib/windowLayout/ops";
 import { useApp } from "../../../store/useApp";
+import { pickLayout } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -71,7 +72,7 @@ describe("Show formulas on a sheet that has just appeared", () => {
       run();
     });
     drawn.observe(document.body, { childList: true, subtree: true, characterData: true });
-    fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
+    pickLayout("Plot | Data side by side");
     await waitFor(() => expect(ran).toBe(true));
     drawn.disconnect();
     expect(s().status).not.toMatch(/isn't ready yet/);

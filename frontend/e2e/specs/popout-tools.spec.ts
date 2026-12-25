@@ -4,6 +4,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -34,7 +35,7 @@ test("a tool moves out, works there, survives a dialog and the window closing, a
   await expect(layoutWindow).toBeVisible();
 
   // Out through the title-bar button (a user gesture, so the window is allowed).
-  const [popup] = await Promise.all([context.waitForEvent("page"), layoutWindow.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(layoutWindow)]);
   watch(popup, "popup");
   await popup.waitForSelector(".qzk-win-popped");
   // it opened at about the size the tool has on screen: no less than 480 x 360, no more than the screen
@@ -87,7 +88,7 @@ test("a tool moves out, works there, survives a dialog and the window closing, a
   expect(await page.locator('[data-wl-window="tool:peaks"] input, [data-tool-window="peaks"] input').first().inputValue()).toBe("7"); // nothing typed was lost
 
   // Out again and back by the button.
-  const [again] = await Promise.all([context.waitForEvent("page"), page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first().getByRole("button", { name: /to its own window/ }).click()]);
+  const [again] = await Promise.all([context.waitForEvent("page"), popOut(page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first())]);
   watch(again, "again");
   await again.waitForSelector(".qzk-win-popped");
   await clickToClose(again, again.getByRole("button", { name: /back/ }));
@@ -108,7 +109,7 @@ for (const tool of [
     await runPaletteCommand(page, tool.command);
     const win = page.locator(tool.sel).first();
     await expect(win).toBeVisible();
-    const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+    const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
     await popup.waitForSelector(".qzk-win-popped");
     await popup.setViewportSize({ width: 900, height: 720 });
     if (SHOTS) await popup.screenshot({ path: `${SHOTS}/${tool.name.replace(/ /g, "-").toLowerCase()}-out.png` });
@@ -132,7 +133,7 @@ test("Style goes out from its window; the layout keeps its place (saved, autosav
   await expect(style).toBeVisible();
   const before = JSON.parse(await placement());
   expect(before.slot, "Style starts docked").not.toBeNull();
-  const [popup] = await Promise.all([context.waitForEvent("page"), style.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(style)]);
   await popup.waitForSelector(".qzk-win-popped");
   expect(await popup.title()).toBe("Style");
   // out: the dock draws nothing, and the layout (what a save, the autosave and Undo read) still has Style docked where it was
@@ -148,7 +149,7 @@ test("Style goes out from its window; the layout keeps its place (saved, autosav
   expect(after).toEqual(before);
   expect(after.slot).toBe(before.slot);
   // the X: Style is closed and the window goes with it
-  const [again] = await Promise.all([context.waitForEvent("page"), page.locator('[data-wl-window="style"]').getByRole("button", { name: /to its own window/ }).click()]);
+  const [again] = await Promise.all([context.waitForEvent("page"), popOut(page.locator('[data-wl-window="style"]'))]);
   await again.waitForSelector(".qzk-win-popped");
   await clickToClose(again, again.locator(".qzk-win-close"));
   await expect.poll(() => again.isClosed()).toBe(true);
@@ -172,7 +173,7 @@ test("tools in a window of their own, small and large, light and dark", async ({
     if (c.command) await runPaletteCommand(page, c.command);
     const win = page.locator(c.sel).first();
     await expect(win).toBeVisible();
-    const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+    const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
     await popup.waitForSelector(".qzk-win-popped");
     for (const theme of ["dark", "light"]) {
       await setTheme(theme);
@@ -196,7 +197,7 @@ test("a collapsed tool is open in its window and collapsed again where it was; a
   await expect(win).toBeVisible();
   // docked in the side column: out and back, it docks again
   await expect(win).toHaveAttribute("data-docked", "");
-  const [docked] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [docked] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await docked.waitForSelector(".qzk-win-popped");
   await expect(page.locator('[data-tool-window="peaks"][data-docked]')).toHaveCount(0);
   await clickToClose(docked, docked.getByRole("button", { name: /back/ }));
@@ -205,7 +206,7 @@ test("a collapsed tool is open in its window and collapsed again where it was; a
   await win.getByRole("button", { name: "Float Peaks" }).click();
   await win.getByRole("button", { name: "Collapse" }).click();
   await expect(win.locator(".qzk-win-body")).toHaveCount(0);
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await popup.waitForSelector(".qzk-win-popped");
   await expect(popup.locator(".qzk-win-body")).toBeVisible();
   await expect(popup.locator("[data-qz-veil]")).toHaveCount(0); // the styles are in
@@ -222,7 +223,7 @@ test("picture: a collapsed classic-frame tool in its own window (window layout)"
   await expect(win).toBeVisible();
   await win.getByRole("button", { name: "Collapse" }).click();
   await expect(win.locator(".qzk-win-body")).toHaveCount(0);
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await popup.waitForSelector(".qzk-win-popped");
   await expect(popup.locator(".qzk-win-body")).toBeVisible();
   await expect(popup.locator("[data-qz-veil]")).toHaveCount(0);
@@ -244,7 +245,7 @@ for (const classic of [false, true]) {
     await expect(win).toBeVisible();
     if (classic) await win.getByRole("button", { name: "Float Peaks" }).click();
     await context.route("**/*.css", (route) => route.abort());
-    const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+    const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
     await popup.waitForSelector(".qzk-win-popped");
     const look = (p: Page) =>
       p.evaluate(() => {

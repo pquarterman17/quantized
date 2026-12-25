@@ -22,7 +22,9 @@
 // Native text undo in an input/textarea/contentEditable must keep working,
 // so every handler here is guarded by the same `isEditing` check
 // useGlobalShortcuts/useWindowCommands each carry locally. A key another
-// handler has claimed (a tool window with its own undo) is left alone.
+// handler has claimed is left alone: a tool window with its own undo, or a
+// second mount of this hook (the idle Action bar beside a crashed workspace's
+// recovery screen), so one press is one step.
 //
 // WHAT the two keys step through, edits and zooms in one order, and the notice
 // that names it, is store/undoRoute.ts (loaded at startup, off the eager bundle).
