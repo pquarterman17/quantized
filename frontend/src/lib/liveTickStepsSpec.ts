@@ -11,14 +11,46 @@
 
 import { flagKind, xFlagTime } from "./columnTimeKinds";
 import type { FigureSpec } from "./api/figures";
-import { liveTickSteps, type LiveTickSteps } from "./liveTickSteps";
+import { drawnCanvas } from "./liveTickSteps";
+
+/** What the canvas drew, as an export asks about it. */
+export interface LiveTickSteps {
+  /** The plot window the canvas drew (the focused one). */
+  windowId: string | null;
+  /** The major tick increments drawn. */
+  x?: number;
+  y?: number;
+  y2?: number;
+  /** The x tick labels as drawn (uPlot's own array): a date axis' export steps by their width. */
+  xLabels?: readonly (string | null)[] | null;
+  /** The tick positions as drawn: a date, clock or probability axis' export takes them. */
+  xAt?: readonly (number | null)[] | null;
+  yAt?: readonly (number | null)[] | null;
+  y2At?: readonly (number | null)[] | null;
+}
+
+/** The smallest positive gap between drawn ticks (a broken axis' splits
+ *  skip the elided stretch, so the first gap alone is not the increment). */
+export function drawnIncrement(splits: readonly (number | null | undefined)[] | null | undefined): number | undefined {
+  let best = Infinity;
+  const v = (splits ?? []).filter((s): s is number => s != null && Number.isFinite(s));
+  for (let i = 1; i < v.length; i++) {
+    const d = v[i] - v[i - 1];
+    if (d > 0 && d < best) best = d;
+  }
+  return Number.isFinite(best) ? Number(best.toPrecision(12)) : undefined;
+}
 
 /** The increments the canvas of window `windowId` drew, or null. Only the
  *  exports OF that window's own view ask (review N1): Stage Export / Copy and
  *  the Publication preview of it. Batch, report and every other figure of
  *  the same dataset never do -- the shared spec builder adds no hint. */
 export function readLiveTickSteps(windowId: string | null | undefined): LiveTickSteps | null {
-  return windowId && liveTickSteps?.windowId === windowId ? liveTickSteps : null;
+  if (!windowId || drawnCanvas?.windowId !== windowId) return null;
+  const { axes } = drawnCanvas;
+  // uPlot's axis defaults name the scales: "x" on the first, "y" on the second.
+  const [xAt, yAt, y2At] = ["x", "y", "y2"].map((k) => axes.find((a) => a.scale === k)?._splits);
+  return { windowId, x: drawnIncrement(xAt), y: drawnIncrement(yAt), y2: drawnIncrement(y2At), xAt, yAt, y2At, xLabels: axes[0]?._values };
 }
 
 /** The hints for an export of window `windowId` showing `document`: its
