@@ -82,6 +82,14 @@ describe("buildTernaryRequest: composition maps", () => {
   });
 });
 
+describe("the X column as a colour", () => {
+  it("keeps its unit on the colour bar", () => {
+    const d = { time: [300, 400], values: [[0.2, 0.3, 0.5], [0.5, 0.25, 0.25]], labels: ["A", "B", "C"], units: ["", "", ""], metadata: { x_column_name: "Anneal T", x_column_unit: "K" } };
+    const built = buildTernaryRequest(d, { a: 0, b: 1, c: 2, colorBy: -1 }, { title: "", filename: "t" });
+    expect(built.spec?.z_label).toBe("Anneal T (K)");
+  });
+});
+
 describe("droppedRowsNotice", () => {
   it("is one sentence with the count, or nothing when every row drew", () => {
     expect(droppedRowsNotice(3, 6)).toBe("3 of 6 rows have a non-finite, negative or all-zero value and were left out.");

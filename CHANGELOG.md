@@ -237,6 +237,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Math extras result cards are removed when their input data changes.
 - Math extras no longer calls filled outside points blank.
 - The ternary scatter colour bar names the colour column.
+- Figure labels taken from the X column include its unit.
 
 ## [0.61.0] - 2026-12-24
 
