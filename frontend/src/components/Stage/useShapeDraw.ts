@@ -8,12 +8,13 @@
 // plugin still captures the CLICK on this same gesture path (so it doesn't
 // fall through to whatever tool is active), but this hook is what actually
 // creates an ANNOTATION with a default frame at that point AND immediately
-// opens the text dialog — discoverability: you asked for a text box, you
+// opens the box to type it in, at the click: you asked for a text box, you
 // get a cursor ready to type.
 
 import { useEffect, useMemo } from "react";
 
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { listenEachDocument } from "../../lib/focusedDoc";
 import type { BuildOptsArgs } from "../../lib/uplotOpts";
 import type { Shape } from "../../lib/types";
 import { resolveTemplate } from "../../lib/plotTemplates";
@@ -52,6 +53,9 @@ export interface ShapeDrawResult {
   shapeDraw: NonNullable<BuildOptsArgs["shapeDraw"]> | null;
 }
 
+/** Where the armed text-box tool was pressed, in client pixels: the text is typed there. */
+let pressAt: { x: number; y: number } | undefined;
+
 /** A finished draw gesture. Auto-return to pointer (MAIN #27 spec): clears the mode AND flips the toolbar tool to "pointer" so the
  *  just-placed object is immediately selected + directly manipulable, not left stranded under whatever tool was active before drawing.
  *  `pin` is the category slot a statistics plot stands the object on (`lib/statNotePin`); the caller has already moved x into stored units. */
@@ -64,12 +68,12 @@ export function commitDrawn(
   st.setPlotTool("pointer");
   const look = pin ? { pin } : undefined;
   if (kind === "textbox") {
-    // Bug 4 fix: create the annotation ONLY after the dialog resolves non-BLANK (B3: the guarded pattern AnnotationsCard.tsx already uses),
+    // Bug 4 fix: create the annotation ONLY after the text resolves non-BLANK (B3: the guarded pattern AnnotationsCard.tsx already uses),
     // so cancelling leaves no orphaned blank dot. Shared with PlotContextMenu's "Add text here…" (B4) via createAnnotationFromDialog; the
     // tool flip is part of the draw-commit gesture itself (B1's ruling), so `flipToPointer` is omitted. The helper loads with the object
     // menus (bundle diet slice 30), warmed once the text-box tool is armed. A statistics plot sizes the note itself (`pin`).
     const size = look ? {} : { size: textBoxSizeFor(st.plotTemplate) };
-    withObjectMenus((m) => void m.createAnnotationFromDialog({ x: x1, y: y1, title: "Text box", frame: DEFAULT_TEXTBOX_FRAME, ...size, ...(look ? { look } : {}) }));
+    withObjectMenus((m) => void m.createAnnotationFromDialog({ x: x1, y: y1, title: "Text box", at: pressAt, frame: DEFAULT_TEXTBOX_FRAME, ...size, ...(look ? { look } : {}) }));
     return;
   }
   st.setSelectedShapeId(st.addShape({ kind, x1, y1, x2, y2, ...extra, ...(look ? { look } : {}) }));
@@ -119,10 +123,13 @@ export function useShapeDraw(block: (kind: DrawShapeKind) => string | null = () 
     Boolean(drawShapeKind),
   );
 
-  // A placed text box opens its text dialog through ./objectMenus: warm it
+  // A placed text box is typed through ./objectMenus: warm it
   // while the tool is armed, so the placement finds it loaded.
   useEffect(() => {
-    if (drawShapeKind === "textbox") preloadObjectMenus();
+    if (drawShapeKind !== "textbox") return;
+    preloadObjectMenus();
+    pressAt = undefined;
+    return listenEachDocument("pointerdown", (e) => void (pressAt = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }), true);
   }, [drawShapeKind]);
 
   const shapeDraw = useMemo<NonNullable<BuildOptsArgs["shapeDraw"]> | null>(

@@ -23,6 +23,9 @@ import { isMeasureKind } from "../../lib/shapeMeasureFields";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
 import { askAnnotationText } from "../../store/annotationTextDialog";
+import { openFigureDialog } from "../../store/figureDialogs";
+import { typeNewText, type NewText, type TypeAt } from "../../store/inPlaceNewText";
+import { toast } from "../../store/toasts";
 import { asOneEditStep } from "../../store/undoStep";
 
 /** The corner-handle drag's step size for the object menu's Size +/− entries
@@ -73,8 +76,11 @@ export interface CreateAnnotationFromDialogOptions {
    *  PlotContextMenu's hitTest / useShapeDraw's onDrawCommit args). */
   x: number;
   y: number;
-  /** Dialog header (e.g. "Add text", "Text box"). */
+  /** Dialog header (e.g. "Add text", "Text box"); the name of the box typed in. */
   title: string;
+  /** Where the click was, in client pixels: the text is typed there, in place. Absent (a caller with no place on
+   *  the screen): the dialog asks. */
+  at?: TypeAt;
   /** Seed text for the dialog. Defaults to "" — every current call site
    *  creates fresh, unlike the "Edit text…" entry above. */
   initial?: string;
@@ -98,7 +104,7 @@ export interface CreateAnnotationFromDialogOptions {
   flipToPointer?: boolean;
 }
 
-/** Open the shared annotation-text dialog, then create the annotation from
+/** Ask for the text (typed in place at `at`, else in the shared dialog), then create the annotation from
  *  its DATA position — the ONE place PlotContextMenu's "Add text here…" and
  *  useShapeDraw's "Text box" commit both create a manually-placed
  *  annotation, so the dialog -> guard -> create -> select sequence (and its
@@ -109,11 +115,20 @@ export interface CreateAnnotationFromDialogOptions {
  *  a blank "Done" creates nothing, same as Cancel: no annotation, no undo
  *  entry, no tool flip). */
 export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptions): Promise<string | null> {
-  const { x, y, title, initial = "", frame, size, look, flipToPointer } = opts;
-  return askAnnotationText(title, initial).then(async (v) => {
+  const { x, y, title, at, initial = "", frame, size, look, flipToPointer } = opts;
+  const byDialog = (): Promise<NewText> => askAnnotationText(title, initial).then((text) => ({ text, more: false }));
+  const graph = () => [useApp.getState().focusedWindowId, useApp.getState().activeId].join("|");
+  const on = graph();
+  // More… on an empty box: the dialog, which has the symbol palette.
+  const asked = at ? typeNewText(at, title, { size, more: true }).then((r) => (r.more && !r.text ? byDialog() : r)) : byDialog();
+  return asked.then(async ({ text: v, more }) => {
     const text = v?.trim() ?? "";
     if (!text) return null;
     const s = useApp.getState();
+    if (at && graph() !== on) { // the box is not modal: a point of one graph means nothing on another
+      toast(`“${text}” was not added: another graph came to the front.`, "info");
+      return null;
+    }
     // Plain text / text boxes carry no anchor dot (peak and point labels,
     // created elsewhere, keep it). One batch so create + patch is ONE undo step.
     const id = await s.withHistoryBatch("add annotation", async (token) => {
@@ -123,6 +138,7 @@ export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptio
     });
     s.setSelectedAnnotationId(id);
     if (flipToPointer) s.setPlotTool("pointer");
+    if (more) openFigureDialog({ kind: "note", id });
     return id;
   });
 }

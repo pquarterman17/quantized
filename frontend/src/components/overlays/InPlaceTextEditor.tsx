@@ -47,6 +47,15 @@ function Box({ spec }: { spec: InPlaceSpec }) {
     const away = () => finish(true);
     return listen(view(doc), "resize", away);
   });
+  // A press elsewhere commits BEFORE it does anything: on another graph's window it brings that one to the front, and the blur that
+  // follows would write the text there.
+  useEffect(() => {
+    const press = (e: Event) => {
+      const t = e.target as Element | null;
+      if (t !== ref.current && !t?.closest?.('[data-testid="inplace-text-more"]')) finish(true);
+    };
+    return listen(doc, "pointerdown", press, true);
+  });
 
   const finish = (keep: boolean, then?: () => void) => {
     if (done.current) return;
@@ -55,6 +64,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
     closeInPlaceText();
     if (keep && typed !== spec.text) spec.onCommit(typed);
     then?.();
+    spec.onDone?.();
   };
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation(); // never reaches a global shortcut (Delete, Ctrl+Z, a tool key)
