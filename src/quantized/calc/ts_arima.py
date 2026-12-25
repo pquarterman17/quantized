@@ -40,9 +40,19 @@ def _scales(y: NDArray[np.float64], diffs: NDArray[np.float64], d: int) -> list[
         candidates += [float(np.sqrt(np.mean(diffs**2))), float(np.std(y))]
     out: list[float] = []
     for c in candidates:
-        if all(not 0.5 <= c / kept <= 2.0 for kept in out):
+        if c > 0.0 and all(not 0.5 <= c / kept <= 2.0 for kept in out):
             out.append(c)
+    if not out:
+        raise ValueError("the values are too small to fit: rescale the series")
     return out
+
+
+def _filter_is_sound(res: Any) -> bool:
+    """A one-step forecast variance can never be below the innovation variance.
+    Near a unit root the Kalman filter can break down (variance 0) and report a
+    spuriously HIGH likelihood, which must not win the comparison."""
+    var = np.asarray(res.filter_results.forecasts_error_cov[0, 0], dtype=float)
+    return bool(np.all(np.isfinite(var)) and np.all(var >= float(res.params[-1]) * (1 - 1e-4)))
 
 
 def _best_fit(
@@ -62,7 +72,9 @@ def _best_fit(
             except np.linalg.LinAlgError:
                 continue
         loglik = float(res.llf) - float(res.nobs_effective) * float(np.log(scale))
-        if np.isfinite(loglik) and (best is None or loglik > best[0] + 1e-6):
+        if not (np.isfinite(loglik) and _filter_is_sound(res)):
+            continue
+        if best is None or loglik > best[0] + 1e-6:
             notes = list(dict.fromkeys(str(w.message).splitlines()[0] for w in caught))
             best = (loglik, res, scale, notes)
     if best is None:
@@ -126,8 +138,14 @@ def fit_arima(
     # the model on the levels, at the fitted parameters: predictions and forecasts
     full = res
     if d:
-        model = ARIMA((y - base[:n]) / scale, order=(p, d, q), trend="n")
-        full = model.smooth(res.params, cov_type="none")
+        # in units of the fitted sigma, so the filter's vague starting level
+        # (variance 1e6 in model units) stays vague
+        sigma = float(np.sqrt(res.params[-1]))
+        unit = scale * sigma
+        model = ARIMA((y - base[:n]) / unit, order=(p, d, q), trend="n")
+        full = model.smooth(np.append(res.params[:-1], 1.0), cov_type="none")
+    else:
+        unit = scale
     names = list(res.param_names)
     # unit power of `scale` of each parameter: const 1, sigma2 2, ARMA terms 0
     power = np.array([2 if nm == "sigma2" else 1 if nm == "const" else 0 for nm in names])
@@ -143,8 +161,8 @@ def fit_arima(
         {"name": nm, "estimate": float(v), "se": float(s), "p": float(pv)}
         for nm, v, s, pv in zip(names, params, se, pvals, strict=True)
     ]
-    fitted = np.asarray(full.fittedvalues, dtype=float) * scale + base[:n]
-    resid = np.asarray(full.resid, dtype=float) * scale
+    fitted = np.asarray(full.fittedvalues, dtype=float) * unit + base[:n]
+    resid = np.asarray(full.resid, dtype=float) * unit
     # The first d one-step predictions come from the diffuse start (statsmodels
     # reports 0 or an arbitrary level there): not predictions, so not shown.
     fitted[:d] = np.nan
@@ -167,8 +185,8 @@ def fit_arima(
         fc = full.get_forecast(steps)
         ci = np.asarray(fc.conf_int(alpha=alpha), dtype=float)
         out["forecast"] = {
-            "mean": (np.asarray(fc.predicted_mean, dtype=float) * scale + base[n:]).tolist(),
-            "lower": (ci[:, 0] * scale + base[n:]).tolist(),
-            "upper": (ci[:, 1] * scale + base[n:]).tolist(),
+            "mean": (np.asarray(fc.predicted_mean, dtype=float) * unit + base[n:]).tolist(),
+            "lower": (ci[:, 0] * unit + base[n:]).tolist(),
+            "upper": (ci[:, 1] * unit + base[n:]).tolist(),
         }
     return out

@@ -13,6 +13,7 @@ import pytest
 from scipy import optimize, stats
 
 from quantized.calc.stats_life import fit_life
+from quantized.calc.stats_life_byx import fit_life_by_x
 from quantized.calc.stats_life_interval import fit_life_interval
 from quantized.calc.ts_acf import correlogram
 from quantized.calc.ts_arima import fit_arima
@@ -199,3 +200,49 @@ def test_arima_reported_likelihood_is_that_of_its_estimates_under_large_drift() 
     exact = -0.5 * w.size * np.log(2.0 * np.pi * sigma2) + 0.5 * np.log1p(-(phi**2))
     assert res["loglik"] == pytest.approx(exact - 0.5 * ss / sigma2, abs=1e-2)
     np.testing.assert_allclose(np.array(res["forecast"]["mean"]) - y[-1], [1.0, 2.0], atol=1e-3)
+
+
+@pytest.mark.parametrize(("drift", "seed"), [(30.0, 3), (3.0, 101)])
+def test_arima_never_selects_a_broken_filter_likelihood(drift: float, seed: int) -> None:
+    """Near a unit root one trial scale can leave a filter with zero forecast
+    variance and a spuriously high likelihood: nan limits and a forecast of 32
+    for a series standing at 1198. The seeds pick the two series that did so."""
+    y = np.cumsum(drift + np.random.default_rng(seed).standard_normal(40))
+    res = fit_arima(y, (2, 1, 2), steps=2)
+    fc = res["forecast"]
+    assert np.all(np.isfinite(fc["lower"])) and np.all(np.isfinite(fc["upper"]))
+    np.testing.assert_allclose(fc["mean"], y[-1] + drift * np.arange(1, 3), atol=3.0)
+    assert np.nanmax(np.abs(res["residual"][2:])) < 0.2 * drift + 5.0
+
+
+def test_arima_residuals_when_the_differences_are_tiny_against_the_innovation() -> None:
+    y = np.cumsum(np.cumsum(1e4 + np.random.default_rng(3).standard_normal(40)))
+    res = fit_arima(y, (0, 2, 2), steps=1)
+    sigma = np.sqrt(res["sigma2"])
+    theta1, theta2 = res["params"][0]["estimate"], res["params"][1]["estimate"]
+    w = np.diff(y, 2)
+    # exact one-step prediction errors of the MA(2) on the second differences
+    gamma = np.array([1 + theta1**2 + theta2**2, theta1 * (1 + theta2), theta2])
+    cov = sum(
+        g * (np.eye(w.size, k=k) + (np.eye(w.size, k=-k) if k else 0)) for k, g in enumerate(gamma)
+    )
+    chol = np.linalg.cholesky(cov)
+    errors = np.diag(chol) * np.linalg.solve(chol, w)
+    np.testing.assert_allclose(res["residual"][2:], errors, atol=0.02 * sigma)
+
+
+def test_fit_life_by_x_with_a_regressor_far_from_zero() -> None:
+    """Shifting a linear regressor moves only the intercept. This sample used to
+    "not converge" unshifted."""
+    x = np.repeat([2000.0, 2003.0, 2006.0, 2009.0], 4)
+    e = np.random.default_rng(0).exponential(size=x.size)
+    t = np.exp(5.0 - 0.1 * (x - 2000.0) + 0.3 * np.log(e))
+    c = np.zeros(t.size)
+    got = fit_life_by_x(t, c, x, transform="linear")
+    want = fit_life_by_x(t, c, x - 2000.0, transform="linear")
+    assert got["loglik"] == pytest.approx(want["loglik"], abs=1e-8)
+    for i in (1, 2):
+        assert got["parameters"][i]["estimate"] == pytest.approx(
+            want["parameters"][i]["estimate"], rel=1e-6
+        )
+        assert got["parameters"][i]["se"] == pytest.approx(want["parameters"][i]["se"], rel=1e-5)
