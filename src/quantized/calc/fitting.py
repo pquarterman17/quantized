@@ -22,16 +22,17 @@ from scipy.optimize import minimize
 from .fit_covariance import (
     COVARIANCE_METHODS,
     hessian_covariance,
-    jtj_covariance,
-    residual_jacobian,
 )
+from .fit_difference import residual_jacobian
 from .fit_metrics import fit_metrics
 from .fit_poly_rescue import solve_polynomial_model
+from .fit_scaling import centred_norm, far_from_zero, is_ordinary, r_squared, solver_units
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 
 __all__ = ["curve_fit", "observation_variance"]
 
 _EPS = float(np.finfo(float).eps)
+_TINY = float(np.finfo(float).tiny)
 _HESSIAN_SIDE_MAX = 20
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
@@ -70,12 +71,13 @@ def _bound_jacobian(pf: float, lo: float, hi: float) -> float:
 
 
 def _numerical_hessian(
-    fun: Callable[[NDArray[np.float64]], float], x0: NDArray[np.float64]
+    fun: Callable[[NDArray[np.float64]], float], x0: NDArray[np.float64],
+    most: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     n = x0.size
     hmat = np.zeros((n, n))
     f0 = fun(x0)
-    h = np.maximum(np.abs(x0) * 1e-4, 1e-6)
+    h = np.minimum(np.maximum(np.abs(x0) * 1e-4, 1e-6), most)
     def perturb(signs: dict[int, int]) -> NDArray[np.float64]:
         v = x0.copy()
         for idx, sgn in signs.items():
@@ -165,6 +167,9 @@ def curve_fit(
     results saved before 2026-11 (``RMSE = √(Σw r²/n)``, AIC without the
     ``Σ ln w`` term) for recomputing such a result without silently changing
     what its numbers mean.
+
+    Data far from order 1 are solved in scaled units (``calc.fit_scaling``,
+    docs/fit_scaling_design.md); ordinary data exactly as they are.
     """
     if covariance not in COVARIANCE_METHODS:
         raise ValueError(f"covariance must be one of {COVARIANCE_METHODS}, got {covariance!r}")
@@ -208,9 +213,14 @@ def curve_fit(
         # Default 5000 per free parameter; ``max_iter_per_param`` rescales it
         # (Preferences ▸ Fitting). An explicit ``max_iter`` still wins.
         max_iter = (5000 if max_iter_per_param is None else max_iter_per_param) * max(n_free, 1)
-    p0_arr: NDArray[np.float64] = nudge_inside(
-        np.asarray(np.clip(np.array(p0, dtype=float), lb, ub), dtype=float), lb, ub, free_idx
-    )
+    p0_arr = np.asarray(np.clip(np.array(p0, dtype=float), lb, ub), dtype=float)
+    # Up to the results the solve works in p / unit and cost * gain^2 (fit_scaling):
+    # powers of two, all 1 on ordinary data.
+    units = solver_units(lambda p: np.asarray((yv - model_fcn(xv, p)) * sqrt_w, dtype=float),
+                         p0_arr, lb, ub, free_idx, [(xv, yv, w)])
+    unit, gain_w = units.unit, sqrt_w * units.gain
+    lb, ub = lb / unit, ub / unit
+    p0_arr = nudge_inside(p0_arr / unit, lb, ub, free_idx)
 
     def from_free(p_free: NDArray[np.float64]) -> NDArray[np.float64]:
         pb = p0_arr.copy()
@@ -219,7 +229,7 @@ def curve_fit(
         return pb
 
     def resid_bound(pb: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray((yv - model_fcn(xv, pb)) * sqrt_w, dtype=float)
+        return np.asarray((yv - model_fcn(xv, pb * unit)) * gain_w, dtype=float)
 
     def cost_bound(pb: NDArray[np.float64]) -> float:
         # A model undefined at pb (NaN/inf: a negative Voigt width, log of a
@@ -234,13 +244,17 @@ def curve_fit(
         return val if math.isfinite(val) else math.inf
 
     def cost(p_free: NDArray[np.float64]) -> float:
-        return cost_bound(from_free(p_free))
+        try:
+            return cost_bound(from_free(p_free))
+        except OverflowError:  # exp of a far logarithm: infinite, as beside a wall
+            return math.inf
 
     p_free0 = np.array([_bound_to_free(p0_arr[k], lb[k], ub[k]) for k in free_idx])
     transformed = [bool(lb[k] > -math.inf or ub[k] < math.inf) for k in free_idx]
     # Explicit simplex: scipy's default except near-zero TRANSFORMED
     # coordinates (a start at lo + 1 maps to ~2e-16), see fit_simplex.
-    simplex = initial_simplex(p_free0, transformed) if n_free > 0 else np.empty((0, 0))
+    simplex = (initial_simplex(p_free0, transformed, units.zero_step) if n_free > 0
+               else np.empty((0, 0)))
     if n_free > 0 and not any(math.isfinite(cost(v)) for v in simplex):
         # Undefined at the start AND all around it: every vertex is a wall, so
         # there is nothing to descend. Reported below (exitFlag 0 + warning).
@@ -261,28 +275,42 @@ def curve_fit(
         exit_flag, n_iter = 1, 0
 
     p_opt = from_free(x_opt)
-    y_fit = np.asarray(model_fcn(xv, p_opt), dtype=float)
-    # A polynomial on offset x is beyond the simplex: solve it exactly instead.
-    y_scale = float(np.linalg.norm(yv * sqrt_w))
+    params = np.asarray(p_opt * unit, dtype=float)
+    y_fit = np.asarray(model_fcn(xv, params), dtype=float)
 
-    def resolves() -> bool:  # can errors be estimated at p_opt?
+    def jtj(s2_u: float, est: bool) -> tuple[
+            NDArray[np.float64], NDArray[np.float64] | None, NDArray[np.float64] | None]:
+        return _jtj_errors(
+            resid_bound, p_opt, free_idx, lb, ub, m, s2_u, est, float(np.linalg.norm(yv * gain_w)),
+            centred_norm(yv, w) * units.gain, far_from_zero(xv[w > 0]), units.scaled)
+
+    def resolves() -> bool:  # is p_opt as good as it gets, errors included?
+        if far_from_zero(xv[w > 0]) or not is_ordinary(xv, yv, w):
+            return False  # only ordinary data have an earlier answer to reproduce
         if not calc_errors or n_free == 0 or n_used <= n_free:
             return True
-        errs = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, 1.0, True, y_scale)[0]
+        # the variance the errors would be reported with, gain included: it sizes the steps
+        s2_u = (cost_bound(p_opt) / (n_used - n_free) if scale_errors or weights is None
+                else units.gain**2)
+        errs, _, most = jtj(s2_u, True)
         if covariance == "hessian":  # the selected method must resolve too
-            errs = errs + _hessian_errors(cost, x_opt, free_idx, lb, ub, m, 1.0, True)[0]
+            errs = errs + _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2_u, True, most)[0]
         return bool(np.all(np.isfinite(errs[free_idx])))
 
-    exact = solve_polynomial_model(model_fcn, xv, yv, w, p_opt, fixed_mask, lb, ub, resolves)
+    # A polynomial on offset x is beyond the simplex: solve it exactly instead, as every
+    # polynomial whose data are not ordinary. In the caller's units: the solver's are
+    # powers of two, so the bounds come back exactly.
+    exact = solve_polynomial_model(
+        model_fcn, xv, yv, w, params, fixed_mask, lb * unit, ub * unit, resolves)
     if exact is not None:
-        p_opt, y_fit, exit_flag = exact.params, exact.y_fit, 1
+        params, y_fit, exit_flag = exact.params, exact.y_fit, 1
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
                           legacy=legacy_metrics)
     n_obs = int(metrics["n"])  # points with a non-zero weight
     w_mean = float(np.sum(w * yv) / np.sum(w))
     ss_tot = float(np.sum(w * (yv - w_mean) ** 2))
-    r2 = 1 - metrics["chiSq"] / max(ss_tot, _EPS)
+    r2 = r_squared(metrics["chiSq"], ss_tot, yv, w)
     dof = n_obs - n_free
     chi_sq_red = float(metrics["chiSqRed"])
     # Error scaling (Origin "Scale Error with sqrt(Reduced Chi-Sqr)"): always
@@ -290,11 +318,17 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    err_jtj, cov_jtj = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, s2, est, y_scale)
+    num = est and exact is None  # an exact solve has its own covariance
+    s2_u = s2 * units.gain**2  # cancels the gain in JᵀWJ
+    err_jtj, cov_jtj, most = jtj(s2_u, num)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
-    est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
-    err_hess, cov_hess = _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2, est_hess)
+    est_hess = num and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
+    err_hess, cov_hess = _hessian_errors(
+        cost, x_opt, free_idx, lb, ub, m, s2_u, est_hess, most)
+    err_jtj, err_hess = err_jtj * unit, err_hess * unit
+    cov_jtj, cov_hess = (None if c is None else c * np.outer(unit, unit)
+                         for c in (cov_jtj, cov_hess))
     errors, covar = (err_jtj, cov_jtj) if covariance == "jtj" else (err_hess, cov_hess)
     if exact is not None and est:  # linear model: both estimates are s² (AᵀA)⁻¹
         covar = cov_jtj = cov_hess = exact.unit_cov * s2
@@ -311,11 +345,11 @@ def curve_fit(
     probe = n_free > 0 and exact is None  # an exact solve cannot have stalled
     for k in stalled_parameters(cost_bound, p_opt, p0_arr, lb, ub, free_idx) if probe else []:
         warnings.append(
-            f"parameter {k + 1} never moved from its start value {p0_arr[k]:.6g} although the "
-            "fit residual still falls along it; the optimizer stalled -- try another "
+            f"parameter {k + 1} never moved from its start value {p0_arr[k] * unit[k]:.6g} "
+            "although the fit residual still falls along it; the optimizer stalled -- try another "
             "start value"
         )
-    if n_free > 0 and math.isfinite(r2) and r2 < 0 and ss_tot > _EPS:
+    if n_free > 0 and math.isfinite(r2) and r2 < 0 and centred_norm(yv, w) > 0:
         # Worse than a horizontal line through the mean: the simplex settled
         # in a degenerate solution (typically a peak collapsed between two
         # samples, far from the data's peak). "Converged" would be a lie.
@@ -346,7 +380,7 @@ def curve_fit(
 
     return {
         **scaled_form,
-        "params": p_opt,
+        "params": params,
         "errors": errors,
         "covar": covar,
         "errorsJtj": err_jtj,
@@ -396,20 +430,25 @@ def _jtj_errors(
     m: int,
     s2: float,
     estimate: bool,
-    y_scale: float = 0.0,
-) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
-    """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters."""
+    y_scale: float,
+    spread: float,
+    offset: bool,
+    in_units: bool,
+) -> tuple[NDArray[np.float64], NDArray[np.float64] | None, NDArray[np.float64] | None]:
+    """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters; and the widest
+    steps the Hessian may take (``fit_difference.Jacobian.hessian_steps``)."""
     errors = np.full(m, np.nan)
     if not estimate:
-        return errors, None
-    jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale)
-    cov_free = jtj_covariance(jac, s2)
+        return errors, None, None
+    jac = residual_jacobian(
+        resid_bound, p_opt, free_idx, lb, ub, y_scale, spread, offset, in_units)
+    cov_free, most = jac.covariance(s2), jac.hessian_steps(s2)
     if cov_free is None:
-        return errors, None
+        return errors, None, most
     covar = np.zeros((m, m))
     covar[np.ix_(free_idx, free_idx)] = cov_free
     errors[free_idx] = np.sqrt(np.diag(cov_free))
-    return errors, covar
+    return errors, covar, most
 
 
 def _hessian_errors(
@@ -421,14 +460,17 @@ def _hessian_errors(
     m: int,
     s2: float,
     estimate: bool,
+    most: NDArray[np.float64] | None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
-    """MATLAB curveFit errors: free-space Hessian of the SSR, mapped back."""
+    """MATLAB curveFit errors: free-space Hessian of the SSR, mapped back. ``most``: the
+    widest steps in the bounded parameters; ``None``: it cannot be taken."""
     errors = np.full(m, np.nan)
-    if not estimate:
+    if not estimate or most is None:
         return errors, None
     bjac = np.array([_bound_jacobian(float(x_opt[j]), lb[k], ub[k])
                      for j, k in enumerate(free_idx)])
-    cov_free = hessian_covariance(_numerical_hessian(cost, x_opt), s2, bjac)
+    cov_free = hessian_covariance(
+        _numerical_hessian(cost, x_opt, most / np.maximum(bjac, _TINY)), s2, bjac)
     if cov_free is None:
         return errors, None
     covar = np.zeros((m, m))
