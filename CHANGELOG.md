@@ -86,6 +86,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Control charts and capability on data with no spread could flag every point or report an enormous capability index. Such data is now refused.
 - The CUSUM "probably starting at point" could be too early with decimal data.
 - A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
+- Math extras box minimise/maximise could stop near its starting point on very small-magnitude expressions or variables and report convergence.
 
 ### Changed
 

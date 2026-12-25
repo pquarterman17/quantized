@@ -12,7 +12,8 @@ variable, any other free name (``a``, ``k``...) is a named quantity.
   is refused, which catches a typo rather than solving the wrong problem).
 * :func:`optimize_box` minimises (or maximises) the expression over a box: every
   name the expression uses, ``x`` included, is a variable and needs bounds. It
-  runs bounded L-BFGS-B from the box centre and from ``starts - 1`` seeded
+  runs bounded L-BFGS-B (on the unit box and a rescaled objective, so the size of
+  the numbers does not decide where it stops) from the box centre and from ``starts - 1`` seeded
   random points (fixed seed, so a rerun gives the same answer) and keeps the
   best. A non-finite value counts as infinitely bad. The result carries the
   count of starts that reached a point within tolerance of the best, as a hint
@@ -30,7 +31,7 @@ from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import brentq, minimize
+from scipy.optimize import OptimizeResult, brentq, minimize
 
 from quantized.calc.fit_equation import describe_equation, parse_equation
 
@@ -58,6 +59,18 @@ class OptimumResult:
     starts: int
     starts_agreeing: int
     at_bound: list[str]
+
+
+def spread(values: _Arr) -> tuple[float, float]:
+    """``(offset, scale)`` that bring sampled objective values to order one."""
+    fin = values[np.isfinite(values)]
+    if fin.size == 0:
+        return 0.0, 1.0
+    low = float(fin.min())
+    above = fin - low
+    above = above[above > 0]
+    unit = float(np.median(above)) if above.size else 0.0
+    return low, unit if np.isfinite(unit) and unit > 0 else 1.0
 
 
 def _check_finite(**vals: float) -> None:
@@ -173,28 +186,53 @@ def optimize_box(
     sign = 1.0 if sense == "min" else -1.0
     x_at = names.index("x") if info.uses_x else -1
     p_idx = [names.index(n) for n in pnames]
+    span = hi - lo
 
-    def objective(v: _Arr) -> float:
+    def signed(v: _Arr) -> float:
         xv = np.array([v[x_at] if x_at >= 0 else 0.0])
         p = v[p_idx] if p_idx else np.zeros(0)
         with np.errstate(all="ignore"):
             val = float(fcn(xv, p)[0])
-        return sign * val if np.isfinite(val) else 1e300
+        return sign * val if np.isfinite(val) else np.inf
 
     rng = np.random.default_rng(seed)
-    pts = [(lo + hi) / 2] + [lo + rng.random(lo.size) * (hi - lo) for _ in range(starts - 1)]
-    runs = [
-        minimize(objective, p0, method="L-BFGS-B", bounds=list(zip(lo, hi, strict=True)))
-        for p0 in pts
-    ]
+    pts = [np.full(lo.size, 0.5)] + [rng.random(lo.size) for _ in range(starts - 1)]
+    # The search runs on the unit box and on an objective divided by how much it
+    # varies over the box. L-BFGS-B stops on absolute tolerances, so without this a
+    # small-magnitude objective (or variable) "converges" wherever it starts.
+    probe = rng.random((64, lo.size))
+    seen = np.array([signed(lo + span * u) for u in [*pts, *probe]])
+    offset, unit = spread(seen)
+
+    def objective(u: _Arr) -> float:
+        val = signed(lo + span * u)
+        return (val - offset) / unit if np.isfinite(val) else 1e300
+
+    def run(u0: _Arr) -> OptimizeResult:
+        return minimize(
+            objective,
+            u0,
+            method="L-BFGS-B",
+            jac="3-point",
+            bounds=[(0.0, 1.0)] * lo.size,
+            options={"ftol": 1e-15, "gtol": 1e-10},
+        )
+
+    runs = [run(u0) for u0 in pts]
     ok = [r for r in runs if r.fun < 1e299]
     if not ok:
         raise ValueError("the expression is not finite anywhere the optimiser looked in the box")
     best = min(ok, key=lambda r: r.fun)
     scale = max(1.0, abs(float(best.fun)))
     agree = sum(1 for r in ok if abs(r.fun - best.fun) <= 1e-6 * scale)
-    point = np.clip(best.x, lo, hi)
-    span = hi - lo
+    # Polish: rescale by the variation NEAR the best point, where it is far smaller.
+    near = np.clip(best.x + 1e-3 * (2 * rng.random((32, lo.size)) - 1), 0.0, 1.0)
+    offset, unit = spread(np.array([signed(lo + span * u) for u in [best.x, *near]]))
+    polished = run(best.x)
+    u_best = best.x
+    if polished.fun < 1e299 and signed(lo + span * polished.x) <= signed(lo + span * best.x):
+        u_best = polished.x
+    point = np.clip(lo + span * u_best, lo, hi)
     on_bound = [
         n
         for n, v, a, b, s in zip(names, point, lo, hi, span, strict=True)
@@ -203,7 +241,7 @@ def optimize_box(
     return OptimumResult(
         names,
         [float(v) for v in point],
-        sign * float(best.fun),
+        sign * signed(point),
         sense,
         bool(best.success),
         len(pts),
