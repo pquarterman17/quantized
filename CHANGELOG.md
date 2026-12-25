@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **`qz run` did not report fits that failed.** A fit step that did not converge, or whose peak was not where the data are, was listed as ok with its parameters in the summary; `run-report.json` and the console now say so.
+
 - **`qz run` and `quantized.api.fit_model` could fit differently from the app.** They lacked the app's retry from the model's default start, its stalled-fit and pole-collapse flags, and its peak-range notes; on some data the residual was many times the app's. Rerun recipes and scripts that fit.
 
 - **Fit report statistics** from the API or library could read RSS 0 and R² 1 when a residual was not a number, and R² of about −1e15 for constant data; both are now left blank.

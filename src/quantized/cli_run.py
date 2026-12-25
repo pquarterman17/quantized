@@ -245,7 +245,9 @@ def run_command(argv: list[str]) -> int:
             rows.append((path.name, extract_outputs(recipe.outputs, last), None))
             entry.update(status="ok", log=run.log, warnings=run.warnings)
             entry["outputs"] = [str(w) for w in written]
-            print(f"{path}: ok ({len(run.fits)} fit{'s' if len(run.fits) != 1 else ''})")
+            flagged = any(f.get("exitFlag") == 0 for _, f in run.fits)
+            note = " - a fit did not converge, see the report" if flagged else ""
+            print(f"{path}: ok ({len(run.fits)} fit{'s' if len(run.fits) != 1 else ''}){note}")
         except Exception as exc:  # noqa: BLE001 - one bad input never stops the batch
             for w in written:  # nothing half-done is left for a failed input
                 w.unlink(missing_ok=True)

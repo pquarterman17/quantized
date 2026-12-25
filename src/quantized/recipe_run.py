@@ -369,6 +369,7 @@ def run_recipe(
                         "this uses the current ones"
                     )
                 run.log.append(f"{label}: fit {n_fit} points, R2={fit.get('R2', math.nan):.6g}")
+                run.warnings.extend(f"{label}: {w}" for w in _fit_flags(fit))
                 continue
             else:  # transform: a new dataset; its formula columns become plain values
                 out, warns = _transform(run.data, p)
@@ -381,6 +382,17 @@ def run_recipe(
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise ValueError(f"{label} failed: {exc}") from exc
     return run
+
+
+def _fit_flags(fit: Mapping[str, Any]) -> list[str]:
+    """What the app's batch flags on a fit step (``executeSteps.ts`` ``fitLog``):
+    not converged, with why, and a peak that is not where the data are."""
+    out: list[str] = []
+    if fit.get("exitFlag") == 0:
+        why = "; ".join(str(w) for w in fit.get("warnings") or [])
+        out.append(f"the fit did not converge{f': {why}' if why else ''}")
+    out.extend(str(n["text"]) for n in fit.get("peakRangeNotes") or [])
+    return out
 
 
 def extract_outputs(outputs: Sequence[str], fit: Mapping[str, Any] | None) -> list[float]:
