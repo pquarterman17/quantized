@@ -15,12 +15,17 @@ export interface FreeLegendWire { loc: "axes"; anchor: [number, number]; point?:
 
 interface Shown { place: [number, number, number, number]; corner: [number, number]; columns?: number; width?: number }
 
-/** How `box`, `wide` px of a frame `of` px, lays its rows out: its columns, and its width's share of the frame when a name wraps. */
+/** How `box`, `wide` px of a frame `of` px, lays its rows out: its columns, and its width's share of the frame when a name wraps (the
+ *  name's own lines count: in columns the unseen reorder arrows make a row taller, and the box wider, which the export has none of). */
 function layout(box: HTMLElement, wide: number, of: number): Pick<Shown, "columns" | "width"> {
   const rows = [...box.querySelectorAll<HTMLElement>(".it:not(.qzk-legend-title)")].filter((it) => it.getBoundingClientRect().width > 0);
   if (!rows.length) return {};
-  const wraps = rows.some((it) => it.offsetHeight > 1.7 * parseFloat(getComputedStyle(it).fontSize));
-  return { columns: new Set(rows.map((it) => Math.round(it.getBoundingClientRect().left))).size, ...(wraps ? { width: wide / of } : {}) };
+  const columns = new Set(rows.map((it) => Math.round(it.getBoundingClientRect().left))).size;
+  const names = rows.flatMap((it) => it.querySelector<HTMLElement>(".qzk-legend-label") ?? []);
+  if (!names.some((n) => n.offsetHeight > 1.7 * parseFloat(getComputedStyle(n).fontSize))) return { columns };
+  const arrows = rows[0]!.querySelector<HTMLElement>(".qzk-legend-reorder"), css = arrows && getComputedStyle(arrows);
+  const unseen = css && css.position !== "absolute" ? columns * (arrows.offsetWidth + (parseFloat(css.marginLeft) || 0)) : 0;
+  return { columns, width: (wide - unseen) / of };
 }
 
 /** The boxes on screen drawn from these numbers (`--lg-k`; the export gets a copy of the view, so the array is no name): the hand

@@ -92,14 +92,22 @@ describe("the wire", () => {
     expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "axes", anchor: [0.7, 0.1], pin: [0, 0] });
   });
 
-  /** Rows of a hand box on screen at these lefts and row height. */
-  const rowsIn = (box: HTMLElement, lefts: number[], high: number) => {
+  /** Rows of a hand box on screen at these lefts, their names this high, the arrows this wide (in the row's line). */
+  const rowsIn = (box: HTMLElement, lefts: number[], high: number, arrows = 0) => {
     for (const left of lefts) {
       const it = document.createElement("div");
       it.className = "it";
       it.style.fontSize = "15px";
       it.getBoundingClientRect = rect({ left, top: 0, width: 60, height: high });
-      Object.defineProperty(it, "offsetHeight", { value: high });
+      Object.defineProperty(it, "offsetHeight", { value: arrows ? Math.max(26, high) : high });
+      const name = it.appendChild(document.createElement("span")), strip = document.createElement("span");
+      name.className = "qzk-legend-label";
+      name.style.fontSize = "15px";
+      Object.defineProperty(name, "offsetHeight", { value: high });
+      strip.className = "qzk-legend-reorder";
+      strip.style.marginLeft = "6px";
+      Object.defineProperty(strip, "offsetWidth", { value: arrows });
+      if (arrows) it.appendChild(strip);
       box.appendChild(it);
     }
   };
@@ -113,6 +121,17 @@ describe("the wire", () => {
     const box = shown(xy, 100).firstElementChild as HTMLElement;
     rowsIn(box, [100, 100], 36);
     expect(freeLegendWire(xy)).toMatchObject({ columns: 1, width: box.getBoundingClientRect().width / FRAME.width });
+  });
+
+  it("does not take the room of the reorder arrows for a wrapped name, nor for the box's width", () => {
+    const xy = [0.1, 0.9, 0, 1] as unknown as [number, number];
+    rowsIn(shown(xy, 100).firstElementChild as HTMLElement, [100, 200], 17, 14);
+    expect(freeLegendWire(xy)).toMatchObject({ columns: 2 });
+    expect(freeLegendWire(xy).width).toBeUndefined();
+    document.body.replaceChildren();
+    const box = shown(xy, 100).firstElementChild as HTMLElement;
+    rowsIn(box, [100, 200], 34, 14);
+    expect(freeLegendWire(xy).width).toBeCloseTo((box.getBoundingClientRect().width - 40) / FRAME.width, 9);
   });
 
   it("falls back when two boxes drawn from the same numbers disagree", () => {
