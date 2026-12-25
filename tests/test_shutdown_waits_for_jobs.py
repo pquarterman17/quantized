@@ -7,11 +7,14 @@ and runs whatever the test scheduled for that moment of awake time.
 from __future__ import annotations
 
 import asyncio
+import threading
 from collections.abc import Callable
 
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
+import quantized.app as app_mod
+from quantized.jobs import JobStore
 from quantized.presence import (
     IDLE_HOURS_ENV,
     PAGE_LOAD_S,
@@ -348,3 +351,15 @@ def test_idle_hours_from_env(
     if value is not None:
         monkeypatch.setenv(IDLE_HOURS_ENV, value)
     assert idle_seconds_from_env() == hours * HOUR
+
+
+def test_the_app_holds_for_its_real_job_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = JobStore(max_workers=1)
+    monkeypatch.setattr(app_mod, "jobs", store)
+    release = threading.Event()
+    assert not app_mod.presence._has_active_jobs()
+    store.submit(lambda _p, _a: release.wait(30))
+    try:
+        assert app_mod.presence._has_active_jobs()
+    finally:
+        release.set()
