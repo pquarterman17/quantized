@@ -280,7 +280,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
             # the plotted values inside an elided count stretch (calc.axis_break_cut)
             hist_note = (
                 hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3), req.fit)
-                if (multi or lone) and req.dist3 else None
+                if multi or lone else None
             )
             img = render_statplot_figure(
                 req.kind, data, labels=req.labels, fmt=req.fmt, style=req.style,

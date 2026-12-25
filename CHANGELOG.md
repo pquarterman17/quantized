@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Histograms of data with one far value.** An automatic bin rule that asked for more than 10,000 bins now uses 10,000, so the bars differ from earlier versions; a note under the plot and in the export says so.
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
 - **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.
 - **Plane spacing table, hexagonal cells (γ = 120° or 60°):** multiplicities at the edge of the Max hkl range, such as (330) at Max hkl 5, missed symmetry-equivalent planes. Pawley peak multiplicities from the API were short too when hkl_max was set below a/d_min.
@@ -241,7 +242,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - NetCDF import skips variable-length array variables, and classic files have the same variable-count limit as NetCDF-4. A classic file whose variables fit within its own size is read whole; otherwise they share the NetCDF-4 read budget, and a negative declared size is refused.
 - MATLAB v5 import limits the total cell and struct entries in one file, and no longer reads top-level variables it does not import (cells, text, sparse matrices, objects, struct arrays), which makes such files faster to import.
 - Excel import checks the size of every part that is read whole, and no longer loads external-link data.
-- Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike.
+- Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike, and a note says when it was cut.
 - Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.
 - Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), typed histogram bin counts in a drawn figure (10,000), median filter windows that would take about a minute or 512 MB, uniform filter windows over twice the map size, Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
 - The API schema and documentation pages now require the session token, like the rest of the API.
