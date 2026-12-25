@@ -182,7 +182,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
 - `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
 - Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
-- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; one-column sheets without a comment keep their name and unit (CSV, XLSX), and one-column Excel sheets import.
+- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; one-column sheets without a comment keep their name and unit (CSV, XLSX; their header is now one `Name (unit)` row), and one-column Excel sheets import.
 - Excel import names the sparse columns it leaves out; file conversion keeps text columns.
 - Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit.
 - Unknown interpolation method names are refused instead of silently running another method.
