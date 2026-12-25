@@ -203,6 +203,20 @@ export interface WsMixture {
   repeats?: WsRepeat[];
   /** The second stack is a magnetic domain of the first (lib/reflWsDomain.ts): derived from it, every field but the angle tied. */
   domain?: true;
+  /** A domain with its OWN magnetic profile (lib/reflWsDomain.ts), instead of `domain`: structure tied to the first stack, the magnetic SLD and
+   *  angle of the listed layers (first-stack ids) the second stack's own. A release without this field opens it as an ordinary second stack with
+   *  the same ties, so the same fit. */
+  own?: string[];
+  /** The own magnetic SLDs that still follow the first stack (the user has not touched them): by layer id, the first-stack value each was taken from. */
+  from?: Record<string, number>;
+  /** Own values the user had set before going back to the scaled copy, by first-stack layer id; restored on return. Never sent. */
+  ownKept?: Record<string, { msld?: WsParam; mangle?: WsParam; from?: number }>;
+  /** Layer ids whose own angle the user has set (the SLD's counterpart is its absence from `from`). */
+  turned?: string[];
+  /** Constraints that only make sense in the OTHER mode, set aside at a switch; `layers` are the second stack's ids when they were. Never sent. */
+  aside?: { layers: string[]; constraints: WsConstraint[] };
+  /** On the set-aside second stack of this session only (never in a model): the constraints turning it off removed, with the layer ids they counted by. */
+  off?: { layers: string[]; second: string[]; constraints: WsConstraint[] };
 }
 
 export interface WsModel {

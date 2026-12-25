@@ -3,6 +3,7 @@
 // the run (useReflWsRun), the badges and the preview. The shell draws from the
 // returned object and holds no logic of its own.
 
+import { isDomainMix } from "../../../lib/reflWsDomain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { reflPresets } from "../../../lib/api/reflectivity";
@@ -218,7 +219,7 @@ export function useReflWsSession() {
       layerIds: shownWs?.layers.map((l) => l.id) ?? [],
       layerNames: shownWs?.layers.map((l) => l.name) ?? [],
       secondLayerNames: shownWs?.mixture?.layers.map((l) => l.name) ?? [],
-      domain: shownWs?.mixture?.domain === true,
+      domain: isDomainMix(shownWs?.mixture),
       samples: shownWs?.samples ?? [],
       posterior: run.liveRecord?.posterior ?? run.history.selected?.posterior ?? null,
       stale: run.stale,

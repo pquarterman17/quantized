@@ -4,6 +4,7 @@
 // version 2, which carries the workspace model and is skipped by a release that
 // only reads version 1.
 
+import { isDomainMix } from "../../../lib/reflWsDomain";
 import type { WsModel } from "../../../lib/reflWsModel";
 import type { Compiled } from "../reflworkspace/reflWsCompile";
 import type { FitDataSettings, Weighting } from "./reflFitData";
@@ -66,7 +67,7 @@ export function buildFitRecord(p: RecordParts): ReflFitRecord {
   const mixture = p.mixture ? { mixture: p.mixture } : {};
   const repeats = p.repeats?.length ? { repeats: p.repeats } : {};
   // A magnetic domain is only a set of ties to the request: version 1 would reopen it as an ordinary second stack.
-  const domain = p.workspace.model?.mixture?.domain === true;
+  const domain = isDomainMix(p.workspace.model?.mixture);
   if (!p.repeats?.length && !domain && !needsWorkspaceRecord(p.workspace.compiled)) {
     return {
       version: REFL_FIT_RECORD_VERSION,

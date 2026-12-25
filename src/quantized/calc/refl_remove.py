@@ -147,8 +147,12 @@ def without_layer(parameters: list[dict[str, Any]], channels: list[dict[str, Any
     if second:
         own = [p for p in parameters if (m := _LAYER.match(str(p["name"]))) and m.group(2)
                and not m.group(1) and int(m.group(3)) == layer]
+        # The same film twice, judged on its structure: a second domain's magnetic SLD and
+        # angle may be its own.
         mirror = _layers(parameters, second=True) == n and all(
-            p.get("tie") == str(p["name"])[2:] for p in own) and bool(own)
+            p.get("tie") == str(p["name"])[2:] for p in own
+            if str(p["name"]).rsplit(".", 1)[1] not in ("msld", "mangle")
+        ) and any(p.get("tie") == f"L{layer}.thickness" for p in own)
     red = _reduced(parameters, graded, repeats, what)
 
     def hits(name: str) -> bool:
