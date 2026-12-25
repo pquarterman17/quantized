@@ -1,6 +1,6 @@
 """Which rows count as repeated readings of one x: clearly different x values never do.
 
-Reference: the row-to-row central difference written out below, and arithmetic on the typed values."""
+Reference: the row-to-row central difference written below, and arithmetic on the typed values."""
 
 import numpy as np
 import pytest

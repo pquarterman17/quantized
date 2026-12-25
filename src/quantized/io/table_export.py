@@ -30,8 +30,8 @@ from datetime import UTC, datetime
 
 from quantized.csv_safe import neutralize_formula, safe_comment_line
 from quantized.heavy_import import heavy_imports
-from quantized.io._header_units import _extract_units
 from quantized.io._delimiter_vote import COMMENT_CHARS
+from quantized.io._header_units import _extract_units
 from quantized.io.table_export_exact import keep_full_precision, write_row
 from quantized.io.table_export_formulas import ExportFormula, live_formulas
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
