@@ -189,8 +189,8 @@ def fit_mechanics(
                 continue
             if got[2]:
                 found, lo = got, float(end)
-            elif found is not None:
-                hi = float(end)
+            else:  # even when it is the first one that says anything: deeper cannot be trusted
+                hi = float(end) if found is not None else None
                 break
         if found is None:
             return _fail(

@@ -111,3 +111,34 @@ def test_a_window_reaching_into_stiffened_data_does_not_justify_itself(seed: int
     )  # fmt: skip
     q = analyze_force_curve(approach, retract, st).q["modulus"]
     assert q.value == pytest.approx(e_pa / 1e6, rel=0.05)
+
+
+def _stiffening_cone(
+    e_pa: float, half_angle: float, k: float, limit: float, noise_nm: float
+) -> tuple[tuple[NDArray[np.float64], ...], tuple[NDArray[np.float64], ...]]:
+    """Sneddon cone, stiffer past ``limit``; the travel follows from the indentation directly."""
+    a = 2 / np.pi * np.tan(np.deg2rad(half_angle)) * e_pa * 1e-9 / (1 - NU**2)  # nN/nm^2
+    ind = np.linspace(0.0, 60.0, 60001)
+    force = a * ind**2 * np.where(ind > limit, 1 + 3 * (ind - limit) / limit, 1.0)
+    keep = force <= 5.0
+    travel, bend = ind[keep] + force[keep] / k, force[keep] / k
+    z = np.linspace(-300.0, float(travel[-1]), 1000)
+    d = np.where(z > 0, np.interp(z, travel, bend), 0.0)
+    rng = np.random.default_rng(0)
+    return (
+        (z, (d + rng.normal(0, noise_nm, len(d))) / SENS),
+        (z[::-1], (d[::-1] + rng.normal(0, noise_nm, len(d))) / SENS),
+    )
+
+
+def test_a_first_window_past_the_limit_ends_the_search() -> None:
+    """The first window that determines a modulus already ran past the limit; a deeper one,
+    whose contact point came out late, then passed as inside (6.8 MPa for a 1 MPa sample)."""
+    approach, retract = _stiffening_cone(1e6, 18.0, 0.1, 10.0, 0.05)
+    st = ForceSettings(
+        spring_constant=0.1, sensitivity=SENS, model="sneddon", half_angle_deg=18.0,
+        poisson=NU, fit_max_indent_nm=10.0,
+    )  # fmt: skip
+    q = analyze_force_curve(approach, retract, st).q["modulus"]
+    assert q.value is None or q.value == pytest.approx(1.0, rel=0.2)
+    assert q.value is not None or "limit" in q.note
