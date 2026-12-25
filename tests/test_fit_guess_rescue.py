@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from quantized.api import fit_model
 from quantized.app import app
+from quantized.calc.fit_autoguess import auto_guess
 
 _H = np.linspace(1000.0, 70000.0, 139)
 _M = np.linspace(-1.0, 1.0, 201)
@@ -65,3 +66,25 @@ def test_a_typed_start_is_kept_but_flagged_when_the_data_start_fits_far_better()
     model, x, y = CASES["rising exponential decay"]
     r = fit_model(model, x, y, p0=[6.0, 0.003, 4.0])
     assert r["exitFlag"] == 0
+
+
+DIRECT = {
+    "ExpAssocDelay1": (
+        _T, [1.4448657636741427, 0.7306001370524495, 0.6076254244619016, 0.6553442444868351],
+        lambda x, td, yb, a, tau: yb + a * np.where(
+            x < td, 0.0, 1.0 - np.exp(-np.clip(x - td, 0, None) / tau))),
+    "SawtoothWave": (
+        _T, [0.8901025424797729, 0.7967380962203627, 0.8695418816623142, 1.0622048812183438],
+        lambda x, x0, y0, a, t: y0 + a * np.mod(x - x0, t) / t),
+    "Approach to Saturation": (
+        _H, [800.0, 200.0, 5e5, 1e-3],
+        lambda h, ms, a, b, chi: ms * (1 - a / h - b / h**2) + chi * h),
+}
+
+
+@pytest.mark.parametrize("model", DIRECT)
+def test_direct_start_reaches_a_kinked_or_unguessed_curve(model: str) -> None:
+    x, truth, formula = DIRECT[model]
+    y = formula(x, *truth)
+    guess = auto_guess(model, x, y)
+    assert np.max(np.abs(formula(x, *guess) - y)) <= 0.01 * np.ptp(y)

@@ -22,7 +22,7 @@ from numpy.typing import NDArray
 from .fit_guess_tools import prepare, varpro
 from .fit_models import FIT_MODELS, evaluate
 
-__all__ = ["RESCUE_MODELS", "rescue_alternatives", "rescue_start"]
+__all__ = ["DIRECT_MODELS", "rescue_alternatives", "rescue_start"]
 
 FloatArray = NDArray[np.float64]
 _Guess = Callable[[FloatArray, FloatArray], "list[float] | None"]
@@ -326,10 +326,19 @@ def _sawtooth(x: FloatArray, y: FloatArray) -> list[float] | None:
     period = float((mids[-1] - mids[0]) / (mids.size - 1))
     if period <= 0:
         return None
-    x0 = float(mids[0])
-    ramp = np.mod((x - x0) / period, 1.0)
-    y0, a = np.polynomial.Polynomial.fit(ramp, y, 1, domain=[0, 1], window=[0, 1]).coef
-    return [x0, float(y0), float(a), period]
+    # The resets sit between samples, so the estimate is off by up to a step: a fine scan of
+    # phase and period around it (the curve jumps, so a simplex cannot polish this).
+    step = float(np.median(np.diff(x)))
+    best, found = math.inf, None
+    for t in period * np.linspace(0.97, 1.03, 61):
+        for x0 in float(mids[0]) + step * np.linspace(-1.0, 1.0, 41):
+            ramp = np.mod((x - x0) / t, 1.0)
+            design = np.column_stack([np.ones_like(x), ramp])
+            coef = np.linalg.lstsq(design, y, rcond=None)[0]
+            ssr = float(np.sum((design @ coef - y) ** 2))
+            if ssr < best:
+                best, found = ssr, [float(x0), float(coef[0]), float(coef[1]), float(t)]
+    return found
 
 
 _RESCUES: dict[str, _Guess] = {
@@ -361,7 +370,12 @@ _RESCUES: dict[str, _Guess] = {
     "ExpAssocDelay2": _two_delayed_rises,
     "SawtoothWave": _sawtooth,
 }
-RESCUE_MODELS = frozenset(_RESCUES)
+# Models ``auto_guess`` starts from this module directly: no MATLAB heuristic to keep, and the
+# registry or grid start misses without the fit looking poor (a kink or a jump reads as noise).
+DIRECT_MODELS = frozenset({
+    "Tanh Hysteresis", "Two-Component (F+P)", "Linear Background", "Approach to Saturation",
+    "Langevin + Background", "ExpAssocDelay1", "SawtoothWave",
+})
 
 
 def rescue_start(model: str, x: object, y: object) -> list[float] | None:
