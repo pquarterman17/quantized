@@ -10,6 +10,7 @@ import { jumpBackInHistory, undoHistoryRows } from "../../lib/undoHistory";
 import { type Action } from "../../store/commands";
 import { withHookDocs } from "../../commands/hookCommandDocs";
 import { useApp } from "../../store/useApp";
+import { useRecentProjects } from "../../store/recentProjects";
 import { loadMenuRecents } from "../../lib/menuRecents";
 import { loadInteractionPrefs } from "../../store/prefs";
 import { displayedWindowTitle } from "../../lib/plotWindows";
@@ -50,17 +51,21 @@ function openRecentRows(actions: readonly Action[]): ContextMenuItem[] {
         run: () => reopen(entry),
       });
     }
+  }
+  // Upkeep covers both lists.
+  if (rows.length) {
+    const { removeRecentProject, clearRecentProjects } = useRecentProjects.getState();
+    const gone = "Remove this entry from the list without deleting its source file";
     rows.push(
       { separator: true },
       {
         label: "Remove from list",
-        submenu: recent.map((entry) => ({
-          label: entry.name,
-          title: "Remove this entry from the list without deleting its source file",
-          run: () => removeRecent(entry),
-        })),
+        submenu: [
+          ...projects.map((p) => ({ label: p.label.replace(/^Open recent project: /, ""), title: gone, run: () => removeRecentProject(p.id.slice("recent-project-".length)) })),
+          ...recent.map((entry) => ({ label: entry.name, title: gone, run: () => removeRecent(entry) })),
+        ],
       },
-      { label: "Clear recent", run: clearRecent },
+      { label: "Clear recent", run: () => { clearRecent(); clearRecentProjects(); } },
     );
   }
   return rows.length ? [{ label: "Open recent", submenu: rows }] : [];
