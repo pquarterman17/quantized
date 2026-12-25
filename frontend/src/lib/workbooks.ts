@@ -354,7 +354,7 @@ export function sanitizeWorkbooks(
     if (typeof o.shortName === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(o.shortName) && !out.some((w) => w.shortName?.toLowerCase() === (o.shortName as string).toLowerCase())) node.shortName = o.shortName;
     const parsedSource = parseDatasetSource(o.source, projectDir);
     if (parsedSource) node.source = { kind: "path", path: parsedSource.path };
-    else node.heldSource = o.source as HeldBundleSource; // checked at save
+    else if ((o.source as { kind?: unknown } | undefined)?.kind === "bundle") node.heldSource = o.source as HeldBundleSource; // checked at save
     out.push(node);
   }
   return out;
