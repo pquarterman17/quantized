@@ -118,11 +118,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
-- The Library header has labelled **Import** (with import as sheets, import & append and the import wizard) and **New** (folder, workbook, note) buttons, and the selection bar is pinned at the bottom, so selecting rows no longer moves the list. In that bar **Plot** is now **Overlay**, as the command is called elsewhere, and a button that cannot act says why.
-- Library rows whose data is on the focused graph carry a ◉ mark.
-- Each dataset and workbook row in the Library has a **+** (on hover or keyboard focus) that adds it to the current graph, or says why it cannot.
-- Dropping Library rows on the main graph now works in the stacked, polar and statistics views too; a map view or frozen graph says why it cannot take them.
-- **Library rows drag from anywhere in the row**, not only the grip. A line and a label show where the drop will land: reorder folders, workbooks and sheets, move into a folder or out again. Selected datasets drag together, Alt+Up and Alt+Down move the focused row, and each move is one undo step. Clicks and row buttons never start a drag.
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
 - The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
@@ -172,6 +167,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The File menu is reorganised: New and Open recent flyouts, one Export data group, and project actions under Project.
 - The Edit menu has Copy as and Paste special (format painter, workbook) and Duplicate.
 - The Data menu is reorganised into Columns, Rows, Reshape, Combine, Summarize, Worksheet and Recalculate, with Sort and Filter at the top.
+- The Library header has labelled **Import** (with import as sheets, import & append and the import wizard) and **New** (folder, workbook, note) buttons, and the selection bar is pinned at the bottom, so selecting rows no longer moves the list. In that bar **Plot** is now **Overlay**, as the command is called elsewhere, and a button that cannot act says why.
+- Library rows whose data is on the focused graph carry a ◉ mark.
+- Each dataset and workbook row in the Library has a **+** (on hover or keyboard focus) that adds it to the current graph, or says why it cannot.
+- Dropping Library rows on the main graph now works in the stacked, polar and statistics views too; a map view or frozen graph says why it cannot take them.
+- **Library rows drag from anywhere in the row**, not only the grip. A line and a label show where the drop will land: reorder folders, workbooks and sheets, move into a folder or out again. Selected datasets drag together, Alt+Up and Alt+Down move the focused row, and each move is one undo step. Clicks and row buttons never start a drag.
 - The Insert menu is now inside Plot, which is regrouped (Plot type, New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
 - The Analyze menu is reorganised: recent and suggested tools first, general maths, then one group per technique; Calculators and the digitizer moved here from Tools.
 - The View menu is reorganised around panels, Layout and Appearance; Recent hints is now View > Notifications.
@@ -182,9 +182,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- Renaming a worksheet or workbook in the Library keeps the row height, so the list no longer jumps.
-- **Move for several selected Library rows really moves them.** The selection bar said "moved" and left the rows where they were. It now also lists nested folders, tells two folders of one name apart, and one Undo takes the whole move back (also from the right-click menu).
-- Dropping a workbook or folder on a folder in the Tiles or Details view moves it; the folder lit up but nothing happened. Several selected rows can be dropped there together.
 - Fit Life by X no longer fails with "did not converge" when the stress values are far from zero compared with their range (for example a linear fit on 2000 to 2009) or span thousands of units.
 - Interval-censored life fits whose data cannot determine the spread (for example every unit inspected once, at the same time) are refused with that reason; they failed with "float division by zero", or returned a sigma with an enormous error.
 - ACF/PACF and ARIMA refuse a constant series such as 0.1 repeated, which was analysed as rounding noise.
@@ -234,6 +231,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Import Wizard says a binary file is not a text file instead of previewing garbage.
 - A long dataset name in the status bar truncates instead of hiding the message.
 - Calculator history for Langevin and domain wall showed the wrong units (mu_B/T, SI); the inputs were always emu/Oe and erg, so results are unchanged.
+- Renaming a worksheet or workbook in the Library keeps the row height, so the list no longer jumps.
+- **Move for several selected Library rows really moves them.** The selection bar said "moved" and left the rows where they were. It now also lists nested folders, tells two folders of one name apart, and one Undo takes the whole move back (also from the right-click menu).
+- Dropping a workbook or folder on a folder in the Tiles or Details view moves it; the folder lit up but nothing happened. Several selected rows can be dropped there together.
 - A Hall sweep without thickness shows the sheet density, with R_H and n blank.
 - Undefined results (critical fields, critical angle, sputter yield, mismatch stress) now read as not available.
 - FFT spectra with an odd zero-padded length read the highest-frequency bin at half its amplitude or power.
