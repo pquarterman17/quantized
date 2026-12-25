@@ -50,5 +50,5 @@ async function bind({ name, path }: ProjectIdentity, stillCurrent: () => boolean
   if (result.readOnly && held.path === path && held.record !== null) useProjectLock.setState({ needsSaveDialog: false });
   const { refused } = result;
   const why = refused ? unverifiedLockReason(path, refused.cannotCreate === true) : readOnlyOpenReason(result.status);
-  if (result.readOnly && !quiet) toast(`"${name}": ${why}`, "info", refused && { ttlMs: 10_000 });
+  if (result.readOnly && !quiet) toast(`"${name}": ${why}`, "info", ...(refused ? [{ ttlMs: 10_000 }] : []));
 }
