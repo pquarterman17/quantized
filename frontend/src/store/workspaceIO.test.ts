@@ -261,7 +261,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
     await useApp.getState().saveWorkspaceToFile();
     const recent = useRecentProjects.getState().recentProjects;
     expect(recent).toHaveLength(1);
-    expect(recent[0]).toMatchObject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    expect(recent[0]).toMatchObject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
   });
 
   it("records the project identity and clears dirty (P1.2 box 1)", async () => {
@@ -272,7 +272,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
     useApp.getState().markProjectDirty();
     await useApp.getState().saveWorkspaceToFile();
     expect(useApp.getState().currentProject).toEqual({
-      name: "project.dwk",
+      name: "workspace.dwk",
       path: "/proj/workspace.dwk",
     });
     expect(useApp.getState().projectDirty).toBe(false);
@@ -536,7 +536,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
     const dialog = vi.fn();
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: dialog, write_project_file: write });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
 
     await useApp.getState().saveWorkspace();
 
@@ -552,7 +552,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
     useApp.setState({ datasets: [PACKED_DATASET] });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
 
     await useApp.getState().saveWorkspace();
 
@@ -560,15 +560,15 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
   });
 
   // PR 3 review finding #3: a current project path with NO directory
-  // separator (e.g. a bare "project.dwk", `parentDirectory`'s own "no
+  // separator (e.g. a bare "workspace.dwk", `parentDirectory`'s own "no
   // directory" sentinel) must never be treated as a known projectDir —
   // writes absolute, never attempts a bundle derivation against a bogus
   // root-anchored prefix.
   it("writes an absolute kind:path when the current project path has no directory separator", async () => {
-    const write = vi.fn(async () => ({ ok: true, path: "project.dwk" }));
+    const write = vi.fn(async () => ({ ok: true, path: "workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
     useApp.setState({ datasets: [PACKED_DATASET] });
-    openedProject({ name: "project.dwk", path: "project.dwk" });
+    openedProject({ name: "workspace.dwk", path: "workspace.dwk" });
 
     await useApp.getState().saveWorkspace();
 
@@ -588,7 +588,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
       // An unreadable file also reads as changed, and a heartbeat meanwhile lost the lock.
       project_lock_read: async () => ({ record: null, writable: false, reason: "changed on disk" }),
     });
-    openedProject({ name: "project.dwk", path: "/mnt/share/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/mnt/share/workspace.dwk" });
     useProjectLock.setState({ path: "/mnt/share/workspace.dwk", needsSaveDialog: true });
     useApp.getState().markProjectDirty();
 
@@ -608,7 +608,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
       write_project_file: write,
       path_status: async () => ({ state: "missing", path: "/proj/workspace.dwk" }),
     });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     await useApp.getState().saveWorkspace();
     expect(write).toHaveBeenCalledOnce();
   });
@@ -618,7 +618,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
       save_file_dialog: vi.fn(),
       write_project_file: async () => ({ ok: true, path: "/proj/workspace.dwk" }),
     });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useApp.getState().markProjectDirty();
 
     await useApp.getState().saveWorkspace();
@@ -631,7 +631,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
       save_file_dialog: vi.fn(),
       write_project_file: async () => ({ ok: false, error: "disk full" }),
     });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useApp.getState().markProjectDirty();
 
     await useApp.getState().saveWorkspace();
@@ -646,7 +646,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
     // first. The atomic temp-file-plus-os.replace write (desktop_bridge.py)
     // is what makes the middle one true, and `runSaveWorkspace`'s own header
     // had promised the message would say it.
-    expect(useApp.getState().status, "what failed").toContain("project.dwk");
+    expect(useApp.getState().status, "what failed").toContain("workspace.dwk");
     expect(useApp.getState().status, "whether data changed").toMatch(/unchanged/i);
     expect(useApp.getState().status, "next action").toMatch(/save as/i);
   });
@@ -671,7 +671,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
     // is a defensive case (e.g. the bridge vanished mid-session) rather than
     // a realistic one — but it must still degrade safely, not throw.
     setShell(null);
-    useApp.setState({ currentProject: { name: "project.dwk", path: "/proj/workspace.dwk" } });
+    useApp.setState({ currentProject: { name: "workspace.dwk", path: "/proj/workspace.dwk" } });
 
     await useApp.getState().saveWorkspace();
 
@@ -693,7 +693,7 @@ describe("saveWorkspace — a write-time declared-source refusal is reported as 
         error: "refusing to write — that path is a data source of this project",
       }),
     });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
 
     await useApp.getState().saveWorkspace();
 
@@ -707,7 +707,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
   it("refuses and leaves the project dirty when the lock is held read-only for this exact path", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useApp.getState().markProjectDirty();
     useProjectLock.setState({ status: "held-by-other-live", path: "/proj/workspace.dwk", openedAsCopy: false });
 
@@ -721,7 +721,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
   it("REFUSES (fails closed) when the lock tracks a DIFFERENT path — a half-switched project must never write ungated", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
-    useApp.getState().setCurrentProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    useApp.getState().setCurrentProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useProjectLock.setState({ status: "held-by-other-live", path: "/some/other/project.dwk", openedAsCopy: false });
 
     await useApp.getState().saveWorkspace();
@@ -733,7 +733,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
   it("REFUSES when a project is current but the lock tracks nothing (undo/open moved one without the other)", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
-    useApp.getState().setCurrentProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    useApp.getState().setCurrentProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     await useApp.getState().saveWorkspace();
     expect(write).not.toHaveBeenCalled();
   });
@@ -741,7 +741,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
   it("says the lock was lost (not that another instance holds it) when the bound lock is merely unlocked", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
-    useApp.getState().setCurrentProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    useApp.getState().setCurrentProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useProjectLock.setState({ status: "unlocked", path: "/proj/workspace.dwk", openedAsCopy: false });
     await useApp.getState().saveWorkspace();
     expect(write).not.toHaveBeenCalled();
@@ -752,7 +752,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
   it("an explicit Open as Copy session (writable, lock-less by design) is not refused", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
-    useApp.getState().setCurrentProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    useApp.getState().setCurrentProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useProjectLock.setState({ status: "unlocked", path: null, openedAsCopy: true });
     await useApp.getState().saveWorkspace();
     expect(write).toHaveBeenCalledOnce();
@@ -761,7 +761,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
   it("proceeds normally when this instance holds the lock (held-by-me)", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/proj/workspace.dwk" }));
     setShell({ save_file_dialog: vi.fn(), write_project_file: write });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     // Genuinely acquire (not just poke the cached `status` field) — this
     // writes a real record into the provider naming THIS instance, which
     // the token this test asserts below actually came from.
@@ -791,7 +791,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
       save_file_dialog: vi.fn(),
       write_project_file: vi.fn(async () => ({ ok: false, error: "lock lost" })),
     });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useApp.getState().markProjectDirty();
     await useProjectLock.getState().openProject("/proj/workspace.dwk"); // genuinely held-by-me
 
@@ -828,7 +828,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
       save_file_dialog: vi.fn(),
       write_project_file: vi.fn(async () => ({ ok: false, error: "lock lost" })),
     });
-    openedProject({ name: "project.dwk", path: "/proj/workspace.dwk" });
+    openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
     useApp.getState().markProjectDirty();
     await useProjectLock.getState().openProject("/proj/workspace.dwk"); // genuinely held-by-me
 
