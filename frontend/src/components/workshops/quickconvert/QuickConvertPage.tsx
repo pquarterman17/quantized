@@ -6,6 +6,7 @@
 import { useEffect } from "react";
 
 import { hasDesktopShell } from "../../../lib/desktopBridge";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import "../../../store/useApp";
 import QuickConvertView from "./QuickConvertView";
 
@@ -18,9 +19,10 @@ export default function QuickConvertPage() {
     if (!hasDesktopShell()) return;
     let gone = false;
     let disarm: (() => void) | undefined;
-    void import("../../../lib/closeGuard").then((m) => {
-      if (!gone) disarm = m.installCloseGuard();
-    });
+    runLazy("Loading close guard…", () => import("../../../lib/closeGuard"))
+      .then((m) => {
+        if (!gone) disarm = m.installCloseGuard();
+      }, onLoadFailure);
     return () => {
       gone = true;
       disarm?.();
