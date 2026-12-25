@@ -99,7 +99,7 @@ def test_relaxation_is_defined_on_lattice_parameters(released: float) -> None:
     assert r["relaxation"] == pytest.approx(released, abs=1e-12)
 
 
-@pytest.mark.parametrize("bulk", [(0.0, 3.8), (0.0, 0.0)])
+@pytest.mark.parametrize("bulk", [(0.0, 3.8), (0.0, 0.0), (0.02, 3.8)])
 def test_relaxation_refuses_a_bulk_position_on_the_surface_normal(
     bulk: tuple[float, float],
 ) -> None:
@@ -117,3 +117,12 @@ def test_relaxation_does_not_depend_on_the_q_unit(scale: float) -> None:
 
     r = rsm_strain(q(0.5, 4.0), q(0.48, 3.9), bulk=q(0.45, 3.8))
     assert r["relaxation"] == pytest.approx(0.375, rel=1e-12)
+
+
+def test_relaxation_is_computed_just_off_the_near_normal_limit() -> None:
+    # tan(0.5 deg) * 3.8 = 0.03316: Qx = 0.04 (0.6 deg) is above it, the 0.02
+    # (0.3 deg) of the refusal cases below. a ~ 1/Qx gives the expected value.
+    r = rsm_strain((0.5, 4.0), (0.48, 3.9), bulk=(0.04, 3.8))
+    expected = (1 / 0.48 - 1 / 0.5) / (1 / 0.04 - 1 / 0.5)
+    assert r["relaxation"] == pytest.approx(expected, rel=1e-12)
+    assert not any(w.startswith("relaxation:") for w in r["warnings"])
