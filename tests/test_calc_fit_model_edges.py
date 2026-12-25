@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from scipy.integrate import quad
 
+from quantized.calc.fit_models import evaluate
 from quantized.calc.sans_form_factors import sphere_intensity
 
 
@@ -31,3 +32,10 @@ def test_polydisperse_sphere_large_q_times_radius_range(q: float, radius: float,
     den = integral(lambda r: gauss(r) * 4 * math.pi * r**3 / 3)
     want = 0.01 * 3.0**2 * 1e-4 * num / den
     assert float(sphere_intensity(q, 0.01, radius, 3.0, pd)) == pytest.approx(want, rel=1e-9)
+
+
+@pytest.mark.parametrize("w2", [0.3, 0.5, 0.99])
+def test_weibull3_is_undefined_below_w2_one(w2: float) -> None:
+    # ((w2 - 1) / w2) ** (1 / w2) in Origin's S is not real here; the curve read as a flat y0.
+    y = evaluate("Weibull3", [-1.0, 0.0, 2.0], [0.1, 0.0, 2.0, 1.0, w2])
+    assert np.isnan(y).all()

@@ -182,6 +182,8 @@ define("Extreme", PEAK, "y0,xc,w,A",
 
 
 def _weibull3(x, y0, xc, a, w1, w2):  # type: ignore[no-untyped-def]
+    if w2 < 1:  # no mode: c ** (1 / w2) is not real, so the curve is undefined, not flat at y0
+        return np.full(x.shape, np.nan)
     c = (w2 - 1) / w2
     s = (x - xc) / w1 + c ** (1 / w2)
     sp = np.maximum(s, 0.0)
