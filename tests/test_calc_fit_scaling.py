@@ -14,6 +14,7 @@ import pytest
 from numpy.typing import NDArray
 
 from quantized.calc.fit_convolve import convolution_fit
+from quantized.calc.fit_implicit import fit_ellipse
 from quantized.calc.fit_piecewise import piecewise_fit
 from quantized.calc.fit_quantile import quantile_fit
 from quantized.calc.fit_robust import bisquare_irls, robust_curve_fit
@@ -144,3 +145,19 @@ def test_convolution_fit_is_scale_equivariant(sy: float) -> None:
     assert got["params"] / k == pytest.approx([5, 4.2, 0.8], abs=0.03)
     assert got["params"] == pytest.approx(ref["params"] * k, rel=1e-6, abs=0.0)
     assert got["errors"] == pytest.approx(ref["errors"] * k, rel=1e-5, abs=0.0)
+
+
+@pytest.mark.parametrize(("s", "off"), [(1e-13, 0.0), (1e9, 0.0), (1.0, 1e8)])
+def test_geometric_ellipse_is_similarity_equivariant(s: float, off: float) -> None:
+    rng = np.random.default_rng(3)
+    # Part of an ellipse with noise: the algebraic start is visibly biased here.
+    t = np.linspace(0.0, 3.8, 30)
+    x = 1 + 3 * np.cos(t) + rng.normal(size=30) * 0.1
+    y = 2 + 1 * np.sin(t) + rng.normal(size=30) * 0.1
+    ref = fit_ellipse(x, y)
+    got = fit_ellipse(x * s + off, y * s + off)
+    assert abs(ref["semi_major"] - ref["algebraic"]["semi_major"]) > 1e-3
+    for key in ("semi_major", "semi_minor", "semi_major_se", "semi_minor_se", "rms"):
+        assert got[key] / s == pytest.approx(ref[key], rel=1e-5, abs=0.0), key
+    assert (got["center_x"] - off) / s == pytest.approx(ref["center_x"], rel=1e-5)
+    assert got["angle_deg_se"] == pytest.approx(ref["angle_deg_se"], rel=1e-5)
