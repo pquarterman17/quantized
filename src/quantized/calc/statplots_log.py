@@ -138,7 +138,20 @@ def log_edges(pooled: NDArray[np.float64], bins: str | int) -> NDArray[np.float6
     ln = np.log(pooled)
     one = [float(ln[0]) - 0.5, float(ln[0]) + 0.5] if np.unique(ln).size == 1 else None
     check_rule_bins(ln, bins)
-    return np.asarray(np.exp(np.histogram_bin_edges(ln, bins=one if one else bins)), dtype=float)
+    edges = np.asarray(np.exp(np.histogram_bin_edges(ln, bins=one if one else bins)), dtype=float)
+    return _on_values(edges, pooled)
+
+
+def _on_values(edges: NDArray[np.float64], values: NDArray[np.float64]) -> NDArray[np.float64]:
+    """``edges`` with each one that is a value to within rounding set to that value.
+    ``exp(ln(v))`` is not always ``v``: an end edge could land just inside the data and leave the
+    smallest or largest value out of every bin, and a value on an interior edge could change
+    bins."""
+    v = np.unique(values)
+    i = np.clip(np.searchsorted(v, edges), 1, max(v.size - 1, 1))
+    lo, hi = v[i - 1], v[np.minimum(i, v.size - 1)]
+    near = np.where(np.abs(edges - lo) <= np.abs(hi - edges), lo, hi)
+    return np.asarray(np.where(np.abs(edges - near) <= 1e-12 * np.abs(near), near, edges), float)
 
 
 def rule_edges(
