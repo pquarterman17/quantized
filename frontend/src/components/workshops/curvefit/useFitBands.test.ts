@@ -114,6 +114,16 @@ describe("useFitBands", () => {
     expect(result.current.halfWidth).toBeNull();
   });
 
+  it("passes on the server's reason for a blank band", async () => {
+    vi.mocked(fitBands).mockImplementation((req) =>
+      Promise.resolve({ ...bandFor(req.x, 0.95), ciLo: req.x.map(() => null), ciHi: req.x.map(() => null), warnings: ["The band is lost to round-off."] }),
+    );
+    const { result } = renderHook(() => useFitBands(TARGET));
+    act(() => result.current.setOn(true));
+    await waitFor(() => expect(result.current.emptyReason).toBe("The band is lost to round-off."));
+    expect(result.current.empty).toBe(true);
+  });
+
   it("surfaces a failed request", async () => {
     vi.mocked(fitBands).mockRejectedValue(new Error("covar is singular"));
     const { result } = renderHook(() => useFitBands(TARGET));

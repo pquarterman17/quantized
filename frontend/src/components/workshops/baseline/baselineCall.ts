@@ -39,7 +39,7 @@ export function baselineBy(data: DataStruct, xKey: number | null, yKey: number, 
 }
 
 /** The full response of any baseline route, as far as the workshop reads it. */
-type RawBaseline = { baseline?: Num[]; background?: Num[] };
+type RawBaseline = { baseline?: Num[]; background?: Num[]; warnings?: string[] };
 
 interface Plan {
   path: string;
@@ -132,18 +132,23 @@ export async function callBaseline(
   p: BaselineParams,
   anchors: [number, number][],
   by?: BaselineBy,
-): Promise<{ baseline: Num[] }> {
+): Promise<{ baseline: Num[]; warnings?: string[] }> {
   const plan = planFor(method, x, y, p, anchors);
   const raw = await postBySource<RawBaseline, object>(plan.path, plan.body, by?.src, by?.rows ?? [], plan.call, { only: plan.only });
   // The region endpoint returns the polynomial as `background`; adapt to `baseline`.
-  return { baseline: raw.baseline ?? raw.background ?? [] };
+  return { baseline: raw.baseline ?? raw.background ?? [], ...warned(raw.warnings) };
 }
+
+/** A reduced-rank region fit says so; no key at all otherwise. */
+const warned = (warnings?: string[]): { warnings?: string[] } => (warnings ? { warnings } : {});
 
 export interface BaselinePreview {
   /** Full length; for a lean preview only the display rows are set. */
   baseline: Num[];
   /** Lean preview: the full baseline, by id (re-running the request on a miss). */
   full?: () => Promise<Num[]>;
+  /** The server's warnings about this fit. */
+  warnings?: string[];
 }
 
 /** `callBaseline`, except an estimate of many rows asks for the lean response
@@ -165,10 +170,11 @@ export async function callBaselinePreview(
         : baselineLean(plan.path, { ...plan.body, ...lean });
   const res = await postBySource<LeanBaselineResult, object>(
     plan.path, { ...plan.body, ...lean }, by?.src, by?.rows ?? [], arrays, { only: plan.only });
-  if (!res.baselineDisplay) return { baseline: res.baseline ?? [] };
+  if (!res.baselineDisplay) return { baseline: res.baseline ?? [], ...warned(res.warnings) };
   const rerun = async (): Promise<Num[]> => (await callBaseline(method, x, y, p, anchors, by)).baseline;
   return {
     baseline: displayColumn(res.baselineDisplay, y.length),
     full: () => arrayByIdOr(res.resultId, "baseline", rerun),
+    ...warned(res.warnings),
   };
 }

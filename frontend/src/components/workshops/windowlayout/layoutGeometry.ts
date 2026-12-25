@@ -3,7 +3,7 @@
 // reading order (the F6 focus order). No React, no store; the host and its
 // splitters call these, and layoutGeometry.test.ts pins them.
 
-import { placementEntries, stackOf } from "../../../lib/windowLayout/ops";
+import { placementEntries, stackOf, tabsOf } from "../../../lib/windowLayout/ops";
 import { DEFAULT_EDGE, type Edge } from "../../../lib/windowLayout/visibility";
 import type { Slot, WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
 
@@ -91,23 +91,28 @@ export function gridColumns(n: number): number {
   return n <= 3 ? Math.max(1, n) : 2;
 }
 
-/** Move the boundary between two neighbouring windows `a` and `b` of one
- *  slot by `deltaPx` along a stack `lengthPx` long. Each keeps at least
+/** Move the boundary between two neighbouring cells of one slot, named by a
+ *  window in each (`a`, `b`), by `deltaPx` along a stack `lengthPx` long. A
+ *  tab cell is all of its tabs: they scale together. Each cell keeps at least
  *  MIN_SHARE_PX; the pair's total share is unchanged, so the slot still sums
  *  to 1. Named by ref, not index: the region may hide a minimized window. */
 export function resizeShares(layout: WindowLayoutV1, slot: Slot, a: WindowRef, b: WindowRef, deltaPx: number, lengthPx: number): WindowLayoutV1 {
   const stack = stackOf(layout, slot);
   if (!stack.includes(a) || !stack.includes(b) || !(lengthPx > 0) || !Number.isFinite(deltaPx) || deltaPx === 0) return layout;
-  const pa = layout.placements[a]!;
-  const pb = layout.placements[b]!;
-  const pair = pa.share + pb.share;
+  const tabs = tabsOf(layout, slot);
+  const cell = (r: WindowRef) => (tabs.includes(r) ? tabs : [r]);
+  const sum = (refs: WindowRef[]) => refs.reduce((t, r) => t + layout.placements[r]!.share, 0);
+  const [as, bs] = [cell(a), cell(b)];
+  const [wasA, wasB] = [sum(as), sum(bs)];
+  const pair = wasA + wasB;
   const min = Math.min(pair / 2, MIN_SHARE_PX / lengthPx);
-  const shareA = Math.min(pair - min, Math.max(min, pa.share + deltaPx / lengthPx));
-  if (shareA === pa.share) return layout;
-  return {
-    ...layout,
-    placements: { ...layout.placements, [a]: { ...pa, share: shareA }, [b]: { ...pb, share: pair - shareA } },
-  };
+  const shareA = Math.min(pair - min, Math.max(min, wasA + deltaPx / lengthPx));
+  if (shareA === wasA) return layout;
+  const placements = { ...layout.placements };
+  const scale = (refs: WindowRef[], k: number) => refs.forEach((r) => (placements[r] = { ...placements[r]!, share: placements[r]!.share * k }));
+  scale(as, shareA / wasA);
+  scale(bs, (pair - shareA) / wasB);
+  return { ...layout, placements };
 }
 
 /** The windows in the plan's focus order: left stack (top to bottom), centre

@@ -3,6 +3,7 @@
 // the headline statistics and a residual map; "Add fitted surface" writes the
 // model surface and residuals as a new dataset. Logic lives in useSurfaceFit.
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
@@ -100,15 +101,6 @@ function SurfaceFitPanelBody() {
             </div>
           )}
 
-          <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <Button variant="primary" size="sm" disabled={f.busy || f.guessing || !f.model} disabledReason={f.busy || f.guessing ? "Still working; wait for it to finish." : !f.model && "Choose a surface model."} title={f.guessing ? "Estimating start values…" : undefined} onClick={() => void f.fit()}>
-              {f.busy ? "Fitting…" : "Fit"}
-            </Button>
-            <Button size="sm" disabled={f.busy || !f.model} title="Re-estimate the start values from the data" onClick={f.resetGuess}>
-              Auto guess
-            </Button>
-          </div>
-
           {f.error && (
             <div className="qzk-ds-meta" role="alert" style={{ marginTop: 10, color: "var(--warn)" }}>
               {f.error}
@@ -146,6 +138,13 @@ function SurfaceFitPanelBody() {
                   The optimiser stopped at its iteration limit, so the fit may not have converged; try other start values.
                 </div>
               )}
+              {r.coeffsScaled && (
+                <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
+                  <div>These parameters cannot rebuild the surface, so use the centred values:</div>
+                  <div>{r.param_names.map((name, i) => `${name} = ${String(r.coeffsScaled?.[i])}`).join(", ")}</div>
+                  <div>{`x → (x - ${String(r.xCenter)}) / ${String(r.xScale)}; y → (y - ${String(r.yCenter)}) / ${String(r.yScale)}`}</div>
+                </div>
+              )}
               {r.dof <= 0 && (
                 <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>
                   Not enough points for standard errors: the fit has as many parameters as data.
@@ -177,6 +176,11 @@ function SurfaceFitPanelBody() {
           )}
           <SurfaceFitByLevel f={f} />
           <SurfaceFitBatchSection f={f} />
+          <ToolFooter primary={{ label: "Fit", busy: f.busy, busyLabel: "Fitting…", run: () => void f.fit(), disabledReason: f.guessing ? "Estimating start values…" : f.model ? null : "Choose a model first." }}>
+            <Button size="sm" disabled={f.busy || !f.model} title="Re-estimate the start values from the data" onClick={f.resetGuess}>
+              Auto guess
+            </Button>
+          </ToolFooter>
         </>
       )}
     </ToolWindow>

@@ -77,7 +77,7 @@ describe("ReshapePanel — live data preview", () => {
     expect(screen.getByText(`First ${PREVIEW_ROWS} of 40 rows.`)).toBeTruthy();
     expect(screen.getByText(/Preview shows the first 20 rows/)).toBeTruthy();
     const head = within(table()).getAllByRole("columnheader").map((h) => h.textContent);
-    expect(head).toEqual(["X", "Source channel", "Value (mixed)", "Source"]);
+    expect(head).toEqual(["Field (Oe)", "Source channel", "Value (mixed)", "Source"]);
     const first = within(table()).getAllByRole("row")[1];
     expect(within(first).getAllByRole("cell").map((c) => c.textContent)).toEqual(["0", "0", "0", "M"]);
     expect(create()).toBeDisabled();
@@ -98,7 +98,7 @@ describe("ReshapePanel — live data preview", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Value column" }), { target: { value: "1" } });
     await waitFor(() => expect(sizes().textContent).toContain("Result “left.dat (unstacked)”: 3 rows × 4 columns"));
     expect(within(table()).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
-      "X", "Category 0", "Category 1", "Category 2", "Category 3",
+      "key (K)", "Category 0", "Category 1", "Category 2", "Category 3",
     ]);
     expect(screen.queryByRole("list", { name: "Transform warnings" })).toBeNull();
   });

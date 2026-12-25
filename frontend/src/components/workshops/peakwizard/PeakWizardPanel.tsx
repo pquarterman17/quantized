@@ -31,6 +31,7 @@ import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import PeakBatchView from "./PeakBatchView";
 import PeakWizardByLevel from "./PeakWizardByLevel";
+import PeakWizardFooter from "./PeakWizardFooter";
 import { fitRunningBlock } from "./peakNavGate";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 
@@ -107,9 +108,12 @@ export default function PeakWizardPanel() {
         </div>
       ) : (
         <>
-          <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" narrowedBy={stepWindow(w.recipe.range)}
-            xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
-            dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
+          {/* On the find step, Enter in a range field only sets the range: it must not move on past the old peaks. */}
+          <div data-enter={w.step === 1 ? "own" : undefined}>
+            <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" narrowedBy={stepWindow(w.recipe.range)}
+              xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
+              dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
+          </div>
           {w.inputLine && <WizardInputLine line={w.inputLine} />}
           {/* Step chips: click to jump (state persists across steps). One
               line (UX-F): an inactive chip shows only its number (shell.css);
@@ -149,26 +153,7 @@ export default function PeakWizardPanel() {
           <div className="qzk-peakwizard" style={{ marginTop: 10 }}>{stepBody}</div>
           {w.step === 1 && <PeakWizardByLevel recipe={w.recipe} />}
 
-          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-            <Button size="sm" disabled={w.step === 0 || fitRunningBlock(w) !== null} title={fitRunningBlock(w) ?? undefined} onClick={w.back}>
-              ← Back
-            </Button>
-            <span style={{ flex: 1 }} />
-            {nextBlock && (
-              <span className="qzk-ds-meta" role="status" style={{ color: "var(--text-faint)", alignSelf: "center" }}>
-                {nextBlock}
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={w.step === WIZARD_STEPS.length - 1 || nextBlock !== null}
-              title={nextBlock ?? undefined}
-              onClick={w.next}
-            >
-              Next →
-            </Button>
-          </div>
+          <PeakWizardFooter w={w} nextBlock={nextBlock} onDone={close} />
         </>
       )}
     </ToolWindow>

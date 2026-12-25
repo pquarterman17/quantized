@@ -58,7 +58,7 @@ async function fitOnPicks() {
   await modelsListed("Linear");
   fireEvent.click(screen.getByTestId("cf-fit-range"));
   fireEvent.click(screen.getByRole("button", { name: `Use the ${PICKS.length} selected rows` }));
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fit" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ })); });
   return view;
 }
 async function reopen() {
@@ -81,7 +81,7 @@ describe("reopening Curve Fit on a fit that read picked rows", () => {
     expect(slotItem()?.range).toMatchObject({ lo: PICKS[0], hi: PICKS.at(-1) });
     expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("5 selected rows");
     vi.mocked(fitModel).mockClear();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fit" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ })); });
     expect(xs()).toEqual([PICKS]);
   });
 

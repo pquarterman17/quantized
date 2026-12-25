@@ -147,6 +147,8 @@ describe("the guide for the focused plot's dataset", () => {
     await mount();
     fireEvent.click(step("Inspect"));
     expect(L().placements.data?.open).toBe(true);
+    expect(L().placements.data?.stacked).toBe(true); // beside the guide, not over it
+    expect(stepItem("Analyze")).toBeVisible();
     await waitFor(() => expect(stepItem("Inspect").classList.contains("done")).toBe(true));
     fireEvent.click(step("Analyze"));
     expect(s().openAnalysisResultId).toBe("r-d1");

@@ -41,6 +41,7 @@
 import { analyzeMerge } from "./appendWarnings";
 import { mergeDatasets } from "./merge";
 import { sidecarRowCount, sliceRowMetadata } from "./rowSidecars";
+import { stepRows, xKept } from "./transformCompat";
 import {
   computeTransform,
   preview,
@@ -94,13 +95,13 @@ export async function computeTransformPreview(p: TransformParams, primary: Datas
   switch (p.op) {
     case "stack": {
       const capped = headOfDataStruct(src, PREVIEW_CAP);
-      const data = stackWorksheet(capped, p.channels);
+      const data = xKept(stackWorksheet(capped, p.channels), p);
       const pv = preview("Stack columns", data, analyzeStack(src, p.channels), [[primary.name, src]]);
       return { data, name: `${primary.name} (stacked)`, preview: withCapNote(pv, capped !== src, stackRowCount(src, p.channels)) };
     }
     case "unstack": {
       const capped = headOfDataStruct(src, PREVIEW_CAP);
-      const data = unstackWorksheet(capped, p.key, p.category, p.value, p.aggregate);
+      const data = xKept(unstackWorksheet(capped, p.key, p.category, p.value, p.aggregate), p);
       const pv = preview("Unstack", data, analyzeUnstack(src, p.key, p.category, p.value, p.aggregate), [[primary.name, src]]);
       return {
         data,
@@ -112,7 +113,7 @@ export async function computeTransformPreview(p: TransformParams, primary: Datas
       const right = others[0];
       const rsrc = rowsOf(right);
       const keyMode = p.keyMode ?? "code";
-      const data = joinWorksheets(src, rsrc, p.leftKey, p.rightKey, p.mode, keyMode, PREVIEW_CAP);
+      const data = xKept(joinWorksheets(src, rsrc, p.leftKey, p.rightKey, p.mode, keyMode, PREVIEW_CAP), p);
       const w = analyzeJoin(src, rsrc, p.leftKey, p.rightKey, p.mode, primary.name, right.name, keyMode);
       const pv = preview(`Join (${p.mode})`, data, w, [[primary.name, src], [right.name, rsrc]]);
       return {
@@ -126,9 +127,7 @@ export async function computeTransformPreview(p: TransformParams, primary: Datas
     case "merge": {
       const all = [primary, ...others];
       const names = all.map((d) => d.name);
-      // Merge/algebra have always read `.data` directly, never the analysis
-      // rows (lib/transformRun.ts's own `rowsOf` doc) — matched here too.
-      const fulls = all.map((d) => d.data);
+      const fulls = all.map(stepRows(p, rowsOf));
       const capped = fulls.map((d) => headOfDataStruct(d, PREVIEW_CAP));
       const data = mergeDatasets(capped, names, p.match, p.sourceFactor);
       const pv = preview(`Append ${all.length} datasets`, data, analyzeMerge(fulls, names, p.match), all.map((d, i) => [d.name, fulls[i]]));

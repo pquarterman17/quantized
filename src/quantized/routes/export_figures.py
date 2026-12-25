@@ -53,6 +53,7 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    FigureInches,
     _attachment,
     _safe_name,
 )
@@ -230,10 +231,9 @@ class FigureRequest(
     # ErrorSpan — {x?: {plus, minus}, y?: {plus, minus}} with independent
     # magnitudes so an asymmetric pair survives to the exported figure.
     error_spans: list[dict[str, Any] | None] | None = None
-    # #54 Stage 3: page size in inches (from the window's PageSetup) — overrides
-    # the preset's figure size. None = the preset's own size (today's behaviour).
-    width_in: float | None = None
-    height_in: float | None = None
+    # #54 Stage 3: page size in inches (the window's PageSetup). None = the preset's size.
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     title: str = ""  # optional figure title
     x_label: str | None = None  # override the auto-derived axis labels (None = derive)
     y_label: str | None = None

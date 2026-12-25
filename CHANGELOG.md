@@ -23,10 +23,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
+- Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
+- Analysis results and reports open as tabs beside the plot, and a docked window can be shown alongside that edge's tabs.
 - Magnetometry corrections (`quantized.api.apply_corrections` and `POST /api/corrections/apply`): a `momentColumns` parameter chooses which columns a moment unit applies to: `moment` (default), `all`, or `recorded`. Columns left unscaled that might have been expected are named in the result's `correction_notes` metadata (BUG-044).
 
 ### Recheck results made with earlier versions
 
+- **Histograms of data with one far value.** An automatic bin rule that asked for more than 10,000 bins now uses 10,000, so the bars differ from earlier versions; a note under the plot and in the export says so.
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
 - **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.
 - **Plane spacing table, hexagonal cells (γ = 120° or 60°):** multiplicities at the edge of the Max hkl range, such as (330) at Max hkl 5, missed symmetry-equivalent planes. Pawley peak multiplicities from the API were short too when hkl_max was set below a/d_min.
@@ -84,6 +87,18 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
 - The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
 - A spectrogram added after changing the signal range held the previous rows while recording the new range.
+- **Polynomials of degree 4 and above fitted with Curve Fit** could stop short of the best fit, sometimes while marked converged, even on ordinary X ranges such as 20 to 80: refit them.
+- **Region stats, Integrate and FWHM on plots of more than 10,000 points** read a thinned copy of the data. They now use every point, on linear and log axes (a 100,000-point exponential: mean 2.42 was really 0.997, area 242.9 was 99.7).
+- Integrate, FWHM and region statistics on waterfall or offset curves report the data's values, not the shifted ones (decade ×10^n offsets too), and the FWHM marker stays on the measured curve after a rename.
+- Append and Dataset math leave out excluded and filtered rows (a step recorded in a pipeline before this replays with every row, as recorded).
+- Remove duplicates no longer drops rows that differ only in a text column or an imaginary part; Append by name keeps imaginary parts, text, masks and notes with the right column; Fill right no longer writes category codes as numbers.
+- Derivative and integral units of `a/b` and `a*b` columns (such as `emu/g`) are now correct; units with brackets are unchanged.
+- Derivative and log-log derivative with repeated X values (also log-spaced ones, and a sweep turning on a repeated X), and reference-background subtraction with descending X, gave wrong values. Clearly different X values, such as a short run plus one distant point, are no longer averaged together as repeats. Nor are scans made of a few narrow windows of about 20 points or fewer, whose slopes could be 50% off.
+- Torr and psi conversion factors now match the NIST definitions (101325/760 Pa and 6894.757293 Pa).
+- Savitzky-Golay smoothing with wide windows or high orders returned wrong values.
+- A histogram bin width that divides the range exactly could drop the maximum, add an empty bin or refuse the histogram.
+- Formulas: `between()` with infinite bounds returns 1/0; a long name no longer replaces a `let()` name or fit parameter; `str(v, "%d")` rounds negative ties away from zero; a distribution that does not converge is blank instead of wrong; gamma, chi-square and Poisson CDFs and the gamma/chi-square inverses stay accurate at huge shapes; an edit that makes a column complex blanks all of it; Recalculate follows cell formulas that read other worksheets; exported scripts compute `gcd`/`lcm` correctly for huge numbers.
+- Export: Excel keeps full precision and date columns with blanks, CSV/TSV keep microseconds, and consolidated CSV no longer merges close timestamps.
 - `qz run` and exported scripts reused the counting time of the recording file for a √Y error column. Recheck error bars (and anything weighted by them) made from files counted for a different time.
 - `qz run` and exported scripts did not try the app's fallback start after a poor automatic guess, so they could land on different fit parameters. Re-run headless fits that used automatic starts.
 - Unticking a model's default Hold was not saved or sent, so the parameter was still held. Re-run fits where you freed one.
@@ -124,6 +139,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
 - The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
 - Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
+- Tool windows share one title bar (Close is on the right) and close with Escape. From a field of a docked tool the first Escape steps out to the title bar, and a tool stays open while it runs a job that has no Cancel.
+- Each tool's main button is bottom right and runs on Enter: Curve fit (Refit once fitted), Find peaks then Fit peaks, Baseline (Estimate then Subtract baseline, saying why when it is off), Statistical tests, Surface fit, Optical gap, Small-angle scattering, Curve measurements and Math extras. Signal processing, RSM analysis and the test chooser put theirs there too.
+- Signal processing and Math extras show Cancel only while running.
+- Peak analyzer: Back, Next, Fit and Add to report are in one footer; the peak table button reads Save to peak table.
+- Distribution, Fit Y by X and Outlier screening have no run button: they say "Updates as you edit" in its place.
+- On small screens, tool windows cascade instead of opening on top of each other.
 - In `quantized.api.apply_corrections` and `POST /api/corrections/apply`, a mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Pass `momentColumns: "all"` for the old behaviour. Corrections sent by the app and every `qz run` recipe keep the old every-column rule unless the step sets `momentColumns`.
 - The ECS fit model now says that, with Origin's definition, the peak area is A(1 + a4/4) rather than A.
 - A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. Numbers written with units or symbols keep the file, and the same words in a `.txt` still open.
@@ -244,6 +265,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
+- The only graph's close button, which is off, no longer has a dashed box around it.
+- Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
+- Fit polynomials, baselines, detrending and surfaces correctly when X is far from zero (years, timestamps), and fit polynomials of degree 4 and above correctly on ordinary ranges too.
+- Curve Fit, Equation fit and Surface fit now show when the listed parameters cannot rebuild the curve, with a centred form that can.
+- A polynomial that the X values cannot fully determine says so in Fit Y by X and Baseline, and reports no F or p.
+- A Linear fit on timestamp X now reports standard errors.
+- A fit started on a still-loading book is now dropped if you switch dataset before it arrives (standard curve, surface, ellipse, optical gap).
+- A dataset no longer stays marked out of date after your newer corrections replace a running recalculation.
 - Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
 - Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
 - A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
@@ -251,6 +280,32 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
+- SQLite query import gives the large value limit only to queries whose functions all run in linear time, including those a table runs for them (computed columns, virtual tables, integrity checks), and shares it between the result columns.
+- NetCDF import skips variable-length array variables, and classic files have the same variable-count limit as NetCDF-4. A classic file whose variables fit within its own size is read whole; otherwise they share the NetCDF-4 read budget, and a negative declared size is refused.
+- MATLAB v5 import limits the total cell and struct entries in one file, and no longer reads top-level variables it does not import (cells, text, sparse matrices, objects, struct arrays), which makes such files faster to import.
+- Excel import checks the size of every part that is read whole, and no longer loads external-link data.
+- Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike, and a note says when it was cut.
+- Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.
+- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), typed histogram bin counts in a drawn figure (10,000), median filter windows that would take about a minute or 512 MB, uniform filter windows over twice the map size, Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
+- The API schema and documentation pages now require the session token, like the rest of the API.
+- Deeply nested request bodies and preference values are refused with a message instead of failing with a server error.
+- Cancelling a job that has not started yet now releases it at once.
+- Exporting or importing very long text cells and column headers is no longer slow.
+- On Windows, network (UNC) and device paths sent to the data import, search and source-watch routes are refused before the system resolves them, unless picked in a file dialog or inside an allowed network folder. The desktop app's own file bridge still resolves the locations you pick, so it can report an offline share.
+- HDF5/NeXus and MATLAB v7.3 import refuses an external link without opening the file it points to.
+- Quick Convert asks for an output folder when an input is in a folder outside your data folders.
+- A working directory that is a drive or filesystem root no longer counts as a data folder.
+- SQLite import limits one value or row to 64 MiB (1 MiB for a query that searches or rewrites text with functions such as instr or replace; JSON reading functions and LIKE filters keep the large limit, and a LIKE or GLOB pattern may be 100 bytes long) and a result to 256 MiB of text, says what to change when a value is too large, and also interrupts a slow query from a timer.
+- **Import limits hold per file, not per part.** The sheets of one workbook share a budget of blank cells, and a sheet over a limit is reported as too large instead of as having no data; NetCDF-4 datasets share one read budget and are limited in number; JCAMP records share one ordinate budget; Bruker force files are limited to 256 channels and a total sample count (never below what their data blocks hold); MATLAB v5 cell, struct and char arrays may not declare far more entries than their bytes hold; XML documents have an element limit; in `.xlsx` only worksheet parts skip the part-size limit.
+- Long runs of one character in imported cells and header lines are read in linear time.
+- Reading accounting-style cells and wrapped ORSO header values takes time in proportion to their length, and a wrapped header value is limited to 1 million characters.
+- A deeply nested recipe file, or a damaged `.xlsx` that raised an internal type error, is reported as a readable error.
+- Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
+- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets with at least three values import, reading a unit row as the unit. Excel import now reads a date column with blank cells as a date channel, listed after the other channels so their positions do not change.
+- Excel import names the sparse columns it leaves out; file conversion keeps text columns.
+- Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit (pipelines recorded earlier replay as before, also across the new spelling of derived units).
+- Unknown interpolation method names are refused instead of silently running another method.
+- Region statistics no longer freeze the drag on long records (they are computed on release above 20,000 rows), and dragging an Integrate region stays responsive there.
 - Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
 - A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
 - The Import Wizard's guess for a large file with a text column no longer takes many seconds.

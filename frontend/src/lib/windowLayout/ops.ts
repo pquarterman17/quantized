@@ -39,6 +39,36 @@ export function stackOf(layout: WindowLayoutV1, slot: Slot): WindowRef[] {
     .map(([r]) => r);
 }
 
+/** Would `ref`, docked in `slot`, sit in that dock's tab group? Plots, stacked windows and the centre never do. */
+function isTab(placements: Placements, slot: Slot, ref: WindowRef): boolean {
+  return slot !== "centre" && kindOf(ref) !== "plot" && !placements[ref]?.stacked;
+}
+
+/** The windows of an edge dock that share it as tabs (everything but plots and stacked ones); none in the centre. */
+export function tabsOf(layout: WindowLayoutV1, slot: Slot): WindowRef[] {
+  return stackOf(layout, slot).filter((r) => isTab(layout.placements, slot, r));
+}
+
+/** The front tab of `slot`, or null when it holds no tabbable window. */
+export function activeTab(layout: WindowLayoutV1, slot: Slot): WindowRef | null {
+  const tabs = tabsOf(layout, slot);
+  const want = layout.tabs?.[slot];
+  return want !== undefined && tabs.includes(want) ? want : (tabs[0] ?? null);
+}
+
+/** Bring a docked window's tab to the front. A no-op unless it is hidden behind another tab. */
+export function activate(layout: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
+  const p = layout.placements[ref];
+  if (!p?.open || p.slot === null || !isTab(layout.placements, p.slot, ref) || activeTab(layout, p.slot) === ref) return layout;
+  return { ...layout, tabs: { ...layout.tabs, [p.slot]: ref } };
+}
+
+/** Open in an edge dock, but behind another tab. */
+export function isBehindTab(layout: WindowLayoutV1 | null | undefined, ref: WindowRef): boolean {
+  const slot = layout?.placements[ref]?.open ? layout.placements[ref]!.slot : null;
+  return !!layout && slot !== null && isTab(layout.placements, slot, ref) && activeTab(layout, slot) !== ref;
+}
+
 export function isOpen(layout: WindowLayoutV1, ref: WindowRef): boolean {
   return layout.placements[ref]?.open === true;
 }
@@ -48,36 +78,84 @@ function placementOf(layout: WindowLayoutV1, ref: WindowRef): Placement {
   return layout.placements[ref] ?? { slot: null, order: 0, share: 1, lastSlot: defaultSlotOf(ref), open: false };
 }
 
-/** Rewrite `slot`'s stack as `refs` (in order): orders 0..n-1, shares
- *  renormalised to 1. `newcomer` (just inserted) takes 1/n and the others
- *  shrink in proportion; `equal` gives every window 1/n (tiling). */
-function restack(placements: Placements, slot: Slot, refs: WindowRef[], opts: { newcomer?: WindowRef; equal?: boolean } = {}): void {
+/** `refs`' shares, renormalised to `sum`: `newcomer` takes 1/n and the others
+ *  keep their proportions; `equal` gives every one 1/n. */
+function divide(prev: (r: WindowRef) => number, refs: WindowRef[], sum: number, newcomer?: WindowRef, equal = false): number[] {
   const n = refs.length;
-  if (!n) return;
-  const others = refs.filter((r) => r !== opts.newcomer);
-  const base = opts.newcomer !== undefined && refs.includes(opts.newcomer) ? 1 / n : 0;
-  const shares = others.map((r) => {
+  if (equal) return refs.map(() => sum / n);
+  const others = refs.filter((r) => r !== newcomer);
+  const base = newcomer !== undefined && refs.includes(newcomer) ? 1 / n : 0;
+  const total = others.reduce((a, r) => a + prev(r), 0);
+  return refs.map((r) => sum * (r === newcomer ? base : total > 0 ? ((1 - base) * prev(r)) / total : (1 - base) / others.length));
+}
+
+/** Rewrite `slot`'s stack as `refs` (in order): orders 0..n-1, shares
+ *  renormalised to 1. The tab group holds ONE share however many tabs it has,
+ *  so opening a tab never shrinks a plot sharing the edge. `newcomer` takes
+ *  its part of its group, or of the edge when it starts a cell of its own. */
+function restack(placements: Placements, slot: Slot, refs: WindowRef[], opts: { newcomer?: WindowRef; equal?: boolean } = {}): void {
+  if (!refs.length) return;
+  const share = (r: WindowRef) => {
     const s = placements[r]?.share ?? 0;
     return Number.isFinite(s) && s > 0 ? s : 0;
-  });
-  const total = shares.reduce((a, b) => a + b, 0);
+  };
+  const cells: WindowRef[][] = [];
+  let tabs: WindowRef[] | null = null;
+  for (const r of refs) {
+    if (!isTab(placements, slot, r)) cells.push([r]);
+    else if (tabs) tabs.push(r);
+    else cells.push((tabs = [r]));
+  }
+  const cellOf = (r: WindowRef) => cells.find((c) => c[0] === r)!;
+  const heads = cells.map((c) => c[0]);
+  // A newcomer alone in its cell takes 1/n of the edge; one joining the tabs leaves the cells as they were.
+  const fresh = heads.find((h) => cellOf(h).length === 1 && h === opts.newcomer);
+  const cellShares = divide((h) => cellOf(h).reduce((a, r) => a + (r === opts.newcomer ? 0 : share(r)), 0), heads, 1, fresh, opts.equal);
+  const shares = new Map<WindowRef, number>();
+  cells.forEach((c, i) => divide(share, c, cellShares[i], opts.newcomer, opts.equal).forEach((v, j) => shares.set(c[j], v)));
   refs.forEach((r, order) => {
-    const p = placements[r]!;
-    let share: number;
-    if (opts.equal) share = 1 / n;
-    else if (r === opts.newcomer) share = base;
-    else {
-      const s = shares[others.indexOf(r)];
-      share = total > 0 ? ((1 - base) * s) / total : (1 - base) / others.length;
-    }
-    placements[r] = { ...p, slot, order, share, open: true };
+    placements[r] = { ...placements[r]!, slot, order, share: shares.get(r)!, open: true };
   });
+}
+
+/** Before `leaving` go from `stack`, hand their share to a tab that stays, so
+ *  the tab cell keeps its size. */
+function handOn(placements: Placements, slot: Slot, stack: WindowRef[], leaving: ReadonlySet<WindowRef>): void {
+  const tabs = stack.filter((r) => isTab(placements, slot, r));
+  const heir = tabs.find((r) => !leaving.has(r));
+  if (!heir) return;
+  const freed = tabs.filter((r) => leaving.has(r)).reduce((a, r) => a + placements[r]!.share, 0);
+  placements[heir] = { ...placements[heir]!, share: placements[heir]!.share + freed };
 }
 
 /** Take `ref` out of its current stack (if it is docked and open). */
 function unstack(layout: WindowLayoutV1, placements: Placements, ref: WindowRef): void {
   const p = layout.placements[ref];
-  if (p?.open && p.slot) restack(placements, p.slot, stackOf(layout, p.slot).filter((r) => r !== ref));
+  if (!p?.open || !p.slot) return;
+  const stack = stackOf(layout, p.slot);
+  handOn(placements, p.slot, stack, new Set([ref]));
+  restack(placements, p.slot, stack.filter((r) => r !== ref));
+}
+
+/** Take an edge window out of the tabs into a cell of its own, last on the
+ *  edge and half of the tabs' size, or put it back. */
+export function setStacked(layout: WindowLayoutV1, ref: WindowRef, stacked: boolean): WindowLayoutV1 {
+  const p = layout.placements[ref];
+  const slot = p?.open ? p.slot : null;
+  if (!p || slot === null || slot === "centre" || kindOf(ref) === "plot" || !!p.stacked === stacked) return layout;
+  const placements: Placements = { ...layout.placements };
+  if (!stacked) {
+    placements[ref] = { ...p, stacked: undefined };
+    delete placements[ref]!.stacked;
+    return activate({ ...layout, placements }, ref);
+  }
+  const rest = tabsOf(layout, slot).filter((r) => r !== ref);
+  if (!rest.length) return layout;
+  const sum = [ref, ...rest].reduce((a, r) => a + placements[r]!.share, 0);
+  divide((r) => placements[r]!.share, rest, sum / 2).forEach((share, i) => (placements[rest[i]] = { ...placements[rest[i]]!, share }));
+  placements[ref] = { ...p, share: sum / 2, stacked: true };
+  [...stackOf(layout, slot).filter((r) => r !== ref), ref].forEach((r, order) => (placements[r] = { ...placements[r]!, order }));
+  return { ...layout, placements };
 }
 
 /** Dock `ref` into `slot` at `index` (default: the end of the stack). A window
@@ -91,8 +169,11 @@ export function dock(layout: WindowLayoutV1, ref: WindowRef, slot: Slot, index?:
   const at = Math.max(0, Math.min(target.length, Number.isFinite(index) ? Math.trunc(index!) : target.length));
   target.splice(at, 0, ref);
   placements[ref] = { ...p, slot, lastSlot: slot, open: true };
+  // Stacked is a choice about one edge: another edge starts as a tab again.
+  if ((p.slot ?? p.lastSlot) !== slot) delete placements[ref]!.stacked;
   restack(placements, slot, target, already ? {} : { newcomer: ref });
-  return { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  const next = { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  return activate(next, ref);
 }
 
 /** Float `ref` (opening it if closed), in front of every other floating window. */
@@ -127,13 +208,19 @@ export function close(layout: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
   const placements: Placements = { ...layout.placements };
   unstack(layout, placements, ref);
   placements[ref] = { ...p, open: false };
-  return { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  const next = { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  // Closing the front tab brings its neighbour forward, not the dock's first window.
+  if (p.slot === null || activeTab(layout, p.slot) !== ref) return next;
+  const tabs = tabsOf(layout, p.slot);
+  const neighbour = tabs[tabs.indexOf(ref) + 1] ?? tabs[tabs.indexOf(ref) - 1];
+  return neighbour ? activate(next, neighbour) : next;
 }
 
-/** Bring a floating window to the front. No-op for a docked or closed one. */
+/** Bring a window to the front: a floating one in z, a docked one as its tab. */
 export function focusWindow(layout: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
   const p = layout.placements[ref];
-  if (!p?.open || p.slot !== null || layout.z.at(-1) === ref) return layout;
+  if (p?.open && p.slot !== null) return activate(layout, ref);
+  if (!p?.open || layout.z.at(-1) === ref) return layout;
   return { ...layout, z: [...layout.z.filter((r) => r !== ref), ref] };
 }
 
@@ -158,7 +245,9 @@ function gather(layout: WindowLayoutV1, slot: Slot, front: WindowRef[], centre?:
   for (const s of SLOTS) {
     if (s === slot) continue;
     const stack = stackOf(layout, s);
-    if (stack.some((r) => moving.has(r))) restack(placements, s, stack.filter((r) => !moving.has(r)));
+    if (!stack.some((r) => moving.has(r))) continue;
+    handOn(placements, s, stack, moving);
+    restack(placements, s, stack.filter((r) => !moving.has(r)));
   }
   for (const r of chosen) placements[r] = { ...placementOf(layout, r), slot, lastSlot: slot, open: true };
   restack(placements, slot, [...chosen, ...stackOf(layout, slot).filter((r) => !moving.has(r))], { equal: true });

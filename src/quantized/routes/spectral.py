@@ -68,7 +68,7 @@ class SpectralWorkbenchRequest(BaseModel):
     sided: str = "one"
     window: str | None = None
     detrend: str = "mean"
-    zero_pad: StrictInt = Field(default=0, ge=0)
+    zero_pad: StrictInt = Field(default=0, ge=0, le=2**22)
     segment_len: StrictInt = Field(default=0, ge=0)
     overlap: float = Field(default=0.5, ge=0.0, lt=1.0)
     filter_type: str = "lowpass"

@@ -56,7 +56,8 @@ export function histEdges(spec: HistBins): number[] | string {
   if (n < 1) return "the bin width is above the range, so no whole bin fits";
   if (n > MAX_BINS) return `a bin width of ${spec.width} makes ${n} bins; at most ${MAX_BINS}`;
   const edges = Array.from({ length: n + 1 }, (_, k) => spec.begin + spec.width * k);
-  if (spec.lastBin === "clip" && up !== down) edges[n] = spec.end;
+  // A width that divides the range ends ON `end`: 0 + 0.3 * 3 is 0.8999999999999999, which left a value of exactly 0.9 outside.
+  if (up === down || spec.lastBin === "clip") edges[n] = spec.end;
   return edges;
 }
 
