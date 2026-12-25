@@ -105,7 +105,7 @@ export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
       />}
       <div style={{ marginTop: 8 }}>
         <Button size="sm" disabled={s.reporting || s.stale} title={s.stale ? "Fit again: the inputs changed after this fit." : undefined} onClick={() => void s.toReport()}>
-          {s.reporting ? "Reporting…" : "→ Report"}
+          {s.reporting ? "Adding…" : "Add to report"}
         </Button>
       </div>
     </div>

@@ -177,7 +177,7 @@ describe("pareto: the stage and the fixture agree", () => {
     expect(texts).toEqual(expect.arrayContaining(["Cumulative %", "100%", "0%", "Count", "Percent", "Cum %", ...paretoGeometry(d.series, true).table!.cells[1], ...d.series.labels]));
   });
 
-  it("the table gives the plot its bottom margin only when on; the right axis always has room", async () => {
+  it("the table gives the graph its bottom margin only when on; the right axis always has room", async () => {
     const off = await pareto({ sum: false, table: false });
     const a = plotRect(600, 400, off.result.current.draw!); // both hooks read the one store: measure before the next
     const on = await pareto({ sum: false, table: true });
@@ -200,7 +200,7 @@ describe("pareto: the stage and the fixture agree", () => {
     await waitFor(() => expect(hook.result.current.error).toMatch(/non-negative/));
   });
 
-  it("the mode, the sum and the table are saved with the plot, and a save carries paretoSum", async () => {
+  it("the mode, the sum and the table are saved with the graph, and a save carries paretoSum", async () => {
     await pareto({ sum: true, table: true });
     expect(useApp.getState().statPicks).toMatchObject({ mode: "pareto", paretoSum: true, paretoTable: true });
     const st = useApp.getState();

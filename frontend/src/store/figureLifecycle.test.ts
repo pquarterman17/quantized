@@ -12,7 +12,7 @@ import { useApp } from "./useApp";
 
 const document = () => createFigureDocument({
   id: "figure-w1",
-  name: "Current plot",
+  name: "Current graph",
   datasetId: "d1",
   view: defaultPlotView(),
   publication: { overrides: { font_size: 10 }, seriesStyles: [{ color: "#123456" }] },
@@ -21,7 +21,7 @@ const document = () => createFigureDocument({
 const window = (): PlotWindow => ({
   id: "w1",
   kind: "plot",
-  title: "Current plot",
+  title: "Current graph",
   datasetId: "d1",
   geometry: { x: 0, y: 0, w: 600, h: 400 },
   z: 1,
@@ -105,7 +105,7 @@ describe("editable figure lifecycle", () => {
     // The window() fixture is titled "Current plot"; resolving must be a
     // fallback for the blank sentinel only, never a rename.
     useApp.getState().saveFigure("w1");
-    expect(useApp.getState().editableFigures[0].name).toBe("Current plot");
+    expect(useApp.getState().editableFigures[0].name).toBe("Current graph");
   });
 
   it("Save As assigns a new identity and updates the open window", () => {
@@ -219,7 +219,7 @@ describe("canonical Publication Preview session", () => {
     expect(session.draft).not.toBe(session.baseline);
 
     useApp.getState().patchFigurePublicationDraft((draft) => ({ ...draft, name: "Draft name" }));
-    expect(useApp.getState().figurePublicationSession?.baseline.name).toBe("Current plot");
+    expect(useApp.getState().figurePublicationSession?.baseline.name).toBe("Current graph");
     expect(figurePublicationDirty(useApp.getState().figurePublicationSession)).toBe(true);
   });
 
@@ -250,7 +250,7 @@ describe("canonical Publication Preview session", () => {
     // The window() fixture is titled "Current plot" -- resolving must be a
     // fallback for the blank sentinel only, never a rename.
     expect(useApp.getState().beginFigurePublicationEdit()).toBe(true);
-    expect(useApp.getState().figurePublicationSession?.baseline.name).toBe("Current plot");
+    expect(useApp.getState().figurePublicationSession?.baseline.name).toBe("Current graph");
   });
 
   it("refuses to replace an active Publication Preview session", () => {
@@ -433,7 +433,7 @@ describe("canonical Publication Preview session", () => {
     expect(useApp.getState().applyFigurePublicationEdit()).toBe(false);
 
     expect(useApp.getState().history).toHaveLength(history);
-    expect(useApp.getState().plotWindows[0].document?.name).toBe("Current plot");
+    expect(useApp.getState().plotWindows[0].document?.name).toBe("Current graph");
     expect(useApp.getState().figurePublicationSession).not.toBeNull();
     // Item 4: the session survives (nothing to discard) but is now flagged so
     // Apply stays a dead end until the user Cancels and reopens.
@@ -459,7 +459,7 @@ describe("closeWindow and a window-target Publication Preview session (item 3a)"
     expect(s.figurePublicationSession).toBeNull();
     expect(s.figureBuilderOpen).toBe(false);
     expect(
-      useToasts.getState().toasts.some((t) => t.kind === "danger" && t.msg.includes("its plot window was closed")),
+      useToasts.getState().toasts.some((t) => t.kind === "danger" && t.msg.includes("its graph window was closed")),
     ).toBe(true);
   });
 
@@ -731,7 +731,7 @@ describe("canonical Publication Preview session — library target", () => {
     expect(state.plotTitle).toBe("Live unsaved edit");
     expect(state.figurePublicationSession?.staleBaseline).toBe(true);
     expect(
-      useToasts.getState().toasts.some((t) => t.kind === "danger" && t.msg.includes("the plot changed while previewing")),
+      useToasts.getState().toasts.some((t) => t.kind === "danger" && t.msg.includes("the graph changed while previewing")),
     ).toBe(true);
   });
 });

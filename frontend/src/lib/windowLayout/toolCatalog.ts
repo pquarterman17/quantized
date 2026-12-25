@@ -78,5 +78,5 @@ export function toolWindowOf(actionId: string): string | null {
 
 /** Why a tool cannot be pinned (one sentence), or null when it can. */
 export function pinRefusal(id: string, title: string): string | null {
-  return PINNABLE_TOOLS.has(id) ? null : `${title} reads the focused plot directly, so it follows the plot and cannot be pinned yet.`;
+  return PINNABLE_TOOLS.has(id) ? null : `${title} reads the focused graph directly, so it follows the graph and cannot be pinned yet.`;
 }

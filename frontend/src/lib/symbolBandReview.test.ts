@@ -65,7 +65,7 @@ describe("L5: symbol values from a file are validated", () => {
   });
 });
 
-describe("L9: symbol colours in the legend and the Inspector", () => {
+describe("L9: symbol colours in the legend and the Format panel", () => {
   it("a black symbol edge on the dark canvas is swapped for ink in the legend, as on the canvas", () => {
     const { sample } = legendRowStyle({ label: "y", unit: "" }, 0, [{ marker: true, markerEdge: "#000000", markerFillColor: "#ff8800" }], null, true, "#eef0f6");
     expect(sample?.markerEdge).toBe("#eef0f6");

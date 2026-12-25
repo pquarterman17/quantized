@@ -22,7 +22,7 @@ Answers "is my epitaxial film strained or relaxed, and how good is the epitaxy?"
 
 ## Reflectivity fit workbench
 
-Walks through the Reflectivity workshop (Analyze ▸ XRD & reflectivity ▸ Reflectivity model...): bind measured XRR or polarised-neutron data to a layer stack, set up the parameters, run the fit and read the result, keep fits as durable saved records, and estimate each fit's posterior uncertainty with DREAM. Units are Å for thickness and roughness, Å⁻² for SLD, Å⁻¹ for Q.
+Walks through the Reflectivity workshop (Analyze ▸ Reflectometry and SANS ▸ Reflectometry workspace…): bind measured XRR or polarised-neutron data to a layer stack, set up the parameters, run the fit and read the result, keep fits as durable saved records, and estimate each fit's posterior uncertainty with DREAM. Units are Å for thickness and roughness, Å⁻² for SLD, Å⁻¹ for Q.
 
 [Read it on GitHub](https://github.com/pquarterman17/quantized/blob/main/docs/tutorials/reflectivity-fit-workbench.md). Related: [[Curve Fitting|Curve-Fitting]], [[DiraCulator]] (SLD from a chemical formula).
 

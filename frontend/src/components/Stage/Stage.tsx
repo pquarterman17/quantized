@@ -43,7 +43,7 @@ import PageOpeningSign from "./PageOpeningSign";
 
 const StageTabMenu = lazyRegion(() => import("./StageTabMenu"), "Tab menu");
 const ScatterMapButton = lazyRegion(() => import("./ScatterMapButton"), "Scattered map");
-const EmptyProjectStage = lazyRegion(() => import("./EmptyProjectStage"), "Empty workspace");
+const EmptyProjectStage = lazyRegion(() => import("./EmptyProjectStage"), "Empty project");
 const MapStage = lazyRegion(() => import("./MapStage"), "Map");
 const Worksheet = lazyRegion(() => import("./Worksheet"), "Worksheet");
 const WindowWorkspaceControls = lazyRegion(
@@ -131,8 +131,8 @@ export default function Stage() {
                 setTabMenu({ x: e.clientX, y: e.clientY, id: t.id, label: t.label });
               }}
             >
-              {/* Analyze > Analysis Center… lands inside this tab: name it so the title matches the menu. */}
-              {t.id === "technique" && shown === "analysis" ? "Analysis Center" : t.label}
+              {/* Analyze > Analysis center lands inside this tab: name it so the title matches the menu. */}
+              {t.id === "technique" && shown === "analysis" ? "All analyses" : t.label}
             </button>
           ))}
         </div>

@@ -64,7 +64,7 @@ export function plotNamedRange(id: string): UseResult {
   return { ok: true };
 }
 
-/** Open the Analysis Center on the range: its columns as the roles and its rows as the row range. */
+/** Open All analyses on the range: its columns as the roles and its rows as the row range. */
 export function analyzeNamedRange(id: string): UseResult {
   const found = resolveNamedRange(id);
   if ("reason" in found) return refuse("analyze named range", found.reason);

@@ -127,7 +127,7 @@ describe("Graph Builder plot destinations", () => {
     render(<GraphBuilderPanel />);
 
     const create = screen.getByRole("button", { name: "Create New Plot" });
-    const apply = screen.getByRole("button", { name: "Apply to Current Plot" });
+    const apply = screen.getByRole("button", { name: "Apply to graph" });
     expect(create).toHaveAttribute("data-variant", "primary");
     expect(apply).not.toBeDisabled();
 
@@ -137,7 +137,7 @@ describe("Graph Builder plot destinations", () => {
     expect(applyToCurrent).toHaveBeenCalledOnce();
   });
 
-  it("disables Apply when the hook reports no compatible focused plot", () => {
+  it("disables Apply when the hook reports no compatible focused graph", () => {
     vi.mocked(useGraphBuilder).mockReturnValue({
       ...builderState,
       canApplyToCurrent: false,
@@ -145,7 +145,7 @@ describe("Graph Builder plot destinations", () => {
 
     render(<GraphBuilderPanel />);
 
-    expect(screen.getByRole("button", { name: "Apply to Current Plot" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Apply to graph" })).toBeDisabled();
   });
 
   it("previews the compatibility warning in the Publication Preview tooltip", () => {
@@ -166,7 +166,7 @@ describe("Graph Builder plot destinations", () => {
     const user = userEvent.setup();
     render(<GraphBuilderPanel />);
     const create = screen.getByRole("button", { name: "Create New Plot" });
-    const apply = screen.getByRole("button", { name: "Apply to Current Plot" });
+    const apply = screen.getByRole("button", { name: "Apply to graph" });
 
     create.focus();
     await user.keyboard("{Enter}");

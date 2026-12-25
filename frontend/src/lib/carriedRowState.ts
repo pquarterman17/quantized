@@ -14,6 +14,6 @@ export function carriedRowState(source: Dataset, outputRows: number): { patch: P
   const rows = [...droppedRows(source)].filter((r) => Number.isInteger(r) && r >= 0 && r < outputRows).sort((a, b) => a - b);
   if (rows.length === 0) return { patch: {}, note: "" };
   const onlyFiltered = rows.filter((r) => !excluded.has(r) && filtered.has(r)).length;
-  const note = `${rows.length} excluded row${rows.length === 1 ? "" : "s"} carried to the output${onlyFiltered ? ` (${onlyFiltered} filtered-out as excluded; the Data filter itself is not copied)` : ""}`;
+  const note = `${rows.length} excluded row${rows.length === 1 ? "" : "s"} carried to the output${onlyFiltered ? ` (${onlyFiltered} filtered-out as excluded; the filter itself is not copied)` : ""}`;
   return { patch: { excludedRows: rows }, note };
 }

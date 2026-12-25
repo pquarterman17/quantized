@@ -128,7 +128,7 @@ describe("useGraphBuilder — morphing", () => {
     expect(result.current.mark).toBe("box");
   });
 
-  it("#8i: a BOUND session survives an active-dataset change (a plot action restores its dataset)", () => {
+  it("#8i: a BOUND session survives an active-dataset change (a graph action restores its dataset)", () => {
     const { result } = renderHook(() => useGraphBuilder());
     act(() => result.current.assign("y", 1));
     expect(result.current.chips("y")).toHaveLength(1);
@@ -269,10 +269,10 @@ describe("useGraphBuilder — explicit plot destinations", () => {
     expect(after.focusedWindowId).toBe(before.focusedWindowId);
     expect(after.xKey).toBe(0);
     expect(after.yKeys).toEqual([1]);
-    expect(after.status).toBe("applied scatter to the current plot");
+    expect(after.status).toBe("applied scatter to the current graph");
   });
 
-  it("disables Apply to Current Plot when no editable plot is focused", () => {
+  it("disables Apply to graph when no editable plot is focused", () => {
     useApp.setState({ focusedWindowId: null });
     const { result } = renderHook(() => useGraphBuilder());
     act(() => result.current.assign("x", 0));
@@ -292,7 +292,7 @@ describe("useGraphBuilder — explicit plot destinations", () => {
     expect(useApp.getState().statMode).toBe(false);
   });
 
-  it("#8i: Apply explicitly rebinds the focused plot at commit time, even when pinned", () => {
+  it("#8i: Apply explicitly rebinds the focused graph at commit time, even when pinned", () => {
     useApp.setState({
       datasets: [
         { id: "d1", name: "run.dat", data: DATA },
@@ -1257,7 +1257,7 @@ describe("useGraphBuilder — exportPlot (item 6)", () => {
     vi.mocked(exportFigure).mockResolvedValue(undefined);
   });
 
-  it("scatter/line: applies to the current plot, then opens the export view Export figure… opens (UX-H)", async () => {
+  it("scatter/line: applies to the current graph, then opens the export view Export figure… opens (UX-H)", async () => {
     const { result } = renderHook(() => useGraphBuilder());
     act(() => result.current.assign("x", 0));
     act(() => result.current.assign("y", 1));
@@ -1286,7 +1286,7 @@ describe("useGraphBuilder — exportPlot (item 6)", () => {
   });
 });
 
-describe("useGraphBuilder — apply saved blocks on a plot action (GUI_INTERACTION_PLAN #12 Slice 5)", () => {
+describe("useGraphBuilder — apply saved blocks on a graph action (GUI_INTERACTION_PLAN #12 Slice 5)", () => {
   // Same isolation rationale as the "capture on save" describe block above —
   // these fields aren't touched by the outer beforeEach.
   beforeEach(() => {
@@ -1473,7 +1473,7 @@ describe("useGraphBuilder — apply saved blocks on a plot action (GUI_INTERACTI
 
     act(() => result.current.openSpec(styledId));
     expect(useApp.getState().status).toBe(
-      'opened "Styled" (includes saved styles — a plot action applies them)',
+      'opened "Styled" (includes saved styles — a graph action applies them)',
     );
   });
 
@@ -1592,7 +1592,7 @@ describe("useGraphBuilder — Color/Symbol/Label encodings (P1.4)", () => {
     return w?.kind === "plot" ? w.document?.bindings : undefined;
   };
 
-  it("a plot action stores the encoding on the new window's document (the Stage draws it) and binds no group", () => {
+  it("a graph action stores the encoding on the new window's document (the Stage draws it) and binds no group", () => {
     const { result } = build();
     act(() => result.current.assign("color", 2));
     act(() => result.current.assign("label", 3));
@@ -1616,7 +1616,7 @@ describe("useGraphBuilder — Color/Symbol/Label encodings (P1.4)", () => {
     expect(focusedBindings()?.encoding).toEqual({ text: { symbol: "B", label: "B" } });
   });
 
-  it("applying an UNencoded graph to the current plot clears the encoding it carried", () => {
+  it("applying an UNencoded graph to the current graph clears the encoding it carried", () => {
     const { result } = build();
     act(() => result.current.assign("symbol", 2));
     act(() => result.current.createNewPlot());

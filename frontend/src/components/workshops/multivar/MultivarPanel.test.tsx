@@ -125,7 +125,7 @@ describe("MultivarPanel", () => {
     const saved = useApp.getState().analysisResults[0];
     for (const title of titles.slice(1)) {
       expect(saved.tables!.map((table) => table.title)).toContain(title);
-      expect(screen.getByRole("button", { name: `Send to report: ${title}` })).toBeEnabled();
+      expect(screen.getByRole("button", { name: `Add to report: ${title}` })).toBeEnabled();
     }
     // A collapsed table builds on open.
     fireEvent.click(screen.getByRole("button", { name: "PCA loadings" }));

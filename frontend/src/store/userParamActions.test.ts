@@ -117,7 +117,7 @@ describe("applyParamLegendTemplate", () => {
     expect(st().seriesOrder).toBeNull();
   });
 
-  it("writes a background plot window bound to the sheet, leaving the focused plot alone", () => {
+  it("writes a background graph window bound to the sheet, leaving the focused graph alone", () => {
     setUserParam("s", "T", 0, "5");
     const bg = st().createWindow("s");
     const other: Dataset = { ...sheet(), id: "o", name: "Other" };

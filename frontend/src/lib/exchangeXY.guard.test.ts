@@ -105,7 +105,7 @@ describe("a mode the exchange does not draw clears it, saying so", () => {
     useApp.setState(patch);
     expect(useApp.getState().exchangeXY).toBe(false);
     expect(toasts().join()).toMatch(msg);
-    expect(toasts().join()).toMatch(/Exchange X–Y axes turned off/);
+    expect(toasts().join()).toMatch(/Exchange X and Y axes turned off/);
   });
 
   it("a window with no saved break leaves it alone", () => {

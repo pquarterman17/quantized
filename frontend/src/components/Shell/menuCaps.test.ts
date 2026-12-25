@@ -3,9 +3,10 @@
 // could live. Rows never shrink: a long menu scrolls (PopupBox, FlyoutBox;
 // e2e/specs/menu-fit.spec.ts holds every one inside the window).
 //
-// The pins are the lists already over the cap; the plan's per-menu regrouping
-// (step 3.2) empties them. A pin only moves DOWN.
-
+// A group header is not a row: it cannot be picked, and the plan's menu tree
+// prints headers beside its rows. It does take a line, so a second cap counts
+// rows and headers together and a menu cannot grow by headers unnoticed.
+//
 import { renderHook } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -25,8 +26,9 @@ import { buildAppMenuItems } from "./appMenuModel";
 
 const ROOT_CAP = 16;
 const FLYOUT_CAP = 14;
-const PINS: Readonly<Record<string, number>> = { "File > Export": 23, "Plot > Create": 16 };
-const MENUS = ["File", "Edit", "Data", "Plot", "Insert", "Analyze", "Tools", "View", "Window", "Help"];
+/** Rows plus headers in one list: today's longest, so raise it only on purpose. */
+const LINE_CAP = 17;
+const MENUS = ["File", "Edit", "Data", "Plot", "Analyze", "View", "Window", "Help"];
 const ds = { id: "d1", name: "a.csv", data: { time: [0, 1], values: [[1, 2], [2, 3]], labels: ["A", "B"], units: ["", ""], metadata: {} } } as unknown as Dataset;
 
 // The hooks Stage and the window layout publish commands through; MenuBar merges them into the registry.
@@ -42,14 +44,15 @@ beforeAll(() => {
 });
 
 /** Every list of every menu, named by its path, with its row count (separators are not rows). */
-function sizes(): [string, number, boolean][] {
+function sizes(): [string, number, boolean, number][] {
   useApp.setState({ datasets: [ds], activeId: "d1", plotWindows: [] }); // the open-windows list is data, not menu structure
   const published = [...useCommands.getState().menuCommands, ...layoutCommands()];
   // Rows a platform hides (desktop app, Origin on Windows, a held project lock) are counted: the largest menu that ships.
   const actions = mergeCommands(buildAppActions(useApp.getState), published).map((a) => ({ ...a, hidden: false }));
-  const out: [string, number, boolean][] = [];
+  const out: [string, number, boolean, number][] = [];
   const visit = (path: string, items: ContextMenuItem[], root: boolean) => {
-    out.push([path, items.filter((i) => !("separator" in i)).length, root]);
+    const lines = items.filter((i) => !("separator" in i));
+    out.push([path, lines.filter((i) => !("header" in i)).length, root, lines.length]);
     for (const i of items) if ("submenu" in i) visit(`${path} > ${i.label}`, i.submenu, false);
   };
   for (const m of MENUS) visit(m, buildAppMenuItems(m, actions, (s) => s), true);
@@ -58,19 +61,16 @@ function sizes(): [string, number, boolean][] {
 
 describe("menu row caps", () => {
   it(`holds menus to ${ROOT_CAP} rows and flyouts to ${FLYOUT_CAP}`, () => {
-    const over = sizes().filter(([path, n, root]) => n > (PINS[path] ?? (root ? ROOT_CAP : FLYOUT_CAP)));
+    const over = sizes().filter(([, n, root]) => n > (root ? ROOT_CAP : FLYOUT_CAP));
     expect(over.map(([path, n]) => `${path}: ${n}`)).toEqual([]);
   });
 
-  it("measures the hook-published commands too", () => {
-    expect(new Map(sizes().map(([path, n]) => [path, n])).get("Window > Active window")).toBeGreaterThan(8);
+  it(`holds every list to ${LINE_CAP} lines, headers included`, () => {
+    const over = sizes().filter(([, , , lines]) => lines > LINE_CAP);
+    expect(over.map(([path, , , lines]) => `${path}: ${lines}`)).toEqual([]);
   });
 
-  it("every pin is still needed, at its current size", () => {
-    const at = new Map(sizes().map(([path, n]) => [path, n]));
-    for (const [path, pin] of Object.entries(PINS)) {
-      expect(at.get(path), path).toBe(pin);
-      expect(pin, path).toBeGreaterThan(FLYOUT_CAP);
-    }
+  it("measures the hook-published commands too", () => {
+    expect(new Map(sizes().map(([path, n]) => [path, n])).get("Window > This window")).toBeGreaterThan(8);
   });
 });

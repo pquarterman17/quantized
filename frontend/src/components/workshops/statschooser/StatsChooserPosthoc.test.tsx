@@ -65,7 +65,7 @@ describe("Stats chooser — ANOVA post-hoc", () => {
     await screen.findByText("Tukey HSD (all pairs)");
     expect(tukeyMock).toHaveBeenCalledWith([[10, 11, 12, 13], [12, 13, 12, 14], [20, 21, 22, 23]]);
     expect(screen.getAllByRole("row").some((r) => /ctrl.*high.*yes/.test(r.textContent ?? ""))).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     const records = emitMock.mock.calls[0][0].records as { test: string }[];
     expect(records.map((r) => r.test)).toEqual([

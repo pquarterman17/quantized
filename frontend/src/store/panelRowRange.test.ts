@@ -100,7 +100,7 @@ describe("panel row windows in the real store", () => {
     expect(useApp.getState().status).toMatch(/panel row range \(rows 21-44\) was cleared/);
   });
 
-  it("one re-import that clears a plot window AND a panel window says both, after the caller's own status", async () => {
+  it("one re-import that clears a graph window AND a panel window says both, after the caller's own status", async () => {
     const { setPlotRowRange } = await import("./plotRowRangeSet");
     setPlotRowRange({ from: 5, to: 9 });
     setPanelRowRange(kd, { from: 20, to: 43 }, n);

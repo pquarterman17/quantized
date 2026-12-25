@@ -1,4 +1,4 @@
-// A plain "Send figure to report…" block keeps a PREVIEW picture (rendered once through the export route, as a result chart
+// A plain "Add figure to report…" block keeps a PREVIEW picture (rendered once through the export route, as a result chart
 // does) or the reason it has none, on both send paths; the export still draws the spec. A linked block that refreshes never
 // keeps the picture of its old spec. Driven through the real dialog store; every wait is on dialog state.
 
@@ -27,7 +27,7 @@ function seed() {
   } as never);
 }
 async function answerSend() {
-  await vi.waitFor(() => expect(useParamDialog.getState().title).toBe("Send figure to report"));
+  await vi.waitFor(() => expect(useParamDialog.getState().title).toBe("Add figure to report"));
   const { resolve, fields, close } = useParamDialog.getState();
   close();
   resolve!(Object.fromEntries(fields.map((f) => [f.key, f.default])));
@@ -46,7 +46,7 @@ beforeEach(() => {
   seed();
 });
 
-describe.each(PATHS)("Send to report from %s", (_n, send) => {
+describe.each(PATHS)("Add to report from %s", (_n, send) => {
   it("keeps the rendered picture, rendered as a 150-DPI PNG of the very spec the block carries", async () => {
     render.mockResolvedValue(png("iVBORw0K"));
     const run = send();

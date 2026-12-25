@@ -22,7 +22,7 @@ const LONG_FAILURE =
 async function raise(page: Page, which: "failure" | "restore" | "three"): Promise<void> {
   await page.evaluate(([w, long]) => {
     const t = (window as unknown as Qz).__qz.toast;
-    const prompt = () => t("Recovered previous session (3 datasets, 12/19/2026, 9:41:07 PM) \u2014 Append, Replace or Discard?", "info",
+    const prompt = () => t("Recovered unsaved work (3 datasets, 12/19/2026, 9:41:07 PM) \u2014 Append, Replace or Discard?", "info",
       { actions: ["Append", "Replace", "Discard"].map((label) => ({ label, onClick: () => undefined })), ttlMs: 600_000 });
     if (w === "failure") t(long as string, "danger", { ttlMs: 600_000 });
     else if (w === "restore") prompt();
@@ -52,8 +52,8 @@ async function audit(page: Page, axes = true) {
         if (!over) continue;
         const p = box(u);
         const f = box(over);
-        if (hit(tb, { l: p.l, t: f.b, r: p.r, b: p.b })) problems.push(`"${name}" covers a plot's X axis text`);
-        if (hit(tb, { l: p.l, t: p.t, r: f.l, b: p.b })) problems.push(`"${name}" covers a plot's Y axis text`);
+        if (hit(tb, { l: p.l, t: f.b, r: p.r, b: p.b })) problems.push(`"${name}" covers a graph's X axis text`);
+        if (hit(tb, { l: p.l, t: p.t, r: f.l, b: p.b })) problems.push(`"${name}" covers a graph's Y axis text`);
       }
       if (tb.l < -1 || tb.t < -1 || tb.r > innerWidth + 1 || tb.b > innerHeight + 1)problems.push(`"${name}" is partly off the screen ${JSON.stringify(tb)} in ${innerWidth}x${innerHeight}`);
       for (const b of t.querySelectorAll("button")) {
@@ -97,7 +97,7 @@ for (const size of SIZES) for (const styleOpen of [true, false]) for (const libr
     else {
       await page.locator(".qzk-toast", { hasText: /Could not import/ }).hover(); // the folded Library: the text shows in full on hover
       expect(await whole(page, /Could not import/), "the whole failure shows on hover").toBe(true);
-      expect(await audit(page, false), "hovered: whole, on screen, buttons clickable (it may lie over the plot while the user reads it)").toEqual([]);
+      expect(await audit(page, false), "hovered: whole, on screen, buttons clickable (it may lie over the graph while the user reads it)").toEqual([]);
       await shot("failure-hover");
     }
     await page.locator(".qzk-toast", { hasText: /Could not import/ }).getByRole("button", { name: "Dismiss notification" }).click();
@@ -108,7 +108,7 @@ for (const size of SIZES) for (const styleOpen of [true, false]) for (const libr
     await shot("restore");
     expect(await audit(page)).toEqual([]);
     await page.getByRole("button", { name: "Discard" }).click();
-    await expect(page.locator(".qzk-toast", { hasText: /Recovered previous session/ })).toHaveCount(0);
+    await expect(page.locator(".qzk-toast", { hasText: /Recovered unsaved work/ })).toHaveCount(0);
 
     await raise(page, "three");
     await expect(page.locator(".qzk-toast")).toHaveCount(3);

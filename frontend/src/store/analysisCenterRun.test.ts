@@ -48,7 +48,7 @@ beforeEach(() => {
   useAnalysisSelection.setState({ toolId: null, selection: null });
 });
 
-describe("Analysis Center launch bridge", () => {
+describe("All analyses launch bridge", () => {
   it("returns to the dataset's plot intent and runs the canonical action exactly once", async () => {
     const source = dataset();
     const selected = tool();
@@ -110,7 +110,7 @@ describe("Analysis Center launch bridge", () => {
     expect(useApp.getState().status).toMatch(/skipped: the active worksheet changed/);
   });
 
-  it("does not launch after the user leaves the Analysis Center while data resolves", async () => {
+  it("does not launch after the user leaves All analyses while data resolves", async () => {
     const preview = {
       ...dataset(),
       pending: { kind: "path" as const, path: "C:/project.opju", bookId: "b1", rows: 3000, cols: 1 },
@@ -129,7 +129,7 @@ describe("Analysis Center launch bridge", () => {
 
     expect(beforeRun).not.toHaveBeenCalled();
     expect(selected.action.run).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toMatch(/skipped: the Analysis Center was closed/);
+    expect(useApp.getState().status).toMatch(/skipped: All analyses was closed/);
   });
 
   it("rechecks compatibility against full Origin data before opening the tool", async () => {

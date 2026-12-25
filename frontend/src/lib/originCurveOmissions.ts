@@ -57,7 +57,7 @@ const WHY: Record<string, (recorded: string) => string> = {
 export function omittedCurveLines(figure: OriginFigure): string[] {
   return ((figure.curve_sheet_omitted ?? []) as OriginCurveSheetOmission[]).filter((o) => !(figure.stat_layer && o.reason === "stat_layer_in_multi_layer_page")).map((o) => { // a violin panel draws that one
     const why = WHY[o.reason]?.(o.recorded) ?? o.reason.replaceAll("_", " ");
-    const who = o.book ? `${o.book} column ${o.y}${o.x ? ` (X ${o.x})` : ""}` : "A plot";
+    const who = o.book ? `${o.book} column ${o.y}${o.x ? ` (X ${o.x})` : ""}` : "A graph";
     return `${who}: ${why}`;
   });
 }

@@ -56,7 +56,7 @@ export function useMagIsotherms() {
   const params = { view, temps, maxFields: Array.isArray(maxFields) ? maxFields : [], window, beta: Number(beta), gamma: Number(gamma) } as const;
   const problem = picked.problem
     ?? (!channel ? "The plotted response has no name, so other worksheets cannot be matched to it." : null)
-    ?? (xKey !== null ? "The isotherms read each worksheet's own X axis; set the plot X to the worksheet's X axis first." : null)
+    ?? (xKey !== null ? "The isotherms read each worksheet's own X axis; set the graph X to the worksheet's X axis first." : null)
     ?? temperatureProblem(rows.map((r) => r.name), temps)
     ?? (view === "entropy" ? (typeof maxFields === "string" ? maxFields : null)
       : !(Number.isFinite(window[0]) && Number.isFinite(window[1]) && window[0] >= 0 && window[1] > window[0]) ? "The Arrott window needs 0 <= low < high."

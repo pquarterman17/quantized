@@ -126,14 +126,14 @@ describe("Signal Processing over a subset range", () => {
     expect(box()).toBeChecked();
   });
 
-  it("when the plot's X is not the worksheet's X, drag and visible range are disabled with both columns named; a typed range still works", async () => {
+  it("when the graph's X is not the worksheet's X, drag and visible range are disabled with both columns named; a typed range still works", async () => {
     await shown();
     open();
     const drag = () => screen.getByRole("button", { name: "Drag on plot" });
     expect(drag()).toBeEnabled();
-    act(() => { useApp.setState({ xKey: 0 }); }); // the plot's X is the column "V", the tool reads the worksheet's own X
+    act(() => { useApp.setState({ xKey: 0 }); }); // the graph's X is the column "V", the tool reads the worksheet's own X
     expect(drag()).toBeDisabled();
-    expect(drag()).toHaveAttribute("title", expect.stringMatching(/plot's X is V, this tool reads x/));
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/graph's X is V, this tool reads x/));
     expect(screen.getByRole("button", { name: "Use visible range" })).toBeDisabled();
     expect(screen.getByText(/X \(x\) From/)).toBeTruthy(); // the typed X range is labelled with the tool's own X column
     type("X from", "5");
@@ -141,7 +141,7 @@ describe("Signal Processing over a subset range", () => {
     await waitFor(() => expect(sent().time).toEqual(X.filter(inX(5, 14.5))));
     act(() => { useApp.setState({ xKey: null, exchangeXY: true }); });
     expect(drag()).toBeDisabled();
-    expect(drag()).toHaveAttribute("title", expect.stringMatching(/Exchange X–Y/));
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/Exchange X and Y axes/));
     act(() => { useApp.setState({ exchangeXY: false }); });
     expect(drag()).toBeEnabled();
   });

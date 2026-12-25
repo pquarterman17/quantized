@@ -45,5 +45,5 @@ export function rebaseFigurePublicationOnLive(): void {
     },
   });
   // Never refresh silently: say that the preview moved and which revision Export now writes.
-  state.setStatus(`preview refreshed: the plot changed, so Export now writes revision ${figureRevision(draft)}`);
+  state.setStatus(`preview refreshed: the graph changed, so Export now writes revision ${figureRevision(draft)}`);
 }

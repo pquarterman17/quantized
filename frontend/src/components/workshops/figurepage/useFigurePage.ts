@@ -221,7 +221,7 @@ export function useFigurePage() {
       const winId = shown?.id ?? openNewGraph(s, datasetId);
       const after = useApp.getState();
       const win = after.plotWindows.find((w) => w.id === winId);
-      if (!win) throw new Error("the dataset has no plot window");
+      if (!win) throw new Error("the dataset has no graph window");
       assign(i, { kind: "window", id: win.id, name: displayedWindowTitle(win, after.datasets) });
       if (!shown) foldHistory(mark); // the slot and the window it needed are ONE step: undo takes both back
     } catch (err) {

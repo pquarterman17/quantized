@@ -44,7 +44,7 @@ function loadFixtureAsRealDataset(): DataStruct {
 }
 
 describe("categorical wire fixture (P1.4 review P1-1: backend/frontend key parity)", () => {
-  it("the backend's actual datastruct_payload() output validates as a DataStruct through the real workspace pipeline", () => {
+  it("the backend's actual datastruct_payload() output validates as a DataStruct through the real project pipeline", () => {
     expect(() => loadFixtureAsRealDataset()).not.toThrow();
   });
 

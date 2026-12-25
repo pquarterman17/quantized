@@ -195,7 +195,7 @@ export async function runCopyFigureCommand(s: StoreGet): Promise<void> {
   // clipboard image API (Firefox, any insecure context) the render would be
   // pure waste and the failure would arrive seconds later for no clear reason.
   if (!clipboardImageSupported()) {
-    const msg = "clipboard image unavailable — use Save as PNG or Export figure";
+    const msg = "clipboard image unavailable — use Export PNG or Export figure";
     s().setStatus(msg);
     toast(msg, "danger");
     return;

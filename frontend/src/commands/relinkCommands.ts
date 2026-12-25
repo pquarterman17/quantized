@@ -33,6 +33,7 @@ export function useRelinkCommands(): void {
         group: "File",
         section: "Project",
         label: "Relink sources…",
+        opensDialog: true,
         disabled: () => !useApp.getState().datasets.some((d) => d.source),
         disabledReason: "No dataset here records a source file to relink",
         run: openRelinkPanel,

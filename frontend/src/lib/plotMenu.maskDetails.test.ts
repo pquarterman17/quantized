@@ -65,7 +65,7 @@ describe("plot menu: exclude / include brushed points (#7)", () => {
   });
 });
 
-describe("plot menu: a curve's Color item and Plot Details (#8)", () => {
+describe("plot menu: a curve's Color item and Format curve (#8)", () => {
   it("has a named Color submenu (checked on the current color) with a Custom… entry", () => {
     const setColor = vi.fn();
     const openDetails = vi.fn();
@@ -80,10 +80,10 @@ describe("plot menu: a curve's Color item and Plot Details (#8)", () => {
     expect(openDetails).toHaveBeenCalledWith(2);
   });
 
-  it("offers Plot Details… for the curve", () => {
+  it("offers Format curve… for the curve", () => {
     const openDetails = vi.fn();
     const items = buildPlotMenu(ctx({ series: SERIES, openDetails }));
-    find(items, "Plot Details…")!.run!();
+    find(items, "Format curve…")!.run!();
     expect(openDetails).toHaveBeenCalledWith(2);
   });
 });

@@ -38,7 +38,7 @@ describe("RecipeLibraryPanel", () => {
   it("shows a helpful first-use empty state", () => {
     render(<RecipeLibraryPanel />);
     expect(screen.getByText("No saved recipes yet")).toBeInTheDocument();
-    expect(screen.getByText(/Save a plot, Quick Plot setup/)).toBeInTheDocument();
+    expect(screen.getByText(/Save a graph, Quick Plot setup/)).toBeInTheDocument();
   });
 
   it("links the active pipeline output to its saved analysis recipe", () => {

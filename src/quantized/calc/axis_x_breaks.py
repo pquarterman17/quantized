@@ -1,7 +1,7 @@
 """The X axis as ONE broken axis for matplotlib export (``AxisFormat.breakLook.one``).
 
 The screen half is ``frontend/src/lib/axisBreakExtras.ts`` (an X scale with the same
-``fwd`` / ``bwd``); the side-by-side panels of Plot > Layout > Break x-axis at gaps stay
+``fwd`` / ``bwd``); the side-by-side panels of Plot > Axes > Break x-axis at gaps stay
 ``calc.figure_break``. The map is always the break model of ``calc.axis_break_look`` (no typed
 value = today's gap and one scale), so the preview hit-map can report it as knots.
 

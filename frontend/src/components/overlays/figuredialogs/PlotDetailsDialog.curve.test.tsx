@@ -1,4 +1,4 @@
-// Plan item 50 / OG23 (contract E7, E9): Plot details is the WHOLE curve
+// Plan item 50 / OG23 (contract E7, E9): Format curves is the WHOLE curve
 // editor. Every test enters the way the user does: a double-click on a curve
 // on the Stage (`usePlotStageActions` -> `plotDoubleClick` -> the dialog host),
 // changes a field in a tab, and presses Apply; then asserts the store. The
@@ -61,15 +61,15 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
 const styles = () => useApp.getState().seriesStyles;
-const dlg = () => screen.getByRole("dialog", { name: "Plot details" });
+const dlg = () => screen.getByRole("dialog", { name: "Format curves" });
 const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-describe("Plot details: the Line tab", () => {
+describe("Format curves: the Line tab", () => {
   it("edits trace, colour, width, dash, gap and double line; Apply is one undo step", async () => {
     await openByDoubleClick(0);
     expect(screen.getByText("Curve: Y")).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("Plot details: the Line tab", () => {
   });
 });
 
-describe("Plot details: cancel paths", () => {
+describe("Format curves: cancel paths", () => {
   it("Cancel leaves the store and history untouched", async () => {
     await openByDoubleClick(0);
     fireEvent.click(screen.getByRole("button", { name: "Black" }));
@@ -150,7 +150,7 @@ describe("Plot details: cancel paths", () => {
   });
 });
 
-describe("Plot details: the Symbol tab", () => {
+describe("Format curves: the Symbol tab", () => {
   it("edits symbols, fill, edge, opacity, every-N and the text symbol", async () => {
     await openByDoubleClick(0);
     tab("Symbol");
@@ -277,7 +277,7 @@ describe("Plot details: the Symbol tab", () => {
   });
 });
 
-describe("Plot details: the Error bars tab", () => {
+describe("Format curves: the Error bars tab", () => {
   it("is on when the Y error is bound only through error roles, and unticking clears both homes", async () => {
     useApp.getState().setErrorRoles("d1", [{ channel: 1, target: 0, axis: "y", side: "both" }]);
     useApp.setState({ history: [] });
@@ -347,7 +347,7 @@ describe("Plot details: the Error bars tab", () => {
   });
 });
 
-describe("Plot details: the Fill and bars tab", () => {
+describe("Format curves: the Fill and bars tab", () => {
   it("edits fill, colour-by, row states and bars", async () => {
     await openByDoubleClick(0);
     tab("Fill and bars");
@@ -385,7 +385,7 @@ describe("Plot details: the Fill and bars tab", () => {
   });
 });
 
-describe("Plot details: the Line tab's transparency and connect (plan item 55)", () => {
+describe("Format curves: the Line tab's transparency and connect (plan item 55)", () => {
   it("transparency and a monotone connect are one undo step and reach the export request", async () => {
     await openByDoubleClick(0);
     fireEvent.change(screen.getByLabelText("Line transparency"), { target: { value: "30" } });
@@ -416,7 +416,7 @@ describe("Plot details: the Line tab's transparency and connect (plan item 55)",
   });
 });
 
-describe("Plot details: the dash list (plan item 55)", () => {
+describe("Format curves: the dash list (plan item 55)", () => {
   it("picks one of Origin's kinds and a custom list, in one undo step, and the request carries the lengths", async () => {
     await openByDoubleClick(0);
     pickIcon("Dash pattern", "dashdot");
@@ -455,7 +455,7 @@ describe("Plot details: the dash list (plan item 55)", () => {
   });
 });
 
-describe("Plot details: an imported dash keeps its name and Origin's lengths", () => {
+describe("Format curves: an imported dash keeps its name and Origin's lengths", () => {
   const imported = { line: "dashed" as const, dash: "origin" as const, width: 2 };
 
   it("shows Dashed, follows a width change on screen and in the request, and any kind drops the marker", async () => {
@@ -496,7 +496,7 @@ describe("Plot details: an imported dash keeps its name and Origin's lengths", (
   });
 });
 
-describe("Plot details: the Marks tab", () => {
+describe("Format curves: the Marks tab", () => {
   it("edits size-by, drop lines and rug on Marks, and the connect on Line", async () => {
     await openByDoubleClick(0);
     tab("Marks");
@@ -520,7 +520,7 @@ describe("Plot details: the Marks tab", () => {
   });
 });
 
-describe("Plot details: keyboard", () => {
+describe("Format curves: keyboard", () => {
   it("focus starts in the first field and the tabs are a tablist moved by the arrow keys", async () => {
     await openByDoubleClick(0);
     expect(document.activeElement).not.toBeNull();
@@ -536,7 +536,7 @@ describe("Plot details: keyboard", () => {
   });
 });
 
-describe("Plot details: the double line's kind (plan item 55)", () => {
+describe("Format curves: the double line's kind (plan item 55)", () => {
   it("thick-thin needs a separation, is one undo step and reaches the request", async () => {
     await openByDoubleClick(0);
     expect(screen.queryByRole("radio", { name: "Thick and thin" })).toBeNull(); // no double line yet
@@ -557,7 +557,7 @@ describe("Plot details: the double line's kind (plan item 55)", () => {
   });
 });
 
-describe("Plot details: the symbol size of an imported Origin curve", () => {
+describe("Format curves: the symbol size of an imported Origin curve", () => {
   // Origin size 10 on a circle: the app draws 12 (lib/originSymbolRatio.ts); the popup shows Origin's 10.
   const imported = { marker: true, markerShape: "circle" as const, markerSize: 12, originPt: { markerSize: 12, symbolSize: 10 } };
 

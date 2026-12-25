@@ -96,13 +96,13 @@ export function openRightAxis(s: StoreGet, rank: number, tab?: AxisTab): boolean
 export async function editExtraYAxes(s: StoreGet, only?: number, tab?: AxisTab): Promise<void> {
   const st = s();
   if (st.yAxes.length === 0) {
-    st.setStatus(`No Y3 axis yet: set a series' axis to +Y3 in the Inspector's Channels card (up to Y${MAX_EXTRA_Y + 2})`);
+    st.setStatus(`No Y3 axis yet: set a series' axis to +Y3 in the Format panel's Channels card (up to Y${MAX_EXTRA_Y + 2})`);
     return;
   }
   let i = only ?? 0;
   if (only === undefined && st.yAxes.length > 1) {
     const names = st.yAxes.map((_, k) => `Y${k + 3}`);
-    const pick = await askParams("Y Axis Settings", [{ key: "axis", label: "Axis", type: "select", default: names[0], options: names }], { confirmLabel: "Next" });
+    const pick = await askParams("Extra Y axes", [{ key: "axis", label: "Axis", type: "select", default: names[0], options: names }], { confirmLabel: "Next" });
     if (!pick) return;
     i = Math.max(0, names.indexOf(String(pick.axis)));
   }

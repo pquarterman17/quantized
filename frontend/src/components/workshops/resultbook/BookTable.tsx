@@ -4,7 +4,7 @@
 // the first PREVIEW_ROWS rows with a note when there are more.
 
 /** The in-tool note: a live table is unbounded, the saved one may be cut. */
-export const LIVE_REST = "These are the live rows; once saved, Copy, Send to report and Open as worksheet use the saved table, which the save may shorten.";
+export const LIVE_REST = "These are the live rows; once saved, Copy, Add to report and Open as worksheet use the saved table, which the save may shorten.";
 
 import type { AnalysisResultTable } from "../../../lib/analysisResult";
 import { fmtNum } from "../../../lib/format";

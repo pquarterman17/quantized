@@ -113,7 +113,7 @@ describe("resolveLibraryApply", () => {
     const session = librarySession(savedFigure());
     const outcome = resolveLibraryApply(useApp.getState(), session);
     expect(outcome.kind).toBe("stale");
-    expect(outcome.kind === "stale" && outcome.toastMsg).toContain("the plot changed while previewing");
+    expect(outcome.kind === "stale" && outcome.toastMsg).toContain("the graph changed while previewing");
   });
 
   it("still refuses (stale) for a saved-elsewhere change even with no open window", () => {

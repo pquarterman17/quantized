@@ -23,7 +23,7 @@ const LABEL_FROM = 0.1;
 export const stickLabel = (c: XrdMatchCandidate, wavelength: number): string =>
   `${phaseTitle(c)} ${IDENTIFIED_TAG} · λ ${wavelength.toFixed(5)} Å`;
 
-/** The group ids of the candidate overlays on the plot, by group label. */
+/** The group ids of the candidate overlays on the graph, by group label. */
 export function overlayGroups(refLines: readonly RefLine[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const r of refLines) if (r.groupId && r.groupLabel?.includes(IDENTIFIED_TAG)) out.set(r.groupLabel, r.groupId);
@@ -84,7 +84,7 @@ export async function acceptPhases(source: Dataset, recipe: PhaseIdRecipe, r: Xr
   const wanted = r.phases.flatMap((p) => p.matches.map((m) => ({
     text: phaseLabel(p, m.label), center: m.two_theta, dip: false, strength: m.obs_intensity ?? 1,
   }))).sort((a, b) => a.center - b.center);
-  // The labels go on the plot only while it shows this worksheet; the result is saved either way.
+  // The labels go on the graph only while it shows this worksheet; the result is saved either way.
   const plot = app.activeId === source.id ? livePlot() : null;
   const plan = plot ? planLiveLabels(plot, wanted) : null;
   const id = nextAnalysisResultId();
@@ -108,7 +108,7 @@ export async function acceptPhases(source: Dataset, recipe: PhaseIdRecipe, r: Xr
   });
   const missing = wanted.length - placed.length;
   useApp.getState().setStatus(
-    `saved ${result.name}; labeled ${plural(placed.length, "peak")}${missing ? ` (${missing} had no room or are not on this plot)` : ""}`,
+    `saved ${result.name}; labeled ${plural(placed.length, "peak")}${missing ? ` (${missing} had no room or are not on this graph)` : ""}`,
   );
   return id;
 }
