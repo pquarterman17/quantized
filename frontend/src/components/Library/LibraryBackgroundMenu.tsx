@@ -6,13 +6,24 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import ContextMenu from "../overlays/ContextMenu";
-import type { TreeFolding } from "./useLibraryBackgroundMenu";
+import { libraryNodeMatches } from "../../lib/librarySearch";
+import { parseQuery } from "../../lib/smartfolders";
+import type { ShownItems, TreeFolding } from "./useLibraryBackgroundMenu";
 
-export default function LibraryBackgroundMenu({ x, y, folding, onNewFolder, onImport, onClose }: {
+/** The datasets "Select all" takes: those the Library lists (a folded folder's included), never one the filter,
+ *  the type choice or Focus leaves out, so that a Delete after it removes nothing unseen. */
+function shownDatasetIds({ hierarchy, query }: ShownItems): string[] {
+  const terms = query.trim() === "" ? null : parseQuery(query);
+  return [...hierarchy.byKey.values()].flatMap((n) => (n.kind === "worksheet" && (!terms || libraryNodeMatches(n, terms)) ? [n.entityId] : []));
+}
+
+export default function LibraryBackgroundMenu({ x, y, folding, shown, onNewFolder, onImport, onClose }: {
   x: number;
   y: number;
   /** The tree's Expand all / Collapse all (the same pair as the buttons over the list). */
   folding?: TreeFolding;
+  /** What the list shows; absent, every dataset is shown. */
+  shown?: ShownItems;
   onNewFolder: () => void;
   onImport: () => void;
   onClose: () => void;
@@ -20,7 +31,8 @@ export default function LibraryBackgroundMenu({ x, y, folding, onNewFolder, onIm
   // Counted inline: importing lib/originDataOnly here would pull it into the eager bundle (it loads lazily).
   const datasets = useApp((s) => s.datasets);
   const hidden = new Set(datasets.filter((d) => d.data.metadata?.origin_data_only === true).map((d) => d.workbookId)).size;
-  const shown = useLibraryStore((s) => s.showHiddenData);
+  const hiddenShown = useLibraryStore((s) => s.showHiddenData);
+  const selectable = shown ? shownDatasetIds(shown) : datasets.map((d) => d.id);
   const paste = useApp((s) => s.pasteDataFromClipboard);
   const selectIds = useApp((s) => s.selectIds);
   const setTrashOpen = useApp((s) => s.setTrashOpen);
@@ -36,7 +48,7 @@ export default function LibraryBackgroundMenu({ x, y, folding, onNewFolder, onIm
         { label: "New workbook", run: () => void runLazy("Opening a new workbook…", () => import("../../store/newWorkbook")).then((m) => m.newWorkbook(), onLoadFailure) },
         { label: "New note", run: () => void runLazy("Opening a new note…", () => import("../../store/projectNotesRun")).then((m) => m.newNote()) },
         ...(hidden > 0
-          ? [{ label: `Show hidden data (${hidden})`, checked: !!shown, run: () => useApp.setState({ showHiddenData: !shown }), title: "Origin graphs plot data whose workbook was deleted; it is kept here read-only." }]
+          ? [{ label: `Show hidden data (${hidden})`, checked: !!hiddenShown, run: () => useApp.setState({ showHiddenData: !hiddenShown }), title: "Origin graphs plot data whose workbook was deleted; it is kept here read-only." }]
           : []),
         { separator: true },
         ...(folding
@@ -46,7 +58,7 @@ export default function LibraryBackgroundMenu({ x, y, folding, onNewFolder, onIm
               { separator: true as const },
             ]
           : []),
-        { label: "Select all", run: () => selectIds(datasets.map((d) => d.id)), disabled: datasets.length === 0, title: datasets.length ? undefined : "No datasets to select" },
+        { label: "Select all", run: () => selectIds(selectable), disabled: selectable.length === 0, title: selectable.length ? undefined : "No datasets to select" },
         { label: "Trash…", run: () => setTrashOpen(true) },
       ]}
       help={{ label: "the Library", query: "library items" }}

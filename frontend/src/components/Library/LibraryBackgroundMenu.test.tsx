@@ -3,8 +3,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { buildLibraryHierarchy } from "../../lib/libraryHierarchy";
+import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
-import { useLibraryBackgroundMenu } from "./useLibraryBackgroundMenu";
+import { useLibraryBackgroundMenu, type ShownItems } from "./useLibraryBackgroundMenu";
 
 function Host({ onNewFolder, onImport }: { onNewFolder: () => void; onImport: () => void }) {
   const m = useLibraryBackgroundMenu(onNewFolder, onImport);
@@ -74,5 +76,30 @@ describe("Library background menu", () => {
     fireEvent.contextMenu(screen.getByTestId("empty"));
     await screen.findByRole("menuitem", { name: "New folder" });
     expect(screen.queryByRole("menuitemcheckbox", { name: /Show hidden data/ })).toBeNull();
+  });
+});
+
+describe("Select all", () => {
+  const ds = (id: string, name: string) => ({ id, name, data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: {} } });
+  const datasets = [ds("a", "ramp.csv"), ds("b", "peaks.csv"), ds("c", "peaks 2.csv")] as never as Dataset[];
+  const hierarchy = buildLibraryHierarchy({ folders: [], workbooks: [], datasets });
+  const pick = async (shown: ShownItems) => {
+    useApp.setState({ datasets, selectedIds: [] });
+    function Filtered() {
+      const m = useLibraryBackgroundMenu(vi.fn(), vi.fn(), undefined, shown);
+      return <aside onContextMenu={m.onContextMenu}>{m.node}<div data-testid="empty">empty</div></aside>;
+    }
+    render(<Filtered />);
+    fireEvent.contextMenu(screen.getByTestId("empty"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Select all" }));
+    return useApp.getState().selectedIds;
+  };
+
+  it("takes only the datasets the filter box leaves in the list", async () => {
+    expect(await pick({ hierarchy, query: "peaks" })).toEqual(["b", "c"]);
+  });
+
+  it("takes only the datasets of the focused or type-filtered project", async () => {
+    expect(await pick({ hierarchy: buildLibraryHierarchy({ folders: [], workbooks: [], datasets: datasets.slice(0, 2) }), query: "" })).toEqual(["a", "b"]);
   });
 });
