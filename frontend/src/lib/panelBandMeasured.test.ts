@@ -17,14 +17,14 @@ describe("a measured Y band on a shrunk page", () => {
   ];
 
   it("keeps the numbers, and the title too at a smaller size", () => {
-    const left = { ...frame(0), out: { l: 0, t: 0, r: 25, b: 0 } };
+    const left = { ...frame(0), out: { l: 0, t: 0, r: 5, b: 0 } };
     const plan = framedBandPlan([left, frame(70)], rectsAt)!;
     expect(plan.yDrop).toEqual([0, 0]);
     expect(plan.yFit?.[1]).toBeLessThan(1);
   });
 
   it("gives up the title, not the numbers, where no title size fits", () => {
-    const left = { ...frame(0), out: { l: 0, t: 0, r: 34, b: 0 } };
+    const left = { ...frame(0), out: { l: 0, t: 0, r: 25, b: 0 } };
     const plan = framedBandPlan([left, frame(70)], rectsAt)!;
     expect(plan.yDrop).toEqual([0, DROP_TITLE]);
   });

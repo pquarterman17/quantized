@@ -8,8 +8,10 @@ keeps them as they were. Pure layer: mutates the passed figure.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from itertools import combinations
 from typing import Any
 
+import numpy as np
 from matplotlib.ticker import FuncFormatter
 from matplotlib.transforms import offset_copy
 
@@ -60,9 +62,24 @@ def _clear(boxes: Sequence[Any], gap: float) -> bool:
     return not any(_touch(a, b, gap) for i, a in enumerate(boxes) for b in boxes[i + 1:])
 
 
+def _most(numbers: list[tuple[float, Any, Any]], gap: float, more_than: int) -> list[int]:
+    """Three numbers that do not touch (else two), where there are more than ``more_than`` such:
+    the rim's and the centre's by preference, spread as evenly as they allow."""
+    last = len(numbers) - 1
+    for size in range(3, more_than, -1):
+        for some in sorted(
+            combinations(range(last + 1), size),
+            key=lambda c: (0 not in c, last not in c, max(np.diff(c))),
+        ):
+            if _clear([numbers[i][1] for i in some], gap):
+                return list(some)
+    return []
+
+
 def _choose(numbers: list[tuple[float, Any, Any]], gap: float) -> list[int]:
     """The numbers to drop: the rim's stays, then the centre's where it is clear of the rim's, then
-    every ``m``-th ring inwards with the smallest ``m`` at which none touches."""
+    every ``m``-th ring inwards with the smallest ``m`` at which none touches. That leaving fewer
+    than three, any three (or two) that clear each other stay instead."""
     count = len(numbers)
     rim, centre = 0, count - 1
     ends = [rim]
@@ -75,6 +92,8 @@ def _choose(numbers: list[tuple[float, Any, Any]], gap: float) -> list[int]:
             break
     else:
         kept = ends
+    if len(kept) < 3:
+        kept = _most(numbers, gap, len(kept)) or kept
     return [i for i in range(count) if i not in kept]
 
 

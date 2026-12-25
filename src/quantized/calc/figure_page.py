@@ -69,6 +69,7 @@ from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_auto_labels import clear_auto_labels, letters_collide
 from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
+from quantized.calc.figure_page_label_guard import guard_page_labels, title_note
 from quantized.calc.figure_page_labels import clear_labels_of_titles
 from quantized.calc.figure_page_note_page import keep_notes_on_page
 from quantized.calc.figure_page_panel_labels import _LABEL_TEMPLATES, panel_label
@@ -441,6 +442,8 @@ def render_figure_page(
             if free_placement:  # two panels' end numbers on one spot: the lower one's is left off
                 fpt.hide_touching_ticks(fig)
                 draw_panel_titles(fig, ordered, st.font_size, background)
+            if free_placement or mixed:  # measured: no number or title on a neighbour's frame
+                guard_page_labels(fig)
             return fig
 
         fig = finish(fig)
@@ -461,6 +464,9 @@ def render_figure_page(
             fig = fpt.settle_text(fig, ordered, redo, fpb.BAND_FLOOR, fpb.BAND_STEP)
         if free_placement:  # text still on text or off the page: said, never hidden
             for note in fpt.page_text_notes(fig, ordered, label_format):
+                note_figure_warning(note)
+        elif mixed and (cells := getattr(fig, "qz_page_axes", None)):
+            for note in title_note(fig, cells[0], [str(i + 1) for i in range(len(cells[0]))]):
                 note_figure_warning(note)
         face: dict[str, Any] = {}
         if background:  # the page's colour behind the panels (their axes keep theirs)

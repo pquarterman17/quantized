@@ -25,6 +25,7 @@ from dataclasses import replace
 from typing import Any, NamedTuple
 
 from quantized.calc.figure_page_bands import BandPlan
+from quantized.calc.figure_page_label_guard import number_notes, title_note
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
 from quantized.calc.figure_page_panel_labels import panel_label
 
@@ -283,7 +284,9 @@ def page_text_notes(fig: Any, panels: Sequence[Any], label_format: str) -> list[
     names = [n if n else str(i + 1) for i, n in enumerate(names)]
     return [
         *plan_notes(getattr(fig, "qz_band_plan", None), names),
+        *number_notes(fig, held[0], names),
         *_title_note(fig, names, panels),
+        *title_note(fig, held[0], names),
         *text_issues(fig, held[0], names, _skipped(panels)),
     ]
 
@@ -348,11 +351,7 @@ def plan_notes(plan: Any, names: Sequence[str]) -> list[str]:
         )
     for i, name in enumerate(names[: len(plan.x_drop)]):
         for axis, drop in (("X", plan.x_drop[i]), ("Y", plan.y_drop[i])):
-            if drop & 2:  # fpb.DROP_TITLE
-                notes.append(
-                    f"Panel {name}: the {axis} axis title was left off, there was no room."
-                )
-            elif drop & 1:  # fpb.DROP_TICKS
+            if drop & 1 and not drop & 2:  # fpb.DROP_TICKS (DROP_TITLE: guard.title_note)
                 notes.append(
                     f"Panel {name}: the {axis} axis numbers were left off, there was no room "
                     "beside the panel. Move the panels apart or make them smaller to show them."

@@ -166,9 +166,18 @@ export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: reado
       (drop & DROP_TITLE ? 0 : fit * (drop & DROP_LINES ? Math.max(0, total * (1 - tick) - extra) * r : titleBand(total * (1 - tick), extra, s, r)));
     const band = (total: number, raw: AxisRaw | undefined, tick: number, drop: number, horizontal: boolean, extra: number, fit: number): number =>
       raw ? exactBand(total, raw, s, drop, k, horizontal, extra, fit) : part(total, tick, drop, extra, fit);
-    const yr = f.yRaw?.size === MEASURED ? { ...f.yRaw, size: Math.max(0, f.out.l - f.yRaw.labelSize) } : f.yRaw;
+    // a MEASURED band as `scaledAxis` draws it: the numbers at their drawn font, the tick and gap, then the title's own part
+    const measured = (total: number, a: AxisRaw, drop: number, extra: number, fit: number): number => {
+      if (s >= 1 && !drop && fit >= 1) return total;
+      const raw = { ...a, size: Math.max(0, total - a.labelSize) };
+      const text = Math.max(0, raw.size - (a.tick ?? UPLOT_TICK) - a.gap);
+      const tick = a.tick === null ? UPLOT_TICK : Math.round(a.tick * s);
+      const numbers = drop & DROP_TICKS ? 4 : Math.ceil((text * Math.max(6, Math.round(a.font * s))) / a.font + tick + Math.round(a.gap * s));
+      return numbers + axisBandPx(raw, s, drop, k, false, extra, fit) - (drop & DROP_TICKS ? 4 : Math.max(8, Math.round(raw.size * r)));
+    };
+    const yExtra = extraLinesPx(f.yLines, f.yTitlePx);
     return {
-      l: band(f.out.l, yr, f.yTick, yDrop[i] ?? 0, false, extraLinesPx(f.yLines, f.yTitlePx), yFit[i] ?? 1),
+      l: f.yRaw?.size === MEASURED ? measured(f.out.l, f.yRaw, yDrop[i] ?? 0, yExtra, yFit[i] ?? 1) : band(f.out.l, f.yRaw, f.yTick, yDrop[i] ?? 0, false, yExtra, yFit[i] ?? 1),
       t: f.out.t,
       r: f.out.r * r,
       b: band(f.out.b, f.out.b > 0 ? f.xRaw : undefined, f.xTick, xDrop[i] ?? 0, true, extraLinesPx(f.xLines, f.xTitlePx), xFit[i] ?? 1),

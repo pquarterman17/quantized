@@ -386,6 +386,7 @@ def scale_axes(
         if drop & DROP_TICKS:
             ax.tick_params(axis=which, **{"labelbottom" if which == "x" else "labelleft": False})
         if drop & DROP_TITLE:
+            axis._qz_title = axis.label.get_text()  # figure_page_label_guard
             axis.label.set_text("")
         elif drop & DROP_LINES:
             flat = " ".join(str(axis.label.get_text()).split("\n"))

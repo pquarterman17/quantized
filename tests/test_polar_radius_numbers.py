@@ -68,3 +68,16 @@ def test_the_centre_number_stands_off_the_crossing_spokes(monkeypatch: pytest.Mo
     box = note.get_window_extent(fig.canvas.get_renderer())
     cx, cy = ax.transData.transform((0.0, ax.get_rmin()))
     assert box.x0 > cx and box.y0 > cy
+
+
+def test_three_numbers_stay_where_three_fit() -> None:
+    from matplotlib.transforms import Bbox
+
+    from quantized.calc.figure_polar_labels import _choose
+
+    # outermost first: the centre's touches its neighbour, and no every-m-th ring leaves three
+    spans = [(100, 110), (82, 92), (90, 100.5), (60, 70), (65, 75)]
+    boxes = [Bbox.from_extents(0, a, 10, b) for a, b in spans]
+    numbers = [(float(5 - i), box, None) for i, box in enumerate(boxes)]
+    kept = [i for i in range(len(numbers)) if i not in _choose(numbers, 1.0)]
+    assert len(kept) >= 3 and kept[0] == 0
