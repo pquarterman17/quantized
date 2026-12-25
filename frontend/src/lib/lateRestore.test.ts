@@ -16,7 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "../store/useApp";
 import { useToasts } from "../store/toasts";
-import { autosaveHealth, autosaveRestoreSettled, PENDING_RECOVERY_KEY, setAutosaveBackend } from "./autosave";
+import { autosaveHealth, PENDING_RECOVERY_KEY, setAutosaveBackend } from "./autosave";
+import { autosaveRestoreSettled } from "./autosavePins";
 import { memoryBackend } from "./autosaveBackend";
 import { appendRecovered, discardRecovered, offerLateRestore, reofferLateRestore, replaceRecovered, resetLateRestore } from "./lateRestore";
 import { buildLibraryHierarchy, type LibraryNodeKey } from "./libraryHierarchy";

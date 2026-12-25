@@ -164,7 +164,7 @@ describe("applyKeepLastProject", () => {
 describe("applyCancelRecovery", () => {
   it("clears the pending prompt and touches nothing else — keeps both", () => {
     useRecoveryChoice.setState({ pending: prompt() });
-    applyCancelRecovery();
+    void applyCancelRecovery();
     expect(useRecoveryChoice.getState().pending).toBeNull();
     expect(useApp.getState().datasets).toEqual([]);
     expect(useApp.getState().currentProject).toBeNull();

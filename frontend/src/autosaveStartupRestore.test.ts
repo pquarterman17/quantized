@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startAutosaveRestore } from "./autosaveStartupRestore";
 import { applyCancelRecovery, applyKeepLastProject, applyRecoverAutosave } from "./lib/applyRecoveryChoice";
-import { autosaveHealth, autosaveRestorePending, autosaveRestoreSettled, setAutosaveBackend } from "./lib/autosave";
+import { autosaveHealth, autosaveRestorePending, setAutosaveBackend } from "./lib/autosave";
+import { autosaveRestoreSettled } from "./lib/autosavePins";
 import { memoryBackend } from "./lib/autosaveBackend";
 import { installSessionMarker, markSessionActive } from "./lib/sessionMarker";
 import type { Dataset } from "./lib/types";
@@ -96,7 +97,7 @@ describe("only Recover settles the pin in the startup recovery dialog (R5)", () 
   });
 
   it("Cancel keeps it", () => {
-    applyCancelRecovery();
+    void applyCancelRecovery();
     expect(autosaveHealth().restoreError).toBe("pending");
   });
 

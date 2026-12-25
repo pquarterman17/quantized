@@ -11,10 +11,11 @@ import "../store/moreActionsReady";
 import { reportAutosaveHealth } from "../store/autosaveStatus";
 import { useRecentProjects } from "../store/recentProjects";
 import { useRecoveryChoice } from "../store/recoveryChoice";
-import { notifyMigrationWarnings } from "../store/toasts";
+import { notifyMigrationWarnings, toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { stageWorkspaceRestore } from "../store/windowHydration";
-import { autosaveHealth, autosaveRestorePending, autosaveRestoreSettled, type loadAutosaveGeneration } from "./autosave";
+import { autosaveHealth, autosaveRestorePending, autosaveState, type loadAutosaveGeneration } from "./autosave";
+import { autosaveRestoreSettled, holdSession } from "./autosavePins";
 import { shouldOfferRecoveryChoice, type LastProjectRef } from "./recoveryChoice";
 import { decideStartup } from "./startupDecision";
 import { workflowPrefsSlot } from "./workflowPrefs";
@@ -43,7 +44,7 @@ function offerLater(picked: NonNullable<Picked>): void {
 /** Hold a session for the welcome screen's "Restore last session" card. */
 function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean): void {
   void import("./lateRestore").then(
-    (m) => m.holdForWelcome(picked, crashed),
+    (m) => m.holdForWelcome(picked, crashed, picked.carried?.at === picked.at ? undefined : picked.carried),
     (e: unknown) => {
       autosaveRestorePending(`Couldn't hold the previous session (${why(e)}) — reload to try again; it is kept`);
       report();
@@ -56,6 +57,7 @@ function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean): void
  *  — then it is only offered. A recovery carried over from the previous page
  *  is offered too, beside this page's newest save (review F2). */
 export function applyRestored(picked: Picked, contended: boolean, unclean: boolean, setStatus: (msg: string) => void): void {
+  if (autosaveState.unreadable) toast("An autosaved session could not be read (saved by a newer version, or damaged). It is kept in this browser.", "danger");
   const carried = picked?.carried;
   const onlyCarried = carried !== undefined && carried.at === picked?.at;
   // A carried-over recovery is never applied silently (it asks); on the welcome
@@ -65,7 +67,7 @@ export function applyRestored(picked: Picked, contended: boolean, unclean: boole
   // A session held for the welcome screen is the newest; the older carried one
   // stays pinned in storage behind it, offered again once this one is answered.
   if (carried && !onlyCarried && !held) {
-    autosaveRestorePending("The previous session's autosave is waiting: choose Append, Replace or Discard", carried.at + 1);
+    holdSession("The previous session's autosave is waiting: choose Append, Replace or Discard", carried.at + 1);
     report();
     offerLater(carried);
   }
@@ -92,6 +94,9 @@ function restorePicked(picked: Picked, contended: boolean, unclean: boolean, set
   // lib/recoveryChoice.ts's header. Its Recover choice settles the pin
   // (lib/applyRecoveryChoice.ts); Cancel and Keep leave it.
   if (action === "recovery-dialog") {
+    // Pinned and marked while the question is open, so no answer but Recover lets it rotate out.
+    holdSession("The previous session's autosave is waiting: choose what to recover", autosaveAt + 1);
+    report();
     useRecoveryChoice.getState().offerRecovery({ workspace: restored, autosaveAt, datasetCount: n, lastProject: lastProject as LastProjectRef });
     return false;
   }

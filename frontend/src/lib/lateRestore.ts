@@ -32,7 +32,8 @@ import { useHeldRestore } from "../store/heldRestore";
 import { toast, useToasts } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
 import { onWorkspaceReplace } from "../store/workspaceReplace";
-import { autosaveHealth, autosaveRestorePending, autosaveRestoreSettled } from "./autosave";
+import { autosaveHealth, autosaveRestorePending } from "./autosave";
+import { autosaveRestoreSettled, holdSession } from "./autosavePins";
 import { needsReplaceConfirm, replaceConfirmMessage, replaceWorkspace } from "./openWorkspaceReplace";
 import type { LoadedWorkspace } from "./workspace";
 
@@ -43,6 +44,13 @@ interface Held {
   appended?: boolean;
 }
 let held: Held | null = null;
+/** An older unanswered session, asked about after the held one. */
+let older: Held | null = null;
+function offerOlder(): void {
+  const next = older;
+  older = null;
+  if (next) offerLateRestore(next);
+}
 /** The held session came from a crash (kept across Append, which re-sets `held`). */
 let heldCrashed = false;
 
@@ -76,7 +84,7 @@ onWorkspaceReplace(() => {
 /** Hold `picked` and ask. The pin stays until Discard or a Replace. */
 export function offerLateRestore(picked: Held): void {
   setHeld({ workspace: picked.workspace, at: picked.at }, false);
-  autosaveRestorePending(PENDING, picked.at + 1);
+  holdSession(PENDING, picked.at + 1);
   report();
   reofferLateRestore();
 }
@@ -88,9 +96,10 @@ const WELCOME_PENDING = "The previous session was not reopened: restore it from 
  *  `replaceRecovered`; the status bar's label re-opens the full prompt. The pin
  *  (`pinBefore` = now) keeps EVERY generation from before this session out of
  *  the rotation until Replace or Discard, so nothing is deleted automatically. */
-export function holdForWelcome(picked: Held, crashed: boolean): void {
+export function holdForWelcome(picked: Held, crashed: boolean, carried?: Held): void {
+  older = carried ?? null;
   setHeld({ workspace: picked.workspace, at: picked.at }, crashed);
-  autosaveRestorePending(WELCOME_PENDING);
+  holdSession(WELCOME_PENDING, picked.at + 1);
   report();
 }
 
@@ -131,6 +140,7 @@ export async function replaceRecovered(): Promise<boolean> {
   autosaveRestoreSettled();
   report();
   toast("Replaced the workspace with the recovered previous session (Ctrl+Z undoes it)", "info");
+  offerOlder();
   return true;
 }
 
@@ -150,6 +160,7 @@ export async function discardRecovered(): Promise<boolean> {
   autosaveRestoreSettled();
   report();
   toast("Discarded the recovered previous session", "info");
+  offerOlder();
   return true;
 }
 
@@ -238,5 +249,6 @@ function placement(ws: LoadedWorkspace, st: AppState, joined: ReadonlySet<string
 
 /** Test seam. */
 export function resetLateRestore(): void {
+  older = null;
   setHeld(null);
 }
