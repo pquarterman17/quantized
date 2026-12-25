@@ -8,6 +8,7 @@
 import { DATASET_DND, WORKBOOK_DND } from "./dnd";
 import { dropOntoGraph } from "../Stage/graphDrop";
 import { idList } from "../../lib/dndIds";
+import { isElement } from "../../lib/ownDocument";
 import { is2DMap } from "../../lib/mapdata";
 import { currentGraphTarget } from "../../lib/addToGraph";
 import { toast } from "../../store/toasts";
@@ -45,7 +46,7 @@ function hide(): void {
 function show(panel: Element, text: string): void {
   if (shown?.parentElement !== panel) {
     hide();
-    shown = document.createElement("div");
+    shown = panel.ownerDocument.createElement("div");
     shown.className = "qzk-graph-drop-add qzk-stage-drop";
     shown.setAttribute("role", "status");
     panel.appendChild(shown);
@@ -58,7 +59,7 @@ function show(panel: Element, text: string): void {
 function panelFor(e: DragEvent): Element | null {
   const types = e.dataTransfer?.types;
   if (e.defaultPrevented || !types || !(types.includes(DATASET_DND) || types.includes(WORKBOOK_DND))) return null;
-  const at = e.target instanceof Element ? e.target : null;
+  const at = isElement(e.target) ? e.target : null;
   const tile = at?.closest(".qzk-wl-body");
   if (tile) return tile.hasAttribute("data-graph-drop") || tile.querySelector("[data-map-host]") ? tile : null;
   const panel = at?.closest(".qzk-stage-panel");
@@ -91,7 +92,7 @@ function onDrop(e: DragEvent): void {
 /** A multi-selection dropped where only one dataset fits (an empty canvas, a
  *  title bar): say so. Capture phase, as those targets stop the event. */
 function onDropOne(e: DragEvent): void {
-  if (!idList(e.dataTransfer?.getData(WORKBOOK_DND) ?? "") || !(e.target instanceof Element)) return;
+  if (!idList(e.dataTransfer?.getData(WORKBOOK_DND) ?? "") || !isElement(e.target)) return;
   if (e.target.closest("[data-graph-drop], .qzk-stage")) return;
   if (e.target.closest(".qzk-wincanvas-frames, .qzk-plotwin-titlebar")) toast("Only the row you dragged was used: that target takes one dataset.", "info");
 }
@@ -102,9 +103,9 @@ let watching = false;
 export function watchStageDrop(): void {
   if (watching) return;
   watching = true;
-  document.addEventListener("dragover", onDragOver);
-  document.addEventListener("drop", onDrop);
-  document.addEventListener("drop", onDropOne, true);
-  document.addEventListener("dragend", hide, true);
-  document.addEventListener("pointerdown", hide, true); // a source row scrolled away sends no dragend
+  document.addEventListener("dragover", onDragOver); // own-document: main-only (the main graph; popped-out windows drop on their own frames)
+  document.addEventListener("drop", onDrop); // own-document: main-only (the main graph; popped-out windows drop on their own frames)
+  document.addEventListener("drop", onDropOne, true); // own-document: main-only (the main graph; popped-out windows drop on their own frames)
+  document.addEventListener("dragend", hide, true); // own-document: main-only (the main graph; popped-out windows drop on their own frames)
+  document.addEventListener("pointerdown", hide, true); // own-document: main-only (the main graph; popped-out windows drop on their own frames)
 }

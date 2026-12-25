@@ -48,13 +48,13 @@ interface SourceProps {
 }
 
 /** A small badge under the pointer naming how many rows are moving. */
-function countBadge(dt: DataTransfer, n: number): void {
+function countBadge(doc: Document, dt: DataTransfer, n: number): void {
   if (!dt.setDragImage) return;
-  const badge = document.createElement("div");
+  const badge = doc.createElement("div");
   badge.className = "qzk-drop-label";
   badge.style.top = "-100px";
   badge.textContent = `${n} items`;
-  document.body.appendChild(badge);
+  doc.body.appendChild(badge);
   dt.setDragImage(badge, -12, -8);
   setTimeout(() => badge.remove(), 0);
 }
@@ -86,7 +86,7 @@ export function useRowDragSource(
       else if (subject.kind === "workbook") dt.setData(WORKBOOK_DND, subject.id);
       dt.effectAllowed = "move";
       watchStageDrop();
-      if (ids) countBadge(dt, ids.length);
+      if (ids) countBadge(row.ownerDocument, dt, ids.length);
       setActiveDrag({ kind: subject.kind, id: subject.id, ...(subject.datasetId ? { datasetId: subject.datasetId } : {}), ...(ids ? { ids } : {}) });
     },
     onDragEnd: () => setActiveDrag(null),
@@ -147,7 +147,7 @@ export function useRowDrop(key: LibraryNodeKey | null, enabled: boolean, onInto?
             {cue.text}
           </div>
         </>,
-        document.body,
+        document.body, // own-document: main-only (the Library is the main window's fixed column)
       ),
     dropProps: {
       onDragOver: (e: React.DragEvent) => {
@@ -168,7 +168,7 @@ export function useRowDrop(key: LibraryNodeKey | null, enabled: boolean, onInto?
         });
       },
       onDragLeave: (e: React.DragEvent) => {
-        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setCue(null);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setCue(null);
       },
       onDrop: (e: React.DragEvent) => {
         setCue(null);

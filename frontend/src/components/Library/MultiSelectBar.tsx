@@ -37,7 +37,7 @@ export default function MultiSelectBar() {
   // scroll by what it covers.
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const row = document.activeElement?.closest("[data-ds-id]");
+    const row = bar.current?.ownerDocument.activeElement?.closest("[data-ds-id]");
     if (row && bar.current) revealAboveFoot(row);
   }, [selectedIds]);
   if (n < 2) return null;

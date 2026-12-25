@@ -6,6 +6,7 @@
 import { addToCurrentGraph, addToGraphBlock } from "../../lib/addToGraph";
 import { stateNow } from "../../store/importNow";
 import { useApp, type AppState } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   /** The datasets this row stands for. */
@@ -19,8 +20,9 @@ export default function RowAddButton({ ids, name, tabIndex }: Props) {
   const why = useApp((s) => addToGraphBlock(ids(s)));
   const label = `Add ${name} to current graph`;
   return (
-    <button
+    <Button
       type="button"
+      variant="bare"
       className="qzk-add-btn"
       tabIndex={tabIndex}
       aria-label={label}
@@ -33,6 +35,6 @@ export default function RowAddButton({ ids, name, tabIndex }: Props) {
       onDoubleClick={(e) => e.stopPropagation()}
     >
       +
-    </button>
+    </Button>
   );
 }
