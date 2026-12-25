@@ -216,6 +216,30 @@ def observation_variance_on_grid(
     return np.asarray(np.interp(xg, ux, mean_v), dtype=float)
 
 
+def _column(
+    model_fcn: Any, x: Any, p: Any, j: int, step: float, y0: Any
+) -> Any:
+    """Forward difference in parameter ``j``. The step shrinks while the model is
+    visibly curved over it: an unidentified parameter has a huge standard error,
+    and a step that size gave bands thousands of times too wide."""
+    floor, first = abs(float(p[j])) * 1e-7, step
+    for _ in range(12):
+        hi, lo = p.copy(), p.copy()
+        hi[j] += step
+        lo[j] -= step
+        up = np.asarray(model_fcn(x, hi), dtype=float)
+        down = np.asarray(model_fcn(x, lo), dtype=float)
+        bend, rise = np.abs(up - 2.0 * y0 + down), np.abs(up - down)
+        if np.all(np.isfinite(up)) and np.nanmax(bend) <= 1e-5 * np.nanmax(rise):
+            break
+        if step * 0.1 <= floor or step * 0.1 == 0.0:
+            break
+        step *= 0.1
+    if step < first and np.all(np.isfinite(down)):  # a curved column: central
+        return np.asarray((up - down) / (2.0 * step), dtype=float)
+    return np.asarray((up - y0) / step, dtype=float)
+
+
 def fit_bands(
     x_grid: ArrayLike,
     model_fcn: ModelFn,
@@ -264,13 +288,15 @@ def fit_bands(
     y_fit = np.asarray(model_fcn(xg, pp), dtype=float)
     # The step follows the parameter's own size, or its standard error when it
     # is near zero. A fixed floor of 1e-10 was 10 % of a 1 ns lifetime in seconds.
-    dp = np.maximum(np.abs(pp) * 1e-7, np.sqrt(np.maximum(np.diag(cov), 0.0)) * 1e-5)
+    # An unidentified parameter has a huge error: its own size caps the step.
+    size = np.abs(pp)
+    from_se = np.sqrt(np.maximum(np.diag(cov), 0.0)) * 1e-5
+    from_se = np.where(size > from_se * 0.1, np.minimum(from_se, size * 1e-4), from_se)
+    dp = np.maximum(size * 1e-7, from_se)
     dp = np.where(dp > 0, dp, 1e-10)
     jac = np.zeros((m, p_count))
     for j in range(p_count):
-        p_plus = pp.copy()
-        p_plus[j] += dp[j]
-        jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
+        jac[:, j] = _column(model_fcn, xg, pp, j, float(dp[j]), y_fit)
 
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))

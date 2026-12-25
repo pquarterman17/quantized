@@ -202,3 +202,15 @@ def test_band_of_a_tiny_parameter_matches_the_delta_method(tau: float) -> None:
     jac = np.array([np.exp(-x / tau), 2.0 * x / tau**2 * np.exp(-x / tau)]).T
     half = student_t.ppf(0.975, 18) * np.sqrt(np.sum((jac @ cov) * jac, axis=1))
     np.testing.assert_allclose(out["ciHi"] - out["yFit"], half, rtol=1e-5)
+
+
+def test_bands_of_an_unidentified_parameter_use_a_local_slope() -> None:
+    """A huge standard error must not set the difference step: exp(x/tau) was
+    differenced over a step thousands of times tau."""
+    x = np.linspace(0.0, 10.0, 21)
+    p = np.array([2.0])
+    cov = np.array([[1e16]])
+    bands = fit_bands(x, lambda xx, pp: np.exp(-xx / pp[0]), p, cov, 21, 1)
+    half = np.asarray(bands["ciHi"]) - np.asarray(bands["yFit"])
+    slope = np.exp(-x / 2.0) * x / 4.0  # d/dtau exp(-x/tau) at tau = 2
+    np.testing.assert_allclose(half, student_t.ppf(0.975, 20) * slope * 1e8, rtol=1e-3, atol=1e-3)
