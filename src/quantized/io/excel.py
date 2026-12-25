@@ -22,6 +22,7 @@ from openpyxl.packaging.relationship import get_dependents
 from openpyxl.utils.exceptions import InvalidFileException
 
 from quantized.datastruct import DataStruct
+from quantized.io._excel_grid import read_grid
 from quantized.io._column_marker import apply_marker, find_marker
 from quantized.io._date_columns import describe_date_columns
 from quantized.io._delimited_layout import (
@@ -198,33 +199,6 @@ def _check_parts(path: Path) -> None:
                 )
 
 
-def _read_grid(worksheet: Any, name: str, max_rows: int | None = None) -> list[list[Any]]:
-    """The sheet's cells as rows with trailing blanks trimmed (the first
-    ``max_rows`` only, when given).
-
-    The ``<dimension>`` tag is ignored: openpyxl pads every row to its width,
-    and a wrong ``A1:XFD...`` tag would refuse a 2-column sheet past ~2,048
-    rows. Two counts stay under ``MAX_CELLS``: the cells read (each row at
-    least one, so a run of missing rows counts), and rows x widest trimmed
-    row, the grid the import pads them to."""
-    worksheet.reset_dimensions()
-    grid: list[list[Any]] = []
-    scanned = 0
-    width = 1
-    for row in worksheet.iter_rows(values_only=True):
-        if max_rows is not None and len(grid) >= max_rows:
-            break
-        scanned += max(1, len(row))
-        end = len(row)
-        while end and row[end - 1] is None:
-            end -= 1
-        width = max(width, end)
-        if scanned > MAX_CELLS or (len(grid) + 1) * width > MAX_CELLS:
-            raise ValueError(f"{name}: sheet spans more than {MAX_CELLS} cells")
-        grid.append(list(row[:end]))
-    return grid
-
-
 def _open_workbook(path: Path, handle: Any) -> Any:
     """``openpyxl``'s read-only workbook on ``handle``, behind the part-size check."""
     try:
@@ -252,7 +226,7 @@ def sheet_titles(path: Path) -> list[str]:
 def read_sheet(
     path: Path, sheet: int | str = 0, *, max_rows: int | None = None
 ) -> tuple[str, list[list[Any]]]:
-    """A sheet's title and bounded rows (``_read_grid``), behind the part-size
+    """A sheet's title and bounded rows (``_excel_grid.read_grid``), behind the part-size
     check. The one way any parser reads a workbook (``io/sims.py`` too).
 
     Raises ``ValueError`` for an unreadable, damaged or over-cap workbook."""
@@ -263,7 +237,7 @@ def read_sheet(
         workbook = _open_workbook(path, handle)
         try:
             worksheet = workbook[sheet] if isinstance(sheet, str) else workbook.worksheets[sheet]
-            return worksheet.title, _read_grid(worksheet, path.name, max_rows)
+            return worksheet.title, read_grid(worksheet, path.name, max_rows, MAX_CELLS)
         except CORRUPT_ARCHIVE_ERRORS as exc:  # the worksheet is streamed: damage shows up here
             raise ValueError(f"{path.name}: damaged worksheet data ({exc})") from exc
         finally:
