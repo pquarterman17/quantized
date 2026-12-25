@@ -33,7 +33,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
-__all__ = ["fit_metrics", "information_criteria", "negligible_ss"]
+__all__ = ["exact_fit_ss", "fit_metrics", "information_criteria", "negligible_ss"]
 
 
 def negligible_ss(values: ArrayLike) -> float:
@@ -47,6 +47,19 @@ def negligible_ss(values: ArrayLike) -> float:
     v = np.asarray(values, dtype=float)
     peak = float(np.max(np.abs(v))) if v.size else 0.0
     return v.size * (16 * float(np.finfo(float).eps) * peak) ** 2
+
+
+def exact_fit_ss(y: ArrayLike) -> float:
+    """Largest unweighted residual sum of squares that still counts as an exact fit of ``y``.
+
+    The simplex stops at about 1e-10 of a parameter, far above the round-off of
+    :func:`negligible_ss`: a fit whose rms residual is 1e-9 of the data's spread is on the data.
+    """
+    v = np.asarray(y, dtype=float).ravel()
+    v = v[np.isfinite(v)]
+    if not v.size:
+        return 0.0
+    return max(negligible_ss(v), 1e-18 * float(np.sum((v - v.mean()) ** 2)))
 
 
 def information_criteria(chi_sq: float, n: int, k: int, sum_log_w: float = 0.0) -> dict[str, float]:

@@ -40,6 +40,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from .fit_metrics import exact_fit_ss
+
 __all__ = [
     "MIN_NOISE_POINTS",
     "NOISE_FACTOR",
@@ -234,9 +236,10 @@ def flag_stalled_user_start(
     (Origin's FarazdaghiHarris start ``a = -3975, b = 3977, c = 5e-6`` is a
     cancelling pair on one) and "converged" is false: ``exitFlag`` becomes 0 and
     ``warnings`` names the lower residual and the start that reached it.
-    ``auto_start`` is only called when the fit is poor. ``is_poor`` replaces the
-    single-curve :func:`fit_is_poor` test for a fit of several curves at once
-    (the global fit pools the noise floor of every dataset). ``use_catalogue``
+    ``auto_start`` is only called when the fit is poor. An unweighted fit that lies on the data
+    to nine digits has not stalled, however much closer another start comes.
+    ``is_poor`` replaces the single-curve :func:`fit_is_poor` test for a fit of several curves
+    at once (the global fit pools the noise floor of every dataset). ``use_catalogue``
     False (a custom equation has no catalogue start) tries the automatic start only.
     ``extra_starts`` are further ``(label, start())`` alternatives, tried last and built only when
     needed (a global fit that mixes registry and equation members has a catalogue row for the
@@ -246,6 +249,8 @@ def flag_stalled_user_start(
     if result["exitFlag"] == 0 or not poor(result):
         return result
     own = _ssr(result)
+    if not weighted and own <= exact_fit_ss(y):
+        return result
     try:
         candidates = [("automatic", list(auto_start()))]
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
