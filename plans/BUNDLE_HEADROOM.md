@@ -4383,6 +4383,19 @@ Found with a per-import-edge reachability scan over a `--sourcemap` build (bytes
 - **`clearOfNumbers`** (`lib/pageLabelNumbers.ts` -> `lib/pageLabelNumbersEdit.ts`, its one caller).
 - Bodies moved verbatim; found with the slice 42 scan. Next on that list: `lib/nameTail.splitNameTail` (0.8 kB), `lib/errorRoles.incompleteAsymmetricPairs`, `lib/focusedDoc.trackDocument`, `lib/titleLook.withLook`, `lib/panelFrame.frameOf` (about 0.5 kB each).
 
+### Slice 44 — six modules the startup chunk never read, pin lowered to 816,042 — **DONE (2026-12-24)**
+
+**No code moved: `treeshake.moduleSideEffects` in `vite.config.ts` names modules whose unused re-export the bundler could not drop on its own.** They are re-exported by a startup module, nothing at startup reads them, and something they import has work to do at load, so the whole module was written into the startup chunk. An architecture test holds each to imports and declarations only.
+
+| Step (clean `npm ci`, exact bytes) | Eager B | Delta |
+|---|---|---|
+| `cbaac7f40` (parent) | 818,580 | |
+| + `ButtonSelect`, `apiLazy`, `axisDivideReserve`, `clipboardExtras` (takes `csvCell` too) | 815,775 | -2,805 |
+| + `apiFitModel` (takes `fitSolverBody`) | 815,469 | -306 |
+| + `plotviewDecor` (takes `shapeMeasureFields`) | 811,087 | -4,382 |
+
+Pin 818,692 -> 816,042. First use: each module now arrives in the chunk of whatever first needs it, fetched with that chunk, so there is no extra request on a path that did not already load one. To find more: a module in the startup set that no startup module imports by name, only re-exports.
+
 ## What this does NOT change
 
 Vendor is 26% and fixed. `useApp.ts` at 36.5 kB is the largest app module and

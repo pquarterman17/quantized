@@ -45,6 +45,13 @@ import { fileURLToPath } from "node:url";
 
 /** Eager JS budget in bytes: entry + modulepreloads.
  *
+ *  2026-12-24 (bundle diet slice 44, `plans/BUNDLE_HEADROOM.md`) - pin
+ *  LOWERED 818,692 -> 816,042. Six modules that nothing at startup reads were
+ *  written into the startup chunk; `vite.config.ts` now says they are
+ *  side-effect free. Measured 818,580 -> 811,087 B (`npm ci`-fresh). The pin
+ *  is the earlier value, not `measured + 1,024`: the room is for the branches
+ *  waiting to merge.
+ *
  *  2026-12-24 (bundle diet slice 43, `plans/BUNDLE_HEADROOM.md`) - pin LOWERED
  *  817,905 -> 816,042, back to where it stood before the raise below. The
  *  reader of stored axis formats (`lib/axisFormatRead.ts`) and the page-label
@@ -2004,7 +2011,7 @@ import { fileURLToPath } from "node:url";
  *   parent (the stack before the Library)      814,487
  *   Library merged                             817,668   (+3,181)
  */
-const EAGER_JS_BUDGET = 818_692;
+const EAGER_JS_BUDGET = 816_042;
 
 /** Lower the pin once the measurement drops more than this far below it —
  *  otherwise a real extraction silently leaves headroom for the next one to
