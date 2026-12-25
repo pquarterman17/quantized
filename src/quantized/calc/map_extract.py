@@ -110,6 +110,14 @@ def extract_pixel(
             + "; ".join(sorted({n for n in notes if n}))
         )
     first = maps[0][1]
+
+    def shared(units: list[str]) -> str:
+        """The first map's unit, or none when another map's (allowed) unit is a different one."""
+        return units[0] if len({_unit_key(u) for u in units if u}) < 2 else ""
+
+    x_unit = shared([g.x_unit for _, g in maps])
+    y_unit = shared([g.y_unit for _, g in maps])
+    z_unit = shared([g.z_unit for _, g in maps])
     table = np.column_stack([np.arange(len(maps), dtype=float), vals])
     meta: dict[str, Any] = {
         "extract": {
@@ -124,7 +132,7 @@ def extract_pixel(
         np.arange(1, len(maps) + 1, dtype=float),
         table,
         labels=["Map", "Value", "Nearest value", f"Cell {first.x_label}", f"Cell {first.y_label}"],
-        units=["", first.z_unit, first.z_unit, first.x_unit, first.y_unit],
+        units=["", z_unit, z_unit, x_unit, y_unit],
         metadata=meta,
         cat_levels={0: tuple(names)},
     )

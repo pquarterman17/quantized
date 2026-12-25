@@ -32,3 +32,13 @@ def test_extract_compares_units_past_a_blank_first_map() -> None:
     maps = [(n, read_grid(_map(z, u, u, z_unit=n))) for n in ("", "V", "mV")]
     with pytest.raises(ValueError, match="units differ"):
         extract_pixel(maps, 1.0, 1.0)
+
+
+def test_a_column_of_mixed_units_carries_no_unit() -> None:
+    u, z = np.arange(4.0), np.ones((4, 4))
+    volts, millivolts = (
+        read_grid(_map(k * z, u, u, z_unit=n)) for k, n in ((1, "V"), (1000, "mV"))
+    )
+    mixed = extract_pixel([("a", volts), ("b", millivolts)], 1.0, 1.0, allow_mismatch=True)
+    assert mixed.units == ("", "", "", "um", "um")
+    assert extract_pixel([("a", volts), ("b", volts)], 1.0, 1.0).units[1:3] == ("V", "V")
