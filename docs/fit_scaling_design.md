@@ -240,8 +240,13 @@ No guard is removed or relaxed.
   old engine that is 1.7 times for a line at 1e-6 and up to 2.4 times for its
   bootstrap refits, and 0.6 times over the whole scale sweep, where the old engine
   often burnt its budget;
-* a start that fails at unit scale fails in other units too, even where the old
-  engine was lucky (a Hill amplitude started at 0 on data of 1e-9);
+* **a start that fails at unit scale now fails in other units too**, even where the previous
+  engine was lucky there, and like at unit scale the fit can be called converged. Seen
+  on y below 6e-5: an offset started at 0 under a baseline of 100 amplitudes or more
+  (logistic, decay, quadratic: 12 of 12 seeds right before, 0 to 2 now), a bounded
+  pseudo-Voigt with its offset started at 0 (eta stops at 1 in half the seeds), a Hill
+  amplitude started at 0. Starting the offset at the mean of y avoids the first two, as the
+  registry's automatic starts of these models do;
 * **a parameter without effect on ordinary data** (a decay over before the first point)
   can still get a small invented error, because its difference step grows past the
   parameter. Checking those steps too changed one registered model's errors and cost
@@ -362,3 +367,5 @@ flag in half the fits; the unchanged range now reaches that far.
 Round 11: bands far from zero were tested for round-off but not for the error of their
 difference columns (a power law beside a peak at 1e6 spans: 40 times too wide); and a
 position-like constant with a unit 1e11 times another lost all errors to the rank test.
+
+Round 12: nothing at medium or above from either reviewer; two entries of section 6 made exact.
