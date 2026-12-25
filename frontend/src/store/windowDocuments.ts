@@ -158,6 +158,7 @@ export function syncPlotWindow(
       });
   return {
     ...window,
+    ...(options.resetAxisBreaks && { pageId: undefined }), // another sheet: no longer the Origin page applied here
     title: document.name,
     datasetId: document.bindings.datasetId,
     view: figureDocumentToPlotView(document),

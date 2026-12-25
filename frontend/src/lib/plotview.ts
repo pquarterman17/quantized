@@ -378,8 +378,9 @@ export interface PlotWindow {
    *  snapshot's "frozen means frozen" convention. Absent on every other
    *  kind. Mirrors `snapshot`'s "kind-specific extra payload" shape. */
   panel?: { datasetIds: string[]; layout: PanelLayout; /** Which cells draw a legend (`lib/panelCells.ts`); absent = none. */ legend?: "first" | "all"; /** Each cell's own settings, by `cell:<sheet>#<n>` (lib/panelCells.ts). */ cellViews?: import("./panelViews").PanelViews; /** The Y channel each cell draws, parallel to `datasetIds`; null = the sheet's default curves (lib/panelChannelCells.ts). */ cellChannels?: (number | null)[] };
-  /** kind:"map" only: the Origin figure entry (`OriginFigureEntry.id`) whose page look this map window shows, for a matrix
-   *  that several pages draw (`lib/mapPageView.ts`). Optional: absent, the look is the dataset's single page, if it has one. */
+  /** The Origin figure entry (`OriginFigureEntry.id`) of the page this window shows. kind:"map": whose page look, for a matrix that
+   *  several pages draw (`lib/mapPageView.ts`); absent, the dataset's single page, if it has one. kind:"plot": the page last applied
+   *  here (`lib/originSamePage.ts`), which tells the user's own work on that page from another page's. */
   pageId?: string;
 }
 
