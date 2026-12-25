@@ -96,8 +96,8 @@ def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool 
     placed = bool(ov.get("margins"))
     follows = not placed and (default_tight or page_pad_rect(ov) is not None)
     lay = (lambda: _lay_out(fig, ov, default_tight=default_tight)) if follows else None
-    fit_outside_legends(fig, placed=placed, lay=lay)
-    _lay_out(fig, ov, default_tight=default_tight)
+    if not fit_outside_legends(fig, placed=placed, lay=lay):  # a seated legend: laid out there
+        _lay_out(fig, ov, default_tight=default_tight)
     _arm_settle(fig, ov, default_tight=default_tight)
     fit_extra_axes(fig, ov, after_layout=True)  # frame, text and legend
     place_deferred_bars(fig)

@@ -40,10 +40,11 @@ _TOO_MANY = (
 
 def fit_outside_legends(
     fig: Any, *, placed: bool = False, lay: Callable[[], None] | None = None
-) -> None:
+) -> bool:
     """Fit every legend ``legend_kwargs`` hung outside the right or the top of its axes.
     ``placed``: the axes stand where typed margins put them and no layout follows. ``lay`` runs
-    the layout that will follow, for the legends above their frames to be measured against."""
+    the layout that will follow, for the legends above their frames to be measured against.
+    Returns whether it ran: the figure is then laid out, and that layout is not to run again."""
     for ax in fig.axes:
         leg = ax.get_legend()
         if leg is None or not leg.get_visible() or leg._bbox_to_anchor is None:
@@ -65,8 +66,9 @@ def fit_outside_legends(
             fit_outside_legend(fig, leg, placed=placed)
         elif leg._loc in _LOWER and at.y0 >= 1.0:
             fit_outside_legend(fig, leg, above=True, placed=placed)
-    if not any(getattr(a.get_legend(), "_qz_row", None) for a in fig.axes):  # figure_break's own
-        seat_before_layout(fig, lay)
+    if any(getattr(a.get_legend(), "_qz_row", None) for a in fig.axes):  # figure_break's own
+        return False
+    return seat_before_layout(fig, lay)
 
 
 def fit_placed(fig: Any, leg: Any, row: list[Any] | None = None) -> None:

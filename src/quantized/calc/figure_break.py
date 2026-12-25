@@ -367,7 +367,8 @@ def render_breaks_impl(
             make_room(fig, dragged)
             if x_title is not None:  # the row may have moved: its title stays under its middle
                 x_title.set_x((fig.subplotpars.left + fig.subplotpars.right) / 2)
-    seat_row_legend(fig, sup, placed=bool(ov.get("margins")))  # a legend above the whole row
     keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
+    # a legend above the whole row, once the row is where it stays: its floors are measured there
+    seat_row_legend(fig, sup, placed=bool(ov.get("margins")))
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)
