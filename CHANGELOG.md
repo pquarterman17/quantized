@@ -151,7 +151,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- **Reflectometry: Undo did nothing for an edit of the sample while a second magnetic domain was on.** (#2065)
+- **Reflectometry: Undo works while a second magnetic domain is on.** It did nothing for an edit of the sample, such as a typed thickness. (#2065)
 - **Origin `.opj` import: curves are drawn from the sheet the graph names.** A graph that plots columns of a second or later sheet (fit curves, for one) now draws those columns, with their own X, error bars and names, and no longer asks you to check them. Where that sheet's columns were not imported, the curve stays as before and the note says so. (#2064)
 - **Origin `.opj` import: more legends are read.** A legend Origin keeps in a text box (not the object named Legend) now captions its curves instead of leaving column letters, and formatting that wraps several entries no longer leaves a bracket or a code on a caption. (#2064)
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
