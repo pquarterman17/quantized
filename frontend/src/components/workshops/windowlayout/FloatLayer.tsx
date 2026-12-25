@@ -2,7 +2,7 @@
 // docked one. They reuse the existing move/resize machinery rather than a new
 // one: a plot window is the classic `PlotWindowFrame` at its own
 // `PlotWindow.geometry` (drag, resize, sibling snapping, title-bar buttons),
-// with the dock buttons added to its title bar; Style, Data and Analysis are each a
+// with the layout's own window controls in its title bar; Style, Data and Analysis are each a
 // `ToolWindow` at their own `toolWindowLayout` rect (`style`, `data`, `analysis`),
 // and an analysis tool is its classic frame at the rect classic mode uses for it,
 // portalled to the app root where every other tool window lives, so their
@@ -15,18 +15,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { BarWindow } from "../../../lib/barPlacement";
 import type { Dataset } from "../../../lib/types";
 import type { PlotWindow } from "../../../lib/plotview";
 import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
+import { useActionBar } from "../../../store/actionBar";
 import { useApp } from "../../../store/useApp";
 import { EDGE_GAP, PLOT_BAR_CLEAR, TOOL_W } from "../../../lib/windowLayout/visibility";
-import { floatKeyOf, focusRef, plotIdOf } from "../../../store/windowLayoutActions";
+import { floatKeyOf, focusRef, noteBarPress, plotIdOf } from "../../../store/windowLayoutActions";
 import { closeFromChrome } from "./chromeActions";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import PlotWindowFrame from "../../windows/PlotWindowFrame";
 import { AnalysisTitle } from "./AnalysisTitle";
 import { DataTitle } from "./DataWindow";
 import DockButtons from "./DockButtons";
+import WindowControls, { UnsavedMark } from "./WindowControls";
 import { dragFromPointerDown } from "./layoutDrag";
 import FloatingTool from "./FloatingTool";
 import { useClearOfTools } from "./useClearOfTools";
@@ -69,9 +72,11 @@ function FloatingPlot({
       datasetName={dataset?.name}
       datasetMeta={data ? { channels: data.labels.length, rows: data.time.length } : undefined}
       bounds={bounds}
-      titleExtra={<DockButtons refId={`plot:${win.id}`} slot={null} title={title} />}
+      controls={<><UnsavedMark refId={`plot:${win.id}`} /><WindowControls refId={`plot:${win.id}`} slot={null} title={title} /></>}
     >
-      <PlotWindowBody win={win} />
+      <BarWindow value={`plot:${win.id}`}>
+        <PlotWindowBody win={win} />
+      </BarWindow>
     </PlotWindowFrame>
   );
 }
@@ -96,6 +101,7 @@ export default function FloatLayer({
   bounds?: { width: number; height: number };
   titleOf: (ref: WindowRef) => string;
 }) {
+  const target = useActionBar((s) => s.target.ref); // the window the Action bar acts on looks active, whatever has the store's focus
   const plotWindows = useApp((s) => s.plotWindows);
   const datasets = useApp((s) => s.datasets);
   // Style, Data or Analysis out in a window of its own while docked: its frame is drawn here (and moved out), the dock draws nothing.
@@ -133,6 +139,8 @@ export default function FloatLayer({
   const [epoch, setEpoch] = useState(0);
   const watch = (ref: WindowRef) => (e: React.PointerEvent) => {
     const id = plotIdOf(ref);
+    // The frame focuses or raises itself, which says nothing to the Action bar when it already is in front.
+    if (id !== null) noteBarPress(ref);
     if (id !== null && plotWindows.find((w) => w.id === id)?.winState === "maximized") return;
     dragFromPointerDown(e, { ref, title: titleOf(ref), docked: false, onCancel: () => setEpoch((n) => n + 1) });
   };
@@ -146,7 +154,7 @@ export default function FloatLayer({
           if (!win || win.winState === "minimized") return null;
           if (outs[ref] && root) return createPortal(<PoppedPlot key={ref} refId={ref} win={win} title={titleOf(ref)} />, root); // out: the frame that moves
           return (
-            <div key={`${ref}:${epoch}`} className="qzk-wl-contents" onPointerDownCapture={watch(ref)}>
+            <div key={`${ref}:${epoch}`} className="qzk-wl-contents" data-bar-target={target === ref ? "" : undefined} onPointerDownCapture={watch(ref)}>
               <FloatingPlot win={win} datasets={datasets} bounds={bounds} title={titleOf(ref)} />
             </div>
           );
@@ -192,7 +200,10 @@ export default function FloatLayer({
                 }
               >
                 <div className={ref === "data" ? "qzk-wl-data-float" : ref === "analysis" ? "qzk-wl-analysis-float" : "qzk-wl-style-float"}>
-                  <LayoutWindowContent refId={ref} />
+                  {/* Out in a desktop window of its own it keeps its toolbar: the bar is not on that screen. */}
+                  <BarWindow value={outs[ref] ? null : ref}>
+                    <LayoutWindowContent refId={ref} />
+                  </BarWindow>
                 </div>
               </ToolWindow>,
               root,

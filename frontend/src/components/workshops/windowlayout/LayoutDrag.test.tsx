@@ -13,6 +13,7 @@ import type { Dataset } from "../../../lib/types";
 import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
 import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { useApp } from "../../../store/useApp";
+import { pickInWindow, pickLayout } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 import { focusTitleBar } from "./useLayoutKeyboard";
 
@@ -129,14 +130,14 @@ describe("dragging a docked title bar", () => {
     checkInvariants(L());
   });
 
-  it("a press that never travels is not a drag, and a dock button press is not one", () => {
+  it("a press that never travels is not a drag, and a press on the window menu is not one", () => {
     render(<LayoutHost />);
     const before = L();
     fireEvent.pointerDown(titleOf("Graph A"), pt(500, 14));
     fireEvent.pointerMove(window, pt(502, 15));
     fireEvent.pointerUp(window, pt(502, 15));
     expect(L()).toBe(before);
-    fireEvent.pointerDown(within(screen.getByRole("region", { name: "Graph A" })).getByRole("button", { name: "Dock left" }), pt(500, 14));
+    fireEvent.pointerDown(within(screen.getByRole("region", { name: "Graph A" })).getByRole("button", { name: "Graph A window menu" }), pt(500, 14));
     fireEvent.pointerMove(window, pt(10, 300));
     expect(zone()).toBeNull();
   });
@@ -445,19 +446,17 @@ describe("live region announcements", () => {
     expect(region.getAttribute("aria-atomic")).toBe("true");
   });
 
-  it("a dock button, pressing it again, and the toolbar commands are announced", () => {
+  it("docking and floating from the window menu, and the arrange commands are announced", () => {
     render(<LayoutHost />);
     expect(live()).toBe(""); // the first layout is silent
     const style = screen.getByRole("region", { name: "Style" });
-    fireEvent.click(within(style).getByRole("button", { name: "Dock left" }));
+    pickInWindow(style, "Dock left");
     expect(live()).toBe("Style docked left, 1 of 1");
-    fireEvent.click(within(screen.getByRole("region", { name: "Style" })).getByRole("button", { name: "Dock left" }));
+    pickInWindow(screen.getByRole("region", { name: "Style" }), "Float");
     expect(live()).toBe("Style floating");
-    act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Tile all" }));
-    });
+    pickLayout("Tile all");
     expect(live()).toBe("Graph B docked center, 2 of 2"); // Style is not tiled; Graph A was already there
-    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
+    pickLayout("Float all");
     expect(live()).toBe("2 windows floating");
   });
 
