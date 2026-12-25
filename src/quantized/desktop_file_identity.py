@@ -28,6 +28,7 @@ __all__ = [
     "adopt",
     "is_offered",
     "was_written",
+    "withdraw",
     "offer",
     "check_write",
     "clear",
@@ -135,6 +136,12 @@ def was_written(path: str) -> bool:
 
 def is_offered(path: str) -> bool:
     return os.path.normcase(path) in _offered
+
+
+def withdraw(path: str) -> None:
+    """The offered content will not be loaded (declined, or the lock given up):
+    a later lock must not accept it."""
+    _offered.pop(os.path.normcase(path), None)
 
 
 def adopt(path: str) -> None:

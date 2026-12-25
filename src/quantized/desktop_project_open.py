@@ -63,10 +63,12 @@ def _was_imported(resolved: str) -> bool:
     imported = list(_imported)
     if matches_declared_source(resolved, imported):
         return True
-    # A file system that ignores case (macOS): another spelling, the same file.
-    wanted = resolved.casefold()
+    # The same file by another spelling: another case (macOS), or another root
+    # (\\\\?\\, \\\\localhost\\C$), which the matcher above does not look across. Only
+    # files of the same name are looked at, so an offline share is not asked.
+    wanted = os.path.basename(resolved).casefold()
     for path in imported:
-        if path.casefold() == wanted:
+        if os.path.basename(path).casefold() == wanted:
             try:
                 if os.path.samefile(path, resolved):
                     return True

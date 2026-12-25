@@ -215,3 +215,111 @@ def test_an_opened_project_that_cannot_be_written_says_so_at_save(
         assert look["writable"] is False and look["reason"] == "cannot write"
     finally:
         dwk.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+
+# -- an Open that was not loaded ----------------------------------------------
+
+
+def _theirs(path: str) -> None:
+    Path(path).write_text(_doc("theirs, longer than before"), encoding="utf-8")
+
+
+@pytest.mark.parametrize("declined_with", ["its token", "no token"])
+def test_content_offered_and_then_given_up_is_never_adopted(
+    tmp_path: Path, declined_with: str
+) -> None:
+    """Re-open, Cancel; later the lock is given up and taken again (Remove all,
+    Undo). A window that holds no lock declines with no token."""
+    api, _ = _api(_project(tmp_path))
+    path, token = _open(api)
+    assert api.write_project_file(path, _doc("mine"), token, quick=True)["ok"] is True
+    _theirs(path)
+    api.read_project_file(path)  # read, then "Replace?" answered Cancel
+    api.project_lock_release(path, token if declined_with == "its token" else "")
+    token = api.project_lock_acquire(path)["record"]["token"]
+    assert api.write_project_file(path, _doc("old"), token, quick=True)["ok"] is False
+    assert "theirs" in Path(path).read_text(encoding="utf-8")
+
+
+def test_declining_with_no_token_keeps_the_lock_this_window_holds(tmp_path: Path) -> None:
+    api, _ = _api(_project(tmp_path))
+    path, _token = _open(api)
+    assert api.project_lock_release(path, "")["released"] is False
+    assert api.project_lock_read(path)["record"] is not None
+
+
+# -- the same file by another root ---------------------------------------------
+
+
+_ROOTS = ["\\\\?\\{d}:\\", "\\\\localhost\\{d}$\\", "\\\\127.0.0.1\\{d}$\\"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows path spellings")
+@pytest.mark.parametrize("root", _ROOTS)
+def test_the_imported_file_by_another_root_is_still_it(tmp_path: Path, root: str) -> None:
+    source = _project(tmp_path, "b.dwk")
+    project_open.note_imported([str(source)])
+    drive, rest = os.path.splitdrive(os.path.realpath(source))
+    other = root.format(d=drive[0]) + rest.lstrip("\\")
+    if not os.path.exists(other):
+        pytest.skip("that spelling does not reach the drive here")
+    assert "imported from" in str(project_open.refusal(other))
+
+
+# -- each guard on its own ----------------------------------------------------
+
+
+@pytest.mark.parametrize("how", ["grant_source_paths", "books", "convert"])
+def test_a_file_read_as_data_later_is_not_written_by_ctrl_s(tmp_path: Path, how: str) -> None:
+    """Opened, then read as data: the write itself refuses, with no dialog."""
+    api, window = _api(_project(tmp_path, "src.json"))
+    path, token = _open(api)
+    if how == "grant_source_paths":
+        other = tmp_path / "uses.dwk"
+        doc = json.loads(_doc("uses"))
+        doc["datasets"] = [{"id": "a", "name": "a", "source": {"kind": "path", "path": path}}]
+        other.write_text(json.dumps(doc), encoding="utf-8")
+        window.pick = other
+        api.open_project_file()
+        assert api.grant_source_paths([path])["paths"] == [path]
+        window.pick = _project(tmp_path, "third.dwk")
+        api.open_project_file(append=True)  # another project: no longer declared
+    elif how == "books":
+        from quantized.routes.books import _resolve_book_path
+
+        _resolve_book_path(path)
+    else:
+        from quantized.routes.convert_quick import _inputs
+
+        _inputs([path], None, writes=False)
+    out = api.write_project_file(path, _doc("x"), token, quick=True)
+    assert out["ok"] is False and "imported from" in out["error"]
+
+
+def test_opening_grants_nothing_for_an_imported_or_self_declaring_file(tmp_path: Path) -> None:
+    imported = _project(tmp_path, "imported.dwk")
+    api, window = _api(imported)
+    api.pick_files()
+    api.open_project_file()
+    assert api.project_lock_acquire(str(imported))["acquired"] is False
+    own = tmp_path / "own.dwk"
+    doc = json.loads(_doc("own"))
+    doc["datasets"] = [{"id": "a", "name": "a", "source": {"kind": "path", "path": str(own)}}]
+    own.write_text(json.dumps(doc), encoding="utf-8")
+    window.pick = own
+    path = str(api.open_project_file()["path"])
+    assert api.project_lock_acquire(path)["acquired"] is False
+
+
+def test_taking_over_a_stale_lock_adopts_the_opened_content(tmp_path: Path) -> None:
+    from quantized import desktop_project_lock as lockmod
+
+    dwk = _project(tmp_path)
+    api, _ = _api(dwk)
+    path = str(api.open_project_file()["path"])
+    lockmod.acquire(path, "gone-instance", now=1.0)  # stale: its holder died long ago
+    stale = api.project_lock_read(path)["record"]["token"]
+    taken = api.project_lock_takeover(path, stale)
+    assert taken["acquired"] is True
+    out = api.write_project_file(path, _doc("x"), taken["record"]["token"], quick=True)
+    assert out["ok"] is True

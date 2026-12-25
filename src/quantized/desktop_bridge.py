@@ -448,6 +448,7 @@ class DesktopApi(
         granted = self._consented_write_or_none(path)
         if granted is None:
             return {"released": False, "error": "path not consented for writing"}
+        identity.withdraw(granted)  # also how the page declines an Open (no lock: no token)
         if not self._no_write_running(path):  # its token is in use: keep the lock
             return {"released": False, "error": "a save of this project is still running"}
         released, reason = lockmod.release(granted, token)

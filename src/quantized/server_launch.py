@@ -194,8 +194,8 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
             fallback = int(free.getsockname()[1])
     print(
         f"[qz] port {port} is busy - using {fallback} instead "
-        "(preferences come from the server's prefs file; this browser origin's "
-        "autosave and recent lists start empty)"
+        "(preferences come from the server's prefs file; this address keeps its own "
+        f"autosave and recent lists, separate from port {port}'s)"
     )
     return fallback
 
