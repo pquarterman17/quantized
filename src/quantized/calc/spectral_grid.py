@@ -7,6 +7,10 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 
+#: Furthest a row may lie from the even grid, in steps. The one X-spacing rule of the spectral
+#: routes and of the plot's FFT gadget (frontend ``lib/gadgetFftColumn.ts``, ``fftEvenGrid``).
+EVEN_TOLERANCE = 0.2
+
 
 def selected_arrays(
     ds: DataStruct,
@@ -46,52 +50,56 @@ def uniform_grid(
     *,
     resample: bool,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], bool]:
+    """``(x, y, resampled)`` ascending on an even grid. Jittered or rounded X takes the place of
+    its ``even_grid`` with ``y`` as measured; anything less even is interpolated or refused."""
     x, y, dx = _ascending_grid(x, y)
     spacing, uniform = _spacing(dx)
     if uniform:
         return x, y, False
     if not resample:
+        grid = even_grid(x)
+        if grid is not None:
+            return grid, y, False
         spread = float(np.max(np.abs(dx - spacing)) / abs(spacing))
         raise ValueError(
             f"X spacing is not uniform (maximum relative deviation {spread:.3g}); "
             "enable resampling explicitly"
         )
-    grid = np.linspace(float(x[0]), float(x[-1]), x.size)
-    values = np.column_stack([np.interp(grid, x, y[:, col]) for col in range(y.shape[1])])
-    return np.asarray(grid, dtype=float), np.asarray(values, dtype=float), True
+    even = np.linspace(float(x[0]), float(x[-1]), x.size)
+    values = np.column_stack([np.interp(even, x, y[:, col]) for col in range(y.shape[1])])
+    return np.asarray(even, dtype=float), np.asarray(values, dtype=float), True
+
+
+def even_grid(x: NDArray[np.float64]) -> NDArray[np.float64] | None:
+    """The even grid between the ends of ``x``, or ``None`` when some row is further than
+    ``EVEN_TOLERANCE`` of a step from it. The sampling rate is then the mean step's, so jittered
+    and rounded X are read right, while one missing row puts a row half a step off."""
+    if x.size < 2:
+        return None
+    step = float((x[-1] - x[0]) / (x.size - 1))
+    if step == 0 or not np.isfinite(step):
+        return None
+    grid = np.asarray(x[0] + step * np.arange(x.size), dtype=float)
+    return grid if bool(np.all(np.abs(x - grid) <= EVEN_TOLERANCE * abs(step))) else None
 
 
 def even_axis(x: NDArray[np.float64]) -> NDArray[np.float64]:
-    """The X axis a plain FFT can use, or ``ValueError``. It takes one sampling rate from the
-    median step, so a gap, random sampling or a sorted sweep loop moved and shrank every peak.
-
-    Jittered or rounded time stamps are still even sampling (unless the rounding unit is near
-    the step itself). The running distance must stay within 0.3 step of a straight line (which
-    one dropped sample does not) with nine steps in ten within a quarter step of the mean. A
-    timer whose jitter adds up to more is refused too: resample it first. A one-way axis that
-    wobbles so is replaced by its even spacing (the median of rounded steps is not the
-    sampling interval). Only step sizes are checked: a sweep and its return in acquisition
-    order is still accepted."""
-    steps = np.abs(np.diff(x))
-    median, uniform = _spacing(steps)
-    if uniform or not median > 0:
+    """The X axis a plain FFT can use, or ``ValueError``: ``x`` itself when its steps are equal,
+    else its ``even_grid``. A sweep and its return in acquisition order is judged by the
+    distance travelled and returned as it is."""
+    steps = np.diff(x)
+    travel = np.abs(steps)
+    median, uniform = _spacing(travel)
+    if uniform or median == 0:  # all rows at one X: the transform says so
         return x
-    n = np.arange(x.size, dtype=float)
-    path = np.r_[0.0, np.cumsum(steps)]
-    dt, start = np.polyfit(n, path, 1)
-    drift = float(np.max(np.abs(path - (start + dt * n))) / dt)
-    odd = float(np.mean(np.abs(steps - dt) > 0.25 * dt))
-    # small steps do not bound the drift: a step of drift near Nyquist halves a peak
-    if not (drift <= 0.3 and odd <= 0.1):
+    one_way = bool(np.all(steps >= 0) or np.all(steps <= 0))
+    grid = even_grid(x if one_way else np.r_[0.0, np.cumsum(travel)])
+    if grid is None:
         raise ValueError(
-            f"X spacing is not uniform (up to {drift:.3g} steps away from even sampling), so "
-            "this FFT cannot be computed. Use the Signal Processing window, which can resample."
+            "X spacing is not uniform (a gap, or uneven steps), so this FFT cannot be computed. "
+            "Use the Signal Processing window, which can resample."
         )
-    signed = np.diff(x)
-    if np.all(signed >= 0) or np.all(signed <= 0):
-        sign = 1.0 if x[-1] >= x[0] else -1.0
-        return np.asarray(x[0] + sign * dt * n, dtype=float)
-    return x
+    return grid if one_way else x
 
 
 def _ascending_grid(
@@ -161,6 +169,9 @@ def aligned_correlation_arrays(
     if same_grid and left_uniform and right_uniform:
         return lx, ly, ry, False
     if not resample:
+        shared = even_grid(lx) if same_grid else None
+        if shared is not None:
+            return shared, ly, ry, False
         reason = "X spacing is not uniform" if same_grid else "the two X grids differ"
         raise ValueError(f"{reason}; enable resampling explicitly")
     spacing = max(left_spacing, right_spacing)
