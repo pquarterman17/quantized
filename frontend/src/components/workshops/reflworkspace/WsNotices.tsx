@@ -4,15 +4,18 @@
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { nameParameters, type WsStatusInput } from "./reflWsStatus";
 import type { ReflWsRun } from "./useReflWsRun";
+import type { SavedConvergence } from "../reflectivity/reflPosterior";
 import { misfitLine } from "./reflWsUncertaintyText";
 
 /** The sentence for an uncertainty run not to be trusted, or null: its best draw is far from the data, the time limit ran out,
  *  or the chains had not settled. */
 export function dreamVerdict(record: ReflFitRecord | null): string | null {
-  const off = record?.posterior ? misfitLine(record.posterior) : null;
-  if (off) return off;
-  const c = record?.posterior?.convergence;
-  if (!c || c.converged) return null;
+  const p = record?.posterior;
+  return p ? [misfitLine(p), unsettled(p.convergence)].filter(Boolean).join(" ") || null : null;
+}
+
+function unsettled(c: SavedConvergence): string | null {
+  if (c.converged) return null;
   return c.stopped === "deadline"
     ? "The uncertainty run stopped at its time limit before it settled: read its intervals as provisional, or use fewer samples or curves."
     : "The uncertainty run did not settle (its chains still disagree): read its intervals as provisional.";

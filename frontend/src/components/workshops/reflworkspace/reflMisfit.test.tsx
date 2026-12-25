@@ -38,6 +38,13 @@ describe("a run that does not fit the data", () => {
     expect(screen.getByTestId("ws-dream-verdict").textContent).toBe(line);
   });
 
+  it("still says that such a run stopped early", () => {
+    const r = dreamResult();
+    const s = posteriorSummary(dreamResult({ misfit, convergence: { ...r.convergence, converged: false, stopped: "deadline" } }), DREAM_DEFAULTS, RAN);
+    expect(posteriorCaveat(s)).toMatch(/^The best chi-squared .* Sampling stopped early \(time limit\)/);
+    expect(dreamVerdict({ ...makeRecord(), posterior: s })).toMatch(/^The best fit is far .* stopped at its time limit/);
+  });
+
   it("names the channel when only one is far off", () => {
     const s = posteriorSummary(dreamResult({ misfit: { ...misfit, channel: "+-" } }), DREAM_DEFAULTS, RAN);
     expect(misfitLine(decodePosterior(s)!)).toMatch(/^Channel \+- is far from the data/);

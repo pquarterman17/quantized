@@ -90,8 +90,11 @@ export function posteriorSummary(res: ReflPosteriorResult, settings: DreamSettin
 
 /** Why the intervals should not be trusted as they stand, or null. */
 export function posteriorCaveat(p: Pick<SavedPosterior, "convergence" | "misfit">): string | null {
-  if (p.misfit) return p.misfit.message;
-  const c = p.convergence;
+  // Two separate facts: a run can be far from the data and also be unsettled.
+  return [p.misfit?.message, mixingCaveat(p.convergence)].filter(Boolean).join(" ") || null;
+}
+
+function mixingCaveat(c: SavedConvergence): string | null {
   if (c.stopped !== "completed") {
     return `Sampling stopped early (${c.stopped === "deadline" ? "time limit" : "cancelled"}): the intervals are provisional.`;
   }
