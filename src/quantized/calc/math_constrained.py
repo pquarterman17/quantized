@@ -292,7 +292,7 @@ def minimize_constrained(
                 tc.append(NonlinearConstraint(f_eq, 0.0, 0.0, hess=BFGS(), **jac))
             if in_at:
                 tc.append(NonlinearConstraint(f_in, 0.0, np.inf, hess=BFGS(), **jac))
-            tols = {"gtol": 1e-10, "xtol": 1e-12, "barrier_tol": 1e-10, "maxiter": 3000}
+            tols = {"gtol": 1e-10, "xtol": 1e-12, "barrier_tol": 1e-10, "maxiter": 1000}
             with warnings.catch_warnings():  # scipy nags about BFGS on linear problems
                 warnings.simplefilter("ignore", UserWarning)
                 res = minimize(

@@ -10,6 +10,7 @@ import math
 
 import pytest
 
+from quantized.calc import math_constrained
 from quantized.calc.math_constrained import minimize_constrained
 
 METHODS = ["SLSQP", "trust-constr"]
@@ -82,3 +83,21 @@ def test_a_linear_programme_in_a_wide_box_reaches_its_vertex() -> None:
         method="trust-constr",
     )
     assert res.value == pytest.approx(36.0, abs=1e-3)
+
+
+def test_a_problem_without_a_minimum_gives_up_at_scipys_usual_iteration_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runs = []
+    real = math_constrained.minimize
+
+    def spy(*args, **kwargs):
+        runs.append(real(*args, **kwargs))
+        return runs[-1]
+
+    monkeypatch.setattr(math_constrained, "minimize", spy)
+    r = math_constrained.minimize_constrained(
+        "x", ["x<=1"], guess={"x": 0.0}, method="trust-constr"
+    )
+    assert not r.converged
+    assert len(runs) == 2 and max(run.nit for run in runs) <= 1000
