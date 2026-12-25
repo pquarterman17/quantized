@@ -44,6 +44,13 @@ like CI: the `gate` skill ([SKILL.md](../.claude/skills/gate/SKILL.md)).
   references. It missed a plain `DataStruct` passed where branded
   `StrippableData` is required (use `asAlreadyComputed`) and an unsound
   `as PlotPayload` cast on a literal missing `xLabel`/`xUnit`.
+- **Two TypeScripts are installed on purpose.** `npx tsc` is TypeScript 7
+  (`@typescript/native`). `import ts from "typescript"` is the TypeScript 6
+  API (`@typescript/typescript6`, compiler `npx tsc6`), which
+  typescript-eslint, openapi-typescript and two source-scanning tests need.
+  Go back to one `typescript` entry once typescript-eslint's peer range
+  includes 7 (typescript-eslint/typescript-eslint#13457). Bump both by hand,
+  with npm 11: npm 10 drops the lock file's `libc` fields.
 - Stale `node_modules` after a container reset: compare
   `node -p "require('./package-lock.json').packages['node_modules/vite'].version"`
   with `node -p "require('./node_modules/vite/package.json').version"`; a
