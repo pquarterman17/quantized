@@ -47,6 +47,7 @@ export function figureDocumentFromLegacyFigureDoc(legacy: FigureDoc): FigureDocu
       id: `legacyref-${legacy.id}-${i}`,
       axis: wire.axis,
       value: wire.value,
+      ...(wire.edge ? { edge: wire.edge } : {}),
       ...(wire.label ? { label: wire.label } : {}),
       ...(wire.stick ? {
         groupId,

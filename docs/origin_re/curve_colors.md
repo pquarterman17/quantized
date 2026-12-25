@@ -114,6 +114,11 @@ eye at 3-5x; an independent review, 2-3 px markers, so hue-level only).
 
 ## The COM check that would settle it
 
+**Settled 2026-12-24 (F-1801, [symbol_fill_2026-12.md](symbol_fill_2026-12.md)):** byte 310 IS the edge
+thickness (`Symbol/EdgeWidth`, 1,567 of 1,567 plots over COM) and dword 302 the fill colour; the
+specimens are the `symbol_fill` family. The sweep of step 2 is the whole-corpus `curve_style_compare`.
+What was asked for, kept for the record:
+
 On a machine with Origin 2026b:
 
 1. **Controlled specimen.** Plot one column as a scatter (symbol 2), save

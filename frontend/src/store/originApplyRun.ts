@@ -19,6 +19,8 @@ import { withBarSeriesLooks } from "../lib/originBarLook";
 import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
 import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
+import { originRefLines, refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
+import { barsBeneath } from "../lib/originPanelPairs";
 import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import {
@@ -184,6 +186,7 @@ export function runOriginFigureApply(
   const allFigures = get().originFigures;
   const layerFamily = applyFamily(entry, allFigures, prepare, siblings, get().datasets, libs);
   const familyIds = new Set(layerFamily.map((member) => member.id));
+  const noteLines = (drawn: OriginFigure[]) => { const note = refLinesLeftOut(fig.name, layerFamily.map((m) => prepare(m).figure), drawn); if (note) toast(note, "info"); };
   // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
   // (lib/originSamePage); over any other page or plot the apply starts from the page's own, as it always did for notes.
   const samePage = windowShowsPage(get(), familyIds);
@@ -288,7 +291,7 @@ export function runOriginFigureApply(
           y2AxisLabel: rightTitleLabel(right),
         } : {}),
         xKey: null,
-        yKeys: Array.from({ length: n }, (_, i) => i).filter((i) => !errs.errorColumns.includes(i)),
+        yKeys: barsBeneath(Array.from({ length: n }, (_, i) => i).filter((i) => !errs.errorColumns.includes(i)), y2, right),
         hiddenChannels: errs.errorColumns,
         errKeys: libs.withCurveErrKeys(bookErrorLayer(refreshed).errKeys, errs.errKeys),
         // Restore each overlay column's decoded line/scatter look + legend caption.
@@ -303,11 +306,13 @@ export function runOriginFigureApply(
         // as annotations (figures without shades clear the plot's bands).
         regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, axisTags)),
         ...marks(main), // the lower layer's own lines (its axes are the plot's)
+        ...refLinePatch(get().refLines, originRefLines(layers, entry.id, axisTags), samePage), // Origin's reference lines (F-1560); after `marks`, which clears the old view's
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
         // an overlay holds one column per curve, in curve order: legend plot p is column p (else the boxes stay merged)
         ...withoutUnnamedRight(libs.originLegendState(main, overlayLegendChannels(n, y2.length + yn.flatMap(([, cols]) => cols).length + overlayHostedCount(src), main.curves?.length)), right && y2.length ? y2 : [], !!right?.legend_labels?.length),
       });
+      noteLines(layers);
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
       get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
@@ -345,7 +350,7 @@ export function runOriginFigureApply(
         // which of them sit on the right axis), so yKeys must be the UNION of
         // both layers' channels (lower layer first) or layer-2's curves never
         // render. The filter also dedupes a y2 channel that overlaps primary.
-        yKeys: plotted,
+        yKeys: barsBeneath(plotted, partnerSel.yKeys, upper.figure),
         // A legend hide belongs to the view being replaced. Preserve only
         // structural Origin error/X-column hiding, except when the saved
         // graph explicitly plots that column as a curve.
@@ -370,8 +375,10 @@ export function runOriginFigureApply(
         // Both layers' region bands, the upper layer's tagged to y2 (item 41).
         regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1])),
         ...marks(lower.figure), // the lower layer's own lines
+        ...refLinePatch(get().refLines, originRefLines([lower.figure, upper.figure], entry.id, [0, 1]), samePage),
         ...libs.originLegendState(lower.figure),
       });
+      noteLines([lower.figure, upper.figure]);
       const meta = dsForPartner.data.metadata ?? {};
       applyFigureErrors(set, get, [lower.figure, upper.figure].flatMap((f) => figureCurveErrorBindings(f, meta)), dsForPartner, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
@@ -426,6 +433,7 @@ export function runOriginFigureApply(
   // a category chart whose books no longer join: drawn empty with the reason, never as the lines of its columns
   const categoryFailed = !!fig.bar_categories && !category;
   if (categoryFailed) toast(`${fig.name}: its text categories no longer join (a column, its text X or an error column is missing) — drawn empty, not guessed`, "info");
+  noteLines([fig]);
   set({
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
@@ -436,6 +444,7 @@ export function runOriginFigureApply(
     annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
     regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),
     ...marks(fig), // floating columns / vectors
+    ...refLinePatch(get().refLines, originRefLines([fig], entry.id), samePage), // the page's own lines; no key when there is none
     ...libs.originLegendState(fig, selection?.curveChannels),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
     ...(win.refusal || categoryFailed ? { yKeys: [] } : category ? { yKeys: category.ys } : {}), // every curve of a category chart, by name
@@ -459,6 +468,7 @@ export function runOriginFigureApply(
     // the Stat Stage draws its own axes: say so rather than present a forward plot as Origin's reversed one
     toast(`${fig.name}: an axis runs reversed in Origin; the Stat Stage draws it forward`, "info");
   }
+  if (statState.statMode && fig.ref_lines?.some((ln) => !ln.edge)) toast(`${fig.name}: its reference lines are not drawn on the Stat Stage`, "info");
   applyFigureErrors(set, get, ds ? figureCurveErrorBindings(fig, ds.data.metadata ?? {}) : [], ds, prior);
   // A ternary figure opens the ternary workshop on Origin's A, B, C columns.
   libs.queueFigureTernary(fig, ds);
