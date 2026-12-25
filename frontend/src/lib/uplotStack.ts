@@ -12,6 +12,7 @@ import type uPlot from "uplot";
 
 import type { SeriesStyle } from "./seriesStyleTypes";
 import type { BarEnds } from "./uplotErrorRange";
+import { orientPaths } from "./uplotOrient";
 
 type Col = readonly (number | null | undefined)[];
 const ok = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
@@ -105,7 +106,7 @@ export function stackReach(
  *  below and it. A row with no value breaks both. */
 export const stackedAreaPaths =
   (below: readonly number[]): uPlot.Series.PathBuilder =>
-  (u, seriesIdx, idx0, idx1) => {
+  orientPaths((u, seriesIdx, idx0, idx1) => { // written upright; mirrored onto a turned plot
     const xs = u.data[0];
     const ys = u.data[seriesIdx];
     const scale = u.series[seriesIdx].scale ?? "y";
@@ -134,4 +135,4 @@ export const stackedAreaPaths =
     }
     flush();
     return { stroke, fill };
-  };
+  });

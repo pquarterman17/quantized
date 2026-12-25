@@ -79,6 +79,7 @@ from quantized.io.origin_project.opju_category_bars import (
     category_curves,
     category_layout,
 )
+from quantized.io.origin_project.opju_column_layers import numeric_columns_xy
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
 from quantized.io.origin_project.opju_float_vector import (
@@ -354,6 +355,7 @@ def _resolve(
             is_line = kind is None
             left = [i for i in category_curves(cs) if (cs[i].get("plotType") is None) is is_line]
             out = _left_out(out, left, why) if left else out
+    out = numeric_columns_xy(out, books)  # several columns over one numeric X: XY bars (F-1803)
     curves = [{k: v for k, v in c.items() if k not in _SCRATCH} for c in out.get("curves") or []]
     return {**out, "curves": curves}
 

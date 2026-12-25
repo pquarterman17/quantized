@@ -24,8 +24,11 @@ const DEFAULT_SYMBOL_PX = 5;
  *  travel" is the other side: a compound kind swaps to keep its thick stroke on the same side of the DATA line. */
 const flipKind = (kind: string): string => (kind === "thick-thin" ? "thin-thick" : kind === "thin-thick" ? "thick-thin" : kind);
 
-/** The strokes (polylines in device px) of series `sidx` over rows `i0..i1`. */
-export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: LineStyleSpec): [number, number][][] {
+/** The strokes (polylines in device px) of series `sidx` over rows `i0..i1`. `turned`: `u` is a turned plot itself (the
+ *  path builder's case), so uPlot's position of x runs down the canvas and that of y across it: the two swap, and so
+ *  does the side a compound line's thick stroke is on (the turn is a mirror). The `drawSeries` hook passes nothing: it
+ *  is handed the upright view of a turned plot (lib/uplotOrient.ts), where positions already read as upright. */
+export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: LineStyleSpec, turned = false): [number, number][][] {
   const s = u.series[sidx];
   const xs = u.data[0] as ArrayLike<number | null | undefined>;
   const ys = u.data[sidx] as ArrayLike<number | null | undefined>;
@@ -38,8 +41,8 @@ export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: 
     const x = xs[i0 + r];
     const y = ys[i0 + r];
     const ok = x != null && y != null && Number.isFinite(x) && Number.isFinite(y);
-    px[r] = ok ? u.valToPos(x, "x", true) : NaN;
-    py[r] = ok ? u.valToPos(y, scale, true) : NaN;
+    (turned ? py : px)[r] = ok ? u.valToPos(x, "x", true) : NaN;
+    (turned ? px : py)[r] = ok ? u.valToPos(y, scale, true) : NaN;
   }
   // The rows that carry a symbol: the points config's own filter (every Nth), else every drawn point.
   const pts = s.points;
@@ -54,7 +57,7 @@ export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: 
     } else if (show) marked = () => true;
   }
   const size = (pts as { qzSize?: number } | undefined)?.qzSize ?? (typeof pts?.size === "number" ? pts.size : DEFAULT_SYMBOL_PX);
-  const strokes = lineStrokes(px, py, marked, (size / 2) * k, spec.gap * k, spec.sep * k, flipKind(spec.kind), (s.width ?? 1) * k);
+  const strokes = lineStrokes(px, py, marked, (size / 2) * k, spec.gap * k, spec.sep * k, turned ? spec.kind : flipKind(spec.kind), (s.width ?? 1) * k);
   return strokes.map((piece) => piece.map(([x, y]) => [x, y] as [number, number]));
 }
 
@@ -77,7 +80,7 @@ export function lineStylePaths(
   return (u, sidx, i0, i1) => {
     const p = base?.(u, sidx, i0, i1) ?? null;
     const last = u.data[0].length - 1;
-    const stroke = spec.front ? new Path2D() : toPath(strokesOf(u, sidx, ascending ? i0 : 0, ascending ? i1 : last, spec));
+    const stroke = spec.front ? new Path2D() : toPath(strokesOf(u, sidx, ascending ? i0 : 0, ascending ? i1 : last, spec, u.scales?.x?.ori === 1));
     return { fill: null, clip: null, band: null, ...p, stroke };
   };
 }

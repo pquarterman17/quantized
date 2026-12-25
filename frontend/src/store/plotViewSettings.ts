@@ -60,7 +60,7 @@ import type { RowRange } from "../lib/rowRange";
 import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { SeriesRamp } from "../lib/seriesRamp";
 import { effectiveChannels } from "../lib/plotdata";
-import type { AxisFormat, AxisScale, SeriesStyle } from "../lib/types";
+import type { AxisFormat, AxisScale, RefLine, SeriesStyle } from "../lib/types";
 import type { HistoryBatchToken } from "./history";
 import { nextPlotObjectId } from "./idSeq";
 import type { AppState, LegendPos } from "./useApp";
@@ -76,6 +76,9 @@ import { clearFocusedXBreaks } from "./windowDocuments";
 export function nextRefLineId(): string {
   return nextPlotObjectId("ref");
 }
+
+/** A value the person gave a line (dragged or typed): a frame-edge line becomes an ordinary line of their own. */
+const placedRefLine = ({ edge, ...line }: RefLine, value: number): RefLine => ({ ...line, value, id: edge ? nextRefLineId() : line.id });
 
 export interface PlotViewSettingsSlice {
   setYScale: (yScale: AxisScale) => void;
@@ -291,7 +294,7 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
     addRefLine: (axis, value) => { get().recordHistory("add reference line"); set((s) => ({ refLines: [...s.refLines, { id: nextRefLineId(), axis, value }] })); },
     removeRefLine: (id, announce) => { get().recordHistory("delete reference line"); set((s) => ({ refLines: s.refLines.filter((r) => r.id !== id) })); if (announce) announceDeleted(get().history, "reference line"); },
     // Move a reference line to a new value (drag commit). No-op for an unknown id.
-    updateRefLine: (id, value) => { get().recordHistory("move reference line"); set((s) => ({ refLines: s.refLines.map((r) => (r.id === id ? { ...r, value } : r)) })); },
+    updateRefLine: (id, value) => { get().recordHistory("move reference line"); set((s) => ({ refLines: s.refLines.map((r) => (r.id === id ? placedRefLine(r, value) : r)) })); },
     // Returns the new id (MAIN #27's "text box" flyout opens its text dialog).
     addAnnotation: (x, y, text, historyToken) => {
       const id = nextPlotObjectId("ann");
