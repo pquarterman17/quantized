@@ -12,7 +12,7 @@ import { parseReferencePatternText } from "./xrdReferencePattern";
 
 const NM = ["1/nm", "nm^-1", "nm-1", "nm⁻¹", "nm^{-1}", "nm^−1", "1/nanometre", "1/nanometer", "nanometre^-1", "1 / nm"];
 const ANGSTROM = ["1/Å", "Å^-1", "Å⁻¹", "A^-1", "1/A", "1/angstrom", "ang^-1", "rad/Å", "[1/Å]", "1/Ang.", "1/Ångstrom"];
-const NOT_Q = ["", "nm", "Å", "deg", "1/au", "1/s", "cm^-1", "1/nm^2", "nm^-2", "Oe"];
+const NOT_Q = ["", "nm", "Å", "deg", "1/au", "1/s", "cm^-1", "1/nm^2", "nm^-2", "Oe", "counts/nm", "N m^-1", "N·m^-1", "N*m-1", "N.m^-1"];
 
 const data = (unit: string, name = "x"): DataStruct => ({
   time: [1, 2],
