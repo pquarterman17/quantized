@@ -25,6 +25,7 @@ const LABELS: Record<string, string> = {
   filtered_internal_graph_records: "internal graph records filtered",
   graphic_objects: "drawn arrows and shapes",
   layer_geometry: "layer geometry",
+  legend_unmatched: "the legend could not be matched to the curves (each curve keeps its column name)",
   line_symbol_mode: "line + symbol mode",
   line_width: "line widths",
   no_graph_records: "no graph records found",

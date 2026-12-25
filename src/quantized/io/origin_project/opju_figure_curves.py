@@ -157,6 +157,7 @@ from quantized.io.origin_project.opju_plot_kinds import (
     stat_x_reason,
     token_modifiers,
 )
+from quantized.io.origin_project.opju_plot_numbers import Key, settle, spare
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
 from quantized.io.origin_project.opju_style_record import opju_style_record
 from quantized.io.origin_project.opju_unread_x import (
@@ -356,15 +357,12 @@ def extract_curves_by_id(
     hidden = {c for c, h in flags if h} - {c for c, h in flags if not h}
     for m in tokens:
         cid = token_id(b, m)
-        if cid is None or (not is_shipped_form(m) and cid in shipped):
-            continue
-        if in_style_holder(b, m.start() - 1):
-            continue  # a plot-style template's column reference, not a plot
-        info = table.ids.get(cid)
-        z_col = info is None and cid in table.z_ids
-        if z_col:
-            info = table.z_ids[cid]
-        if info is None:
+        if cid is None or in_style_holder(b, m.start() - 1):
+            continue  # not a plot (a plot-style template's column reference)
+        z_col = cid not in table.ids and cid in table.z_ids
+        info = table.z_ids[cid] if z_col else table.ids.get(cid)
+        if info is None or (not is_shipped_form(m) and cid in shipped):
+            spare(plots, b, m, cid, info is not None, is_shipped_form(m))  # still numbered
             continue
         book, y_col = info
         partner = table.x_partner.get(cid)
@@ -397,6 +395,7 @@ def extract_curves_by_id(
         # F-801: a row-less plot needs no sheet X (``xFree``: opju_x_free_boxes judges the box)
         reason = "" if (free := bool(stat) and reason == "sheet_x_not_found") else reason
         if z_col and stat not in _Z_PLOTS and not z_column_read(stat_record, recorded_x):
+            spare(plots, b, m, -1, False, True)  # numbered: no column
             continue  # a Z column of a plot type not decoded here (F-1537)
         # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
         rows_x = x_reason == X_NOT_A_COLUMN and not stat
@@ -415,7 +414,7 @@ def extract_curves_by_id(
         if not reason and (itself or _yerr_x_unproven(m, cid, partner, table, prev, this)):
             reason = "x_unproven"
         key = (book, y_col, sheet)
-        plots.append(key)  # every plot of the layer, a repeat too (a band's target, F-1430)
+        plots.append(Key(key, cid, token_hidden(b, m.start() + 3)))
         if key in seen:
             # Origin plots the same column again (row-range parts, SOP_meas Graph12 x3):
             # undecoded, so a curve only the new sheet signals place is withheld (item 67)
@@ -479,6 +478,7 @@ def extract_curves_by_id(
         notes.append({"book": book, "x": x_col, "y": y_col, "recorded": sheet, "reason": reason})
     # auto/increment placeholders resolve by group role + plot order
     # (curve_style_color.apply_increment_colors, pixel-oracle-verified)
+    settle(plots)  # opju_plot_numbers
     link_fill_partners(out, plots)  # a band names its target plot, repeats included
     apply_increment_colors(out, records)
     rows = None  # one window, else each ranged curve keeps its own rows (before error plots link)

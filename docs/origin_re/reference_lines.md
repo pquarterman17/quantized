@@ -107,9 +107,24 @@ import's captions, plot by plot).
   for such a legend (the rule predates `legend_unlisted`, F-501), so the plot showed four rows
   with default names. It now gives the named plots their caption and the others no row, as the
   routed reader and the `.opj` reader always did.
-- **A column plotted twice.** `\l(n)` and `%(n)` count every plot; the curve list holds a column
-  once. The caption list is now cut at plot numbers (`opju_curve_sheets.plots_gone`), not at
-  curve indices.
+- **A column plotted twice, or a hidden plot.** `\l(n)` and `%(n)` count every plot of Origin's
+  plot list; the curve list holds a drawn column once. Each curve therefore takes the caption of
+  its own plot number (`opju_plot_numbers`), never of its position. A plot written in another
+  form beside a token of the same column used to be missed altogether (`Figure2-c` `Graph2`:
+  column D hidden as plot 2 and drawn as plot 3, so the green curve took "IQE"); it is numbered
+  now and, hidden, noted `hidden_in_origin`. The reader's plot list equals Origin's in 3,428 of
+  3,483 corpus layers (COM); the others are the fit-curve graphs kept inside worksheets, which
+  the import leaves out.
+- **Where the numbers are not known** (an unreadable token before the first plot and a legend
+  that decides nothing: 0 corpus layers) no caption is read and the figure says
+  `legend_unmatched`.
+- Entries past the last plot are stale and draw nothing, as in Origin.
+
+Second judge (every drawn curve of the 464 corpus projects COM loads, `.opj` and `.opju`,
+against Origin's legend text): 3,825 -> 3,827 curves right, 25 -> 24 flagged different,
+94 -> 93 on the default name, 8 extra rows before and after, 0 worse. The 24 left are text the
+comparison cannot match (superscripts, `\q(..)` math, unit suffixes) or typed captions of the
+readers above; none is a plot number. `.opj` numbers every plot by construction (no change).
 
 Judge: 61 legends change on 52 pages of 20 projects; 39 were wrong and are right, 10 more are
 proven right, 9 go from wrong to unproven (a `%(n,@LG)` or similar template beside the fixed
@@ -120,6 +135,4 @@ Still wrong or unproven after this (counts of legends Origin shows, 1,445): 84 d
 captions the import does not show: a legend with a title line, dotted `\l(layer.plot)` entries
 of another layer, a caption of two lines, `\l(1,1)` point entries), 364 show a template the
 import resolves by its own rule (`%(n,@LG)`, `%(1X, @V, n)` on a pie: not compared with Origin's
-expanded text). `Figure2-c` `Graph2` keeps one wrong caption (a second plot of a column that the
-curve reader drops before the plot list).
-
+expanded text).

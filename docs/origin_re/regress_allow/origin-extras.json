@@ -41,5 +41,12 @@
       "contains": "ref_lines_not_drawn",
       "reason": "F-1560: G-13g and G-8g each draw one reference line with a label (\"Tensile Strength (~1200 MPa)\" / \"(~1300 MPa)\" above the dashed line in Origin's own export of G-13g). The line is now drawn; its label is the layer's text object RLY3, shown (the record's hidden flag equals Origin's show on 883 of 883 label objects, COM read), and is not drawn yet, which the layer now says"
     }
+  ],
+  "public:ODTUGUNAM_Mixed-SnPb-Perovskite-Simulation/Exported J-Vs/Figure2-c.opju": [
+    {
+      "kind": "omission_added",
+      "contains": "Graph2/L1: Book2 X=A Y=D",
+      "reason": "F-1561: Origin's plot list of Graph2 is Book2_B, Book2_D, Book2_D, Book2_E (COM). The second is column D again, hidden; it was dropped without a number or a note, so the green curve took plot 3's caption (IQE) where Origin reads Reflectance. It is numbered and noted hidden_in_origin now."
+    }
   ]
 }

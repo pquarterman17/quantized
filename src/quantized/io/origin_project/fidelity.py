@@ -316,6 +316,7 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         "drawn_shapes_refused",  # opju_drawn_shapes: an object the app cannot draw as Origin does
         "box_whisker_rule_differs",  # opju_stat_box_settings: a box range / style the stage lacks
         "box_quantile_not_read",  # opju_stat_box_settings: linear quartiles, Origin's rule unread
+        "legend_unmatched",  # opju_plot_numbers: captions not read, curves keep column names
         "ref_lines_not_drawn",  # opju_ref_lines: a formula line, a filled band, an unread table
     ):
         if fig.get(note):  # drawn with quantized's own bins / box marks (`opju_stat_plots`)
