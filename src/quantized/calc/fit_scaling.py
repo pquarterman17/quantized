@@ -108,13 +108,14 @@ def _power_of_two(v: float) -> float:
 
 def _probe_unit(
     resid: Resid, p: Arr, k: int, lo: float, hi: float,
-    r0: Arr, size: float, spread: float, guess: float,
+    r0: Arr, size: float, target: float, guess: float, shape: Callable[[Arr], Arr],
 ) -> tuple[float, bool] | None:
     """``(unit, linear)``: the change of ``p[k]`` that would move the curve by
-    ``spread``, from the effect of one small change, and whether the model is linear
-    in ``p[k]``. ``None`` when no change has a usable effect."""
+    ``target``, from the effect of one small change, and whether the model is linear
+    in ``p[k]``. ``None`` when no change has a usable effect. ``shape`` removes from a
+    change what does not count towards the target (its mean), unless nothing is left."""
 
-    def effect(h: float) -> float:
+    def change(h: float) -> Arr | float:
         to = p[k] + h if p[k] + h <= hi else p[k] - h
         if not lo <= to <= hi or to == p[k]:
             return math.inf if not lo <= to <= hi else 0.0
@@ -122,22 +123,29 @@ def _probe_unit(
         trial[k] = to
         try:
             with np.errstate(all="ignore"):
-                val = float(np.linalg.norm(np.asarray(resid(trial), dtype=float) - r0))
+                val = np.asarray(resid(trial), dtype=float) - r0
         except (ValueError, ArithmeticError, RuntimeError, TypeError, IndexError):
             return math.inf  # outside the domain of a strict model, however it says so
-        return val if math.isfinite(val) else math.inf
+        return val if bool(np.all(np.isfinite(val))) else math.inf
+
+    def norm(c: Arr | float) -> float:
+        return float(np.linalg.norm(c))
 
     e = round(math.log2(guess)) - 10
     below: int | None = None
     above: int | None = None
     stride = 20
     for _ in range(_PROBES):
-        got = effect(2.0**e)
+        moved = change(2.0**e)
+        got = norm(moved)
         if _EFFECT[0] * size <= got <= _EFFECT[1] * size:
-            far = max(abs(float(p[k])), 2.0**e * (spread / got)) * 4
+            left = norm(shape(np.asarray(moved)))
+            if left <= 100 * _EPS * size:  # an offset, to round-off
+                left = got
+            unit = 2.0**e * (target / left)
+            far = max(abs(float(p[k])), unit) * 4
             line = got * (far / 2.0**e)
-            return (_power_of_two(2.0**e * (spread / got)),
-                    abs(effect(far) - line) <= 1e-6 * line)
+            return _power_of_two(unit), abs(norm(change(far)) - line) <= 1e-6 * line
         if got > _EFFECT[1] * size:
             above = e
         else:
@@ -196,6 +204,18 @@ def solver_units(
     size = max(float(np.linalg.norm(y_all - r0)), spread)
     if not 0 < size < math.inf or not spread > 0:
         return plain
+    roots = [np.sqrt(w) for _, _, w in data]
+    cuts = np.cumsum([r.size for r in roots])[:-1]
+
+    def about_mean(c: Arr) -> Arr:
+        """What changes the shape of the curves. A slope moves data far from x = 0 mostly
+        as a whole, which the intercept takes up: its unit is what tilts them."""
+        return np.concatenate([part - r * (float(r @ part) / float(r @ r) if r.any() else 0.0)
+                               for part, r in zip(np.split(c, cuts), roots, strict=True)])
+
+    def whole(c: Arr) -> Arr:
+        return c
+
     for k in probe:
         pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
         own_unit = _power_of_two(abs(pk)) / 2 if pk != 0 else 1.0
@@ -203,7 +223,8 @@ def solver_units(
         # it is judged against the curve at the start, so that a wrong amplitude does
         # not shrink the unit of a width. The others need the spread of the data.
         got = _probe_unit(resid, start, k, lo, hi, r0, size,
-                          size if boxed[k] else spread, own_unit)
+                          size if boxed[k] else spread, own_unit,
+                          whole if boxed[k] else about_mean)
         if got is None:
             continue
         probed, linear = got

@@ -225,12 +225,18 @@ def test_impossible_input_is_answered_as_before(start: list[float], sy: float) -
 
 
 def test_an_overflowing_logarithm_is_a_wall_in_a_scaled_solve() -> None:
-    spec, x = FIT_MODELS["Two-Component (F+P)"], np.linspace(0.5, 10, 40)
-    for seed in range(8):
-        y = 1e-6 * (0.3 + 0.2 * x + 0.02 * _noise(40, seed))
-        out = curve_fit(x, y, spec["fcn"], auto_guess("Two-Component (F+P)", x, y),
-                        lower=spec["lb"], upper=spec["ub"])
-        assert out["R2"] > 0.98
+    name, raised = "Two-Component (F+P)", 0
+    spec, x = FIT_MODELS[name], np.linspace(0.5, 10, 40)
+    for seed in range(12):
+        y = 1e-4 * (0.3 + 0.2 * x + 0.02 * _noise(40, seed))
+        args = (x, y, spec["fcn"], auto_guess(name, x, y))
+        box = {"lower": spec["lb"], "upper": spec["ub"]}
+        try:
+            old_curve_fit(*args, **box)
+        except OverflowError:
+            raised += 1
+        assert curve_fit(*args, **box)["R2"] > 0.98
+    assert raised > 0
 
 
 def test_the_prediction_limits_survive_where_the_noise_dominates_them() -> None:
@@ -548,3 +554,32 @@ def test_errors_of_a_step_seen_only_by_its_first_points_are_kept() -> None:
     out, old = (f(x, y, spec["fcn"], [1.236, 1.236, 0, 0], lower=spec["lb"], upper=spec["ub"])
                 for f in (curve_fit, old_curve_fit))
     assert_allclose(out["errors"], old["errors"], rtol=0.15)
+
+
+@pytest.mark.parametrize("offset", [1e4, 1e6])
+@pytest.mark.parametrize(("base", "spread"), [(1e3, 1e-6), (1e4, 1e-5), (1.0, 1e-6)])
+def test_a_zero_slope_far_from_zero_leaves_its_start(
+    offset: float, base: float, spread: float
+) -> None:
+    # Its unit is what tilts the data: moving them as a whole is the intercept's part.
+    # Measured with that part, the slope never moved and the fit "converged" at R2 = 0.
+    u = np.linspace(0, 1, 25)
+    for seed in range(6):
+        y = base + spread * (3 * u + _noise(25, seed))
+        out = curve_fit(offset + u, y, _line, [0, y.mean()])
+        joint = global_curve_fit.global_curve_fit(
+            [(offset + u, y)], _line, ["m", "b"], [], init_guess=[[0, y.mean()]])
+        slope = np.polyfit(u, y - y.mean(), 1)[0]
+        for got in (out["params"][0], joint["params"][0][0]):
+            assert abs(got - slope) < 0.05 * spread
+
+
+def test_a_zero_slope_gets_the_same_unit_wherever_x_starts() -> None:
+    u, w, box = np.linspace(0, 1, 50), np.ones(50), np.full(2, np.inf)
+    units = []
+    for offset in (0.0, 1e2, 1e4, 1e6):
+        y = 1e-6 * (3 * u + 1)
+        found = solver_units(lambda p, x=offset + u, y=y: y - _line(x, p), np.zeros(2), -box, box,
+                             [0, 1], [(offset + u, y, w)])
+        units.append(found.unit[0])
+    assert len(set(units)) == 1

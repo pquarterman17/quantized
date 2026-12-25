@@ -51,7 +51,8 @@ problem has the same minima as the original.
 * `S_k = 1` for a held parameter, and for a bounded one whose start is in
   `[2^-10, 2^10]`.
 * **The probe**, for the others. `P_k` is the change of `p_k` that would move the
-  curve by the spread of the data, extrapolated from the effect of one small
+  curve by the spread of the data (both about their mean: far from x = 0 a slope moves the
+  data mostly as a whole, which the intercept takes up), extrapolated from the effect of one small
   change at the start. The size of that change is searched for, by powers of two,
   until its effect lies between 1e-6 and 1e-2 of `max(rms f(p0), spread)`. No list
   of plausible sizes and no halving test: both picked wrong units in review.
@@ -246,9 +247,9 @@ No guard is removed or relaxed.
   narrower than 5 % of its position can also stop near, not at, the optimum;
 * **random starts decades from the optimum.** The simplex takes a different path in
   other units, so which of them succeed changes. Measured over 14 models, 49
-  scale pairs and starts 0.5 to 9 decades off (2713 fits): 292 fits that failed now
-  reach the optimum, 46 that reached it no longer do, and wrong fits reported as
-  converged fall from 325 to 194 (173 for the same starts on the old engine
+  scale pairs and starts 0.5 to 9 decades off (3249 fits): 343 fits that failed now
+  reach the optimum, 50 that reached it no longer do, and wrong fits reported as
+  converged fall from 404 to 286 (239 for the same starts on the old engine
   at unit scale).
 
 ## 7. What will be proved
@@ -324,4 +325,6 @@ of its grid. Fixed, and the curvature check, until then armed on every finely sa
 axis, was confined to data away from zero, large baselines and scaled data: the solve had
 been stable since round 2, all later findings were in this part.
 
-Round 8: nothing at medium or above from the first reviewer; wording and an unused argument.
+Round 8: one case, in the solve: a slope started at 0 on x far from zero got a unit that
+counted its moving the data as a whole, never moved, and was called converged at R² = 0.
+The probe now measures effects about their mean. Otherwise wording and an unused argument.
