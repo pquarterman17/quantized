@@ -80,7 +80,6 @@ export default function ObjectMiniBar({ plotRef, plotted, sel, clicked }: Props)
     const press = (e: Event) => void (!bar.contains(e.target as Node) && bar.setAttribute("data-through", ""));
     // The wheel zooms or pans what the bar floats over. Not passive: the page must not scroll instead.
     const wheel = (e: WheelEvent) => {
-      if (!e.isTrusted && e.target !== bar && !bar.contains(e.target as Node)) return;
       const under = doc.elementsFromPoint?.(e.clientX, e.clientY).find((el) => stage.contains(el) && el !== stage && !bar.contains(el));
       if (!under) return;
       e.preventDefault();
@@ -116,7 +115,7 @@ export default function ObjectMiniBar({ plotRef, plotted, sel, clicked }: Props)
       ref={ref}
       className="qzk-glass qzk-obj-bar"
       role="toolbar"
-      aria-label={sel.kind === "axis" ? "Axis settings" : "Curve settings"}
+      aria-label={sel.kind === "axis" ? "Format this axis" : "Format this curve"}
       data-off=""
       {...own}
       {...live}

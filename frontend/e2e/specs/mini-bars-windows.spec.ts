@@ -18,7 +18,7 @@ type Qz = {
 };
 const shots = process.env.QZ_E2E_SHOTS;
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
-const bar = (page: Page) => page.getByRole("toolbar", { name: "Curve settings" });
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Format this curve" });
 const plotId = (page: Page) => page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().plotWindows[0]!.id);
 const mode = (page: Page) => page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().seriesStyles[0]);
 

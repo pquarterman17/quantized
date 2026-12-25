@@ -39,6 +39,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Help > About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
 - A graph with no data in view offers Back and Show all data.
 
+- **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
+- **New text is typed on the graph itself.** Add text here, the text box tool and a double-click on a map open a box where you clicked: Enter or a click elsewhere keeps the text, Escape or an empty box adds nothing, and More… opens its font, colour and frame.
+
 ### Recheck results made with earlier versions
 
 - **Reflectivity uncertainty with a free magnetic angle** could report the wrong orientation (for example 0° for an antiparallel layer) as converged. Re-estimate the uncertainty of fits that have a free angle, and check that the fit's own χ² is good: the least-squares fit can stop at the wrong orientation too. From a start far from any solution, or with a model far from the data, a run can still end in a wrong orientation; it then normally warns that the draws or the best fit are far from the data. A run with a free angle now shows one of several orientations that predict the same data instead of a mix of them, so its median and intervals can differ from before.
@@ -217,6 +220,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- **The Format panel changes the graph as you edit.** With a curve, an axis or the legend selected, its settings are in the panel and act at once; a typed value or a dragged colour is one undo step. The full popup is still there: Format curve…, Format axis… and Format legend… (was Edit…), or a double-click.
+- The buttons of the graph popups (axis, curve, legend and the others) now read Apply on the left, then Cancel and OK on the right. When a value cannot be used, OK and Apply say why.
 - **Combine scans of a polarized measurement uses one scale per scan for all cross sections** ("One scale for all cross sections", on for ++/-- and the like; untick it for one per column). Saved steps keep the scales they were made with. A project saved with the option on opens only in this version or later. (#2068)
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).

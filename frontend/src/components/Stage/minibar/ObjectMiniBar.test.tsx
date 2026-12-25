@@ -51,7 +51,7 @@ describe("curve mini-bar", () => {
   it("colour, mode and a typed width: live, one undo step each", async () => {
     const user = userEvent.setup();
     await show({ kind: "series", channel: 1 });
-    const b = within(await bar("Curve settings"));
+    const b = within(await bar("Format this curve"));
     await user.click(b.getByRole("combobox", { name: "Curve color", hidden: true }));
     await user.click(await screen.findByRole("option", { name: "Series 5" }));
     await user.click(b.getByRole("radio", { name: "Line + symbol", hidden: true }));
@@ -65,7 +65,7 @@ describe("curve mini-bar", () => {
   it("Line stays a line when Preferences draws every curve with symbols", async () => {
     useApp.setState({ defaultTrace: "Line + markers" });
     await show({ kind: "series", channel: 0 });
-    const b = within(await bar("Curve settings"));
+    const b = within(await bar("Format this curve"));
     expect(b.getByRole("radio", { name: "Line + symbol", hidden: true })).toBeChecked();
     fireEvent.click(b.getByRole("radio", { name: "Line", hidden: true }));
     expect(b.getByRole("radio", { name: "Line", hidden: true })).toBeChecked();
@@ -74,7 +74,7 @@ describe("curve mini-bar", () => {
 
   it("Hide becomes Show; the only visible curve cannot be hidden and says why", async () => {
     await show({ kind: "series", channel: 0 });
-    const b = within(await bar("Curve settings"));
+    const b = within(await bar("Format this curve"));
     fireEvent.click(b.getByRole("button", { name: "Hide", hidden: true }));
     expect(st().hiddenChannels).toEqual([0]);
     fireEvent.click(b.getByRole("button", { name: "Show", hidden: true }));
@@ -88,7 +88,7 @@ describe("curve mini-bar", () => {
 
   it("Fit this curve… opens the fit on exactly this curve; Format curve… opens its popup", async () => {
     await show({ kind: "series", channel: 1 });
-    const b = within(await bar("Curve settings"));
+    const b = within(await bar("Format this curve"));
     fireEvent.click(b.getByRole("button", { name: "Fit this curve…", hidden: true }));
     await waitFor(() => expect(st().curveFitOpen).toBe(true));
     expect(JSON.stringify(useAnalysisSelection.getState())).toContain('"yKeys":[1]');
@@ -102,7 +102,7 @@ describe("axis mini-bar", () => {
     const user = userEvent.setup();
     useApp.setState({ yLim: [0, 4] });
     await show({ kind: "axis", axis: "y" });
-    const b = within(await bar("Axis settings"));
+    const b = within(await bar("Format this axis"));
     const [lo, hi] = [b.getByLabelText("Y axis range, minimum"), b.getByLabelText("Y axis range, maximum")];
     // 5 to 9 passes through 5 to 4, which is no range: nothing is written, and nothing typed is thrown away.
     await user.clear(lo);
@@ -124,7 +124,7 @@ describe("axis mini-bar", () => {
     const user = userEvent.setup();
     useApp.setState({ xLim: [1, 2] });
     await show({ kind: "axis", axis: "x" });
-    const lo = within(await bar("Axis settings")).getByLabelText("X axis range, minimum");
+    const lo = within(await bar("Format this axis")).getByLabelText("X axis range, minimum");
     await user.clear(lo);
     await user.type(lo, "abc");
     act(() => lo.blur());
@@ -135,7 +135,7 @@ describe("axis mini-bar", () => {
   it("the axis type and the popup are that axis' own", async () => {
     useApp.setState({ y2Keys: [1] });
     await show({ kind: "axis", axis: "y2" });
-    const b = within(await bar("Axis settings"));
+    const b = within(await bar("Format this axis"));
     fireEvent.change(b.getByLabelText("Y2 axis type"), { target: { value: "log" } });
     expect([st().yScale, st().y2Scale]).toEqual(["linear", "log"]);
     fireEvent.click(b.getByRole("button", { name: "Format axis…", hidden: true }));
@@ -146,11 +146,11 @@ describe("axis mini-bar", () => {
 describe("the bar goes with its selection", () => {
   it("Escape on a button, and Escape in a field, close it and drop what was typed", async () => {
     await show({ kind: "axis", axis: "x" });
-    await bar("Axis settings");
+    await bar("Format this axis");
     await pressEscape();
     noBar();
     act(() => usePlotSelection.setState({ sel: { kind: "axis", axis: "x" } }));
-    const lo = within(await bar("Axis settings")).getByLabelText("X axis range, minimum");
+    const lo = within(await bar("Format this axis")).getByLabelText("X axis range, minimum");
     fireEvent.change(lo, { target: { value: "2" } });
     fireEvent.keyDown(lo, { key: "Escape" });
     noBar();
@@ -159,21 +159,21 @@ describe("the bar goes with its selection", () => {
 
   it("another object swaps the bar; the legend, another tool and no selection have none", async () => {
     const view = await show({ kind: "series", channel: 0 });
-    await bar("Curve settings");
+    await bar("Format this curve");
     act(() => usePlotSelection.setState({ sel: { kind: "axis", axis: "y" } }));
-    await bar("Axis settings");
-    expect(screen.queryByRole("toolbar", { name: "Curve settings", hidden: true })).toBeNull();
+    await bar("Format this axis");
+    expect(screen.queryByRole("toolbar", { name: "Format this curve", hidden: true })).toBeNull();
     view.tool("pan");
     noBar();
     view.tool("pointer");
-    await bar("Axis settings");
+    await bar("Format this axis");
     act(() => usePlotSelection.setState({ sel: { kind: "legend" } }));
     noBar();
   });
 
   it("a press on the plot lets the pointer through the bar until it is released; a press on the bar does not", async () => {
     await show({ kind: "series", channel: 0 });
-    const b = await bar("Curve settings");
+    const b = await bar("Format this curve");
     fireEvent.pointerDown(b);
     expect(b).not.toHaveAttribute("data-through");
     fireEvent.pointerDown(b.parentElement!);

@@ -178,7 +178,7 @@ function StyleRow({
         <div
           style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8, flexWrap: "wrap" }}
         >
-          <SegmentedControl<CurveMode> options={TRACE_OPTS} value={trace} onChange={setTrace} />
+          <SegmentedControl<CurveMode> options={TRACE_OPTS} aria-label="Draw as" value={trace} onChange={setTrace} />
           <Checkbox
             checked={errCol != null}
             disabled={!canError}
@@ -213,7 +213,7 @@ function StyleRow({
           })}
           <input
             type="color"
-            title="Custom color"
+            title="Custom color" aria-label="Custom color"
             value={customHex}
             // Fires on every step of a picker drag: coalesce to one undo entry
             // per gesture, which begins at the pointer/key press that opens it.
@@ -285,6 +285,7 @@ function StyleRow({
               <NumberField
                 value={shownSymbolSize(style) != null ? String(shownSymbolSize(style)) : ""}
                 width={44}
+                aria-label="Marker size"
                 placeholder="5"
                 unit="pt"
                 title={PT_EXPORT_HINT}

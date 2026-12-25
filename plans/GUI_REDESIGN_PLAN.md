@@ -44,7 +44,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 4.6 Top bar merge | not started |
 | 5.1 Axis drag and wheel | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
 | 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
-| 5.3 Mini-bars and live Format | not started |
+| 5.3 Mini-bars and live Format | in review (branch `claude/redesign-format-minibars`): popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
 | 5.4 Undo reaches the view step | in review (branch reviewed, PR pending: `claude/reviewed-gui-undo-view`); the model is written in `store/undoRoute.ts` |
 | 5.5 Library | in review (branch `claude/reviewed-gui-library-rows`): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
 | 6.1 Palette | in review (PR #2039) |
@@ -718,3 +718,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 5.3** (branch `claude/redesign-format-minibars`, in review): figure popups read [Apply] …… [Cancel] [OK]
+  through the shared footer; the Format panel edits the selected object live, one undo step per completed edit
+  (`store/liveEditRun.ts`); a mini-bar beside a selected curve or axis (`Stage/minibar/`), placed off the object; new text
+  is typed at the click. Decided on the way: where no free spot exists the bar goes over the title or the axis numbers, and
+  a graph with no room shows none; More… on an empty text box opens the old dialog, which has the symbol palette.

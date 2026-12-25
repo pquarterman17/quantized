@@ -7,6 +7,11 @@ The rules for making the double-click popup the only editor for an axis, a curve
 **Created:** 2026-11-27
 **Updated:** 2026-11-28
 
+> **2026-12-25, E1 and E2 superseded** by step 5.3 of `GUI_REDESIGN_PLAN.md` (owner decision 5): the switch is at
+> `"panel"`, so the Format panel edits the selection live, and a mini-bar beside a selected curve or axis has its
+> commonest settings. The popups stay as "Format <object>…" and a double-click still opens them (step 2 of the
+> ledger's docked switch was not taken); their buttons read [Apply] …… [Cancel] [OK].
+
 ## Context
 
 ### The problem

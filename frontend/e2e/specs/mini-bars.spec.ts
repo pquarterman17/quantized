@@ -34,8 +34,8 @@ const state = (page: Page): Promise<Snap> =>
 const shots = process.env.QZ_E2E_SHOTS;
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 
-const curveBar = (page: Page) => page.getByRole("toolbar", { name: "Curve settings" });
-const axisBar = (page: Page) => page.getByRole("toolbar", { name: "Axis settings" });
+const curveBar = (page: Page) => page.getByRole("toolbar", { name: "Format this curve" });
+const axisBar = (page: Page) => page.getByRole("toolbar", { name: "Format this axis" });
 const over = (page: Page) => page.locator(".qzk-stage .u-over").first();
 const box = async (l: Locator) => (await l.boundingBox())!;
 
