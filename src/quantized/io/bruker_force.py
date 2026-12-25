@@ -109,7 +109,7 @@ def import_bruker_force(filepath: str | Path) -> DataStruct:
             raise ValueError("a force image list has no channel name or scale")
         sm = _SCALE.match(kv[scale_key])
         label = re.search(r'"([^"]*)"', kv[image_key])
-        ident = re.search(r"\[([^\]]*)\]", kv[image_key])
+        ident = re.match(r"[^\[]*\[([^\]]*)\]", kv[image_key])
         if sm is None or label is None or ident is None:
             raise ValueError(f"cannot read the scale or name of a channel: {kv[image_key]}")
         samples = [int(v) for v in kv["Samps/line"].split()]

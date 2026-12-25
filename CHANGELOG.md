@@ -90,13 +90,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- SQLite query import gives the large value limit only to queries whose functions all run in linear time, and shares it between the result columns.
-- NetCDF import skips variable-length array variables, and classic files share the same read budget and variable-count limit as NetCDF-4.
+- SQLite query import gives the large value limit only to queries whose functions all run in linear time, including those a table runs for them (computed columns, virtual tables, integrity checks), and shares it between the result columns.
+- NetCDF import skips variable-length array variables, and classic files have the same variable-count limit as NetCDF-4. A classic file whose variables fit within its own size is read whole; otherwise they share the NetCDF-4 read budget, and a negative declared size is refused.
 - MATLAB v5 import limits the total cell and struct entries in one file.
 - Excel import checks the size of every part that is read whole, and no longer loads external-link data.
-- Exported figure width and height are limited to 100 inches, named histogram bin rules to 10,000 drawn (100,000 computed) bins, and RSM profile bins to 1,000,000.
+- Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike.
 - Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.
-- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), histogram bins in a drawn figure (10,000), map filter window (201 pixels) and Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
+- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), typed histogram bin counts in a drawn figure (10,000), map filter window (201 pixels) and Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
 - The API schema and documentation pages now require the session token, like the rest of the API.
 - Deeply nested request bodies and preference values are refused with a message instead of failing with a server error.
 - Cancelling a job that has not started yet now releases it at once.
@@ -105,9 +105,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - HDF5/NeXus and MATLAB v7.3 import refuses an external link without opening the file it points to.
 - Quick Convert asks for an output folder when an input is in a folder outside your data folders.
 - A working directory that is a drive or filesystem root no longer counts as a data folder.
-- SQLite import limits one value or row to 64 MiB (1 MiB for a query that searches or rewrites text) and a result to 64 MiB of text, and also interrupts a slow query from a timer.
+- SQLite import limits one value or row to 64 MiB (1 MiB for a query that searches or rewrites text) and a result to 256 MiB of text, says what to change when a value is too large, and also interrupts a slow query from a timer.
 - **Import limits hold per file, not per part.** NetCDF-4 datasets share one read budget and are limited in number; JCAMP records share one ordinate budget; Bruker force files are limited to 256 channels and a total sample count; MATLAB v5 cell, struct and char arrays may not declare far more entries than their bytes hold; XML documents have an element limit; in `.xlsx` only worksheet parts skip the part-size limit.
 - Origin import refuses a legend whose plot or layer number is above 1024.
+- Long runs of one character in imported cells, header lines and figure titles are read in linear time.
 - Reading accounting-style cells and wrapped ORSO header values takes time in proportion to their length, and a wrapped header value is limited to 1 million characters.
 - A deeply nested recipe file, or a damaged `.xlsx` that raised an internal type error, is reported as a readable error.
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.

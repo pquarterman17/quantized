@@ -96,17 +96,19 @@ class _ClampedReader:
         return getattr(self._fh, name)
 
 
-def _budgeted_netcdf3(netcdf_file: Any) -> Any:
-    """``netcdf_file`` that charges each variable to the file's read budget when
-    its header entry is read, before its data is (scipy reads every variable
-    on open, and many may name the same bytes of the file)."""
+def _budgeted_netcdf3(netcdf_file: Any, file_size: int) -> Any:
+    """``netcdf_file`` that checks each variable when its header entry is read,
+    before its data is (scipy reads every variable on open, and many may name
+    the same bytes of the file). A negative size is refused. Variables whose
+    bytes add up to no more than the file holds are always read; past that
+    they share the file's read budget."""
     with heavy_imports("h5py", "quantized.io._hdf5_walk"):
         from quantized.io._hdf5_walk import Budget  # noqa: PLC0415 (it imports this module)
 
     class Budgeted(netcdf_file):  # type: ignore[misc]
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             # __dict__: scipy records any other attribute as a file attribute
-            self.__dict__.update(_qz_budget=Budget(), _qz_count=0)
+            self.__dict__.update(_qz_elements=0, _qz_bytes=0, _qz_count=0)
             super().__init__(*args, **kwargs)
 
         def _read_var(self) -> Any:
@@ -116,9 +118,15 @@ def _budgeted_netcdf3(netcdf_file: Any) -> Any:
             if self._qz_count > MAX_DATASETS:
                 raise ValueError(f"more than {MAX_DATASETS} variables; not read")
             if shape and shape[0] is None:  # a record variable
-                shape = (max(self._recs, 0), *shape[1:])
+                shape = (self._recs, *shape[1:])
+            if any(n is None or n < 0 for n in shape):
+                raise ValueError(f"variable {name!r} declares a negative or unset size; not read")
             size = math.prod(shape)
-            self._qz_budget.take(name, max(size, (size * itemsize + 7) // 8))
+            # __dict__ again, for the same reason as in __init__
+            self.__dict__["_qz_elements"] += max(size, (size * itemsize + 7) // 8)
+            self.__dict__["_qz_bytes"] += size * itemsize
+            if self._qz_bytes > file_size:
+                Budget().take(name, self._qz_elements)
             return out
 
     return Budgeted
@@ -129,7 +137,8 @@ def _read_netcdf3(path: Path) -> _NcData:
         from scipy.io import netcdf_file  # noqa: PLC0415
 
     with path.open("rb") as fh:
-        f = _budgeted_netcdf3(netcdf_file)(_ClampedReader(fh, path.stat().st_size), "r", mmap=False)
+        size = path.stat().st_size
+        f = _budgeted_netcdf3(netcdf_file, size)(_ClampedReader(fh, size), "r", mmap=False)
         try:
             variables = {}
             for name, var in f.variables.items():

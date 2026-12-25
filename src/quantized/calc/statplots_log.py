@@ -21,7 +21,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from quantized.calc.bin_rule_limit import check_bin_rule
+from quantized.calc.bin_rule_limit import limit_bins
 
 __all__ = [
     "LOG_SCALES",
@@ -115,9 +115,8 @@ def log_edges(pooled: NDArray[np.float64], bins: str | int) -> NDArray[np.float6
     back at the values. One distinct value gets the unit-wide bin of the rule, in ln space."""
     ln = np.log(pooled)
     one = [float(ln[0]) - 0.5, float(ln[0]) + 0.5] if np.unique(ln).size == 1 else None
-    if not one:
-        check_bin_rule(ln, bins)
-    return np.asarray(np.exp(np.histogram_bin_edges(ln, bins=one if one else bins)), dtype=float)
+    edges = np.histogram_bin_edges(ln, bins=one or limit_bins(ln, bins))
+    return np.asarray(np.exp(edges), dtype=float)
 
 
 def rule_edges(
@@ -127,9 +126,8 @@ def rule_edges(
     distinct value (linear); on a log axis the rule runs on ln(value) (:func:`log_edges`)."""
     if log:
         return log_edges(pooled, bins)
-    if not one:
-        check_bin_rule(pooled, bins)
-    return np.asarray(np.histogram_bin_edges(pooled, bins=one if one else bins), dtype=float)
+    edges = np.histogram_bin_edges(pooled, bins=one or limit_bins(pooled, bins))
+    return np.asarray(edges, dtype=float)
 
 
 def qq_to_values(res: dict[str, Any]) -> dict[str, Any]:

@@ -54,7 +54,9 @@ _MAX_CELLS = 5_000_000
 # call. Only a query whose every function runs in linear time gets the large
 # one, so instrument databases' big blobs stay readable; any other function
 # (`instr`, `replace`, `like`, `json_patch`, ... or one added later) gets the
-# small one. The large one is shared between the result columns.
+# small one. So does a query reading a table whose functions the authorizer does
+# not report: one with a virtual generated column, a virtual table, or a schema
+# check pragma. The large one is shared between the result columns.
 _MAX_VALUE_BYTES = 64 * 1024 * 1024
 _MAX_ROW_BYTES = 256 * 1024 * 1024
 _MAX_SEARCHED_VALUE_BYTES = 1 << 20
@@ -68,7 +70,8 @@ _LINEAR_FUNCTIONS = frozenset(
     ceiling cos cosh degrees exp floor ln log log10 log2 mod pi pow power radians sin
     sinh sqrt tan tanh trunc""".split()
 )
-_MAX_RESULT_TEXT_BYTES = 64 * 1024 * 1024  # text and blob bytes of the whole result
+_MAX_RESULT_TEXT_BYTES = 256 * 1024 * 1024  # text and blob bytes of the whole result
+_SCHEMA_CHECKS = frozenset({"pragma_integrity_check", "pragma_quick_check"})
 
 
 def _numeric(values: list[Any]) -> tuple[np.ndarray, float]:
@@ -87,27 +90,62 @@ def _numeric(values: list[Any]) -> tuple[np.ndarray, float]:
     return out, valid / max(len(values), 1)
 
 
-def _value_limit(connection: sqlite3.Connection, sql: str) -> int:
-    """The value limit for ``sql``, from the functions it names and the number
-    of columns it returns. ``EXPLAIN`` prepares the statement without running
-    it: the authorizer sees the functions, and each ``ResultRow`` instruction
-    carries the column count."""
-    used: set[str] = set()
+def _hides_functions(connection: sqlite3.Connection, table: str) -> bool:
+    """Whether reading ``table`` can run functions its query does not name."""
+    if table.lower() in _SCHEMA_CHECKS:
+        return True
+    virtual = connection.execute(
+        "select 1 from sqlite_master where type = 'table' and rootpage = 0 "
+        "and name = ? collate nocase",
+        (table,),
+    ).fetchone()
+    if virtual:
+        return True
+    generated = connection.execute(
+        "select 1 from pragma_table_xinfo(?) where hidden = 2", (table,)
+    ).fetchone()
+    return generated is not None
 
-    def note(action: int, _arg1: str | None, name: str | None, *_: object) -> int:
+
+def _value_limit(connection: sqlite3.Connection, sql: str) -> int:
+    """The value limit for ``sql``, from the functions it names, the tables it
+    reads and the number of columns it returns. ``EXPLAIN`` prepares the
+    statement without running it: the authorizer sees the functions and tables,
+    and each ``ResultRow`` instruction carries the column count."""
+    used: set[str] = set()
+    tables: set[str] = set()
+
+    def note(action: int, table: str | None, name: str | None, *_: object) -> int:
         if action == sqlite3.SQLITE_FUNCTION and name:
             used.add(name.lower())
+        if action == sqlite3.SQLITE_READ and table:
+            tables.add(table)
         return sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK
 
     connection.set_authorizer(note)
     # NOTE(codeql py/sql-injection): the same reviewed query, only prepared.
     program = connection.execute(f"EXPLAIN {sql}").fetchall()
-    if used - _LINEAR_FUNCTIONS:
+    connection.set_authorizer(None)  # the schema look-ups below are this module's own
+    if used - _LINEAR_FUNCTIONS or any(_hides_functions(connection, t) for t in tables):
         return _MAX_SEARCHED_VALUE_BYTES
     # (addr, opcode, p1, p2, ...); with no ResultRow, assume the widest result
     columns = max((row[3] for row in program if row[1] == "ResultRow"), default=_MAX_COLUMNS)
     share = _MAX_ROW_BYTES // max(columns, 1)
     return min(_MAX_VALUE_BYTES, max(_MAX_SEARCHED_VALUE_BYTES, share))
+
+
+def _too_big(message: str, limit: int) -> str:
+    """SQLite's "string or blob too big", with what to do about it."""
+    text = (
+        f"{message}: a value or row is larger than {limit / (1 << 20):g} MiB, the most "
+        "this query can read. Leave the large column out of the query"
+    )
+    if limit > _MAX_SEARCHED_VALUE_BYTES:
+        return f"{text}."
+    return (
+        f"{text}, or remove LIKE, instr, replace, json_extract and similar functions. "
+        "Those functions, computed columns and virtual tables are limited to 1 MiB per value."
+    )
 
 
 def query_sqlite(
@@ -151,9 +189,11 @@ def query_sqlite(
     # interrupts SQLite's own long loops.
     timer = threading.Timer(max(0.0, deadline - time.monotonic()), connection.interrupt)
     timer.daemon = True
+    limit = _MAX_VALUE_BYTES
     try:
         timer.start()
-        connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _value_limit(connection, sql))
+        limit = _value_limit(connection, sql)
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, limit)
         connection.set_authorizer(
             lambda action, _arg1, _arg2, _db, _trigger: (
                 sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK
@@ -212,6 +252,8 @@ def query_sqlite(
         rows = rows[:row_cap]
     except sqlite3.Error as exc:
         message = "query timed out" if "interrupted" in str(exc).lower() else str(exc)
+        if "too big" in message:
+            message = _too_big(message, limit)
         raise ValueError(f"SQLite query failed: {message}") from exc
     finally:
         timer.cancel()

@@ -149,7 +149,7 @@ def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
         mass_trail = _MASS_TRAIL_RE.match(h)
         if mass_trail:
             h = mass_trail.group(1)
-        h = re.sub(r"[+\-]+$", "", h)
+        h = h.rstrip("+-")
         names.append(h)
         units.append(unit)
     return names, units

@@ -267,15 +267,13 @@ _OUTLIER = [*np.linspace(0.0, 1.0, 1000).tolist(), 1e9]
 @pytest.mark.parametrize("rule", ["fd", "scott"])
 def test_a_named_bin_rule_is_capped(client: TestClient, rule: str) -> None:
     computed = client.post("/api/statplots/histogram", json={"data": _OUTLIER, "bins": rule})
-    if rule == "fd":
-        assert computed.status_code == 422 and "bins" in computed.text
+    assert computed.status_code == 200 and computed.json()["n_bins"] <= 10_000
     drawn = client.post(
         "/api/export/statplot-figure",
         json={"data": [[*_OUTLIER[:-1], 5000.0 if rule == "fd" else 1.0]], "kind": "histogram",
               "bins": rule, "fmt": "svg"},
     )
-    if rule == "fd":  # 50,000 bins: allowed to compute, too many to draw
-        assert drawn.status_code == 422 and "bins" in drawn.text
+    assert drawn.status_code == 200
 
 
 def test_matrix_figures_clamp_a_runaway_rule(client: TestClient) -> None:

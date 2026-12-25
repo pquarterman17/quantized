@@ -30,7 +30,7 @@ __all__ = [
 # C0/C1 controls plus the Unicode line/paragraph separators (see escape_lt).
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 # LabTalk substitution sigils (see escape_lt).
-_PERCENT_RUN = re.compile(r"%{2,}(?=[A-Za-z(@0-9])")
+_PERCENT_RUN = re.compile(r"(?<!%)%{2,}(?=[A-Za-z(@0-9])")
 _REGISTER_SUB = re.compile(r"%(?=[A-Za-z])")
 _OPEN_SUB = re.compile(r"(%(?=[(@0-9])|\$(?=\())")
 # A run of Unicode superscript digits/signs (display_unit's exponent output).

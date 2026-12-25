@@ -27,7 +27,7 @@ from numpy.typing import NDArray
 from scipy import stats as sps
 
 from quantized.calc.bin_rule_limit import MAX_BINS as _MAX_BINS
-from quantized.calc.bin_rule_limit import check_bin_rule
+from quantized.calc.bin_rule_limit import limit_bins
 from quantized.calc.box_rule import check_rule, percentile, whiskers
 from quantized.calc.statplots_fitdist import POSITIVE_FAMILIES, fit_distribution, fit_note
 from quantized.calc.statplots_log import log_edges, positive, qq_to_values, rule_edges
@@ -387,9 +387,7 @@ def histogram(
     if log:
         counts, edges = np.histogram(v, bins=log_edges(v, bins), density=density)
     else:
-        if not one:
-            check_bin_rule(v, bins)
-        counts, edges = np.histogram(v, bins=one if one else bins, density=density)
+        counts, edges = np.histogram(v, bins=one or limit_bins(v, bins), density=density)
     centers = 0.5 * (edges[:-1] + edges[1:])
     out: dict[str, Any] = {
         "counts": [float(c) for c in counts],

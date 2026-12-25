@@ -50,7 +50,6 @@ _UNREADABLE: tuple[type[Exception], ...] = (
 _DAMAGED_XML: tuple[type[Exception], ...] = (*CORRUPT_ARCHIVE_ERRORS, ET.ParseError)
 _MANIFEST = "[Content_Types].xml"
 _SHEET_PART = re.compile(r"xl/worksheets/[^/]+\.xml")
-_CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 _WORKSHEET_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
 
 
@@ -140,16 +139,17 @@ def _worksheet_parts(zf: zipfile.ZipFile) -> set[str]:
 
     Only these are streamed. A folder name proves nothing (a worksheet's own
     ``.rels`` sits under ``xl/worksheets/`` and is parsed whole), and neither
-    does a declaration alone: any other part may be read whole, wherever the
-    manifest puts it."""
+    does a declaration alone: any other part may be read whole. ``Override``
+    is matched by local name, in any namespace, as openpyxl matches it."""
     try:
         root = ET.fromstring(zf.read(_MANIFEST))  # noqa: S314 (size checked first)
     except (KeyError, ET.ParseError):
         return set()
     declared: dict[str, set[str]] = {}
-    for el in root.iter(f"{{{_CT_NS}}}Override"):
-        part = str(el.get("PartName", "")).lstrip("/")
-        declared.setdefault(part.lower(), set()).add(str(el.get("ContentType")))
+    for el in root.iter():
+        if el.tag.rsplit("}", 1)[-1] == "Override":
+            part = str(el.get("PartName", "")).lstrip("/")
+            declared.setdefault(part.lower(), set()).add(str(el.get("ContentType")))
     return {
         name
         for name in zf.namelist()

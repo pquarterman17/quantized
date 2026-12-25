@@ -1,6 +1,7 @@
-"""A cap on the bin count of a named histogram rule, checked before numpy
-allocates the edges: ``"fd"``, ``"scott"`` and ``"auto"`` size bins from the
-spread of the bulk of the data, so one far value can ask for billions.
+"""A cap on the bin count of a histogram, applied before numpy allocates the
+edges: the rules ``"fd"``, ``"scott"`` and ``"auto"`` size bins from the spread
+of the bulk of the data, so one far value can ask for billions. A rule over the
+cap gets the cap (screen and figure alike); a count the user typed is refused.
 
 Pure layer.
 """
@@ -12,10 +13,10 @@ from numpy.typing import NDArray
 
 from quantized.calc.render_lock import render_lock_is_held
 
-__all__ = ["DRAWN_MAX_BINS", "MAX_BINS", "check_bin_rule", "rule_bin_count"]
+__all__ = ["DRAWN_MAX_BINS", "MAX_BINS", "limit_bins", "rule_bin_count"]
 
-MAX_BINS = 100_000  # computed counts
-DRAWN_MAX_BINS = 10_000  # a drawn figure: every bin is a patch
+MAX_BINS = 100_000  # a typed count, computed only
+DRAWN_MAX_BINS = 10_000  # a drawn figure (every bin is a patch), and any rule
 
 
 def rule_bin_count(values: NDArray[np.float64], bins: str | int) -> float:
@@ -42,13 +43,14 @@ def rule_bin_count(values: NDArray[np.float64], bins: str | int) -> float:
     return float(np.ceil(span / width))
 
 
-def check_bin_rule(values: NDArray[np.float64], bins: str | int) -> None:
-    """``ValueError`` when ``bins`` asks for more bins than the cap: the drawn
+def limit_bins(values: NDArray[np.float64], bins: str | int) -> str | int:
+    """The ``bins`` to hand numpy: a rule that would pass ``DRAWN_MAX_BINS``
+    becomes that count. ``ValueError`` for a typed count over its cap: the drawn
     one inside a render, else the computed one."""
-    limit = DRAWN_MAX_BINS if render_lock_is_held() else MAX_BINS
     count = rule_bin_count(values, bins)
+    if isinstance(bins, str):
+        return DRAWN_MAX_BINS if count > DRAWN_MAX_BINS else bins
+    limit = DRAWN_MAX_BINS if render_lock_is_held() else MAX_BINS
     if count > limit:
-        raise ValueError(
-            f"bins {bins!r} gives {count:,.0f} bins here; at most {limit:,}. "
-            "Choose a bin count."
-        )
+        raise ValueError(f"bins {bins} is too large here; at most {limit:,}")
+    return bins
