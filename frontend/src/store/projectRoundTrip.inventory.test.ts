@@ -2,7 +2,10 @@
 // create, built with the store's own actions where there is one, saved through
 // the real Save path (`prepareWorkspaceState` + `serializeWorkspace`), reopened
 // into a reset store (`parseWorkspace` + `loadWorkspace`), and compared object
-// by object. Add a row here when a new kind of saved work appears.
+// by object; then the same through Pack Project, the crash-recovery autosave and
+// the copy a closing page leaves. A new store field, `.dwk` key or worksheet field
+// FAILS "nothing is forgotten" below until it has a row here, or a reason in
+// SESSION / DATASET_NOT_COMPARED / DOC_NOT_AUTHORED.
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { mergeWorkspace } from "../lib/workspaceMerge";
@@ -12,9 +15,17 @@ import { defaultPlotView } from "../lib/plotview";
 import { sanitizeTechniqueViewMemory } from "../lib/techniqueViewMemorySanitize";
 import { sanitizePageDocument } from "../lib/pageDocument";
 import { sanitizeSampleProfile } from "../lib/sampleGeometry";
+import { loadAutosaveGeneration, resetAutosaveStashState, saveAutosave, setAutosaveBackend, stashAutosave } from "../lib/autosave";
+import { memoryBackend } from "../lib/autosaveBackend";
+import { createPageDocument } from "../lib/pageDocumentActions";
+import { DATASET, V034_TOP_KEYS, WORKSPACE_TOP } from "../lib/workspaceForwardCompat";
+import { serializeCurrentWorkspaceForPack } from "./packProjectContent";
+import { sanitizePeakTable } from "../lib/peakTable";
+import { sanitizeCorrectionRecipe } from "../lib/signalRecipe";
 import { DEFAULT_TERNARY_FIELD } from "../lib/ternaryProject";
 import type { OriginFigureEntry } from "../lib/originFigures";
 import type { Dataset } from "../lib/types";
+import { saveTemplate } from "../lib/template";
 import { parseWorkspace, serializeWorkspace, type LoadedWorkspace } from "../lib/workspace";
 import { prepareWorkspaceState } from "./workspacePrepare";
 import { useApp, type AppState } from "./useApp";
@@ -57,6 +68,8 @@ const ITEMS: Record<string, (s: AppState) => unknown> = {
   "fit spec (holds, bounds)": (s) => s.datasets.map((d) => d.fitSpec),
   "peak table and reflectivity fits": (s) => s.datasets.map((d) => [d.peakTable, d.reflFits]),
   "linked source files": (s) => s.datasets.map((d) => [d.source, d.versionOf, d.importedAt]),
+  "unresolved bundle source links": (s) => s.datasets.map((d) => d.heldSource),
+  "formula errors and legacy group": (s) => s.datasets.map((d) => [d.formulaErrors, d.group]),
   "analysis recipes and derived sheets": (s) => s.datasets.map((d) => [d.analysisRecipe, d.derivedFrom, d.linkedCurves]),
   "folders": (s) => [s.folders, s.datasets.map((d) => [d.folderId, d.order]), s.expandedFolders],
   workbooks: (s) => [s.workbooks, s.datasets.map((d) => d.workbookId), s.expandedWorkbookIds, s.workbookLastChild],
@@ -82,6 +95,9 @@ const ITEMS: Record<string, (s: AppState) => unknown> = {
   "project notes, comment, results log": (s) => [s.projectNotes, s.projectComment, s.resultsLog],
   "details columns": (s) => s.visibleDetailsColumns,
   "tool window layout": (s) => s.toolWindowLayout,
+  "window layout (docks, tabs, open tools, pins)": (s) => s.windowLayout,
+  "open Figure Page session": (s) => s.pageSession && { draft: s.pageSession.draft, slots: s.pageSession.slots },
+  "unreadable fit models carried along": (s) => s.fitModelCarry,
   "technique view memory": (s) => s.techniqueViewMemory,
   "plot windows (geometry, title, kind, bg, pin)": (s) =>
     s.windowsForSave().map((w) => ({ ...w, view: undefined, document: undefined })),
@@ -242,6 +258,34 @@ function author(): void {
       })!,
     ],
   });
+  useApp.setState((s) => ({
+    datasets: s.datasets.map((d) =>
+      d.id !== "d2" ? d : {
+        ...d,
+        heldSource: { kind: "bundle" as const, path: "sources/x.dat", checksum: "sha256:ab" },
+        formulaErrors: { 0: "bad column" } as never,
+        filter: [{ col: 0, kind: "range" as const, min: 0, max: 2 }],
+        filterHide: true,
+        linkedCurves: [{ datasetId: "d1", xKey: null, yKey: 0, label: "M of d1" }],
+        derivedFrom: { datasetId: "d1", pipeline: "smooth" },
+        analysisRecipe: sanitizeCorrectionRecipe({
+          kind: "signal-correction", version: 1, operation: "Smooth", channels: [{ index: 0, label: "M", unit: "emu" }], xUnit: "Oe",
+          params: { smoothEnabled: true, smoothMethod: "moving", smoothWindow: 5, signalChannels: [0] },
+        })!,
+        peakTable: sanitizePeakTable({
+          version: 1,
+          peaks: [{ id: 1, center: 1, height: 2, fwhm: 1, area: 3, bg: 0 }],
+          provenance: { datasetId: "d2", datasetName: "x", method: "simultaneous", model: "gaussian", bgDegree: 0, bgCoeffs: [1], fittedAt: "2026-01-01" },
+        })!,
+        group: "batch 1",
+      },
+    ),
+    fitModelCarry: [{ version: 99, name: "from a newer release" }],
+    pageSession: { key: "k", draft: createPageDocument({ id: "pg2", name: "Unsaved page", rows: 1, cols: 1 }), slots: [{ source: null, label: "a", title: "panel" }] } as never,
+    layoutMode: "windows",
+    originFidelity: [{ id: "of", stem: "s", siblingIds: ["d1"], manifest: { version: 1, container: "opj", status: "exact", graph_records_total: 1, graph_records_actionable: 1, graph_records_filtered: 0, omissions: [], filtered_figures: [] } }],
+  }));
+  saveTemplate({ version: 1, name: "my template", steps: [], outputs: [] });
   app().createWindow("d2", undefined, 'win "2"');
   app().createDocumentWindow("worksheet", "d1");
   app().createDocumentWindow("map", "d1");
@@ -255,11 +299,27 @@ function author(): void {
     hidden: null,
   });
   app().createPanelWindow(["d1", "d2"], "grid");
+  layOut();
+}
+
+/** Docked plots, two tools sharing a dock as tabs (the second in front), a closed window and a pin. */
+function layOut(): void {
+  const at = (slot: "right" | "centre" | null, order: number, open = true) => ({ slot, order, share: 0.5, lastSlot: slot, open });
+  const plots = app().plotWindows.filter((w) => w.kind === "plot").map((w, i) => [`plot:${w.id}`, at("centre", i)]);
+  useApp.setState({
+    windowLayout: {
+      v: 1,
+      placements: { ...Object.fromEntries(plots), data: at("right", 2, false), "tool:curvefit": at("right", 0), "tool:peaks": at("right", 1) },
+      z: [], edges: { left: 0, right: 320, bottom: 0 }, centre: "grid", data: { pinned: "d1", follow: "library" },
+      pins: { "tool:peaks": "d2" }, tabs: { right: "tool:peaks" },
+    } as never,
+  });
 }
 
 const viewport = { width: 5000, height: 5000 };
 let before: Record<string, unknown> = {};
-let after: Record<string, unknown> = {};
+let initialState: AppState;
+let authored: AppState;
 let appended: LoadedWorkspace;
 let saved = "";
 
@@ -272,30 +332,160 @@ async function save(): Promise<string> {
   return serializeWorkspace(state);
 }
 
+/** What the autosave hook hands the autosave (useWorkspaceAutosave's `workspaceForSave`). */
+const forAutosave = async (): Promise<AppState> => (await prepareWorkspaceState(app))!;
+
+/** Each way out of the store and back: the reopened store's own workspace. */
+const ROUTES: Record<string, () => Promise<LoadedWorkspace>> = {
+  "save and reopen": async () => parseWorkspace(await save(), viewport),
+  "Pack Project": async () => {
+    const packed = await serializeCurrentWorkspaceForPack();
+    if (!packed.ok) throw new Error(packed.message);
+    return parseWorkspace(packed.content, viewport);
+  },
+  "crash recovery (autosave)": async () => {
+    setAutosaveBackend(memoryBackend());
+    expect(await saveAutosave(await forAutosave())).toBe(true);
+    return (await loadAutosaveGeneration())!.workspace;
+  },
+  "crash recovery (closing page)": async () => {
+    setAutosaveBackend(memoryBackend());
+    await loadAutosaveGeneration(); // the codec is in, as after any startup
+    expect(stashAutosave(await forAutosave())).toBe(true);
+    const back = (await loadAutosaveGeneration())!.workspace;
+    localStorage.clear();
+    resetAutosaveStashState();
+    return back;
+  },
+};
+/** A route that deliberately leaves an item out, and why. */
+const LEFT_OUT: Record<string, Record<string, string>> = {
+  "Pack Project": { "unresolved bundle source links": "relative to a folder the new bundle is not" },
+};
+
 beforeAll(async () => {
-  const initial = useApp.getState();
+  useApp.setState({ layoutMode: "windows" }); // the default for a user; classic mode writes no window layout
+  initialState = useApp.getState();
   author();
+  authored = useApp.getState();
   const state = await prepareWorkspaceState(app);
   saved = serializeWorkspace(state!);
   before = { ...snapshot(app()), "technique view memory": structuredClone(state!.techniqueViewMemory) };
-  useApp.setState(initial, true);
   appended = parseWorkspace(saved, viewport);
-  app().loadWorkspace(parseWorkspace(saved, viewport));
-  await vi.waitFor(() => expect(app().datasets.length).toBe(3));
-  after = snapshot(app());
 });
 
 const empty = (v: unknown): boolean =>
   v === undefined || v === null || v === "" ||
   (Array.isArray(v) ? v.every(empty) : typeof v === "object" && Object.values(v as object).every(empty));
 
-describe("save, reopen in a fresh store", () => {
-  it("has something to lose under every item", () => {
-    expect(Object.keys(ITEMS).filter((k) => empty(before[k]))).toEqual([]);
+/** Store fields that are not project content: what is open, hovered or in progress, and per-user preferences. */
+const SESSION = new Set<string>(`
+  plotCanvasBounds worksheetSelections history future viewHistory viewFuture historySuppressed reductionsOpen
+  reductionsMethod reimportAllRows reimportAllBusy reimportAllCommitted regionPicked selectedAnnotationId
+  splitDialogTargetId drawShapeKind selectedShapeId recipeSourcesComplete originWorksheetSeed libraryPanelWidth
+  revealTarget activeDrag activeDragPress originFidelitySectionExpanded expandedOriginGroupIds graphBuilderOpen
+  graphBuilderSeed activePlotSpecId qfitRoi qfitRoiFor qfitModel qfitBusy qfitResult qfitResultModel qfitResultCurve
+  qfitError gadgetMode gadgetBusy gadgetError gadgetIntegrateResult gadgetStatsResult gadgetDerivResult derivOverlay
+  gadgetFftPreview gadgetCursors gadgetCursorResult gadgetMeasure gadgetCurveB selection trash trashOpen searchOpen
+  recent currentProject projectDirty dirtyRevision restoredRevision browserFileName figurePublicationSession
+  pendingRecipeApplication quickFigureBuilderDatasetId quickFigureBuilderSeed quickFigureBuilderOverlays pageDocSeed
+  mapPaintedLimits rsmPeaks mapRoi mapRuler mapPolygon mapSector roiCutsOpen openNoteIds separatePreview docEpoch
+  macroRecording pipelineRunning prefsOpen cmdkOpen curveFitOpen hysteresisOpen peaksOpen reflectivityOpen
+  spinAsymmetryOpen reflectivitySeed reflectivityFitRecordId baselineOpen calculatorsOpen magToolsOpen rsmOpen
+  digitizerOpen datasetMathOpen reflMapFor datasetMathMode tabulateOpen distributionOpen signalProcessingOpen
+  dataFilterOpen statsChooserOpen peakWizardOpen importWizardOpen pipelineOpen figureBuilderOpen figurePageOpen
+  statStageSeed waterfallOpen reflViewOpen columnSwitcherOpen shortcutsOpen textFormatHelpOpen peakOverlay
+  peakWizardEdit baselineAnchorEdit mapMethod mapRes contourOn contourLevelCount contourScale worksheetId openReportId
+  openAnalysisResultId figureDocSeed leftCollapsed rightCollapsed stageTab theme themeMode accent density palette
+  autoSeriesStyles reduceMotion wheelZoom defaultTrace defaultLineWidth defaultGrid copyFigureTransparent
+  opjWriteMatrices layoutTileBelow antialias sigFigs notation confirmRemove excludedDisplay originBookClickOpens
+  defaultPanelFit inspectorPanelWidth plotTool integral fwhmResult status sheetCursor statusDanger statusWarn`.trim().split(/\s+/));
+/** Saved, but compared by the row named. */
+const BY_ROW: Record<string, string> = {
+  fitOverlay: "plot window documents",
+  baselineOverlay: "plot window documents",
+  plotWindows: "plot windows (through windowsForSave)",
+  windowArrangements: "`windowPages`: store/windowPagePersist.test.ts",
+  composition: "`windowPages`: store/windowPagePersist.test.ts",
+  layoutMode: "a preference; window layout is saved only while it is \"windows\"",
+  staleDatasets: "analysis results: stamped at save, rebuilt on open",
+  staleFits: "analysis results: stamped at save, rebuilt on open",
+};
+const DATASET_NOT_COMPARED: Record<string, string> = {
+  pending: "a lazy book: every save loads it first",
+  installEpoch: "session counter",
+  cellFormulaErrors: "derived at recalculation",
+  dirtyCells: "derived at recalculation",
+};
+const DOC_NOT_AUTHORED: Record<string, string> = {
+  librarySelection: "excludes a worksheet selection, so it has its own test below",
+  windowPages: "needs a decoded Origin page: store/windowPagePersist.test.ts",
+};
+const VIEW = new Set(Object.keys(defaultPlotView()));
+
+/** The store fields / worksheet fields a reader touches. */
+function reads(run: (spy: AppState) => unknown): { store: Set<string>; dataset: Set<string> } {
+  const store = new Set<string>();
+  const dataset = new Set<string>();
+  const spyOn = <T extends object>(o: T, seen: Set<string>): T => new Proxy(o, { get: (x, k, r) => (seen.add(String(k)), Reflect.get(x, k, r)) });
+  const ds = authored.datasets.map((d) => spyOn(d, dataset));
+  run(new Proxy(authored, { get: (x, k, r) => (store.add(String(k)), k === "datasets" ? ds : Reflect.get(x, k, r)) }));
+  return { store, dataset };
+}
+
+describe("nothing is forgotten", () => {
+  it("every store field has a row, or is listed as session state", () => {
+    const rows = new Set(Object.values(ITEMS).flatMap((read) => [...reads(read).store]));
+    const fields = Object.entries(initialState).filter(([, v]) => typeof v !== "function").map(([k]) => k);
+    expect(fields.filter((k) => !rows.has(k) && !VIEW.has(k) && !SESSION.has(k) && !(k in BY_ROW))).toEqual([]);
+    expect([...SESSION].filter((k) => !fields.includes(k) || rows.has(k))).toEqual([]); // no stale entry
+  });
+
+  it("every worksheet field has a row", () => {
+    const rows = new Set(Object.values(ITEMS).flatMap((read) => [...reads(read).dataset]));
+    expect(Object.keys(DATASET).filter((k) => k !== "id" && !rows.has(k) && !(k in DATASET_NOT_COMPARED))).toEqual([]);
+    const held = (k: string) => authored.datasets.some((d) => !empty((d as unknown as Record<string, unknown>)[k]));
+    expect(Object.keys(DATASET).filter((k) => !held(k) && !(k in DATASET_NOT_COMPARED))).toEqual([]);
+  });
+
+  it("the fixture's file holds every key the format has", () => {
+    const doc = JSON.parse(saved) as Record<string, unknown>;
+    expect([...V034_TOP_KEYS, ...Object.keys(WORKSPACE_TOP)].filter((k) => empty(doc[k]) && !(k in DOC_NOT_AUTHORED))).toEqual([]);
+  });
+});
+
+describe.each(Object.keys(ROUTES))("%s, in a fresh store", (route) => {
+  let after: Record<string, unknown> = {};
+  let warned: string[] = [];
+  beforeAll(async () => {
+    useApp.setState(authored, true);
+    const ws = await ROUTES[route]();
+    warned = ws.migrationWarnings;
+    useApp.setState(initialState, true);
+    app().loadWorkspace(ws);
+    await vi.waitFor(() => expect(app().datasets.length).toBe(authored.datasets.length));
+    after = snapshot(app());
   });
 
   it.each(Object.keys(ITEMS))("keeps %s", (key) => {
-    expect(after[key]).toEqual(before[key]);
+    if (LEFT_OUT[route]?.[key]) expect(empty(after[key])).toBe(true);
+    else expect(after[key]).toEqual(before[key]);
+  });
+
+  it("warns about nothing else", () => {
+    // The two that are true of this fixture: a fit model only a newer release reads, and an unsaved page brought back.
+    expect(warned.filter((w) => !w.includes("from a newer release") && !w.startsWith("restored your unsaved figure page"))).toEqual([]);
+  });
+});
+
+describe("save, reopen in a fresh store", () => {
+  beforeAll(() => {
+    useApp.setState(initialState, true);
+    app().loadWorkspace(parseWorkspace(saved, viewport));
+  });
+
+  it("has something to lose under every item", () => {
+    expect(Object.keys(ITEMS).filter((k) => empty(before[k]))).toEqual([]);
   });
 
   it("writes the same document again", async () => {
@@ -307,11 +497,20 @@ describe("save, reopen in a fresh store", () => {
   });
 });
 
+it("a selected Library row (instead of worksheets) comes back", async () => {
+  useApp.setState(authored, true);
+  app().setLibrarySelection({ kind: "workbook", id: "wb1" });
+  const ws = parseWorkspace(await save(), viewport);
+  useApp.setState(initialState, true);
+  app().loadWorkspace(ws);
+  expect(app().librarySelection).toEqual({ kind: "workbook", id: "wb1" });
+});
+
 describe("Append project", () => {
   it("keeps every per-worksheet field", () => {
     let n = 0;
     const out = mergeWorkspace([], appended, () => `n${n++}`, new Set(), () => `w${n++}`);
-    const strip = (d: Dataset) => ({ ...d, folderId: undefined, workbookId: undefined });
+    const strip = (d: Dataset) => ({ ...d, folderId: undefined, workbookId: undefined, heldSource: undefined }); // relative to the other project's folder
     expect(out.datasets.map(strip)).toEqual(appended.datasets.map(strip));
   });
 });
