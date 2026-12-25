@@ -132,7 +132,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-031 | P2 | Lazy promise dialogs (Confirm/Param) — keyboard hand-off | On the first ask of a session the lazy dialog body painted one macrotask BEFORE it took focus: the background was already `inert` and the pending-ask guard had dropped its Enter/Space swallow, but focus was still on the control behind the backdrop and the body's own Enter handler and Tab trap were not installed yet | Claude (agent) | **FIXED 2026-09-25** — `useRegionLoaded` commits the load flip with `flushSync`, so the body's passive effects run in the task that paints it; forced by `lazyDialogPaintFocus.test.tsx` (fails 2/2 with the fix reverted). Found as a one-off full-suite failure of `dialogFocus.a11y.test.tsx`, whose second reported failure was a cascade (fixed in its `beforeEach`) |
 | BUG-032 | P1 | Cold process — concurrent first imports of lazily imported heavy modules | The app defers matplotlib (every `calc/figure*.py` renderer), lifelines, statsmodels, bumps, openpyxl, h5py, periodictable, `scipy.io`, python-docx/pptx to function-level imports. Sync routes and jobs run on worker threads, so on a freshly started process concurrent requests can perform several DIFFERENT modules' first import at once; CPython locks imports per module name only, so threads racing into a shared package another thread is still initialising see it half-built and fail -- for matplotlib, for the rest of the process's life | Claude (agent) | **FIXED 2026-09-27** — new pure `quantized/heavy_import.py`: every lazy heavy import in `src/` goes through `with heavy_imports("<module>"):`. Fast path (no lock) when every requested module, its parents and its top-level package are loaded and finished initialising -- never gated on other in-flight imports; otherwise one process-wide re-entrant lock serializes the first import (unbounded but cooperative wait: DREAM jobs pass a `while_waiting` hook and stay cancellable). A missing optional package is detected by `find_spec` before the lock and never cached. `tests/test_heavy_import_guard.py` fails any lazy import that bypasses it and any module-scope use; `tests/test_render_lock_import_time.py` forbids taking the render lock at import. Nothing is preloaded. Forced 58-thread cold race: 0 failures in 20 runs; six-thread shared-matplotlib race 0/10. Supersedes a startup preload, a gated single-lock version and a per-package/metadata/timeout version (see the entry) |
 | UX-009 | P2 | Welcome screen | At 1024×700 the default-placed floating Data window covers the welcome card's **Restore last session** button, so a mouse click lands on the window instead | — | **Open** 2026-11-26. Found by the undock-resize e2e spec (#1054), which now presses the button from the keyboard; the overlap itself is unfixed |
-| BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Fixed** 2026-12-24: two races in the spec (lazy drop handler; row count asserted mid-change); both forced |
+| BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Fixed** 2026-12-25: three spec races, each forced locally (lazy drop handler; lazy overlay with a single hover; row count asserted mid-change). The CI failure itself was not reproduced |
 | UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open.** A Plot menu entry exists (checked 2026-12-24); the main stage still takes no Library drop. "Add to current graph" is on an unmerged branch |
 | UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Partly fixed** 2026-12-23 (PR #2023): prose is refused; a table of words with no number still imports |
 | UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Fixed** 2026-12-24 |
@@ -9464,26 +9464,30 @@ reported the pointer click as intercepted by the Data window at 1024×700.
 ## BUG-035 — `window-file-drop.spec.ts:36` fails intermittently on CI
 
 **Priority:** P3 — a red e2e shard on PRs that do not touch file drop; e2e is not a required check, so nothing is blocked, but the noise hides real failures
-**State:** Fixed 2026-12-24
+**State:** Fixed 2026-12-25
 **Reported:** 2026-11-26 by Claude (agent), from PR #1044's e2e run
 
 #### Evidence
 
 The test at line 36 of `e2e/specs/window-file-drop.spec.ts` failed in one e2e
-shard on #1044, which changes the worksheet clipboard, not file drop. It has
-not been reproduced locally.
+shard on #1044, which changes the worksheet clipboard, not file drop. The CI log
+(job 139707417654) fails at the overlay `toBeVisible` assertion (line 43 of the
+spec then). That failure itself has not been reproduced locally.
 
 - [x] Find the race with the forced-race method in `docs/testing.md` before changing the spec; reruns are not evidence
 
-#### Cause (both in the spec)
+#### Races found (all in the spec)
 
 1. The window-wide drop handler is a lazy chunk, so the empty stage can paint before anything listens, and the
-   hover was lost. Forced by holding the chunk until the hover is sent: fails every time.
-2. A drop on a graph imports the file and then adds a live-graph row, so the Library goes 1, 2, 3 rows. The spec
-   asserted exactly 2, which passes only if a poll lands in between. Forced by waiting for the graph row first.
+   hover was lost. Forced by holding the chunk until the hover is sent: fails every time. Fits the CI symptom.
+2. The overlay is a second lazy chunk, and the handler hides it after 1.5 s without a `dragover`. The spec sent
+   one. Forced by delaying that chunk 2 s: fails. Also fits the CI symptom. The spec now keeps the hover alive.
+3. A drop on a graph imports the file and then adds a live-graph row, so the Library goes 1, 2, 3 rows. The spec
+   asserted exactly 2. Forced by waiting for the graph row first. This behaviour dates from 2026-12-18
+   (`17e18660e`), so it is not what failed on #1044.
 
-A user dropping a file in the first moments, before the handler chunk loads, would have the browser open the file
-instead. Not changed here.
+Still open, not changed here: a user dropping a file in the first moments, before the handler chunk loads, would
+have the browser open the file instead of importing it.
 
 ## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
 
