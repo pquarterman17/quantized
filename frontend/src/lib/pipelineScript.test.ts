@@ -19,4 +19,18 @@ describe("pipelineToScript", () => {
     expect(at).toBeLessThan(script.indexOf("qz.fit_model("));
     expect(script).toContain('{"name": "M", "unit": "emu", "required": True}');
   });
+
+  it("still checks when steps after a transform were recorded on its output", () => {
+    const steps = [makeStep("transform", "m", "", { op: "sigop", method: "median", channels: [0], args: {} }), makeStep("fit", "Fit", "", { model: "Linear", yKey: 0, p0: null })];
+    noteRecordingStarted();
+    noteStepRecorded(steps[0].id, sheet);
+    noteStepRecorded(steps[1].id, { ...sheet, id: "out" });
+    expect(pipelineToScript(steps)).toContain("qz.check_input(data, ");
+  });
+
+  it("leaves a null correction setting out, and refuses a file as its own background", () => {
+    const script = pipelineToScript([makeStep("correction", "c", "", { params: { yOff: null, xOff: 1 }, bg: { datasetId: "b" } })]);
+    expect(script).toContain('{"xOff": 1}');
+    expect(script).toContain("is also its own --background");
+  });
 });

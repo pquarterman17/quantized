@@ -290,7 +290,7 @@ export function addedColumnNames(steps: readonly PipelineStep[]): string[] {
 /** How many of `ds`'s columns came with it, i.e. all but a trailing copy of the columns the recipe itself adds
  *  (a re-run on the sheet it was recorded on). */
 export function inputWidth(steps: readonly PipelineStep[], ds: Dataset): number {
-  const added = addedColumnNames(steps);
+  const added = [...new Set(addedColumnNames(steps))]; // an "edit column" records the same name again
   const formulas = (ds.formulas ?? []).map((f) => f.name);
   const own = added.length > 0 && formulas.length >= added.length && added.every((n, i) => n === formulas[formulas.length - added.length + i]);
   return ds.data.labels.length - (own ? added.length : 0);
@@ -302,7 +302,10 @@ export function inputWidth(steps: readonly PipelineStep[], ds: Dataset): number 
 export function shiftedColumnRefusal(steps: readonly PipelineStep[], expects: RecipeExpectations, ds: Dataset): string | null {
   if (expects.fullWidth || !addedColumnNames(steps).length) return null;
   const width = inputWidth(steps, ds);
-  const hit = [...inputColumnRefs(steps, ds.data.labels).cols].find((c) => c >= expects.columns.length && c < width);
+  // Recipes this old never listed the columns of these three as input columns.
+  const asRecorded = steps.map((s) =>
+    s.kind === "transform" && ["fillmissing", "standardize", "dedupe"].includes(String(s.params.op)) ? { ...s, params: { ...s.params, channels: [], keys: [] } } : s);
+  const hit = [...inputColumnRefs(asRecorded, ds.data.labels).cols].find((c) => c >= expects.columns.length && c < width);
   return hit === undefined ? null
     : `a step reads column ${hit + 1}, which was a column the recipe adds; this file has its own column there (“${ds.data.labels[hit]}”). Save the recipe again to run it on files of another width`;
 }
@@ -328,7 +331,7 @@ function metadataRefs(steps: readonly PipelineStep[]): MetaPath[] {
  *  on (or one laid out like it). */
 export function deriveExpectations(steps: readonly PipelineStep[], example: Dataset): RecipeExpectations {
   const d = example.data;
-  const added = addedColumnNames(steps);
+  const added = [...new Set(addedColumnNames(steps))]; // an "edit column" records the same name again
   const formulas = (example.formulas ?? []).map((f) => f.name);
   const tail = formulas.slice(formulas.length - added.length);
   const own = added.length > 0 && tail.length === added.length && tail.every((n, i) => n === added[i]);

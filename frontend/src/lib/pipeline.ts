@@ -297,6 +297,9 @@ function transformLines(p: Record<string, unknown>, g: Gen): Emit {
   };
 }
 
+/** A null correction setting is "not set", as the app's route reads it. */
+const setOnly = (params: unknown): object => Object.fromEntries(Object.entries((params ?? {}) as object).filter(([, v]) => v !== null));
+
 function correctionLines(p: Record<string, unknown>, g: Gen): Emit {
   const lines = [comment("Error-column roles changed by hand in the app are not recorded; this uses the roles seeded on import.")];
   let bg = "";
@@ -309,7 +312,7 @@ function correctionLines(p: Record<string, unknown>, g: Gen): Emit {
     bg = `, bg_dataset=background, bg_interp=${py(String(ref.interp ?? "linear"))}`;
     g.backgrounds++;
   }
-  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(p.params ?? {})}${bg}, error_bindings=roles)`, g)], changesData: true };
+  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(setOnly(p.params))}${bg}, error_bindings=roles)`, g)], changesData: true };
 }
 
 function stepLines(step: PipelineStep, n: number, inputIndex: number, g: Gen): Emit {
@@ -398,9 +401,9 @@ export function pipelineToPython(steps: readonly PipelineStep[], expects?: Recip
   const bgs = gen.backgrounds;
   // The steps read columns by position: the input is checked against the recorded ones before any of them runs.
   // Only with one input: a second file is another sheet, whose layout the record does not hold.
-  const check = expects && inputs.length === 1 ? expects : undefined;
-  const first = body.indexOf(`${I}data = qz.load(args.inputs[0])`);
-  if (check && first >= 0) body.splice(first + 1, 0, `${I}data = qz.check_input(data, ${py(check)})  # the columns the steps read`);
+  const at = body.indexOf(`${I}data = qz.load(args.inputs[0])`);
+  const checked = expects !== undefined && inputs.length === 1 && at >= 0;
+  if (checked) body.splice(at + 1, 0, `${I}data = qz.check_input(data, ${py(expects)}, match=args.match)  # the columns the steps read`);
   // Choosing a dataset in the Library is not recorded, so after a second
   // import (or an Origin project's many books) the app may have run later
   // steps on another dataset than the one this script holds.
@@ -430,6 +433,7 @@ export function pipelineToPython(steps: readonly PipelineStep[], expects?: Recip
     '"""',
     "",
     "import argparse",
+    ...(bgs ? ["import os"] : []),
     "import sys",
     "",
     ...(usesFits ? ["import numpy as np", ""] : []),
@@ -445,6 +449,7 @@ export function pipelineToPython(steps: readonly PipelineStep[], expects?: Recip
     ...(bgs
       ? [`${I}parser.add_argument("--background", action="append", default=[], help="background file, one per background-subtraction step")`]
       : []),
+    ...(checked ? [`${I}parser.add_argument("--match", choices=("name", "position"), default="name", help="match columns by name and unit, or by position")`] : []),
     `${I}args = parser.parse_args(argv)`,
     `${I}if hasattr(sys.stdout, "reconfigure"):  # labels may hold \u03bc etc.; a cp1252 console must not crash`,
     `${I}${I}sys.stdout.reconfigure(errors="backslashreplace")`,
@@ -453,7 +458,8 @@ export function pipelineToPython(steps: readonly PipelineStep[], expects?: Recip
     `${I}if len(args.inputs) != len(RECORDED_INPUTS):`,
     `${I}${I}parser.error(f"give {len(RECORDED_INPUTS)} input file(s)")`,
     ...(bgs
-      ? [`${I}if len(args.background) != ${bgs}:`, `${I}${I}parser.error("give ${bgs} --background file(s), one per background-subtraction step")`]
+      ? [`${I}if len(args.background) != ${bgs}:`, `${I}${I}parser.error("give ${bgs} --background file(s), one per background-subtraction step")`,
+        `${I}if any(os.path.realpath(b) == os.path.realpath(i) for b in args.background for i in args.inputs):`, `${I}${I}parser.error("an input is also its own --background: there is nothing to subtract from it")`]
       : []),
     `${I}data = None`,
     ...caveat,

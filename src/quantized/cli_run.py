@@ -221,6 +221,8 @@ def run_command(argv: list[str]) -> int:
         entry: dict[str, Any] = {"input": str(path), "outputs": []}
         written: list[Path] = []
         try:
+            if any(path.resolve() == Path(b).resolve() for b in args.background):
+                raise ValueError("this input is its own --background: nothing to subtract")
             run = run_recipe(recipe, qz.load(path), backgrounds=backgrounds, match=args.match)
             fig = (
                 _figure(run.data, f"{recipe.name} - {path.name}", args.figures)

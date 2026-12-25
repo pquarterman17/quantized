@@ -30,3 +30,7 @@ def test_a_matching_file_passes_at_the_recorded_width() -> None:
 def test_a_missing_column_or_another_unit_is_refused(data: DataStruct, why: str) -> None:
     with pytest.raises(ValueError, match=why):
         qz.check_input(data, EXPECTS)
+
+
+def test_position_match_ignores_a_renamed_column() -> None:
+    assert qz.check_input(_data("renamed"), EXPECTS, match="position").n_channels == 1

@@ -45,4 +45,16 @@ describe("a recipe that adds columns, on a file of another width", () => {
     expect(bind(old, sheet(["a", "b", "junk"])).refusal).toMatch(/column the recipe adds/);
     expect(bind(old, sheet(["a", "b"])).refusal).toBeNull();
   });
+
+  it("does not take an older recipe's clean-data column for an added one", () => {
+    const steps = [makeStep("expression", "d", "", { name: "d", expr: "A*2" }), makeStep("transform", "fill", "", { op: "fillmissing", method: "linear", channels: [1] })];
+    const expects = { columns: [{ name: "a", unit: "", required: true }], metadata: [] };
+    expect(bindForBatch({ steps, expects }, sheet(["a", "b", "c"]), new Set()).refusal).toBeNull();
+  });
+
+  it("counts a column once when an edit records its name again", () => {
+    const add = makeStep("expression", "d", "", { name: "d", expr: "A" });
+    const e = deriveExpectations([add, { ...add, id: "2" }], sheet(["a", "b", "d"], ["d"]));
+    expect(e.columns.map((c) => c.name)).toEqual(["a", "b"]);
+  });
 });

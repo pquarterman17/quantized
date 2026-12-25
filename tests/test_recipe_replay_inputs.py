@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from quantized.cli_run import run_command
 from quantized.datastruct import DataStruct
 from quantized.recipe_run import RecipeRun, parse_recipe, run_recipe
 
@@ -101,3 +102,14 @@ def test_points_outside_the_first_files_extent_are_said() -> None:
     assert any("3 points outside the recorded fit window" in w for w in run.warnings)
     chosen = _run([("fit", {**step, "fitRange": {"x": [0, 6]}})], _data(X, labels="a"))
     assert not any("window" in w for w in chosen.warnings)
+
+
+def test_qz_run_fails_an_input_that_is_its_own_background(tmp_path: Any) -> None:
+    step = {"label": "c", "code": "", "kind": "correction", "params": {"params": {}, "bg": {}}}
+    recipe = tmp_path / "r.json"
+    recipe.write_text(json.dumps({"version": 1, "name": "r", "steps": [step]}))
+    data = tmp_path / "d.csv"
+    data.write_text("x,a\n0,1\n1,2\n")
+    args = [str(recipe), str(data), "--background", str(data), "--out", str(tmp_path / "out")]
+    assert run_command(args) == 1
+    assert "own --background" in (tmp_path / "out" / "run-report.json").read_text()

@@ -197,12 +197,15 @@ def replay_transform(data: DataStruct, step: Mapping[str, Any]) -> DataStruct:
     return _replay_transform(data, step)[0]
 
 
-def check_input(data: DataStruct, expects: Mapping[str, Any]) -> DataStruct:
+def check_input(
+    data: DataStruct, expects: Mapping[str, Any], *, match: str = "name"
+) -> DataStruct:
     """``data`` as a recorded pipeline reads it, or ``ValueError`` saying why it
     cannot: the recorded columns must be there, by name and unit, at their
-    recorded positions (``qz run``'s default match). For a pipeline that adds
+    recorded positions (``qz run``'s ``--match``; ``"position"`` compares units
+    only). For a pipeline that adds
     columns, the result is as wide as the recording input."""
-    problems, _notes = input_check(dict(expects), data)
+    problems, _notes = input_check(dict(expects), data, match)
     if problems:
         raise ValueError("input does not match the recorded pipeline: " + "; ".join(problems))
     return conform_width(dict(expects), data)[0]
