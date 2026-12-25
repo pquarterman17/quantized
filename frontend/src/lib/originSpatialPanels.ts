@@ -17,6 +17,7 @@ import {
   originRegionShades,
 } from "./originFigureSelection";
 import type { OriginFigureEntry } from "./originFigures";
+import { mergedRefLines, panelRefLines } from "./originRefLines";
 import { rightTitleLabel, titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import { strayMarkMoves } from "./originStrayMarks";
@@ -25,7 +26,7 @@ import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
-import { pairShapes } from "./originPanelPairs";
+import { barsBeneath, pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
 import { omittedCurveLines } from "./originCurveOmissions";
@@ -112,6 +113,7 @@ export function resolveFigurePanels(
       // rendering plumbing for the already-proven Rect* decode, not a new
       // graphic-object interpretation.
       regionShades: originRegionShades([fig], entry.id),
+      ...panelRefLines([fig], entry.id),
       // The lines drawn on this layer, in its data units (id prefix as `originDataMarks`: a panel has no user shapes).
       ...(fig.drawn_shapes?.length ? { shapes: fig.drawn_shapes.map((m, i) => drawnShape(m, `figmark-${entry.id}-${i}`)) } : {}),
     });
@@ -284,7 +286,7 @@ function mergePanelWithY2(
     xAxisLabel: host.xAxisLabel || y2.xAxisLabel || host.xAxisLabel, // the upper layer's X title when the lower has none
     ...(fmt ? { fmt } : {}),
     sourceFigureIds: [...(host.sourceFigureIds ?? []), ...(y2.sourceFigureIds ?? [])],
-    yKeys: [...host.yKeys, ...y2.yKeys.filter((k) => !host.yKeys.includes(k))],
+    yKeys: barsBeneath([...host.yKeys, ...y2.yKeys.filter((k) => !host.yKeys.includes(k))], y2.yKeys, y2Figure),
     seriesStyles: { ...host.seriesStyles, ...y2.seriesStyles },
     seriesLabels: { ...host.seriesLabels, ...y2.seriesLabels },
     ...(legendTitle ? { legendTitle } : {}),
@@ -303,6 +305,7 @@ function mergePanelWithY2(
       ...(host.regionShades ?? []),
       ...(y2.regionShades ?? []).map((shade) => ({ ...shade, axis: 1 as const })),
     ],
+    ...mergedRefLines(host.refLines, y2.refLines),
   };
 }
 

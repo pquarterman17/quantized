@@ -1127,6 +1127,8 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "InsetView.stat",
       "MapViewState.look",
       "OverrideLegend.pin",
+      "OverrideRefLine.edge",
+      "OverrideRefLine.show_value",
       "PlotView.axesParked",
       "PlotView.legendLook",
       "PlotView.moreLegends",
@@ -1137,6 +1139,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.waterfallFill",
       "PlotWindow.pageId",
       "RecipeVisual.legendFrameXY",
+      "RefLine.edge",
       "RefLine.look",
       "RegionShade.opacity",
       "Shape.look",
@@ -1383,7 +1386,7 @@ function populate(ws: LoadedWorkspace): void {
   const refLine: Required<RefLine> = {
     id: "pr", axis: "x", value: 1, label: "l", groupId: "g", groupLabel: "gl",
     stick: { intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, showLabel: true },
-    look: { c: "#ff0000", w: 2, ds: "dotted", o: 0.5, lp: "m", la: "b", sv: true },
+    look: { c: "#ff0000", w: 2, ds: "dotted", o: 0.5, lp: "m", la: "b", sv: true }, edge: "to",
   };
   const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true, opacity: 0.4 };
   const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
@@ -1407,7 +1410,7 @@ function populate(ws: LoadedWorkspace): void {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
     x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, pts: [[0, 0], [1, 1]],
   };
-  const ovRefLine: Required<OvList<"ref_lines">> = { axis: "x", value: 1, label: "l", group_id: "g", group_label: "gl", stick };
+  const ovRefLine: Required<OvList<"ref_lines">> = { axis: "x", value: 1, label: "l", group_id: "g", group_label: "gl", stick, edge: "to", show_value: true };
   const ovShade: Required<OvList<"region_shades">> = { x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, full_height: true };
   const ovInset: Required<OvList<"inset">> = { x: [0, 1], y: [0, 1], y2: [0, 1], at: [0.1, 0.1, 0.3, 0.3], lines: true };
   const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], pin: [0, 0], title: "t" };

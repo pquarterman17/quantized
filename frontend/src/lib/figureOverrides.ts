@@ -123,6 +123,9 @@ export interface FigureOverrides {
   ref_lines?: {
     axis: "x" | "y" | "y2";
     value: number;
+    /** A line on the frame (`RefLine.edge`): drawn on that end of the axes, not at `value`; `show_value` labels it with that limit. */
+    edge?: "from" | "to";
+    show_value?: boolean;
     label?: string;
     /** UI-only identity retained when a saved export is reopened as an
      * editable FigureDocument. The backend renderer safely ignores both. */

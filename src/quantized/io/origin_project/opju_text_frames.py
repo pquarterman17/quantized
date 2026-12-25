@@ -35,9 +35,9 @@ objects, no exception). The 2,577 Text and Legend objects with a unique header a
 - a backslash that opens no escape the sanitiser knows (a legend label; a note also takes a
   letter-code run ``\\q(``, ``\\ab(``, ``\\=(`` as the routed scan does, F-296), a ``\\g(`` run
   with a character outside printable ASCII, or a rendered text with a backslash or control left;
-- a legend that has a title line, a dotted ``\\l(layer.plot)`` entry, an empty caption, a
-  repeated or non-consecutive curve number (a gap would draw the default caption where
-  Origin draws none).
+- a legend that has a title line, a dotted ``\\l(layer.plot)`` entry, an empty caption or a
+  repeated curve number. A number the text skips is a plot the legend does not list: it gets an
+  empty caption and no row (F-1561).
 
 **Precedence.** What the routed scan decoded wins (per bucket); this fills only a bucket it
 left empty.
@@ -66,7 +66,6 @@ from quantized.io.origin_project.annotation_marks import _AUTO_TITLE, _clean_ann
 from quantized.io.origin_project.figure_text import (
     _LEGEND_SEG_RE,
     _iter_legend_entries,
-    _parse_legend_labels,
 )
 from quantized.io.origin_project.legend_place import columns_of, record_above
 from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
@@ -192,10 +191,12 @@ def _own_layer(lines: list[str], layer: int) -> list[str]:
 def _legend_labels(lines: list[str], layer: int = 0, gaps: bool = False) -> list[str]:
     """The dense captions of one legend's lines, ``[]`` when any must fail closed.
 
-    ``gaps`` (a Text object adopted as the legend, F-642) lets the plot numbers skip some: the
-    plots the text does not name get an empty caption, which the legend drops as a row
-    (``opju_legend_presence``, F-501), and a caption that cannot be drawn becomes ``%(n)``. A
-    repeated number still fails closed.
+    The plot numbers may skip some (F-1561): a legend lists the plots its text names and no
+    others, so the plots it does not name get an empty caption, which the legend drops as a row
+    (``opju_legend_presence``, F-501). A repeated number still fails closed.
+
+    ``gaps`` (a Text object adopted as the legend, F-642): a caption that cannot be drawn becomes
+    ``%(n)``. On a Legend object such a caption fails the whole legend closed, as before.
     """
     lines = _own_layer(lines, layer)
     segs = [s for t in lines for s in _LEGEND_SEG_RE.split(t) if s.strip()]
@@ -203,22 +204,19 @@ def _legend_labels(lines: list[str], layer: int = 0, gaps: bool = False) -> list
     if not entries or len(entries) != len(segs) or any(e[0] is not None for e in entries):
         return []
     numbers = [n for _, n, _ in entries]
-    if gaps:
-        if len(set(numbers)) != len(numbers):
+    if len(set(numbers)) != len(numbers):
+        return []
+    out = [""] * max(numbers)
+    for _, n, raw in entries:
+        if raw.strip() and _plain(raw):
+            out[n - 1] = clean_richtext(raw.strip())
+        elif gaps:
+            # a caption the sanitiser cannot draw as Origin does (LaTeX, empty, `$(`) falls back
+            # to the plot's own default caption `%(n)`: the row stays, the text is not guessed
+            out[n - 1] = f"%({n})"
+        else:
             return []
-    elif sorted(numbers) != list(range(1, len(numbers) + 1)):
-        return []
-    if gaps:
-        # a caption the sanitiser cannot draw as Origin does (LaTeX, empty, `$(`) falls back to
-        # the plot's own default caption `%(n)`: the row stays, the text is not guessed (F-642)
-        out = [""] * max(numbers)
-        for _, n, raw in entries:
-            out[n - 1] = clean_richtext(raw.strip()) if raw.strip() and _plain(raw) else f"%({n})"
-        return out
-    if any(not raw.strip() or not _plain(raw) for _, _, raw in entries):
-        return []
-    labels = _parse_legend_labels(lines)
-    return labels if len(labels) == len(numbers) and all(labels) else []
+    return out
 
 
 def _lines(raw: str) -> list[str]:

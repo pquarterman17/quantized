@@ -54,7 +54,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from quantized.data_roots import allowed_data_prefixes
+from quantized.data_roots import allowed_data_prefixes, is_refused_network_path
 from quantized.desktop_consent import consented_path
 from quantized.io.live_text import source_stamp
 
@@ -137,6 +137,8 @@ _WIN_BAD_NAME = frozenset({123, 161, 206})
 
 
 def _stat_one(path: str) -> SourceStat:
+    if is_refused_network_path(path):  # lexical, before realpath touches it
+        return SourceStat(path=path, state="outside")
     try:
         resolved = os.path.realpath(path)
     except (OSError, ValueError, ArithmeticError):

@@ -44,7 +44,7 @@ def test_every_closed_shape_has_one(kind: int) -> None:
     assert out["markerInterior"] == "halfleft"
 
 
-@pytest.mark.parametrize("byte", [0, 1, 2, 3, 12, 20, 255])
+@pytest.mark.parametrize("byte", [0, 1, 3, 12, 20, 255])  # 2 is the small centre dot (F-1800)
 def test_no_other_value_is_an_inside(byte: int) -> None:
     assert "markerInterior" not in style_fields(record(interior=byte, symbol_color=1))
 
@@ -54,6 +54,9 @@ def test_a_plot_without_symbols_has_no_inside() -> None:
     assert "markerInterior" not in style_fields(record(size500=0, interior=8))
 
 
-def test_the_open_and_solid_fills_are_as_before() -> None:
+def test_the_solid_fill_is_as_before_and_an_open_one_is_white() -> None:
+    """An open symbol with an automatic fill is WHITE inside in Origin's picture (F-1800), where
+    the old reading drew no body."""
     assert style_fields(record(interior=0, symbol_color=1))["markerFill"] == "solid"
-    assert style_fields(record(interior=1, symbol_color=1))["markerFill"] == "hollow"
+    out = style_fields(record(interior=1, symbol_color=1))
+    assert out["markerFill"] == "solid" and out["markerFillColor"] == "#FFFFFF"

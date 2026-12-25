@@ -7,3 +7,6 @@ export const RANGE_EDGE_PREFIX = "__fit-range-";
  *  their own, so they are drawn but never dragged. */
 export const RANGE_EDGE_LO = `${RANGE_EDGE_PREFIX}lo`;
 export const RANGE_EDGE_HI = `${RANGE_EDGE_PREFIX}hi`;
+
+/** Id prefix of the reference lines an Origin apply creates (lib/originRefLines): the page's own, silent when out of range. */
+export const FIGURE_REF_PREFIX = "figref-";

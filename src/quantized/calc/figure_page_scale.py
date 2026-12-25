@@ -78,7 +78,12 @@ LEGEND_ROW_GAP = 0.1
 #: Below this text is hard to read; the dialog says so, nothing is enlarged silently.
 SMALL_TEXT_PT = 5.0
 _MAX_REF_IN = 1000.0
-_SERIES_KEYS = {"width": "width", "marker_size": "marker_size"}  # origin_sized name -> style key
+# origin_sized name -> style key
+_SERIES_KEYS = {
+    "width": "width",
+    "marker_size": "marker_size",
+    "marker_edge_width": "marker_edge_width",  # Origin's own edge thickness (F-1800)
+}
 _PADS = {"axes.labelpad": 4.0, "xtick.major.pad": 3.5, "ytick.major.pad": 3.5}  # matplotlib's
 #: Set on a drawn artist whose size is already Origin's times ``f``: the panel's glyph shrink
 #: (``figure_page_stat.scale_glyphs``) leaves it alone: the size is scaled ONCE, by ``f`` (F-887).

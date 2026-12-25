@@ -20,7 +20,7 @@ export const OVERRIDE_SHAPE: Classify<OvList<"shapes">> = {
   kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
   x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, pts: K, // see SHAPE: gated by the kind value (a many-point kind is unknown to v0.46.0, which drops the shape whole)
 };
-export const OVERRIDE_REF_LINE: Classify<OvList<"ref_lines">> = { axis: V, value: V, label: V, group_id: V, group_label: V, stick: V };
+export const OVERRIDE_REF_LINE: Classify<OvList<"ref_lines">> = { axis: V, value: V, label: V, group_id: V, group_label: V, stick: V, edge: S, show_value: S }; // edge / show_value: an Origin frame line (see REF_LINE): an older renderer reads neither and draws the line at `value`
 export const OVERRIDE_REGION_SHADE: Classify<OvList<"region_shades">> = { x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, full_height: V };
 export const OVERRIDE_INSET: Classify<OvList<"inset">> = { x: V, y: V, y2: V, at: V, lines: V };
 // Nested objects inside the elements above (and inside FigureOverrides), each a
