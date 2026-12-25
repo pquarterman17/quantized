@@ -253,3 +253,56 @@ describe("why only the split layer is shown", () => {
     expect(said()).not.toContain("not every layer resolved");
   });
 });
+
+// A layout that was not decoded leaves only plain panels, and those read the book: no mask, no row numbers.
+const ROWS_X = { xRows: true, xStart: 100, xStep: 10 };
+const BOOK_ONLY = {
+  "a masked cell": { books: [HELD["masked cell"].book], curve: (y: "B" | "E"): OriginCurve => ({ book: "Masked", x: "A", y, xRecorded: true }), pts: (y: string) => (y === "B" ? [[0, 1], [2, 3], [3, 4]] : [0, 1, 2, 3].map((i) => [i, (i + 2) / 1000])) },
+  "row-number X": { books: [], curve: (y: "B" | "E"): OriginCurve => ({ book: "Book1", x: "A", y, xRecorded: true, ...(y === "E" ? ROWS_X : {}) }) as OriginCurve, pts: (y: string) => [0, 1, 2, 3].map((i) => (y === "B" ? [i, 1 + i] : [100 + 10 * i, (i + 2) / 1000])) },
+};
+const LOST_CASES = (Object.keys(BOOK_ONLY) as (keyof typeof BOOK_ONLY)[]).flatMap((held) => ["host", "other"].map((open) => ({ held, open })));
+
+describe("a split layer only an overlay draws right, on a page whose layout was not decoded", () => {
+  const seed = (held: keyof typeof BOOK_ONLY): string[] => {
+    const h = BOOK_ONLY[held];
+    const made = (id: string, layer: number, y: "B" | "E", over: Partial<OriginFigure>) => ({ ...entry(id, layer, [h.curve(y)], over), siblingIds: ["Book1", "Book2", h.curve(y).book] });
+    useToasts.setState({ toasts: [] });
+    useApp.setState({ ...defaultPlotView(), datasets: [...books, ...h.books], activeId: null, composition: null, history: [], future: [], macroSteps: [], originFigures: [
+      made("host", 1, "B", { second_y_pair: true }), made("other", 3, "E", { second_y_pair: true, y_to: 0.05 }), entry("rest", 2, [curve("Book2", "A", "B")], { frame: undefined }),
+    ] });
+    return [`${JSON.stringify(h.pts("B"))} on 0..200`, `${JSON.stringify(h.pts("E"))} on 0..0.05`].sort();
+  };
+
+  it.each(LOST_CASES)("$held, opened from the $open half", ({ held, open }) => {
+    const want = seed(held);
+    useApp.getState().applyOriginFigure(open);
+    expect(splitPlot()).toEqual(want);
+    expect(useToasts.getState().toasts.length).toBeGreaterThan(0);
+  });
+
+  it.each(LOST_CASES)("$held, remade from the $open half", async ({ held, open }) => {
+    const want = seed(held);
+    await useApp.getState().remakeOriginFigure(open);
+    const s = useApp.getState();
+    const { zones } = JSON.parse(JSON.stringify(s.graphBuilderSeed)) as { zones: { y: { datasetId: string; channel: number }[] } };
+    const seeded = zones.y.map((w) => JSON.stringify(s.datasets.find((x) => x.id === w.datasetId)!.data.values.map((row) => row[w.channel]).filter((v) => Number.isFinite(v))));
+    expect(seeded.sort()).toEqual(want.map((t) => JSON.stringify((JSON.parse(t.split(" on ")[0]) as number[][]).map((p) => p[1]))).sort());
+  });
+});
+
+// Two Origin layers on one frame that are NOT one split layer keep what they drew before: the plot range pairs nothing anew.
+describe("a double-Y pair with a plot range and no second axis", () => {
+  const row_range = { from: 1, to: 2 };
+  it.each([
+    ["an X named on one layer only", [curve("Book1", "A", "B")], [{ book: "Book1", y: "E", xRecorded: true } as OriginCurve]],
+    ["a second book that is gone", [curve("Book1", "A", "B"), curve("Gone", "A", "B")], [curve("Book1", "A", "E")]],
+  ])("%s: two panels and the covered notice, as before", (_name, low, up) => {
+    useToasts.setState({ toasts: [] });
+    useApp.setState({ ...defaultPlotView(), datasets: books, activeId: null, composition: null, history: [], future: [], macroSteps: [], originFigures: [
+      entry("low", 1, low, { row_range }), entry("up", 2, up, { row_range, y_to: 0.05 }), entry("side", 3, [curve("Book2", "A", "B")], { frame: at(1) }),
+    ] });
+    useApp.getState().applyOriginFigure("low");
+    expect(drawn().map((p) => p.y2Keys.length)).toEqual([0, 0, 0]);
+    expect(useToasts.getState().toasts.map((t) => t.msg).join(" ")).toContain("layer 2 covers layer 1");
+  });
+});

@@ -56,7 +56,7 @@ function pairOverlays(family: OriginFigureEntry[], siblings: Dataset[], datasets
       continue;
     }
     const win = pairWindow([low.figure, up.figure], datasets.find((d) => d.id === low.datasetId));
-    const data = win.refusal ? null : buildOverlayDataset(low.figure, siblings, up.figure, !!win.rowRange, undefined, win.rowRange);
+    const data = win.refusal ? null : buildOverlayDataset(low.figure, siblings, up.figure, !!win.rowRange && !!low.figure.second_y_pair && !!up.figure.second_y_pair /* a split layer's window only */, undefined, win.rowRange);
     if (!data || !(overlayY2Columns(data)[0] > 0)) continue;
     const ds = panelOverlay(low, data, existing, { origin_overlay_right: up.id });
     out.set(low.id, ds).set(up.id, ds);
@@ -142,7 +142,9 @@ export function applyFamily(
   const oneX = new Set([entry, half].flatMap((e) => (e.figure.curves ?? []).map((c) => `${c.book}|${c.x}`))).size === 1;
   const ranged = page.some((m) => m.figure.row_range);
   const plain = libs.resolveSpatialPanels(members, datasets);
-  if (!trusted && oneX && !ranged && plain && together(plain)) return page;
+  // plain panels read the book: a half that draws through an overlay (a masked cell, row-number X, a filter) is not drawn right on them
+  const overlaid = !!staged?.family.some((m, i) => (m.id === entry.id || m.id === half.id) && m.datasetId !== members[i].datasetId);
+  if (!trusted && !overlaid && oneX && !ranged && plain && together(plain)) return page;
   // the reason told is the one that holds: a layer without data, a plot range plain panels cannot draw, or no layout to trust
   return two(!plain
     ? "multi-panel layout: not every layer resolved a dataset — showing this layer only"
