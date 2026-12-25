@@ -16,6 +16,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
 - In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
 - File > Open project… is now **File > Open…**.
+- **Technique guidance.** The status bar names what the shown dataset is taken to be (XRD, Magnetometry, Reflectivity, Unknown and so on); press it for the tools that fit, the general tools, and to correct it. The correction is saved with the project. When an import does not say what the data is but its columns suggest a technique, a "What is this?" row asks; nothing is guessed for you.
+- **Analyze > Recent and suggested** lists your last five tools, the tools for the data's technique, and Set technique.
+- A menu row, Action bar button or command-search row that cannot act links to the step that fixes it, where one step does (Import data, Select a dataset, Open a graph). With several datasets, Select a dataset takes you to the Library to choose; it does not choose for you.
+- **A simpler start page:** Open, Import data, Sample data and your recent projects. The quick examples are now under Sample data; Paste and Import with options stay in the menus.
 
 ### Changed
 

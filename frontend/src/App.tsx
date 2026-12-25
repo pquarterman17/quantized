@@ -8,7 +8,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import AppOverlays from "./AppOverlays";
 import Library from "./components/Library/Library";
 import MenuBar from "./components/Shell/MenuBar";
-import StatusBar from "./components/Shell/StatusBar";
+import StatusBar, { StatusPart } from "./components/Shell/StatusBar";
 import TitleBar from "./components/Shell/TitleBar";
 import WorkspaceErrorBoundary from "./components/Shell/WorkspaceErrorBoundary";
 import { usePanelLayout } from "./components/Shell/usePanelLayout";
@@ -270,6 +270,7 @@ export default function App() {
       <TitleBar />
       {/* The window layout's one toolbar row; the windows' host draws into it (GUI redesign 4.1). */}
       {windowsMode && <div className="qzk-actionbar" id="qz-actionbar">{!layoutHost && <IdleActionBar />}</div>}
+      <StatusPart part="ask" />
       <WorkspaceErrorBoundary resetKey={workspaceResetKey}>
         <main className={mainCls} style={mainStyle}>
           <Library />

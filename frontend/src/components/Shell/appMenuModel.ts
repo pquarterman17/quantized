@@ -4,8 +4,9 @@ import type { RecentFile } from "../../lib/recentFiles";
 import { recentParentLabel, relativeTime } from "../../lib/recentLabels";
 import { recentAnalysisActions, resultsForDataset } from "../../lib/analysisNavigator";
 import { useAnalysisCenter } from "../../store/analysisCenter";
-import { TECHNIQUE_WORKFLOWS } from "../../lib/techniqueWorkflow";
+import { GENERAL_TOOLS, TECHNIQUE_WORKFLOWS } from "../../lib/techniqueWorkflow";
 import { effectiveTechnique } from "../../lib/windowLayout/analysisGuide";
+import { techniqueRows } from "../../store/techniqueOverride";
 import { jumpBackInHistory, undoHistoryRows } from "../../lib/undoHistory";
 import { type Action } from "../../store/commands";
 import { withHookDocs } from "../../commands/hookCommandDocs";
@@ -94,23 +95,26 @@ export function undoHistoryMenuItems(): ContextMenuItem[] {
   ];
 }
 
-/** Analyze > Recent and suggested: the last three tools run, up to four for
- *  the active worksheet's technique, and its saved results. Disabled tools stay
+/** Analyze > Recent and suggested: the last five tools run, up to four for
+ *  the active worksheet's technique, the correction, and its saved results. Disabled tools stay
  *  listed with their reason (`leaf`). */
 function analyzeRecentRows(actions: readonly Action[], formatShortcut: (shortcut: string) => string): ContextMenuItem[] {
   const { analysisResults, activeId, datasets } = useApp.getState();
   const row = (action: Action) => menuLeaf(action, "Analyze", formatShortcut);
   const rows: ContextMenuItem[] = [];
-  const recent = recentAnalysisActions(actions, useAnalysisCenter.getState().recent).slice(0, 3);
+  const recent = recentAnalysisActions(actions, useAnalysisCenter.getState().recent);
   if (recent.length) rows.push({ header: "Recent" }, ...recent.map(row));
   const active = datasets.find((d) => d.id === activeId);
   if (active) {
     const workflow = TECHNIQUE_WORKFLOWS[effectiveTechnique(active).technique];
     const byId = new Map(actions.filter((a) => a.group === "Analyze").map((a) => [a.id, a]));
+    // The technique's own tools first; the general ones are in the Analyze menu itself too.
     const suggested = [...new Set(workflow.stages.flatMap((stage) => stage.actions))]
+      .sort((a, b) => Number(GENERAL_TOOLS.includes(a)) - Number(GENERAL_TOOLS.includes(b)))
       .flatMap((id) => byId.get(id) ?? [])
       .slice(0, 4);
     if (suggested.length) rows.push({ header: `For ${workflow.label}` }, ...suggested.map(row));
+    rows.push({ separator: true }, { label: "Set technique", submenu: techniqueRows(active) });
   }
   const results = resultsForDataset(analysisResults, activeId);
   if (results.length) {

@@ -32,7 +32,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 3.1 Vocabulary pass 2 | merged (PR #2067) |
 | 3.2 Menu tree | merged (PR #2067) |
 | 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
-| 3.4 Project model | in this pull request: New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
+| 3.4 Project model | merged (PR #2094): New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
 | 3.5 Delete model | merged (PR #2044) |
 | 3.6 Export | not started as a step; PR #2067 made one Export data group |
 | 4.1 Action bar | merged (PR #2052) |
@@ -48,7 +48,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 5.5 Library | merged (PRs #2082, #2090): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
-| 6.3 Technique guidance | not started |
+| 6.3 Technique guidance | in this pull request. Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | not started |
 | 6.6 Shortcuts, Help, Preferences | not started |
@@ -750,3 +750,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   budget again. Known limits: bringing back recovered work from the status bar still asks "Replace the current
   project?"; the restore notice floats over the top of the stage until dismissed; in a browser tab, undoing an
   Open keeps the opened file's name in the title bar (older than this step).
+- 2026-12-25 **Step 6.3** (reviewed independently before its pull request): status-bar technique chip, "What is this?"
+  row, Recent and suggested (five recent, Set technique), links on disabled commands, start page. Decided: the
+  correction is the existing `technique_override` (guide and suggestions only, no plot defaults); the quick
+  examples moved into Sample data; "file kind" doubts are covered through the technique suggestions.
