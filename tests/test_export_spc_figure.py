@@ -82,3 +82,20 @@ def test_route_exports_svg_and_pdf_with_phase_legend(client: TestClient) -> None
     assert ok.status_code == 200
     bad = client.post("/api/export/spc-chart-figure", json={"panels": [], "fmt": "svg"})
     assert bad.status_code == 422
+
+
+def test_individuals_chart_exports_with_moving_range_at_its_observation(
+    client: TestClient,
+) -> None:
+    x = [1.0, 2.0, 4.0, 3.0, 30.0, 29.0]
+    body = client.post("/api/stats/control-chart", json={"chart": "imr", "values": x}).json()
+    mr = body["panels"][1]
+    # MR_i = |x_i - x_(i-1)| sits at observation i; observation 1 has none.
+    assert mr["values"] == [None, 1.0, 2.0, 1.0, 27.0, 1.0]
+    assert len(mr["ucl"]) == len(mr["lcl"]) == len(x)
+    assert mr["beyond_limits"] == [4]  # the jump into observation 5
+    r = client.post(
+        "/api/export/spc-chart-figure", json={"panels": body["panels"], "fmt": "svg"}
+    )
+    assert r.status_code == 200, r.text
+    assert "spc-points-Moving range" in r.content.decode()

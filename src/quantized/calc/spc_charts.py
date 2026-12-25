@@ -219,7 +219,9 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
     mean = float(x.mean())
     sigma_w = mrbar / _D2_N2
     half = 3.0 * sigma_w  # 3 MRbar / 1.128 = 2.660 MRbar (NIST 6.3.2.2)
-    k, m = len(x), len(mr)
+    k = len(x)
+    # MR i is plotted at observation i (Montgomery 6.4; Minitab): the first has none.
+    mr_at = np.concatenate(([np.nan], mr))
     d4 = K.d4_upper(2)
     panels = [
         _panel(
@@ -234,10 +236,10 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
         ),
         _panel(
             "Moving range",
-            mr,
+            mr_at,
             mrbar,
-            np.full(m, d4 * mrbar),
-            np.full(m, 0.0),
+            np.full(k, d4 * mrbar),
+            np.full(k, 0.0),
             rules,
             run_length,
             None,
