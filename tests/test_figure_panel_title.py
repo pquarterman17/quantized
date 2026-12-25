@@ -95,6 +95,8 @@ def test_a_title_never_lies_on_a_panel_its_texts_or_another_title() -> None:
             if b is None:
                 continue
             shown += 1
+            t = titles[i]
+            assert t is not None and all("…" not in line for line in t.lines[:-1])
             assert b[1] >= -0.5 and b[0] >= rects[i][0] - 1e-6
             assert b[0] + b[2] <= rects[i][0] + rects[i][2] + 1e-6
             for j, (r, p) in enumerate(zip(rects, panels, strict=True)):

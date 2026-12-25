@@ -196,6 +196,8 @@ def _fit_at(
             t = _shorten(t, room, px, measure)
             if len(t.rstrip("…")) < MIN_CHARS:
                 return None
+            kept.append(t)
+            break  # the text ends at its ellipsis: nothing goes on under a cut word
         kept.append(t)
     return placed(kept, px, True)
 

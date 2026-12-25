@@ -289,18 +289,25 @@ def page_text_notes(fig: Any, panels: Sequence[Any], label_format: str) -> list[
 
 
 def _title_note(fig: Any, names: Sequence[str], panels: Sequence[Any]) -> list[str]:
-    """The panel titles that found no place (``figure_page_panel_titles``), in one sentence."""
+    """The panel titles that found no place, or a place for a part of them only
+    (``figure_page_panel_titles``), in one line for the page."""
     titles = getattr(fig, "qz_panel_titles", None) or ()
-    off = [
-        n
+    titled = [
+        (n, t)
         for n, p, t in zip(names, panels, titles, strict=False)
-        if t is None and str((p.panel_title or {}).get("text") or "").strip()
+        if str((p.panel_title or {}).get("text") or "").strip()
     ]
-    if not off:
-        return []
-    if len(off) == 1:
-        return [f"Panel {off[0]}: the panel title was left off, there was no room."]
-    return [f"Panels {', '.join(off)}: the panel titles were left off, there was no room."]
+    said = []
+    for what, found in (
+        ("left off", [n for n, t in titled if t is None]),
+        ("shortened", [n for n, t in titled if t is not None and t.cut]),
+    ):
+        if len(found) == 1:
+            said.append(f"Panel {found[0]}: the panel title was {what}, there was no room.")
+        elif found:
+            names_ = ", ".join(found)
+            said.append(f"Panels {names_}: the panel titles were {what}, there was no room.")
+    return [" ".join(said)] if said else []
 
 
 def tighten_text(

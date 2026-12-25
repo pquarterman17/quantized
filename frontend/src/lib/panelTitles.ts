@@ -134,7 +134,9 @@ function fitAt(p: TitledPanel, rect: PixelRect, high: number, beside: readonly P
   for (const [k, t] of lines.slice(0, n).entries()) {
     const cut = measure(t, px) > room || (k === n - 1 && lines.length > n);
     kept.push(cut ? shorten(t, room, px, measure) : t);
-    if (cut && kept[k].replace(/…+$/, "").length < MIN_CHARS) return null;
+    if (!cut) continue;
+    if (kept[k].replace(/…+$/, "").length < MIN_CHARS) return null;
+    break; // the text ends at its ellipsis: nothing goes on under a cut word
   }
   return placed(kept, px, true);
 }
