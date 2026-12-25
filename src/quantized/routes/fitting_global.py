@@ -382,7 +382,7 @@ def global_fit_job(req: GlobalFitRequest) -> dict[str, Any]:
             raise JobCancelled(str(exc)) from exc
 
     try:
-        return {"job_id": jobs.submit(run_job)}
+        return {"job_id": jobs.submit(run_job, label="Global fit")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
 
@@ -468,6 +468,6 @@ def compare_datasets_job(req: GlobalFitRequest) -> dict[str, Any]:
             raise JobCancelled(str(exc)) from exc
 
     try:
-        return {"job_id": jobs.submit(run_job)}
+        return {"job_id": jobs.submit(run_job, label="Compare datasets")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc

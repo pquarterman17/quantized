@@ -123,6 +123,6 @@ def posterior_job(req: PosteriorRequest, response: Response) -> dict[str, Any]:
             raise JobCancelled(str(exc)) from exc
 
     try:
-        return {"job_id": jobs.submit(job)}
+        return {"job_id": jobs.submit(job, label="Posterior sampling")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc

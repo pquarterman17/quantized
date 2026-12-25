@@ -1348,7 +1348,7 @@ def _grant_write(api: DesktopApi, dest: Path) -> str:
 
 
 def test_write_refuses_a_payload_declared_source_with_no_project_open(tmp_path: Path) -> None:
-    raw = tmp_path / "raw.csv"
+    raw = tmp_path / "raw.json"
     raw_bytes = "T,M\n1,10\n"
     raw.write_text(raw_bytes, encoding="utf-8")
     api = DesktopApi()
@@ -1358,11 +1358,11 @@ def test_write_refuses_a_payload_declared_source_with_no_project_open(tmp_path: 
     assert out["ok"] is False
     assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == raw_bytes
-    assert [p.name for p in tmp_path.iterdir()] == ["raw.csv"]  # no temp, no stray
+    assert [p.name for p in tmp_path.iterdir()] == ["raw.json"]  # no temp, no stray
 
 
 def test_write_refuses_a_workbook_only_source_with_no_project_open(tmp_path: Path) -> None:
-    raw = tmp_path / "source.opju"
+    raw = tmp_path / "source.json"
     original = b"origin-project-bytes"
     raw.write_bytes(original)
     api = DesktopApi()
@@ -1387,11 +1387,11 @@ def test_write_refuses_a_workbook_only_source_with_no_project_open(tmp_path: Pat
 def test_write_refuses_an_alias_spelling_of_a_payload_declared_source(tmp_path: Path) -> None:
     sub = tmp_path / "sub"
     sub.mkdir()
-    raw = tmp_path / "raw.csv"
+    raw = tmp_path / "raw.json"
     raw.write_text("T,M\n", encoding="utf-8")
     api = DesktopApi()
     path = _grant_write(api, raw)
-    alias = str(sub / ".." / "raw.csv")  # same file, different spelling
+    alias = str(sub / ".." / "raw.json")  # same file, different spelling
     out = api.write_project_file(path, _workspace_json_declaring(alias))
     assert out["ok"] is False
     assert "data source of this project" in out["error"]
@@ -1413,14 +1413,14 @@ def test_write_refuses_a_symlinked_payload_declared_source(tmp_path: Path) -> No
 
 def test_write_refuses_a_relinked_source_the_cached_set_does_not_know(tmp_path: Path) -> None:
     old = tmp_path / "old.csv"
-    new = tmp_path / "new.csv"
+    new = tmp_path / "new.json"
     old.write_text("old\n", encoding="utf-8")
     new.write_text("new\n", encoding="utf-8")
     api = _open_project_declaring(tmp_path, str(old))  # cached set = {old}
     assert is_declared_source(os.path.realpath(str(old)))
     assert not is_declared_source(os.path.realpath(str(new)))
     path = _grant_write(api, new)
-    # The user relinked the dataset to new.csv; the payload says so, the cache does not.
+    # The user relinked the dataset to new.json; the payload says so, the cache does not.
     out = api.write_project_file(path, _workspace_json_declaring(str(new)))
     assert out["ok"] is False
     assert "data source of this project" in out["error"]

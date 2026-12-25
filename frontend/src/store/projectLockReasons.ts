@@ -11,3 +11,10 @@ export function readOnlyOpenReason(status: string): string {
     ? "another (unresponsive) instance has this project open — Take Over Editing is available"
     : "another instance has this project open for editing — opened read-only";
 }
+
+/** The lock could not be checked, so nothing says another window has the project. */
+export function unverifiedLockReason(path: string, cannotCreate: boolean): string {
+  return cannotCreate
+    ? "no lock file can be created in its folder, so it opened read-only. Use Save As to another folder."
+    : `could not read the lock file ${path.split(/[\\/]/).pop()}.lock, so it opened read-only. If no other window has this project open, delete that file and open the project again.`;
+}

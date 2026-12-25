@@ -567,9 +567,11 @@ def test_lock_times_reach_the_page_in_epoch_milliseconds(tmp_path: Path) -> None
     assert held.heartbeat_at * 1000 == pytest.approx(record["heartbeatAt"], abs=1000)
 
 
-def test_an_opened_project_can_see_who_holds_it_but_gets_no_token(tmp_path: Path) -> None:
+def test_an_opened_project_can_see_who_holds_it_and_cannot_write_it(tmp_path: Path) -> None:
     """A second window that only opened the file must still learn the first has
-    it. Reading the lock grants nothing: no token, and writing stays refused."""
+    it. An opened project may be saved once its lock is taken, so the record is
+    the one a saved project's window sees; while another holds it, writing stays
+    refused, with that token too."""
     holder, path = _write_consented(tmp_path)
     holder.project_lock_acquire(path)
     Path(path).write_text(_workspace_json(), encoding="utf-8")
@@ -578,11 +580,10 @@ def test_an_opened_project_can_see_who_holds_it_but_gets_no_token(tmp_path: Path
     other.attach(FakeWindow([path]))
     assert "content" in other.open_project_file()
     seen = other.project_lock_read(path)
-    assert seen["writable"] is False
     assert seen["record"]["heartbeatAt"] > 0
-    assert seen["record"]["token"] == ""
     assert other.project_lock_acquire(path)["acquired"] is False
-    assert other.write_project_file(path, _workspace_json("y"))["ok"] is False
+    for token in ("", seen["record"]["token"]):
+        assert other.write_project_file(path, _workspace_json("y"), token)["ok"] is False
 
 
 def test_lock_read_refuses_a_path_that_cannot_be_resolved() -> None:

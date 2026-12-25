@@ -48,6 +48,11 @@ export interface LockWireOutcome {
   record: LockWireRecord | null;
   unverifiable: boolean;
   contended?: boolean;
+  /** An acquire that could not be verified because NO lock file is there and
+   *  none could be made (desktop_save_errors.py's "cannot create"): the folder
+   *  takes no new files. Still unverifiable, never "free"; it only changes
+   *  what the person is told. */
+  cannotCreate?: boolean;
 }
 
 /** R4 (post-sprint independent review): guards against a MALFORMED
@@ -125,6 +130,7 @@ function parseCasOutcome(out: Record<string, unknown>, okField: "acquired" | "re
     record,
     unverifiable: bool(out.unverifiable) || unparseable,
     contended: bool(out.contended),
+    ...(out.cause === "cannot create" ? { cannotCreate: true } : {}),
   };
 }
 
@@ -203,6 +209,12 @@ export async function releaseProjectLock(path: string, token: string): Promise<b
   }
 }
 
+/** An Open of `path` was read and then not loaded (Cancel, a failed load): the
+ *  bridge forgets what it offered. A release with no token gives no lock up. */
+export function declineProjectRead(path: string | undefined): void {
+  if (path !== undefined) releaseProjectLock(path, "").catch(() => false); // nothing to tell: the offer only lapses later
+}
+
 /** What this process may do with `path`. A project that was opened, not saved
  *  here, has no write grant: it cannot be locked or written until a Save dialog
  *  grants one, and only the holder of an existing lock can be named. */
@@ -220,3 +232,42 @@ export async function projectWriteAccess(path: string): Promise<{ writable: bool
     return unknown;
   }
 }
+
+// -- project writes and lock releases on their way, by path ----------------
+// A project's lock is given up only after its running write has landed or
+// failed. Opening another project while a large save was still travelling
+// released the lock first; the write then arrived, found no lock, and was
+// refused, so the project lost the edit the person had just saved. The save
+// bridge counts each write here and the desktop lock provider waits before
+// every release. Releases are counted too: nobody waits for one to say a save
+// landed, so taking the same path's lock again waits here. Here, not in a
+// module of its own: a new chunk would add its name to the eager bundle.
+
+type Running = Map<string, Set<Promise<unknown>>>;
+const writing: Running = new Map();
+const releasing: Running = new Map();
+
+/** Count `work` as running for `path` until it settles. Returns `work`. */
+function track<T>(running: Running, path: string, work: Promise<T>): Promise<T> {
+  const all = running.get(path) ?? new Set<Promise<unknown>>();
+  running.set(path, all);
+  all.add(work);
+  const done = (): void => {
+    all.delete(work);
+    if (all.size === 0 && running.get(path) === all) running.delete(path);
+  };
+  work.then(done, done);
+  return work;
+}
+
+/** Resolves once nothing in `running` is left for `path`, however each ended. */
+async function settled(running: Running, path: string): Promise<void> {
+  for (let all = running.get(path); all && all.size > 0; all = running.get(path)) {
+    await Promise.allSettled([...all]);
+  }
+}
+
+export const trackProjectWrite = <T>(path: string, write: Promise<T>): Promise<T> => track(writing, path, write);
+export const trackProjectRelease = <T>(path: string, release: Promise<T>): Promise<T> => track(releasing, path, release);
+export const projectWritesSettled = (path: string): Promise<void> => settled(writing, path);
+export const projectReleasesSettled = (path: string): Promise<void> => settled(releasing, path);
