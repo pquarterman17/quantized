@@ -8,6 +8,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **One project model.** File > New > Project starts an empty project and File > Close project returns to the welcome screen; both are one undo step. Opening another project (Open…, Open recent, a dropped .dwk), New and Close now ask **Save, Don't save or Cancel** before anything else, and only when there is unsaved work; this replaces the "Replace the current project?" question. Opening asks nothing after a save.
+- The status bar says **saved** only when a project file holds every change, and **autosaved** when only the recovery copy does. A project reopened automatically from the autosave shows a notice with Save as… and Close project.
+- Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
+- In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
+- File > Open project… is now **File > Open…**.
 - **Reflectivity uncertainty says when the model does not fit:** if even the best sample is far from the data (reduced χ² above 4), or many samples are far worse than the best one, the panel, the notes and the report say so beside the convergence statement. When another orientation of the magnetic angles predicts the same data (30° and 150° with spin-flip data alone), the result names it.
 - **Reflectometry: a second magnetic domain with its own magnetic profile.** The second domain can stay a scaled copy of the first (the default) or take a magnetic SLD and angle per magnetic layer, with the structure shared. (#2065)
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.

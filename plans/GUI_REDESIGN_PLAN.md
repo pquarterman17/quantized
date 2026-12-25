@@ -33,7 +33,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 3.1 Vocabulary pass 2 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
 | 3.2 Menu tree | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
 | 3.3 Context menus | in review (branch reviewed, PR pending: `claude/reviewed-gui-context-menus`). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
-| 3.4 Project model | not started as a step; the labels branch renames the document to "project" and regroups File |
+| 3.4 Project model | in review (branch `claude/redesign-project-model`): New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
 | 3.5 Delete model | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
 | 3.6 Export | not started as a step; the labels branch has one Export data group |
 | 4.1 Action bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
@@ -718,3 +718,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 3.4** (branch `claude/redesign-project-model`, in review): project model. What counts as an
+  edit is written in `store/autosaveTrigger.ts`; unsaved means a named project with edits, or an unnamed one
+  holding anything (`lib/saveGuard.ts`). The Preferences switch "Confirm before replacing the project" still
+  turns the question off for opens, never for New or Close. BUG-051, named in the lane brief, is not in
+  `plans/BUGS_AND_ISSUES.md` on `main`; the autosave and recovery storage is unchanged.
