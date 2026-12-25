@@ -299,6 +299,7 @@ def extract_curves_by_id(
     omitted: list[tuple[int, dict[str, str]]] | None = None,
     gates: SheetGates | None = None,
     window: list[tuple[int, int]] | None = None,
+    plots: list[tuple[str, str, str]] | None = None,
 ) -> list[dict[str, str | float]]:
     """Every curve binding in ``b[start:end)`` via the unified id token.
 
@@ -340,7 +341,7 @@ def extract_curves_by_id(
     cids: list[int] = []  # per curve: its column id (opju_error_bars links)
     unhidden: list[str] = []  # per curve: its reason were it not hidden
     seen: dict[tuple[str, str, str], int] = {}  # key -> its curve's index
-    plots: list[tuple[str, str, str]] = []  # the key of every plot in layer order
+    plots = [] if plots is None else plots  # the key of every plot in layer order (F-1561)
     again: set[int] = set()  # indices of curves the layer plots a second time (row-range parts)
     placed: set[int] = set()  # indices of curves the second/third sheet signal placed
     sheet_x: dict[str, str] | None = None  # built on first need
@@ -349,9 +350,8 @@ def extract_curves_by_id(
     token_starts = [t.start() for t in tokens] + [end]  # a token's record runs to the next token
     # the forms read before (opju_curve_token): one naming the same id keeps the shipped curve
     shipped = {token_id(b, t) for t in tokens if is_shipped_form(t)}
-    # plots Origin HIDES (record offset 38, opju_curve_token_x.token_hidden):
-    # left out as `hidden_in_origin`; an id another token of the layer does not
-    # mark hidden stays drawn (fail closed)
+    # plots Origin HIDES (record offset 38, opju_curve_token_x.token_hidden): left out as
+    # `hidden_in_origin`; an id another token of the layer does not mark hidden stays drawn
     flags = [(token_id(b, t), token_hidden(b, t.start() + 3)) for t in tokens]
     hidden = {c for c, h in flags if h} - {c for c, h in flags if not h}
     for m in tokens:

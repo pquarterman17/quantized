@@ -77,6 +77,7 @@ _INERT = frozenset(
         "curve_sheet_omitted",
         "row_range",
         "drawn_shapes_refused",
+        "ref_lines_not_drawn",
         "box_marks_not_decoded",
         "data_marks_not_decoded",
         "axes_exchanged",
@@ -98,6 +99,7 @@ _CONVERTED = frozenset(
         "legend_pos",
         "legend_boxes",
         "region_shades",
+        "ref_lines",
         "data_marks",
         "drawn_shapes",
         "stat_brackets",
@@ -283,6 +285,11 @@ def convert_figure(fig: Mapping[str, Any], cand: Mapping[Col, str]) -> dict[str,
     for key in ("annotation_marks", "region_shades", "data_marks", "drawn_shapes", "stat_brackets"):
         if out.get(key):
             out[key] = _map(((m, "") for m in out[key]), px, py)
+    if out.get("ref_lines"):  # a line stands at one value of its own axis (F-1560)
+        out["ref_lines"] = [
+            {**ln, "value": (px if ln.get("axis") == "x" else py)(float(ln["value"]))}
+            for ln in out["ref_lines"]
+        ]
     if isinstance(out.get("legend_pos"), Mapping):
         (out["legend_pos"],) = _map([(out["legend_pos"], "")], px, py)
     if out.get("legend_boxes"):

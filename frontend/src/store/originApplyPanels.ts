@@ -15,6 +15,7 @@ import { multiYLayerGroup } from "../lib/originMultiYLayers";
 import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs, otherHalf } from "../lib/originPanelPairs";
+import { refLinePatch } from "../lib/originRefLines";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset, DataStruct } from "../lib/types";
 import { lit } from "../lib/macro";
@@ -216,6 +217,7 @@ export function applySpatialPanels(
     // Spatial bands live on each SpatialPanel; clear only the singleton
     // overlay list so a prior single plot cannot leak into this view.
     regionShades: [],
+    ...refLinePatch(get().refLines, [], true), // an earlier page's own lines go (no key when there is none); each panel holds its layer's
   });
   // The window keeps this page when another window takes focus, and is found again by its figure (lib/windowArrangement.ts).
   set((s) => s.focusedWindowId === null || composition?.kind !== "spatial" ? {} : {
@@ -227,6 +229,10 @@ export function applySpatialPanels(
   recordPageShown(get().focusedWindowId, family[0].id, get().activeId);
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
   for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");
+  // a statistics panel draws its own axes: a line across its plot is missing there (one on the frame's edge is not)
+  const across = new Set(family.filter((e) => e.figure.ref_lines?.some((ln) => !ln.edge)).map((e) => e.id));
+  const statLines = placed.filter((p) => p.stat && p.sourceFigureIds?.some((fid) => across.has(fid))).length;
+  if (statLines) toast(`${figName}: the reference lines of ${statLines === 1 ? "a statistics panel" : `${statLines} statistics panels`} are not drawn`, "info");
   const under = layout === "page" ? coveredLayerNotice(placed, family) : null;
   if (under) toast(under, "info");
   return true;

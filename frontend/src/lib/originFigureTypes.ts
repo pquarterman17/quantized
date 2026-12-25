@@ -321,6 +321,12 @@ export interface OriginFigure {
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */
   region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
+  /** The reference lines the layer draws at a typed value (Axis dialog > Reference Lines; `opju_ref_lines.py`, F-1560): the axis,
+   *  the value in that axis' data units, and the look the file states (`width` in points); `edge`: the axis begin or end, a line on the
+   *  frame's own edge. `lib/originRefLines.ts` applies them. */
+  ref_lines?: { axis: "x" | "y"; value: number; color?: string; width?: number; dash?: "solid" | import("./objectLookRead").DashKind; edge?: true }[];
+  /** What of the layer's reference lines is NOT drawn: "label" (a line's text), "formula" (placed by a formula), "fill" (a filled band), "unread". */
+  ref_lines_not_drawn?: string[];
   /** `arrow` marks carry the decoded arrowhead (`head`, Origin's units: not drawn yet). */
   data_marks?: {
     kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number;

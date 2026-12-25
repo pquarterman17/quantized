@@ -1,0 +1,50 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: these layers hold a reference line with a filled band (the entry's fill switch, bit 227, is not 1). Origin's format tree says the same of every entry of the corpus: Fill/Next is not -1 on exactly the 10 entries whose switch is not 1, and -1 on the other 873 (COM read; Graph58 L8 lines 3 and 6 looked at one by one: Fill/Next 1 and 2). The lines themselves are now drawn; the band is not, and the layer says so. Graph58 L2, L3 and L6 hold lines whose label object is shown (\"Voltage limit\", \"Current limit\", \"Fixed switch point\", \"Min required SOP\" in Origin's export of the page): the lines are drawn, the labels are not, and the layers say so"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: these layers hold a reference line with a filled band (the entry's fill switch, bit 227, is not 1). Origin's format tree says the same of every entry of the corpus: Fill/Next is not -1 on exactly the 10 entries whose switch is not 1, and -1 on the other 873 (COM read; Graph58 L8 lines 3 and 6 looked at one by one: Fill/Next 1 and 2). The lines themselves are now drawn; the band is not, and the layer says so. Graph58 L2, L3 and L6 hold lines whose label object is shown (\"Voltage limit\", \"Current limit\", \"Fixed switch point\", \"Min required SOP\" in Origin's export of the page): the lines are drawn, the labels are not, and the layers say so"
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: Graph7 L1 holds three reference lines placed by a formula (Mean / min / max of plotdata(6, Y), value = missing in the file and in Origin's format tree) and two filled bands (Fill/Next 4). Neither is drawn, and the layer now says so instead of leaving them out silently"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: Graph7 L1 holds three reference lines placed by a formula (Mean / min / max of plotdata(6, Y), value = missing in the file and in Origin's format tree) and two filled bands (Fill/Next 4). Neither is drawn, and the layer now says so instead of leaving them out silently"
+    }
+  ],
+  "public:MehsamKhan_Analytical-model---STS/model implementation 1 kN.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: G-13g and G-8g each draw one reference line with a label (\"Tensile Strength (~1200 MPa)\" / \"(~1300 MPa)\" above the dashed line in Origin's own export of G-13g). The line is now drawn; its label is the layer's text object RLY3, shown (the record's hidden flag equals Origin's show on 883 of 883 label objects, COM read), and is not drawn yet, which the layer now says"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: G-13g and G-8g each draw one reference line with a label (\"Tensile Strength (~1200 MPa)\" / \"(~1300 MPa)\" above the dashed line in Origin's own export of G-13g). The line is now drawn; its label is the layer's text object RLY3, shown (the record's hidden flag equals Origin's show on 883 of 883 label objects, COM read), and is not drawn yet, which the layer now says"
+    }
+  ],
+  "public:MehsamKhan_Analytical-model---STS/model implementation 5 kN.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: G-13g and G-8g each draw one reference line with a label (\"Tensile Strength (~1200 MPa)\" / \"(~1300 MPa)\" above the dashed line in Origin's own export of G-13g). The line is now drawn; its label is the layer's text object RLY3, shown (the record's hidden flag equals Origin's show on 883 of 883 label objects, COM read), and is not drawn yet, which the layer now says"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "ref_lines_not_drawn",
+      "reason": "F-1560: G-13g and G-8g each draw one reference line with a label (\"Tensile Strength (~1200 MPa)\" / \"(~1300 MPa)\" above the dashed line in Origin's own export of G-13g). The line is now drawn; its label is the layer's text object RLY3, shown (the record's hidden flag equals Origin's show on 883 of 883 label objects, COM read), and is not drawn yet, which the layer now says"
+    }
+  ]
+}
