@@ -23,7 +23,7 @@ import { isCategoricalChannel } from "./categorical";
 import { parseExpr, printExpr, type Node } from "./derivedExprAst";
 import { resolveFits } from "./derivedFitRefs";
 import { FIT_CALL_RE } from "./fitCallPattern";
-import { applyFormulasWithErrors, channelLetter } from "./formula";
+import { applyFormulasWithErrors, baseColumns, channelLetter } from "./formula";
 import { COMPLEX_ENTRIES } from "./formulaComplexHelp";
 import { DIST_ENTRIES } from "./formulaDistHelp";
 import { WAVE2_ENTRIES } from "./formulaWave2Help";
@@ -184,7 +184,7 @@ function fitReferenceProblem(ds: Dataset, expr: string): string | null {
  *  its columns — exactly what the apply writes. Fail closed: an unknown or
  *  ambiguous column, a broken sheet() link, or any row that fails to evaluate
  *  is an error, never a partial column. */
-export function evaluateFormula(ds: Dataset, datasets: readonly Dataset[], expr: string): Evaluation {
+export function evaluateFormula(ds: Dataset, datasets: readonly Dataset[], expr: string, target?: ScvTarget): Evaluation {
   const text = expr.trim();
   if (!text) return { error: "type a formula" };
   let resolved: string;
@@ -197,11 +197,14 @@ export function evaluateFormula(ds: Dataset, datasets: readonly Dataset[], expr:
   if ("error" in linked) return { error: linked.error };
   const fitProblem = fitReferenceProblem(ds, resolved);
   if (fitProblem) return { error: fitProblem, argument: true };
-  const { data, errors, argumentErrors, failedRows } = applyFormulasWithErrors(ds.data, [{ name: "(preview)", expr: resolved, sheets: linked.sheets, ranges: linked.ranges }]);
+  // A computed target sees only the columns BEFORE it, as it will once stored: not itself, not later ones.
+  const col = target?.kind === "column" && target.col >= baseCountOf(ds) ? target.col : ds.data.labels.length;
+  const scope = { ...ds, data: baseColumns(ds.data, ds.data.labels.length - col) };
+  const { data, errors, argumentErrors, failedRows } = applyFormulasWithErrors(scope.data, [{ name: "(preview)", expr: resolved, sheets: linked.sheets, ranges: linked.ranges }]);
   const error = errors["(preview)"];
   const values = data.values.map((row) => row[row.length - 1]);
   const bad = failedRows?.["(preview)"];
-  if (error && argumentErrors?.has("(preview)") !== true && bad && bad.count > 0 && readsOnlyExistingColumns(ds, resolved)) return { values, blank: { message: error, ...bad } };
+  if (error && argumentErrors?.has("(preview)") !== true && bad && bad.count > 0 && readsOnlyExistingColumns(scope, resolved)) return { values, blank: { message: error, ...bad } };
   if (error) return { error, argument: argumentErrors?.has("(preview)") === true };
   return { values };
 }

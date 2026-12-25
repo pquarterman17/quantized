@@ -226,7 +226,11 @@ def test_worksheet_route_writes_the_comment_and_refuses_a_bad_note() -> None:
     }
     resp = client.post("/api/export/worksheet", json=body)
     assert resp.status_code == 200
-    assert _read(resp.content)["A4"].comment.text == NOTE  # header rows: name + unit
+    ws = _read(resp.content)
+    # A lone column with a unit has ONE header row, "T (K)": a units row under one
+    # name reads back as the name on re-import.
+    assert ws["A1"].value == "T (K)"
+    assert ws["A3"].value == 2.0 and ws["A3"].comment.text == NOTE
     body["sheets"][0]["notes"] = [{"row": 9, "col": 0, "text": "x"}]
     assert client.post("/api/export/worksheet", json=body).status_code == 422
     body["fmt"] = "csv"

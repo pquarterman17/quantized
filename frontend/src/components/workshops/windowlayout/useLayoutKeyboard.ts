@@ -10,10 +10,12 @@
 
 import { useEffect } from "react";
 
+import { activate } from "../../../lib/windowLayout/ops";
+
 import { isModalOpen, listenForAppShortcuts } from "../../../lib/appShortcuts";
 import { isEditingTarget } from "../../../lib/editingTarget";
 import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
-import { canPlotBesideData, focusRef, isShown, plotBesideDataWindows, plotIdOf, plotWindowOf } from "../../../store/windowLayoutActions";
+import { applyLayout, canPlotBesideData, focusRef, isShown, plotBesideDataWindows, plotIdOf, plotWindowOf } from "../../../store/windowLayoutActions";
 import { useActionBar } from "../../../store/actionBar";
 import { closeFromChrome } from "./chromeActions";
 import { cycleTarget, readingOrder } from "./layoutGeometry";
@@ -52,6 +54,12 @@ export function focusTitleBar(ref: WindowRef): boolean {
     return true;
   }
   const mark = document.querySelector<HTMLElement>(`[data-wl-focus="${CSS.escape(ref)}"]`);
+  // Behind another tab: bring it forward, then focus it once it is shown.
+  if (mark?.closest("[hidden]")) {
+    applyLayout((l) => activate(l, ref));
+    focusTitleBarSoon(ref);
+    return true;
+  }
   const bar = mark?.closest<HTMLElement>(TITLE_BARS) ?? mark;
   if (!bar) return false;
   if (!bar.hasAttribute("tabindex")) bar.tabIndex = -1;

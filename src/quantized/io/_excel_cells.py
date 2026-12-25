@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 from typing import IO, Any
 
-__all__ = ["has_formulas", "times_to_seconds", "uncached_formulas"]
+__all__ = ["has_formulas", "is_date_column", "times_to_seconds", "uncached_formulas"]
 
 
 def _elapsed(value: dt.datetime) -> dt.timedelta | None:
@@ -58,6 +58,19 @@ def times_to_seconds(grid: list[list[Any]]) -> set[int]:
                 continue
             cols.add(c)
     return cols
+
+
+def is_date_column(cells: list[Any]) -> bool:
+    """Is a column of sheet cells a date column? The delimited reader's rule
+    (``_date_column``): at least 80% of its rows are dates, or every filled one
+    is, so a date column with blank cells keeps its dates."""
+    dates = [isinstance(v, dt.date) for v in cells]
+    if not any(dates):
+        return False
+    if sum(dates) >= 0.8 * len(cells):
+        return True
+    blank = [v is None or (isinstance(v, str) and not v.strip()) for v in cells]
+    return all(d or b for d, b in zip(dates, blank, strict=True))
 
 
 def has_formulas(path: Path) -> bool:

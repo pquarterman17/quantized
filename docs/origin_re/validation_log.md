@@ -487,6 +487,9 @@ but `<book>@N` sheets are, the Recover window says so once per workbook:
 Book1 sheets 6, 7: choose one below", and lists those sheets as candidates
 (binding reason `sheet_not_recorded`; `originSources.test.ts`).
 
+**Replaced 2026-12-24 (owner): re-bind to the recorded sheet**, now that Origin
+over COM is the oracle ([curve_bindings_opj.md](curve_bindings_opj.md) section 4).
+
 **Decided (owner, 2026-11-13): report, do not re-bind.** The
 `strings_testing.opj` curve above is bound to `NLFit1` column B (sheet 1)
 while its column id is on sheet 2: the reverse failure, which looked

@@ -51,6 +51,12 @@ describe("WorkbenchActions", () => {
     expect(commit).toBeDisabled();
     expect(commit).toHaveAttribute("title", "Waiting for the live preview…");
     expect(screen.getByRole("button", { name: "Save recipe…" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument(); // nothing to cancel while idle
+  });
+
+  it("offers Cancel only while committing", () => {
+    const onCancel = vi.fn();
+    render(<WorkbenchActions onCancel={onCancel} commitLabel="Create" busyLabel="Creating…" busy disabledReason={null} onCommit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

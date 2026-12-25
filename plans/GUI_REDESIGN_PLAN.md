@@ -467,7 +467,7 @@ The code prop values stay (`default | primary | ghost | danger`): renaming them 
 
 - A surface has at most one filled button, last in a right-aligned cluster.
 - The primary is the verb of the surface, never OK or Continue.
-- A live tool has no primary; it shows a "Live" chip in that place.
+- A live tool has no primary; it says "Updates as you edit" in that place.
 - A non-modal tool has no Cancel; it is closed from its title bar.
 
 ### Dialog button order
@@ -538,7 +538,7 @@ Casing and spelling: sentence case everywhere; "Re-import"; "Autoscale"; no pare
 | Signal processing | Create worksheet (split: Create for N selected sheets…) | Cancel removed. Save as recipe… moves to the tab menu. Intro text uses the button's words |
 | Peak analyzer | Next on steps 1-3, Fit on 4, Save to peak table on 5, plus Done | All five step labels visible. Wizard and Batch use the tab component |
 | Statistical tests | Run test (chooser page: Run recommended test) | Test chooser becomes page 1 |
-| Distribution, Fit Y by X, Outlier screening | "Live" chip | Save result as secondary. Help on all of them |
+| Distribution, Fit Y by X, Outlier screening | "Updates as you edit" | Save result as secondary. Help on all of them |
 | Calculators | none (live) | The 25 "=" buttons go |
 
 ## 8. Journeys: click counts

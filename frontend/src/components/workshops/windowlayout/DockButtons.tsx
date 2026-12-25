@@ -9,16 +9,19 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { setStacked, tabsOf } from "../../../lib/windowLayout/ops";
+import { kindOf } from "../../../lib/windowLayout/refs";
 import type { Slot, WindowRef } from "../../../lib/windowLayout/types";
 import { ownerDoc } from "../../../lib/ownDocument";
 import { canMaximize, toggleMaximizeRef, useIsMaximized } from "../../../store/layoutMaximize";
 import { askParams } from "../../../store/paramDialog";
 import { useCanPopOut, usePopOut } from "../../../store/popouts";
 import { useApp } from "../../../store/useApp";
-import { isLastPlotWindow, LAST_PLOT_REASON } from "../../../store/windowLayoutActions";
+import { applyLayout, isLastPlotWindow, LAST_PLOT_REASON } from "../../../store/windowLayoutActions";
 import ContextMenu from "../../overlays/ContextMenu";
 import { closeFromChrome } from "./chromeActions";
 import { popOutIdOf, popOutRef } from "./popOutRef";
+import { focusTitleBarSoon } from "./useLayoutKeyboard";
 import { windowMenuItems } from "./windowMenuItems";
 
 /** Title bars whose right-click is this menu; a tool window's own frame keeps the menu it has. */
@@ -37,6 +40,12 @@ export default function DockButtons({ refId, slot, title, marker = true }: { ref
   const popId = popOutIdOf(refId);
   const can = useCanPopOut();
   const out = usePopOut(popId ?? undefined) !== undefined;
+  const stacked = useApp((s) => s.windowLayout?.placements[refId]?.stacked === true);
+  // Offered on an edge that has tabs to leave, and to a window that left them.
+  const tabbed = useApp((s) => {
+    const tabs = slot !== null && s.windowLayout ? tabsOf(s.windowLayout, slot) : [];
+    return tabs.length > 1 && tabs.includes(refId);
+  });
 
   useEffect(() => {
     const bar = btn.current?.closest<HTMLElement>(OWN_BARS);
@@ -65,6 +74,9 @@ export default function DockButtons({ refId, slot, title, marker = true }: { ref
     popOut: popId !== null && (out || can) ? { label: out ? "Bring back from its own window" : "Move to its own window", run: () => popOutRef(refId, title) } : undefined,
     maximize: canMaximize(refId, slot !== null) ? { on: maximized, run: () => toggleMaximizeRef(refId) } : undefined,
     closeOff: last ? LAST_PLOT_REASON : undefined,
+    outsideTabs: slot !== null && slot !== "centre" && kindOf(refId) !== "plot" && (stacked || tabbed)
+      ? { on: stacked, run: () => { applyLayout((l) => setStacked(l, refId, !stacked)); focusTitleBarSoon(refId); } }
+      : undefined,
     close: () => closeFromChrome(refId),
   });
 

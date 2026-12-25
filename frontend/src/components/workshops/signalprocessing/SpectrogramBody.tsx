@@ -156,11 +156,10 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
       </div>
       <WorkbenchMessage refusal={validation} error={spacingError} />
       <WorkbenchActions
-        onCancel={onClose}
         commitLabel={run.commit.replacing ? `Replace “${run.commit.replacing}”` : "Add as map worksheet"}
         busyLabel="Adding…"
         busy={false}
-        disabledReason={validation || spacingError || (!run.result ? "Waiting for the live preview…" : run.commit.disabledReason)}
+        shownReason={validation || spacingError} disabledReason={validation || spacingError || (!run.result ? "Waiting for the live preview…" : run.commit.disabledReason)}
         onCommit={add}
       >
         <SignalSaveRecipeButton
