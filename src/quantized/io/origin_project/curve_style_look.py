@@ -148,8 +148,8 @@ def look_fields(record: bytes, *, symbols: bool, line: bool) -> dict[str, str | 
             out["markerInterior"] = inside
         # an open, dot-centre or hollow symbol states no opacity (not proven for them); the sphere
         # (kind 20) ignores its interior, so its opacity is read as a solid symbol's
-        inside = record[_INTERIOR_OFF] if len(record) > _INTERIOR_OFF else 0
-        open_symbol = inside in (1, 2, 3) and record[_KIND_OFF] != 20
+        byte = record[_INTERIOR_OFF] if len(record) > _INTERIOR_OFF else 0
+        open_symbol = byte in (1, 2, 3) and record[_KIND_OFF] != 20
         if (alpha := marker_alpha(record)) is not None and not open_symbol:
             out["markerAlpha"] = alpha
     return out

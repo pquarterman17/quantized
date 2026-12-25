@@ -121,7 +121,7 @@ def symbol_look_fields(
     if line and line != sym:
         out["color"] = line
         out["markerEdge"] = sym
-        fill = int(struct.unpack_from("<I", record, _FILL_OFF)[0])
+        dword = int(struct.unpack_from("<I", record, _FILL_OFF)[0])
         if out.get("markerFill") == "solid" and "markerFillColor" not in out:
-            if fill in (_AUTO, _NONE):
+            if dword in (_AUTO, _NONE):
                 out["markerFillColor"] = sym  # a solid body is the edge colour (F-542)
