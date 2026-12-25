@@ -9442,7 +9442,7 @@ see it half-built.
 ## UX-009 — the floating Data window covers the welcome card's Restore button at 1024×700
 
 **Priority:** P2 — a mouse user at that window size cannot restore the last session without first moving the window
-**State:** Open
+**State:** Fixed (checked 2026-12-25): nothing floats while the workspace is empty
 **Reported:** 2026-11-26 by Claude (agent), while fixing the undock-resize e2e spec (#1054)
 
 #### User-visible problem
@@ -9766,7 +9766,7 @@ have the browser open the file instead of importing it.
 - [x] Lint `frontend/public/loading.js` and `theme-boot.js` — in `npm run lint`, PR #2023
 - [x] Resolve the `package.json` override of minimatch ^10 to ^11, which makes `npm ls` exit ELSPROBLEMS — does not reproduce: after `npm ci`, `npm ls` exits 0 (npm 10.9.9, 2026-12-24); the override is unchanged
 - [x] Refresh the stale GHSA-g3hv comment in `osv-scanner.toml` (the ignore expires 2027-01-31) — comment now describes the two locked copies, dated 2026-12-24
-- [ ] Clear the 3 dev-only npm audit advisories (cross-spawn, minimatch, semver) — `npm audit` on 2026-12-24 still reports one (semver, moderate)
+- [x] Clear the 3 dev-only npm audit advisories (cross-spawn, minimatch, semver) — semver, the last one, cleared 2026-12-25
 - [x] State the required Python and Node versions in the README — Python 3.11+, Node.js 22+, PR #2023
 
 ## BUG-043 — about 50 `react-hooks/exhaustive-deps` disables are unaudited
