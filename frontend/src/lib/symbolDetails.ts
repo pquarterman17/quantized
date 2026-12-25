@@ -18,7 +18,7 @@ import type uPlot from "uplot";
 import { glyphCentre, MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
-import { originEdged, validEdgeWidth } from "./symbolLook";
+import { bodyIsEdge, originEdged, validEdgeWidth } from "./symbolLook";
 import { isClosedShape, paintSpec } from "./symbolPainter";
 import { validAlpha, validEvery, validText } from "./symbolSanitize";
 import type { SeriesStyle } from "./types";
@@ -80,9 +80,9 @@ export function symbolPoints(
   if (!style || !points.show) return points;
   if ((validText(style.markerText) || (style as { markerTexts?: unknown }).markerTexts) && !style.bars) return { ...points, show: false }; // the text replaces the glyph (item 24)
   const alpha = validAlpha(style.markerAlpha) ? style.markerAlpha : undefined; // as the export (review L5)
-  // The body of an edged symbol is drawn in its stored colour: the EDGE is what stands out from the page, so a white body (Origin's
-  // open symbol, F-1800) stays white on a light canvas, where the contrast rule of a line would turn it into the ink.
-  const body = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : color(c));
+  // A body that differs from its edge is drawn in its stored colour: the EDGE is what stands out from the page, so a white body
+  // (Origin's open symbol, F-1800) stays white on a light canvas, where the contrast rule of a line would turn it into the ink.
+  const body = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) && !bodyIsEdge(style.markerEdge ?? style.color ?? stroke, c) ? c : color(c));
   // An inside (a dot, a plus, an X, a line, half in the other colour) or a jitter: the painter stamps the symbols (`symbolPainter.ts`).
   const shown = style.marker === true;
   const kind = shown && validKind(style.markerKind) ? style.markerKind : undefined;

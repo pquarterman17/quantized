@@ -4,6 +4,7 @@
 // look different depending on which window has focus.
 
 import { resolveDrawColor } from "../../lib/contrastColor";
+import { bodyIsEdge } from "../../lib/symbolLook";
 import { translucent } from "../../lib/uplotFill";
 import { isFitSeries } from "../../lib/fitOverlayStyle";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
@@ -70,6 +71,9 @@ export function legendRowStyle(
   // Gap audit 4 review L9: a literal symbol edge / fill colour gets the canvas'
   // contrast check too (`uplotSeries` resolves them for `symbolPoints`).
   const lit = (c?: string) => (c && !c.startsWith("--") ? resolveDrawColor(c, isDarkBg, inkColor) : c);
-  // The BODY of an edged symbol is drawn as stored (`symbolDetails.symbolPoints`): the edge is what stands out, so a white body stays white (F-1800).
-  return { swatch, sample: sample && { ...sample, markerEdge: lit(sample.markerEdge) } };
+  // A body that differs from its edge is drawn as stored (`symbolDetails.symbolPoints`): the edge is what stands out, so a white body
+  // stays white (F-1800). One in the edge's colour is a solid symbol and follows it.
+  const fill = sample?.markerFillColor;
+  const solid = !!fill && bodyIsEdge(sample.markerEdge ?? sample.color, fill);
+  return { swatch, sample: sample && { ...sample, markerEdge: lit(sample.markerEdge), ...(solid ? { markerFillColor: lit(fill) } : {}) } };
 }

@@ -41,6 +41,31 @@ describe("an imported open symbol", () => {
   });
 });
 
+describe("a body in the colour of its edge", () => {
+  // the contrast rule on a dark canvas turns black into the light ink
+  const dark = (c: string) => (c.toLowerCase() === "#000000" ? "#eef0f6" : c);
+  const black: SeriesStyle = { marker: true, markerShape: "square", color: "#000000", markerEdge: "#000000", markerFill: "solid", markerFillColor: "#000000" };
+  const drawn = (style: SeriesStyle, color: (c: string) => string, ink: string) =>
+    symbolPoints(seriesPoints(style, "Line", ink), style, ink, color) as { fill?: unknown; stroke?: unknown };
+
+  it("is one solid symbol that follows its edge, on a dark and on a light canvas", () => {
+    expect(drawn(black, dark, "#eef0f6")).toMatchObject({ stroke: "#eef0f6", fill: "#eef0f6" });
+    expect(drawn(black, (c) => c, "#000000")).toMatchObject({ stroke: "#000000", fill: "#000000" });
+    const white: SeriesStyle = { ...black, color: "#FFFFFF", markerEdge: "#FFFFFF", markerFillColor: "#ffffff" };
+    expect(drawn(white, contrast, "#111111")).toMatchObject({ stroke: "#111111", fill: "#111111" });
+  });
+
+  it("and the legend sample does the same; a body unlike its edge stays as stored", async () => {
+    const { legendRowStyle } = await import("../components/Stage/legendRowStyle");
+    const row = (style: SeriesStyle, isDark: boolean) => legendRowStyle({ label: "y", unit: "" }, 0, [style], null, isDark, isDark ? "#eef0f6" : "#111111").sample;
+    const solid = row(black, true);
+    expect(solid?.markerFillColor).toBe(solid?.markerEdge);
+    expect(solid?.markerFillColor).not.toBe("#000000");
+    expect(row(black, false)?.markerFillColor).toBe("#000000");
+    expect(row({ ...black, markerFillColor: "#FFFFFF" }, true)?.markerFillColor).toBe("#FFFFFF");
+  });
+});
+
 describe("Origin's own edge thickness", () => {
   const plain = originCurveSeriesStyle({ ...open, markerEdgeWidth: 2 })!;
   // the page's size is decoded (`lib/originPageInfo.ts` puts it on the style at the import): the export scales by it
