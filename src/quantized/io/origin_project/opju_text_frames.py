@@ -76,6 +76,7 @@ from quantized.io.origin_project.opju_legend_names import (
 )
 from quantized.io.origin_project.opju_legend_offpage import legend_off_page
 from quantized.io.origin_project.opju_legend_order import legend_order
+from quantized.io.origin_project.opju_legend_plain_lines import split_plain_lines
 from quantized.io.origin_project.opju_note_look import note_look
 from quantized.io.origin_project.opju_text_marks import (
     Geometry,
@@ -276,6 +277,7 @@ def _framed(
     legend_pos: dict[str, float] | None = None
     apart: list[dict[str, Any]] = []  # the boxes told apart (F-750)
     order: tuple[int, ...] = ()
+    heading = ""  # the legend's plain lines (F-1611)
     legend_note = False  # the one Legend object became a note (F-1370)
     off_page = False  # the one Legend object is wholly off the page (F-1461)
     found = False
@@ -318,8 +320,11 @@ def _framed(
             off_page = legend_off_page(boxes[0][0], geometry, page)
         boxes.sort(key=lambda box: box[2])
         lines = merge_legend_lines([ln for _, ln, _ in boxes]) if adopted_at else boxes[0][1]
-        labels = _legend_labels(lines, layer, bool(adopted_at))
-        order = legend_order(lines) if len(boxes) == 1 and labels else ()  # F-872
+        entries, heading = split_plain_lines(lines, _plain)  # F-1611
+        labels = _legend_labels(entries, layer, bool(adopted_at))
+        heading = heading if labels else ""
+        sole = len(boxes) == 1 and bool(labels)
+        order = legend_order(_own_layer(entries, layer)) if sole else ()  # F-872
         if adopted_at and labels and len(boxes) > 1:
             apart = split_legend_boxes(
                 [
@@ -355,8 +360,8 @@ def _framed(
         return FigureText("", "", "", [], "", [], [], None), []
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText(
-        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes), tuple(apart), order,
-        legend_note, off_page,
+        "", "", "", labels, heading, notes, marks, legend_pos, tuple(page_notes), tuple(apart),
+        order, legend_note, off_page,
     ), legend_lines
 
 
@@ -396,6 +401,7 @@ def with_framed_text(
         return framed._replace(annotations=[*framed.annotations, *extra, *templates])
     return routed._replace(
         legend_labels=routed.legend_labels or framed.legend_labels,
+        legend_title=routed.legend_title if routed.legend_labels else framed.legend_title,
         annotations=routed.annotations or framed.annotations,
         annotation_marks=routed.annotation_marks if routed.annotations else framed.annotation_marks,
         page_notes=routed.page_notes if routed.annotations else framed.page_notes,

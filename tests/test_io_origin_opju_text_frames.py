@@ -148,7 +148,7 @@ def test_a_hidden_object_does_not_hide_its_neighbour() -> None:
         "\\l(1.1) %(1.1)",  # a dotted (layer.plot) entry
         "\\l(1) %(1)\r\n\\l(3) \\q(\\dot m)",  # a skipped plot beside a caption that is not proven
         "\\l(1) %(1)\r\n\\l(1) Again",  # a repeated curve number
-        "Title\r\n\\l(1) %(1)",  # a title line
+        "\\l(1) %(1)\r\nbetween\r\n\\l(2) %(2)",  # a plain line between entries (F-1611)
         "\\l(1) ",  # an empty caption
         "\\l(1) \\q(\\dot m)",  # a LaTeX macro outside the subset (F-310)
         "\\l(1) \\ab(P)",
@@ -346,7 +346,7 @@ def test_page_template_names_of_the_flat_scrape_stay_for_the_stat_page_folds() -
 
 def test_a_legend_that_reads_no_labels_keeps_its_own_lines_the_flat_scrape_showed() -> None:
     """The flat scrape listed such a legend's lines as notes; they stay (F-299), the junk goes."""
-    b = _obj("Legend", "Fixed 1 Layer\r\n\\l(1) A\r\n\\l(2) B")  # a title line: no labels
+    b = _obj("Legend", "\\l(1) A\r\nFixed 1 Layer\r\n\\l(2) B")  # a line between: no labels
     flat = ["Bracket4", "Fixed 1 Layer", "\x0bFixed 1 Layer", "Throughput (Mbps)"]
     got = with_framed_text(None, b, 0, len(b), flat)
     assert got is not None and got.legend_labels == []
@@ -435,6 +435,7 @@ def _expected_labels(
     for text in texts:
         if layer_no:  # `\l(1.2)` in the legend of layer 1 is its own curve 2 (F-312)
             text = re.sub(rf"(\\l|%)\({layer_no}\.(\d+)\)", lambda m: f"{m[1]}({m[2]})", text)
+        text = re.sub(r"[ \t]*(?:\r\n|[\r\n]) {2,}(?![ ]*\\l)", " ", text)  # a two-line caption
         per_box.append([x for x in re.split(r"\r\n|[\r\n]", text) if x.strip()])
     lines = merge_legend_lines(per_box) if boxes else (per_box[0] if per_box else [])
     return [_ascii(x) for x in _parse_legend_labels(lines)]
@@ -526,12 +527,14 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
                 # the bar: a line the flat scrape drew that is real text of a shown object stays
                 # (an unexpanded `$(..)` / `%(..)` placeholder is not Origin's text)
                 kept = {_ascii(x) for x in out.annotations}
+                kept |= {_ascii(x) for x in out.legend_title.split("\n")}  # F-1611
                 for line in flat:
                     text = _ascii(clean_richtext(line.strip()))
                     if re.search(r"\\\d", line):
                         continue  # a backslash-digit (`1\2`): no rule, so no reading (F-296)
                     if text in shown and "$(" not in text and "%(" not in text:
-                        assert text in kept, (*where, line)
+                        in_caption = any(text in _ascii(c) for c in out.legend_labels)  # F-1611
+                        assert text in kept or in_caption, (*where, line)
                         checked["kept"] += 1
     assert any(checked.values()) or not any(k != "_meta" for k in oracle)
 

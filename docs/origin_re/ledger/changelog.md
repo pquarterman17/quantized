@@ -8,6 +8,7 @@ Corpus deltas are "drawn curves" unless stated; "0/0" is lost/changed.
 
 | PR | Date | Summary | Corpus delta |
 |---|---|---|---|
+| Lane origin-extras2 (legend lines) | 2026-12-25 | A legend with a heading, a closing line or a two-line caption reads its typed captions instead of column names (F-1611) | 0/0 |
 | Lane origin-extras2 (titles) | 2026-12-25 | The text box above a `.opju` layer's frame opens as the plot title, or as the panel's label (F-1610); it was a listed note only | 0/0 (886 figures gain a title) |
 | Lane origin-marks | 2026-12-24 | Open, dot-centre and hollow symbols show what Origin shows (F-1800), the symbol's edge thickness is read (byte 310, F-1801), two colours hold in every layout (F-1802); several column plots of a layer are bars (F-1803) and a histogram page under a line opens as the histogram (F-1804). Booked: bars on a second scale, sideways bar panels (F-1805) | 0 lost; 116 curves gain a symbol body, 12 stop drawing solid, 132 gain an edge thickness, 43 columns of 13 layers draw as bars, 9 histograms of 2 pages are drawn and their 2 lines noted (24 projects) |
 | Lane origin-axis2 (#@@PR@@) | 2026-12-24 | A curve on the second Y axis inside one `.opju` layer is drawn against that scale, with its title, side and divide-by factor (F-1600 to F-1606); before, it was read on the first axis. Two scales count as equal by the same-range rule (F-1605). A second scale that cannot be read is named on the figure | 22 curves of 9052 are now drawn on their own scale; box and violin pages unchanged |
