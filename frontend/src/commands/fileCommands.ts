@@ -4,6 +4,7 @@
 // stays the thin aggregator. It owns file/workspace commands plus figure
 // build/export entries that are intentionally filed under Plot.
 
+import { openImportWithOptions } from "../lib/importWithOptions";
 import { originComAvailable } from "../lib/originAvailability";
 import { exportConsolidated, exportHdf5, exportOrigin, exportXrdCsv, originComStatus, sendToOrigin } from "../lib/api";
 import { makeDemoDataset } from "../lib/demo";
@@ -109,7 +110,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "import-wizard",
       group: "File",
       label: "Import with options…",
-      run: () => s().setImportWizardOpen(true),
+      run: () => openImportWithOptions(),
     },
     {
       id: "import-origin-template",
