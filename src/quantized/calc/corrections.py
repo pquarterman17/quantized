@@ -112,9 +112,10 @@ def apply_corrections(
 
     ``params`` keys (all optional, with sensible defaults): xOff, yOff, bgSlope,
     bgInt, bgPoly, xTrimMin, xTrimMax, isNeutron, isMag, fieldUnit, momentUnit,
-    sampleMass, sampleVolume, smoothEnabled, smoothWindow, smoothMethod,
-    normMethod, derivativeMode, dropYUncertainty (worksheet audit #9: blank
-    the transformed channels' bound Y errors instead of propagating them).
+    sampleMass, sampleVolume, momentColumns (``corrections_mag``), smoothEnabled,
+    smoothWindow, smoothMethod, normMethod, derivativeMode, dropYUncertainty
+    (worksheet audit #9: blank the transformed channels' bound Y errors instead
+    of propagating them).
     Bound Y errors propagate through smoothing, dY/dX, d2Y/dX2 and the
     cumulative integral (``corrections_errors``). GOTO additions (new, beyond MATLAB parity):
     bgAnchors + bgAnchorMethod (anchor-point baseline subtraction, #2) and
@@ -315,9 +316,11 @@ def apply_corrections(
 
     # 5. Magnetometry unit conversion (values and their unit labels).
     converted_x: str | None = None
+    mag_note: str | None = None
     if params.get("isMag", False):
-        time, converted_x = apply_mag_units(
-            params, time, values, numeric, units, scale_errors, set_signal_unit
+        time, converted_x, mag_note = apply_mag_units(
+            params, time, values, numeric, units, labels, scale_errors, set_signal_unit,
+            error_channels=error_roles.keys(),
         )
         if converted_x is not None:  # x-bound errors were rescaled with x
             for channel, (_, axis, _) in error_roles.items():
@@ -472,6 +475,9 @@ def apply_corrections(
         if "xUnit" in metadata:  # `x_unit_of` reads this key first
             metadata["xUnit"] = converted_x
     metadata = correlated_mark(metadata, labels, propagated=propagated, dropped=dropped)
+    metadata = {k: v for k, v in metadata.items() if k != "correction_notes"}
+    if mag_note:
+        metadata["correction_notes"] = [mag_note]
     return DataStruct.create(
         time,
         values,

@@ -31,6 +31,7 @@ _EXPECTED = {
     "seed_error_roles",
     "evaluate_formula",
     "add_formula_columns",
+    "sqrt_error_formula",
     "smooth",
     "derivative",
     "log_derivative",
