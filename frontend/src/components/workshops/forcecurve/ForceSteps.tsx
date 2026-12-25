@@ -60,7 +60,7 @@ export default function ForceSteps({ g }: { g: ForceState }) {
           <NumberField aria-label="Deepest indentation (nm)" value={s.maxIndent} width={96} placeholder="max depth nm" onChange={(v) => set({ maxIndent: v })} />
         </>}
       </Row>
-      {s.model !== "none" && <div className="qzk-helptext">Tip radius, angle and Poisson's ratio are yours to give. The tip is taken as rigid: E = E* (1 − ν²).</div>}
+      {s.model !== "none" && <div className="qzk-helptext">Tip radius, angle and Poisson's ratio are yours to give; the tip is taken as rigid, so E = E* (1 − ν²).</div>}
     </details>
   );
 }
