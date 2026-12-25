@@ -65,7 +65,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
 interface FigurePanelSpecLike {
@@ -377,10 +377,12 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   expect(savedPath, "the .dwk download completed").toBeTruthy();
 
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(
-    page,
-    () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
-    savedPath!,
+  await untilProjectReplaced(page, () =>
+    chooseFiles(
+      page,
+      () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
+      savedPath!,
+    ),
   );
   // Just saved, so nothing is unsaved: no question before the picker.
 

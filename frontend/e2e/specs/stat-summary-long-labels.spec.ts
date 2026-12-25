@@ -18,7 +18,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, restoreLastSession, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, restoreLastSession, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
 interface StatplotBody {
@@ -99,13 +99,15 @@ test("a grouped box plot's summary table stays open across a reload", async ({ p
   await restoreLastSession(page);
   await waitForDatasetCount(page, 1);
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(
-    page,
-    async () => {
-      await page.getByRole("menuitem", { name: "Open…", exact: true }).click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
-    },
-    savedPath!,
+  await untilProjectReplaced(page, () =>
+    chooseFiles(
+      page,
+      async () => {
+        await page.getByRole("menuitem", { name: "Open…", exact: true }).click();
+        await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
+      },
+      savedPath!,
+    ),
   );
   await waitForDatasetCount(page, 1);
   await expect(page.getByTestId("stat-summary-dock")).toBeVisible();
