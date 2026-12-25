@@ -45,6 +45,26 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
 - Constrained fit parameters could be computed from the wrong free parameter.
+- Surface fit R² read close to 1 for any fit of data with very small z values; recheck R² on such fits.
+- Plane, paraboloid and polynomial surface fits could return wrong coefficients, fitted surface and errors when x or y was far from zero or in very small units. Recheck the errors of such fits even where the surface looked right.
+- Peak and decay surface fit standard errors were wrong or missing for x, y smaller than about 1e-4.
+- The in-plane lattice net (and the mismatch from it) could be wrong for very skewed input cells.
+- On I-MR charts, moving-range point numbers were one lower than the observation that ends the range. They now match, and the I-MR figure export works.
+- Control charts of a constant column could flag every point because of rounding, and capability from constant subgroups could report an enormous index. The chart is now drawn flat with a warning that its limits mean nothing; capability is refused.
+- The CUSUM "probably starting at point" could be too early with decimal data.
+- A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
+- Math extras box minimise/maximise could stop near its starting point on very small-magnitude expressions or variables and report convergence.
+- Constrained minimise/maximise could return the starting values as the solution, or treat a violated small constraint as satisfied, for very small-magnitude problems.
+- Constrained minimise/maximise could label a slack constraint ACTIVE when another unknown was large.
+- The equation-system solver could report a solution while an equation was unsatisfied.
+- Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
+- Enclosed area did not warn for a curve crossing itself at a sampled point.
+- B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing. A smoothing below the scatter among repeated X alone, which no curve can reach, is now refused.
+- Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and the ternary window and its export say when rows were rescaled from a sum other than 1 or 100.
+- Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
+- On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
+- The Q-Q statistics box on a log axis tested the raw values for normality instead of ln(value). Recheck A-D and p read from those plots.
+- Control charts: on data with a large offset, a point lying on the center line could be counted on one side of it by the run rule (WE4) because of rounding; it now counts on neither side.
 - Fit diagnostics were wrong for small-magnitude data; R² and the F-test now follow the fit's weights.
 - The coincidence-lattice search no longer misses matches whose mismatch is mostly in the cell angle.
 - Natural-neighbour (and 'cubic') gridding is now accurate for maps with large axis offsets or very small axis spans.
@@ -110,26 +130,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - `qz run` and exported scripts reused the counting time of the recording file for a √Y error column. Recheck error bars (and anything weighted by them) made from files counted for a different time.
 - `qz run` and exported scripts did not try the app's fallback start after a poor automatic guess, so they could land on different fit parameters. Re-run headless fits that used automatic starts.
 - Unticking a model's default Hold was not saved or sent, so the parameter was still held. Re-run fits where you freed one.
-- Surface fit R² read close to 1 for any fit of data with very small z values; recheck R² on such fits.
-- Plane, paraboloid and polynomial surface fits could return wrong coefficients, fitted surface and errors when x or y was far from zero or in very small units. Recheck the errors of such fits even where the surface looked right.
-- Peak and decay surface fit standard errors were wrong or missing for x, y smaller than about 1e-4.
-- The in-plane lattice net (and the mismatch from it) could be wrong for very skewed input cells.
-- On I-MR charts, moving-range point numbers were one lower than the observation that ends the range. They now match, and the I-MR figure export works.
-- Control charts of a constant column could flag every point because of rounding, and capability from constant subgroups could report an enormous index. The chart is now drawn flat with a warning that its limits mean nothing; capability is refused.
-- The CUSUM "probably starting at point" could be too early with decimal data.
-- A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
-- Math extras box minimise/maximise could stop near its starting point on very small-magnitude expressions or variables and report convergence.
-- Constrained minimise/maximise could return the starting values as the solution, or treat a violated small constraint as satisfied, for very small-magnitude problems.
-- Constrained minimise/maximise could label a slack constraint ACTIVE when another unknown was large.
-- The equation-system solver could report a solution while an equation was unsatisfied.
-- Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
-- Enclosed area did not warn for a curve crossing itself at a sampled point.
-- B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing. A smoothing below the scatter among repeated X alone, which no curve can reach, is now refused.
-- Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and the ternary window and its export say when rows were rescaled from a sum other than 1 or 100.
-- Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
-- On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
-- The Q-Q statistics box on a log axis tested the raw values for normality instead of ln(value). Recheck A-D and p read from those plots.
-- Control charts: on data with a large offset, a point lying on the center line could be counted on one side of it by the run rule (WE4) because of rounding; it now counts on neither side.
 
 ### Changed
 
@@ -194,6 +194,18 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin `.opj` import: curves are drawn from the sheet the graph names.** A graph that plots columns of a second or later sheet (fit curves, for one) now draws those columns, with their own X, error bars and names, and no longer asks you to check them. Where that sheet's columns were not imported, the curve stays as before and the note says so. (#2064)
 - **Origin `.opj` import: more legends are read.** A legend Origin keeps in a text box (not the object named Legend) now captions its curves instead of leaving column letters, and formatting that wraps several entries no longer leaves a bracket or a code on a caption. (#2064)
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
+- Rise/fall time no longer fails when a given reference level is reached but never passed.
+- Profiler desirability limits no longer collapse for a large response with a small spread.
+- Curve intersection now says when the two curves' units differ.
+- SPC point tables show the worksheet row of each point when rows are skipped.
+- Math extras result cards are removed when their input data changes.
+- Math extras no longer calls filled outside points blank.
+- The ternary scatter colour bar names the colour column.
+- Figure labels taken from the X column include its unit.
+- A histogram with a fitted curve now shows density bars on screen, as the exported figure does.
+- Exporting a violin plot that is shown as box plots now exports box plots.
+- The Distribution tool no longer cuts a fitted curve flat at the tallest bar.
+- Corner and scatter-matrix figures no longer run out of memory when one far value stretches the Freedman-Diaconis bin rule.
 - **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
 - **Origin projects: legend text.** A legend that names only some of a graph's plots (for example the bars but not their error bars) now shows the text typed in Origin for those plots and no row for the others; before, every plot got a row with its column name. A column plotted twice in one graph, or a plot Origin hides, no longer moves the following captions to the wrong curves (#2051).
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
@@ -345,18 +357,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
 - A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
 - The Import Wizard's guess for a large file with a text column no longer takes many seconds.
-- Rise/fall time no longer fails when a given reference level is reached but never passed.
-- Profiler desirability limits no longer collapse for a large response with a small spread.
-- Curve intersection now says when the two curves' units differ.
-- SPC point tables show the worksheet row of each point when rows are skipped.
-- Math extras result cards are removed when their input data changes.
-- Math extras no longer calls filled outside points blank.
-- The ternary scatter colour bar names the colour column.
-- Figure labels taken from the X column include its unit.
-- A histogram with a fitted curve now shows density bars on screen, as the exported figure does.
-- Exporting a violin plot that is shown as box plots now exports box plots.
-- The Distribution tool no longer cuts a fitted curve flat at the tallest bar.
-- Corner and scatter-matrix figures no longer run out of memory when one far value stretches the Freedman-Diaconis bin rule.
 
 ## [0.61.0] - 2026-12-24
 
