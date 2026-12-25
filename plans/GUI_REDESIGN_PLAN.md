@@ -49,6 +49,10 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | not started |
+| 6.4 Import surfaces | in this pull request. Left: the problems card cannot be moved and has no shortcut |
+| 6.5 Format tab order | not started |
+| 6.6 Shortcuts, Help, Preferences | not started |
+| 6.7 Icons | not started |
 
 ## Design decision
 
@@ -732,7 +736,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
   "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
   a folder or workbook row in the table now deletes it, as in the Tree.
-- 2026-12-25 **Step 6.4** (branch `claude/redesign-import-surfaces`): Import with options opens the file picker
+- 2026-12-25 **Step 6.4** (reviewed independently before its pull request): Import with options opens the file picker
   first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
   Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
   can still dock); the card is not modal; Cancel stays in the footer.
