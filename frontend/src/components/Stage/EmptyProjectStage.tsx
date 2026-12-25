@@ -1,3 +1,4 @@
+import { openImportWithOptions } from "../../lib/importWithOptions";
 import { buildFileCommands } from "../../commands/fileCommands";
 import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
 import { runAction } from "../../store/commands";
@@ -13,7 +14,6 @@ import { Button } from "../primitives/ButtonSelect";
  *  window is the file drop target (components/Shell/WindowFileDrop). */
 export default function EmptyProjectStage() {
   const pasteData = useApp((s) => s.pasteDataFromClipboard);
-  const setImportWizardOpen = useApp((s) => s.setImportWizardOpen);
   const mac = isMacPlatform();
   // an import that is running (the status bar's label, "Importing x · Reading figures 12 of 49 · 45%"): the stage says so
   // instead of inviting a drop while the file is on its way in
@@ -59,7 +59,7 @@ export default function EmptyProjectStage() {
           ))}
         </div>
         <p className="qzk-empty-hint">
-          <Button size="sm" type="button" onClick={() => setImportWizardOpen(true)}>
+          <Button size="sm" type="button" onClick={() => openImportWithOptions()}>
             Import with options…
           </Button>
           <span>

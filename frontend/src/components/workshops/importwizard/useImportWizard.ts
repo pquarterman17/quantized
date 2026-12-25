@@ -8,6 +8,7 @@
 // picker at the top re-applies one of those saved settings to re-preview.
 
 import { useEffect, useMemo, useState } from "react";
+import { dropImportProblem } from "../../../store/importProblemDrop";
 
 import type { ErrorBinding } from "../../../lib/errorRoles";
 import { rememberImport, withRememberedImport } from "../../../lib/importWizardMemory";
@@ -398,6 +399,7 @@ export function useImportWizard(): ImportWizardState {
       toast(`imported ${file.name}`, "ok");
       notifyParserNotes([{ name: file.name, notes: parserNotes(data) }]);
       setImported(true);
+      dropImportProblem(file); // the problems card's row for this file is answered
     } catch (e) {
       const msg = e instanceof Error ? e.message : "import failed";
       setError(msg);

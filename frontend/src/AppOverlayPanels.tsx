@@ -46,14 +46,13 @@
 // has neither: its own Escape listener is already gated on the `on` flag
 // internally, so wrapping its mount in the same flag below is a no-op change in
 // behavior.
-//
 // For panels already flag-gated in JSX, the mount line is deliberately
 // unchanged — wrapping at the IMPORT site keeps it byte-identical for the
-// raw-source assertions in SplitDatasetDialog / TextFormatHelp /
-// ReductionsPanel tests (the App tree is too heavy to render in jsdom, so
-// those tests scan this file's text). `WhatIsThis` had no JSX flag before (it
-// self-hid), so its conversion added one without changing behaviour.
+// raw-source assertions in SplitDatasetDialog / TextFormatHelp / Reductions-
+// Panel tests (which scan this file's text). `WhatIsThis` had no JSX flag
+// before (it self-hid), so its conversion added one without changing behaviour.
 
+import ImportSurfacesGate from "./components/overlays/ImportSurfacesGate";
 import { useEffect, type ComponentType } from "react";
 import { useApp } from "./store/useApp";
 import { usePackProjectPanel } from "./store/packProjectPanel";
@@ -359,6 +358,7 @@ function MainPanels() {
       {statsChooserOpen && <StatsChooserPanel />}
       {peakWizardOpen && <PeakWizardPanel />}
       {importWizardOpen && <ImportWizardPanel />}
+      <ImportSurfacesGate />
       {pipelineOpen && <PipelinePanel />}
       {openReportId && <ReportPanel />}
       {columnSwitcherOpen && <ColumnSwitcher />}

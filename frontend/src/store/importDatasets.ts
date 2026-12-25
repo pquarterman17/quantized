@@ -50,7 +50,7 @@ import { presentBatchOutcome } from "./importBatchOffers";
 import { createErrorRolesActions, seedErrorRoles, type ErrorRolesActions } from "./importErrorRoles";
 import type { StructurePreset } from "./crystalStructures";
 import { loadPath, loadUpload, pathBasename, presentStructures, type ImportLoad, type ImportOrigin } from "./importLoaders";
-import { dropImportFailureToast, notifyParserNotes, parserNotes, parserNotesSummary } from "./importNotes";
+import { dropImportProblem, notifyParserNotes, parserNotes, parserNotesSummary } from "./importNotes";
 import { resolveImportTargetFolderId } from "./importTargetFolder";
 import { beginOp, endOp, updateOp, type OpId } from "./pendingOps";
 import { withFirstPlot } from "./firstPlotNotice";
@@ -404,8 +404,7 @@ async function runImport<T>(
   let lastError = "";
   let lastFailed = ""; // its file name/path: picks the follow-up hint below
   let failedN = 0;
-  const failures: { name: string; technical: string }[] = []; // every failure, for the toast's Details/Copy
-  let lastItem: T | undefined; // ...and the item itself, for the toast's wizard hand-off
+  const failures: { item: T; name: string; technical: string }[] = []; // every failure, for the problems card
   let cancelled = false;
   const createdIds: string[] = [];
   // Only a self-reporting batch (presentOutcome) opens a project's first graph.
@@ -430,7 +429,7 @@ async function runImport<T>(
           noted.push({ name: describe(item), notes: parserNotes(loaded.data) });
           createdIds.push(...asOne(() => adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst))));
         }
-        added += 1; dropImportFailureToast(describe(item)); // an earlier failure of this very file is stale now
+        added += 1; dropImportProblem(item); // an earlier failure of this very file is stale now
       } catch (e) {
         // A rejection that lands after cancel() was called is the abort,
         // regardless of what the fetch layer happened to throw for it —
@@ -441,10 +440,9 @@ async function runImport<T>(
           break;
         }
         lastFailed = describe(item);
-        lastItem = item;
         failedN += 1;
         lastError = `${lastFailed}: ${e instanceof Error ? e.message : "error"}`;
-        failures.push({ name: lastFailed, technical: lastError });
+        failures.push({ item, name: lastFailed, technical: lastError });
       }
     }
   } finally {
@@ -478,8 +476,8 @@ async function runImport<T>(
   const dataAdded = added - structures.length;
   if (structures.length > 0) presentStructures(structures);
   if (dataAdded > 0 && presentOutcome) await presentBatchOutcome(get, dataAdded, createdIds, targetFolderId, { suppressFolderOffer });
-  // UX-C: plain-language failure toast (lazy chunk; a failed load must not swallow the failure).
-  if (lastError) await import("../lib/importFailureToast").then((m) => m.toastImportFailure(lastFailed, lastError, lastItem instanceof File ? lastItem : undefined, { added, failed: failedN, total: items.length, all: failures }), () => toast(`${summary}. ${lastError}`, "danger")); // no chunk: carry the reason here
+  // One card for every file that failed (lazy chunk; a failed load must not swallow the failure).
+  if (lastError) await import("../lib/importProblems").then((m) => m.reportImportFailures(failures, { added, total: items.length }), () => toast(`${summary}. ${lastError}`, "danger")); // no chunk: carry the reason here
   notifyParserNotes(noted);
   return createdIds;
 }

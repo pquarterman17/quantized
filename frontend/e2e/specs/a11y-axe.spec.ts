@@ -123,6 +123,8 @@ for (const [command, surface] of DIALOGS) {
     await gotoApp(page);
     await loadData(page);
     await expect(surface(page)).toHaveCount(0);
+    // "Import with options…" asks for the file first (plan 6.4); no other command here opens a picker.
+    page.once("filechooser", (chooser) => void chooser.setFiles(fixturePath("linear-ramp.csv")));
     await runPaletteCommand(page, command);
     await expect(surface(page).first()).toBeVisible({ timeout: 15_000 });
     for (const t of THEMES) {
