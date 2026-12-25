@@ -357,7 +357,7 @@ export default function PreviewOverlay({
         />
       )}
       {editing && editingElement && (
-        <input
+        <input aria-label="Edit text"
           className="qz-input"
           autoFocus
           value={editing.value}

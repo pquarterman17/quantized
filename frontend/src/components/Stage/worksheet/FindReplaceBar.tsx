@@ -14,6 +14,7 @@ import { askThenEdit } from "./keptFormulaView";
 import { useColumnKinds } from "./useColumnKinds";
 import { findCells, replaceCells, type FindCell, type FindOptions } from "../../../lib/worksheetFind";
 import { useApp } from "../../../store/useApp";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface FindSelection {
   rows: ReadonlySet<number>;
@@ -178,15 +179,15 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
         <input type="checkbox" aria-label="Replace inside numbers (edits digits)" checked={insideNumbers} onChange={(e) => setInsideNumbers(e.target.checked)} /> Replace inside numbers (edits digits)
       </label>
       <span className="qzk-ds-meta" aria-live="polite">{query || wholeCell ? plural(hits.length, "match") : ""}{inHidden > 0 ? ` (${inHidden} more in hidden column${inHidden === 1 ? "" : "s"})` : ""}{textCells > 0 ? ` — ${textCells} text cell${textCells === 1 ? "" : "s"} not searched` : ""}</span>
-      <button className="qz-btn qz-sm" aria-label="Find previous" disabled={!hits.length} onClick={() => step(-1)}>↑</button>
-      <button className="qz-btn qz-sm" aria-label="Find next" disabled={!hits.length} onClick={() => step(1)}>↓</button>
+      <Button size="sm" aria-label="Find previous" disabled={!hits.length} onClick={() => step(-1)}>↑</Button>
+      <Button size="sm" aria-label="Find next" disabled={!hits.length} onClick={() => step(1)}>↓</Button>
       {replace && (
         <>
-          <button className="qz-btn qz-sm" disabled={!at} onClick={() => at && apply([at], true)}>Replace</button>
-          <button className="qz-btn qz-sm" disabled={!hits.length} onClick={() => apply(hits, false)}>Replace all</button>
+          <Button size="sm" disabled={!at} onClick={() => at && apply([at], true)}>Replace</Button>
+          <Button size="sm" disabled={!hits.length} onClick={() => apply(hits, false)}>Replace all</Button>
         </>
       )}
-      <button className="qz-btn qz-ghost qz-sm" aria-label="Close find" onClick={onClose}>×</button>
+      <Button variant="ghost" size="sm" aria-label="Close find" onClick={onClose}>×</Button>
       <span role="status" className="qzk-ds-meta" style={{ flexBasis: "100%", color: "var(--text-faint)" }}>{note}</span>
     </div>
   );

@@ -77,7 +77,7 @@ function PeakTrackBody() {
             Follow the peak as it moves
           </Checkbox>
         </div>
-        <Button type="submit" variant="primary" size="sm" disabled={c.busy || c.block !== null} title={c.block ?? undefined} style={{ marginTop: 8, width: "100%" }}>
+        <Button type="submit" variant="primary" size="sm" disabled={c.busy || c.block !== null} disabledReason={c.busy ? "Still working; wait for it to finish." : c.block} style={{ marginTop: 8, width: "100%" }}>
           {c.busy ? "Tracking…" : "Track peak"}
         </Button>
       </form>

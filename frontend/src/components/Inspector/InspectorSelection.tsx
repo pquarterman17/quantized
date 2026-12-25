@@ -25,6 +25,7 @@ import { Select } from "../primitives";
 import AxisQuickFields, { AXIS_NAMES } from "./AxisQuickFields";
 import LegendControls from "./LegendControls";
 import "./inspectorSelection.css";
+import { Button } from "../primitives/ButtonSelect";
 
 /** The `<select>` value standing for an annotation / shape selection. */
 const OBJECT = "object";
@@ -101,7 +102,7 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
           {name ?? "Nothing"}
         </strong>
         {name && (
-          <IconButton aria-label="Clear selection" title="Clear selection (Esc)" onClick={clearAllSelection}>
+          <IconButton label="Clear selection" description="Clear selection (Esc)" onClick={clearAllSelection}>
             ×
           </IconButton>
         )}
@@ -123,9 +124,9 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
         </p>
       )}
       {popup && popupOf && (
-        <button type="button" className="qz-btn" title={`Edit ${name} (or double-click it on the graph)`} onClick={() => openFigureDialog(popupOf)}>
+        <Button type="button" title={`Edit ${name} (or double-click it on the graph)`} onClick={() => openFigureDialog(popupOf)}>
           Edit…
-        </button>
+        </Button>
       )}
       {!popup && sel?.kind === "legend" && !objectName && (
         <div className="qzk-sel-fields">

@@ -97,13 +97,15 @@ export function useTransition() {
     if (!active || !shown.res || stale) return;
     const file = active.name;
     const yLabel = active.data.labels[yKey] ?? "M";
-    const data = kind === "table" ? transitionTable(shown.res, file) : transitionCurves(shown.res, yLabel, active.data.units[yKey] ?? "");
+    const curves = kind === "table" ? null : transitionCurves(shown.res, yLabel, active.data.units[yKey] ?? "");
+    const data = kind === "table" ? transitionTable(shown.res, file) : curves?.data;
     if (!data) return;
     const name = `${file.replace(EXTENSION, "")} (${kind === "table" ? "transition table" : "smoothed M and dM/dT"})`;
     const outcome = commitComputedOutput({
       producer: { ...TRANSITION_PRODUCER, id: kind === "table" ? TRANSITION_PRODUCER.id : `${TRANSITION_PRODUCER.id}-curve` },
       sources: [{ id: active.id, computedOn: analysisDataFingerprint(active) }],
       settings: { choice, compare, autoWindow, window, methods, kind }, name, data, quiet: true,
+      ...(curves && shown.res.branches.length > 1 ? { patch: { columnDesignations: curves.columnDesignations } } : {}),
       reopenExtra: magChannelsExtra(active, magColumns(active, xKey, yKeys, seriesOrder).xKey, yKey),
       xKey: magColumns(active, xKey, yKeys, seriesOrder).xKey,
       status: `added the worksheet "${name}" to the Library (Undo removes)`,

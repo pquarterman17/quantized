@@ -128,10 +128,46 @@ describe("token contrast (WCAG)", () => {
     for (const s of SURFACES_0_3) expect(ratio(LIGHT, "--accent", s), s).toBeGreaterThanOrEqual(3);
   });
 
+  it("accent used as text is AA on the surfaces text sits on, in both themes", () => {
+    for (const [name, t] of THEMES) {
+      for (const s of ["--surface-0", "--surface-1", "--surface-2"]) expect(ratio(t, "--accent", s), `${name} ${s}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("every dark accent scheme keeps its accent-text AA on surface-1", () => {
     for (const scheme of ["violet", "teal", "ocean", "amber", "rose"]) {
       const t = { ...DARK, ...tokensIn(block(`[data-theme="dark"][data-accent="${scheme}"]`)) };
       expect(ratio(t, "--accent-text", "--surface-1"), scheme).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("button tokens (WCAG)", () => {
+  const themes: [string, Tokens][] = [
+    ["dark", DARK],
+    ["light", LIGHT],
+  ];
+  const resolve = (t: Tokens, name: string): Tokens => {
+    const body = block(name === "dark" ? ':root,\n[data-theme="dark"]' : '[data-theme="light"] {');
+    const alias = (token: string) => new RegExp(`${token}:\\s*var\\((--[a-z0-9-]+)\\)`).exec(body)?.[1];
+    const out = { ...t };
+    for (const token of ["--focus-ring", "--danger-fg"]) {
+      const to = alias(token);
+      if (to) out[token] = t[to];
+    }
+    return out;
+  };
+  it("keeps the focus ring at 3:1 on every surface, in every theme and accent", () => {
+    for (const [name, base] of themes) {
+      const schemes = name === "dark" ? ["violet", "teal", "ocean", "amber", "rose"] : ["violet"];
+      for (const scheme of schemes) {
+        const t = name === "dark" ? { ...base, ...tokensIn(block(`[data-theme="dark"][data-accent="${scheme}"]`)) } : base;
+        const r = resolve(t, name);
+        for (const bg of SURFACES_0_3) expect(ratio(r, "--focus-ring", bg), `${name}/${scheme} ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+  it("keeps text on a danger fill at 4.5:1", () => {
+    for (const [name, t] of themes) expect(ratio(resolve(t, name), "--danger-fg", "--danger"), name).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -30,8 +30,8 @@ export default function SecondaryRowWindow({ first, firstWindow, firstInput, sec
     <fieldset className="qz-signal-channels qz-correlation-inputs" data-testid="secondary-window">
       <legend>Window of each worksheet</legend>
       <div className="qz-signal-smooth" role="group" aria-label="Second worksheet window kind">
-        <Button size="sm" variant={win.kind === "rows" ? "primary" : "ghost"} aria-pressed={win.kind === "rows"} onClick={() => win.setKind("rows")}>Second worksheet rows</Button>
-        <Button size="sm" variant={win.kind === "x" ? "primary" : "ghost"} aria-pressed={win.kind === "x"} onClick={() => win.setKind("x")}>Second worksheet X values</Button>
+        <Button size="sm" variant="ghost" pressed={win.kind === "rows"} onClick={() => win.setKind("rows")}>Second worksheet rows</Button>
+        <Button size="sm" variant="ghost" pressed={win.kind === "x"} onClick={() => win.setKind("x")}>Second worksheet X values</Button>
       </div>
       <div className="qz-signal-smooth">
         {win.kind === "rows" ? (

@@ -26,7 +26,7 @@ test("two datasets -> 1x2 APS double-width page with (a)/(b) labels -> export", 
   await expect(win).toBeVisible();
   await expect(win.locator("[data-slot-index]")).toHaveCount(2); // 1x2 by default
 
-  const datasets = win.locator('button[title^="Click to assign"]');
+  const datasets = win.locator('button[title^="Click to assign"], button[data-native-title^="Click to assign"]'); // the tooltip layer holds the title while hovered
   await datasets.nth(0).click();
   // The preview appears after the FIRST slot is filled, with no grid editing.
   await expect(win.getByAltText("figure page preview")).toBeVisible({ timeout: 20_000 });

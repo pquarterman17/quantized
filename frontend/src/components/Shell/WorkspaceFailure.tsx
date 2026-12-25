@@ -1,4 +1,5 @@
 import { useHistoryCommands } from "../history/useHistoryCommands";
+import { Button } from "../primitives/ButtonSelect";
 
 /** The view WorkspaceErrorBoundary shows after a workspace render failure.
  *  Lazy (see the boundary): it only ever renders after a crash, so its markup
@@ -14,9 +15,9 @@ export default function WorkspaceFailure({ onRetry }: { onRetry: () => void }) {
       <div>
         <h2>The main view hit a problem</h2>
         <p>The menus are still available. Retry the view, or use File to open or import your data again.</p>
-        <button className="qz-btn" type="button" onClick={onRetry}>
+        <Button type="button" onClick={onRetry}>
           Retry view
-        </button>
+        </Button>
       </div>
     </main>
   );

@@ -135,7 +135,7 @@ function BaselinePanelBody() {
             <label className="qzk-field-lbl" style={{ margin: 0 }}>
               {f.label}
             </label>
-            <NumberField
+            <NumberField aria-label={`${f.label}`}
               value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
               width={88}
               step={f.step}
@@ -168,7 +168,7 @@ function BaselinePanelBody() {
           <label className="qzk-field-lbl" style={{ marginTop: 10 }}>
             Interpolation
           </label>
-          <Select
+          <Select aria-label="Interpolation"
             options={ANCHOR_METHODS}
             value={params.anchorMethod}
             onChange={(e) => setParams({ anchorMethod: e.target.value })}
@@ -189,7 +189,7 @@ function BaselinePanelBody() {
       )}
 
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={!active || busy} onClick={() => void compute()}>
+        <Button variant="primary" size="sm" disabled={!active || busy} disabledReason={!active ? "Select a dataset first." : busy && "Still working; wait for it to finish."} onClick={() => void compute()}>
           {busy ? "Estimating…" : "Estimate"}
         </Button>
         {method === "anchor" ? (

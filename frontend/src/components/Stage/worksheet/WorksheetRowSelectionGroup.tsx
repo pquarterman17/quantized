@@ -3,6 +3,7 @@
 // (./rowSelectionMenu.ts) offers the same set over the same callbacks.
 
 import type { ContextMenuItem } from "../../overlays/ContextMenu";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface RowSelectionGroupProps {
   selectedCount: number;
@@ -30,27 +31,27 @@ export function rowSelectionGroup(p: RowSelectionGroupProps): { label: string; n
         <span className="qzk-ds-meta" style={{ color: "var(--accent)" }}>
           {selectedCount} selected
         </span>
-        <button className="qz-btn" onClick={onExcludeSelected} title="Mask the selected rows (exclude from analysis)">
+        <Button onClick={onExcludeSelected} title="Mask the selected rows (exclude from analysis)">
           Exclude
-        </button>
-        <button className="qz-btn" onClick={onKeepOnlySelected} title="Mask every row except the selected ones">
+        </Button>
+        <Button onClick={onKeepOnlySelected} title="Mask every row except the selected ones">
           Keep only
-        </button>
-        <button className="qz-btn" onClick={() => onUseAsRowRange()} disabled={rowRangeReason !== null} title={rowRangeReason ? `Use as row range: ${rowRangeReason}` : "Limit an analysis to these rows (a contiguous block)"}>
+        </Button>
+        <Button onClick={() => onUseAsRowRange()} disabled={rowRangeReason !== null} title={rowRangeReason ? `Use as row range: ${rowRangeReason}` : "Limit an analysis to these rows (a contiguous block)"}>
           Use as row range
-        </button>
-        <button className="qz-btn" onClick={() => onUseAsRowRange("plot")} disabled={rowRangeReason !== null} title={rowRangeReason ? `Plot only these rows: ${rowRangeReason}` : "Draw only these rows on the graph (a contiguous block); clear it from the chip on the graph"}>
+        </Button>
+        <Button onClick={() => onUseAsRowRange("plot")} disabled={rowRangeReason !== null} title={rowRangeReason ? `Plot only these rows: ${rowRangeReason}` : "Draw only these rows on the graph (a contiguous block); clear it from the chip on the graph"}>
           Plot only these rows
-        </button>
-        <button className="qz-btn" onClick={onExtractSelected} title="Copy the selected rows into a new worksheet that remembers its source rows">
+        </Button>
+        <Button onClick={onExtractSelected} title="Copy the selected rows into a new worksheet that remembers its source rows">
           Extract selected rows to a new sheet
-        </button>
-        <button className="qz-btn" onClick={onExtractAsk} title="Choose which series and which workbook the extracted rows go to">
+        </Button>
+        <Button onClick={onExtractAsk} title="Choose which series and which workbook the extracted rows go to">
           Extract rows…
-        </button>
-        <button className="qz-btn" onClick={onClearSelection} title="Clear the selection">
+        </Button>
+        <Button onClick={onClearSelection} title="Clear the selection">
           Deselect
-        </button>
+        </Button>
       </>
     ),
     items: [

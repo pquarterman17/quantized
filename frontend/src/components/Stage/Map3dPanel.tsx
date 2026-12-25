@@ -19,6 +19,7 @@ import { presetOptions } from "../../lib/figurePresets";
 import AngleField from "./AngleField";
 import Map3dExtFields from "./Map3dExtFields";
 import { FLAT_CHOICE, MAP3D_LABELS, WATERFALL_MAX_LINES } from "./map3dRequest";
+import { Button } from "../primitives/ButtonSelect";
 
 const ROW = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 11 } as const;
 
@@ -65,9 +66,9 @@ export default function Map3dPanel({ datasetId, onClose, placement = FLOAT }: { 
     >
       <div style={{ ...ROW, fontWeight: 600 }}>
         3-D settings
-        <button type="button" className="qz-btn" aria-label="Close 3-D view panel" title="Close (Esc); the view stays as set" onClick={onClose}>
+        <Button type="button" aria-label="Close 3-D view panel" title="Close (Esc); the view stays as set" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
       <label style={ROW}>
         View

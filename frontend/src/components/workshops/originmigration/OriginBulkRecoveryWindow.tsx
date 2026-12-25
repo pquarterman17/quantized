@@ -77,7 +77,7 @@ export default function OriginBulkRecoveryWindow({
               </div>
               <Button
                 size="sm"
-                variant={selectedId === dataset.id ? "primary" : "default"}
+                pressed={selectedId === dataset.id}
                 aria-label={`${selectedId === dataset.id ? "Selected" : "Preview"} ${dataset.name}`}
                 onClick={() => setSelectedId(dataset.id)}
               >

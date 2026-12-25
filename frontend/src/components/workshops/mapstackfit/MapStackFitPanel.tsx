@@ -53,7 +53,7 @@ export default function MapStackFitPanel() {
           <div style={gap}>
             <Checkbox checked={m.form.keepUnconverged} onChange={(v) => m.setForm({ keepUnconverged: v })}>Keep fits that did not converge (flagged 0)</Checkbox>
           </div>
-          <Button variant="primary" size="sm" disabled={m.busy || !m.model} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
+          <Button variant="primary" size="sm" disabled={m.busy || !m.model} disabledReason={m.busy ? "Still working; wait for it to finish." : !m.model && "Choose a fit model."} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
             {m.busy ? `Fitting… ${Math.round(m.progress * 100)}%` : "Fit every pixel → new maps"}
           </Button>
           {m.busy && (

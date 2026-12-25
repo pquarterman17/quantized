@@ -229,7 +229,7 @@ export default function FigureBuilderView() {
             {/* #12: save the configuration as a named, re-openable figure */}
             <label className="qzk-field-lbl" style={{ marginTop: 6 }}>Save as figure</label>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <NumberField
+              <NumberField aria-label="Figure name"
                 numeric={false}
                 width={100}
                 value={figName}

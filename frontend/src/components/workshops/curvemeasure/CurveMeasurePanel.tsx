@@ -34,7 +34,7 @@ function CurveMeasurePanelBody() {
             dragDisabled={g.active ? plotXMismatch(g.active, toolX, plotX) : undefined} />
           <CurveMeasureControls g={g} />
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <Button variant="primary" size="sm" disabled={g.busy} onClick={() => void g.run()}>
+            <Button variant="primary" size="sm" disabled={g.busy} disabledReason={g.busy && "Still working; wait for it to finish."} onClick={() => void g.run()}>
               {g.busy ? "Measuring…" : "Measure"}
             </Button>
           </div>

@@ -46,6 +46,12 @@ describe("DataFilterPanel — dual-thumb range slider (#53 item 7a)", () => {
     expect(maxes.length).toBeGreaterThan(0);
   });
 
+  it("names each row's number boxes after their column", () => {
+    render(<DataFilterPanel />);
+    for (const name of ["T minimum value", "T maximum value", "val minimum value", "val maximum value"])
+      expect(screen.getByRole("textbox", { name })).toBeInTheDocument();
+  });
+
   it("dragging the low thumb commits through setRange and updates the NumberField readout", () => {
     render(<DataFilterPanel />);
     const valMin = screen.getByLabelText("val minimum");

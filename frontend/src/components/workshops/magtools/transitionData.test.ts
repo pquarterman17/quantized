@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TransitionResponse, TransitionRow } from "../../../lib/api/magneticTransition";
 import type { DataStruct, Dataset } from "../../../lib/types";
-import { endText, markLabel, rowSentence, sig2, tcText, transitionMarks, transitionProblem, transitionTable } from "./transitionData";
+import { endText, markLabel, rowSentence, sig2, tcText, transitionCurves, transitionMarks, transitionProblem, transitionTable } from "./transitionData";
 
 const row = (over: Partial<TransitionRow> = {}): TransitionRow => ({
   method: "steepest", label: "Steepest slope (extreme of dM/dT)", ok: true, t: 119.7, err: 2.34, code: "ok", reason: "", notes: [], ...over,
@@ -80,5 +80,17 @@ describe("transition marks and table", () => {
     expect(text["File"]).toEqual(["a.dat", "a.dat"]);
     expect(text["Branch"]).toEqual(["warming", "warming"]);
     expect(text["Notes"]![1]).toContain("No step.");
+  });
+});
+
+describe("smoothed curves worksheet", () => {
+  it("carries every temperature sweep, each with its own temperature column", () => {
+    const cool = { ...branch("cooling", [row()]), curve: { t: [5, 6, 7], m: [8, 9, 10], dmdt: [1, 1, 1] } };
+    const out = transitionCurves(res([branch("warming", [row()]), cool as never]), "M", "emu")!;
+    expect(out.data.labels).toEqual(["M (smoothed) [warming]", "dM/dT [warming]", "Temperature [cooling]", "M (smoothed) [cooling]", "dM/dT [cooling]"]);
+    expect(out.data.values[2]!.slice(2)).toEqual([7, 10, 1]);
+    expect(out.data.values[2]![0]).toBeNaN();
+    expect(out.data.time).toEqual([1, 2, Number.NaN]);
+    expect(out.columnDesignations).toEqual({ 0: "Y", 1: "Y", 2: "X", 3: "Y", 4: "Y" });
   });
 });

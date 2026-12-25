@@ -60,7 +60,7 @@ export default function StatsChooserPanel() {
           ) : (
             <div style={{ marginTop: 8 }}>
               <label className="qzk-field-lbl">Value</label>
-              <Select
+              <Select aria-label="Value"
                 options={colOptions}
                 value={String(c.valueCol)}
                 onChange={(e) => c.setValueCol(Number(e.target.value))}
@@ -68,7 +68,7 @@ export default function StatsChooserPanel() {
               <label className="qzk-field-lbl" style={{ marginTop: 6 }}>
                 Group by
               </label>
-              <Select
+              <Select aria-label="Group by"
                 options={byOptions}
                 value={String(c.byCol)}
                 onChange={(e) => c.setByCol(Number(e.target.value))}

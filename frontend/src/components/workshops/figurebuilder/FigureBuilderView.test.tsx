@@ -251,7 +251,7 @@ describe("Publication Preview role cues", () => {
     } as unknown as ReturnType<typeof useFigureBuilder>);
     render(<FigureBuilderView />);
     expect(screen.getByRole("button", { name: "Export PNG…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Export PNG…" }).closest("span")?.getAttribute("title")).toMatch(/^the graph changed after this preview opened/);
+    expect(screen.getByRole("button", { name: "Export PNG…" }).getAttribute("title")).toMatch(/^the graph changed after this preview opened/);
   });
 
   // F2.3b: the view builds a `series` prop for PropertyPanels only once
@@ -330,10 +330,9 @@ describe("Publication Preview role cues", () => {
     expect(applyButton).toHaveAttribute("title", "focus the previewed graph window to apply");
   });
 
-  // Item 11: a disabled <button> has `pointer-events:none` (.qz-btn:disabled),
-  // so its own `title` attribute never gets a chance to show a tooltip — the
-  // title has to live on a wrapping element instead.
-  it("gives the disabled Export button an explanatory tooltip via a wrapping span", () => {
+  // Item 11: the reason must be reachable. The button stays focusable (aria-disabled) and carries it itself; a second
+  // titled wrapper around it drew a second bubble.
+  it("gives the disabled Export button its reason, once, on the button itself", () => {
     // BUG-013 round 5 deleted the "grouped figures cannot use a secondary Y
     // axis" refusal this fixture used to name (that combination now degrades
     // instead of throwing — see `plotGroupSplit.canvasGroupCol`). The hook
@@ -351,11 +350,9 @@ describe("Publication Preview role cues", () => {
 
     const exportButton = screen.getByRole("button", { name: "Export PNG…" });
     expect(exportButton).toBeDisabled();
-    expect(exportButton).not.toHaveAttribute("title");
-    expect(exportButton.closest("span")).toHaveAttribute(
-      "title",
-      "figure configuration is not previewable: no visible series to export",
-    );
+    expect(exportButton).toHaveAttribute("title", "figure configuration is not previewable: no visible series to export");
+    expect(exportButton).toHaveAccessibleDescription("figure configuration is not previewable: no visible series to export");
+    expect(exportButton.parentElement?.closest("[title]")).toBeNull();
   });
 
   it("falls back to a generic export-blocked tooltip when there is no error message", () => {
@@ -367,15 +364,14 @@ describe("Publication Preview role cues", () => {
     } as unknown as ReturnType<typeof useFigureBuilder>);
     render(<FigureBuilderView />);
 
-    expect(screen.getByRole("button", { name: "Export PNG…" }).closest("span")).toHaveAttribute(
-      "title",
-      "figure is not ready to export",
-    );
+    expect(screen.getByRole("button", { name: "Export PNG…" })).toHaveAttribute("title", "figure is not ready to export");
   });
 
   it("leaves the Export button tooltip-free when it is enabled", () => {
     render(<FigureBuilderView />); // default figureState: canonical=false -> never disabled
-    expect(screen.getByRole("button", { name: "Export PNG…" }).closest("span")).not.toHaveAttribute("title");
+    const enabled = screen.getByRole("button", { name: "Export PNG…" });
+    expect(enabled).not.toHaveAttribute("title");
+    expect(enabled.parentElement?.closest("[title]")).toBeNull();
   });
 });
 

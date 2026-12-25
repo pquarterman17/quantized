@@ -5,6 +5,7 @@
 import type { FitParamRow } from "../../../lib/fitParams";
 import { nudgeStart, STEP_FRACTION, type StepSize } from "./fitPreviewSteps";
 import type { FitPreviewState } from "./useFitPreview";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface FitPreviewControlsProps {
   on: boolean;
@@ -50,9 +51,8 @@ export default function FitPreviewControls({ on, setOn, state, rows, setRow }: F
                 {Number(value.toPrecision(6))}
               </span>
               {STEPS.map((s) => (
-                <button
+                <Button
                   key={s.glyph}
-                  className="qz-btn"
                   aria-label={`${s.dir < 0 ? "Decrease" : "Increase"} ${row.name} (${s.size})`}
                   title={`${s.dir < 0 ? "Decrease" : "Increase"} the start value of ${row.name} by ${STEP_FRACTION[s.size] * 100} %`}
                   onClick={() => {
@@ -61,7 +61,7 @@ export default function FitPreviewControls({ on, setOn, state, rows, setRow }: F
                   }}
                 >
                   {s.glyph}
-                </button>
+                </Button>
               ))}
             </div>
           );

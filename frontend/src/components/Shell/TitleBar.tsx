@@ -4,11 +4,15 @@
 import { useEffect } from "react";
 
 import * as GLYPHS from "../../lib/glyphs";
+import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
 import { toggleInspector } from "../../store/inspectorToggle";
 import { useApp } from "../../store/useApp";
 import { useShownDataset } from "../../store/useShownDataset";
 import ToolbarIcon from "../Stage/ToolbarIcons";
 import AppearanceMenu from "./AppearanceMenu";
+import { IconButton } from "../primitives/IconButton";
+
+const keys = (s: string) => formatShortcut(s, isMacPlatform());
 
 export default function TitleBar() {
   const active = useShownDataset(); // the dataset the Stage shows (worksheet tab: worksheetId)
@@ -62,29 +66,29 @@ export default function TitleBar() {
         {ext && <span className="ext">{ext}</span>}
       </div>
       <div className="qzk-tbar-right">
-        <button
-          aria-label="Calculators"
-          className="qz-icon-btn"
-          title="Calculators — materials science"
+        <IconButton
+          label="Calculators"
+          data-tip="Calculators"
+          data-tip-desc="Materials-science calculators"
           onClick={() => setCalculatorsOpen(true)}
         >
           <ToolbarIcon glyph={GLYPHS.calculators} />
-        </button>
-        <button
-          aria-label="Theme"
-          className="qz-icon-btn"
-          title="Toggle theme (Ctrl+Shift+L)"
+        </IconButton>
+        <IconButton
+          label="Toggle theme"
+          data-tip="Toggle theme"
+          data-tip-key={keys("⌘⇧L")}
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           <ToolbarIcon glyph={theme === "dark" ? GLYPHS.themeDark : GLYPHS.themeLight} />
-        </button>
+        </IconButton>
         <AppearanceMenu />
-        <button aria-label="Library" className="qz-icon-btn" title="Toggle library (Ctrl+B)" onClick={toggleLeft}>
+        <IconButton label="Library panel" data-tip="Library panel" data-tip-key={keys("⌘B")} onClick={toggleLeft}>
           <ToolbarIcon glyph={GLYPHS.libraryToggle} />
-        </button>
-        <button aria-label="Format panel" className="qz-icon-btn" title="Toggle Format panel (Ctrl+Alt+B)" onClick={toggleInspector}>
+        </IconButton>
+        <IconButton label="Format panel" data-tip="Format panel" data-tip-key={keys("⌘⌥B")} onClick={toggleInspector}>
           <ToolbarIcon glyph={GLYPHS.inspectorToggle} />
-        </button>
+        </IconButton>
       </div>
     </header>
   );

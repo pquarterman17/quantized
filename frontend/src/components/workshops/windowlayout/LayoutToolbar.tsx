@@ -26,6 +26,7 @@ import MoveBanner from "./MoveBanner";
 import { useStageTabAdapter } from "./stageTabAdapter";
 import { PLOT_DATA_HINT, PLOT_DATA_NO_PLOT } from "./useLayoutCommands";
 import type { MoveState } from "./useMoveMode";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function LayoutToolbar({ layout, moving }: { layout: WindowLayoutV1; moving: MoveState | null }) {
   const plotWindows = useApp((s) => s.plotWindows);
@@ -69,10 +70,10 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
       ) : notice ? (
         <span className="qzk-wl-notice" role="status">
           The {notice} view is not in the window layout yet.
-          <button type="button" className="qzk-wl-tbtn" onClick={() => void setLayoutMode("classic")}>
+          <Button variant="bare" type="button" className="qzk-wl-tbtn" onClick={() => void setLayoutMode("classic")}>
             Open the classic layout
-          </button>
-          <button
+          </Button>
+          <Button variant="bare"
             type="button"
             className="qzk-wl-close"
             aria-label="Dismiss"
@@ -83,29 +84,29 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             }}
           >
             ✕
-          </button>
+          </Button>
         </span>
       ) : (
         <>
           <span className="qzk-wl-toolbar-label">Window</span>
-          <button type="button" className="qzk-wl-tbtn" aria-disabled={hasPlot ? undefined : true} title={hasPlot ? PLOT_DATA_HINT : PLOT_DATA_NO_PLOT} onClick={plotData}>
+          <Button variant="bare" type="button" className="qzk-wl-tbtn" aria-disabled={hasPlot ? undefined : true} title={hasPlot ? PLOT_DATA_HINT : PLOT_DATA_NO_PLOT} onClick={plotData}>
             <span aria-hidden="true">▥ </span>
             Plot | Data side by side
-          </button>
-          <button type="button" className="qzk-wl-tbtn" title="Share the center between every open window as an even grid." onClick={tileAllWindows}>
+          </Button>
+          <Button variant="bare" type="button" className="qzk-wl-tbtn" title="Share the center between every open window as an even grid." onClick={tileAllWindows}>
             <span aria-hidden="true">⊞ </span>
             Tile all
-          </button>
-          <button type="button" className="qzk-wl-tbtn" title="Dock every floating window: plots in the center, Data, Style and Analysis on the right, and open tools at the bottom." onClick={dockAllWindows}>
+          </Button>
+          <Button variant="bare" type="button" className="qzk-wl-tbtn" title="Dock every floating window: plots in the center, Data, Style and Analysis on the right, and open tools at the bottom." onClick={dockAllWindows}>
             <span aria-hidden="true">▦ </span>
             Dock all
-          </button>
-          <button type="button" className="qzk-wl-tbtn" title="Float every docked window at its own saved position." onClick={floatAllWindows}>
+          </Button>
+          <Button variant="bare" type="button" className="qzk-wl-tbtn" title="Float every docked window at its own saved position." onClick={floatAllWindows}>
             <span aria-hidden="true">⧉ </span>
             Float all
-          </button>
+          </Button>
           <span className="qzk-wl-toolbar-sep" aria-hidden="true" />
-          <button
+          <Button variant="bare"
             type="button"
             className="qzk-wl-pill"
             data-wl-toggle="style"
@@ -114,8 +115,8 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             onClick={() => (styleOpen ? closeFromChrome("style") : reopenRef("style"))}
           >
             Format
-          </button>
-          <button
+          </Button>
+          <Button variant="bare"
             type="button"
             className="qzk-wl-pill"
             data-wl-toggle="data"
@@ -124,8 +125,8 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             onClick={() => (dataOpen ? closeFromChrome("data") : reopenRef("data"))}
           >
             Data
-          </button>
-          <button
+          </Button>
+          <Button variant="bare"
             type="button"
             className="qzk-wl-pill"
             data-wl-toggle="analysis"
@@ -134,20 +135,20 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             onClick={() => (analysisOpen ? closeFromChrome("analysis") : reopenRef("analysis"))}
           >
             Analysis
-          </button>
+          </Button>
           {minimized.map((w) => {
             const name = w.title || datasets.find((d) => d.id === w.datasetId)?.name || "Untitled graph";
             return (
-              <button key={w.id} type="button" className="qzk-wl-pill" title={`Restore "${name}".`} onClick={() => reopenRef(`plot:${w.id}`)}>
+              <Button variant="bare" key={w.id} type="button" className="qzk-wl-pill" title={`Restore "${name}".`} onClick={() => reopenRef(`plot:${w.id}`)}>
                 <span aria-hidden="true">▭ </span>
                 {name}
-              </button>
+              </Button>
             );
           })}
-          <button type="button" className="qzk-wl-tbtn qzk-wl-classic" title="Switch back to the classic layout; this window layout is kept for next time." onClick={() => void setLayoutMode("classic")}>
+          <Button variant="bare" type="button" className="qzk-wl-tbtn qzk-wl-classic" title="Switch back to the classic layout; this window layout is kept for next time." onClick={() => void setLayoutMode("classic")}>
             <span aria-hidden="true">↩ </span>
             Classic layout
-          </button>
+          </Button>
         </>
       )}
     </div>

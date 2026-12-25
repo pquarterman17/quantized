@@ -8,6 +8,7 @@ import { emptyBreakRow, type BreakRowDraft } from "../../../lib/axisBreakDraft";
 import { MAX_AXIS_BREAKS } from "../../../lib/axisFormat";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import type { AxisId } from "../../../store/figureDialogs";
+import { Button } from "../../primitives/ButtonSelect";
 
 const COLUMNS: { key: keyof BreakRowDraft; label: string; tip?: string; look?: boolean }[] = [
   { key: "from", label: "From" },
@@ -70,7 +71,7 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
                   </td>
                 ))}
                 <td>
-                  <button type="button" className="qz-btn" aria-label={`${name} Remove break ${i + 1}`} disabled={!!why} onClick={() => set("breakRows", rows.length > 1 ? rows.filter((_r, j) => j !== i) : [emptyBreakRow()])}>×</button>
+                  <Button type="button" aria-label={`${name} Remove break ${i + 1}`} disabled={!!why} onClick={() => set("breakRows", rows.length > 1 ? rows.filter((_r, j) => j !== i) : [emptyBreakRow()])}>×</Button>
                 </td>
               </tr>
             ))}
@@ -78,7 +79,7 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
         </table>
       )}
       {(!x || draft.breakOne) && rows.length < MAX_AXIS_BREAKS && (
-        <button type="button" className="qz-btn" style={{ alignSelf: "flex-start" }} disabled={!!why} onClick={() => set("breakRows", [...rows, emptyBreakRow()])}>Add break</button>
+        <Button type="button" style={{ alignSelf: "flex-start" }} disabled={!!why} onClick={() => set("breakRows", [...rows, emptyBreakRow()])}>Add break</Button>
       )}
     </>
   );

@@ -18,6 +18,7 @@ import { activeLayerCurves, applyLayerContents } from "../../../store/layerConte
 import { useApp } from "../../../store/useApp";
 import CurveSourcePicker, { type CurveBinding } from "./CurveSourcePicker";
 import DialogSubject from "./DialogSubject";
+import { Button } from "../../primitives/ButtonSelect";
 
 /** What the list shows for a curve: its legend text, from the source's
  *  current name where the curve follows it. */
@@ -121,10 +122,10 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
                   {rowText(r.curve, byId)}
                   {r.from === null && <span className="qzk-ds-meta"> (new)</span>}
                 </span>
-                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Move ${who} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Move ${who} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>
-                <button type="button" className="qz-btn" aria-pressed={editing === i} aria-label={`Change data of ${who}`} onClick={() => setEditing(editing === i ? null : i)}>Data…</button>
-                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Remove ${who}`} onClick={() => { setRows((rs) => rs.filter((_, k) => k !== i)); setEditing(null); }}>✕</button>
+                <Button type="button" style={iconBtn} aria-label={`Move ${who} up`} disabled={i === 0} disabledReason={i === 0 && "Already first."} onClick={() => move(i, -1)}>↑</Button>
+                <Button type="button" style={iconBtn} aria-label={`Move ${who} down`} disabled={i === rows.length - 1} disabledReason={i === rows.length - 1 && "Already last."} onClick={() => move(i, 1)}>↓</Button>
+                <Button type="button" aria-pressed={editing === i} aria-label={`Change data of ${who}`} onClick={() => setEditing(editing === i ? null : i)}>Data…</Button>
+                <Button type="button" style={iconBtn} aria-label={`Remove ${who}`} onClick={() => { setRows((rs) => rs.filter((_, k) => k !== i)); setEditing(null); }}>✕</Button>
               </div>
               {editing === i && (
                 <CurveSourcePicker
@@ -146,8 +147,8 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
         <>
           <CurveSourcePicker label="New curve" sources={sources} value={adding} onChange={pickAdd} />
           <div style={{ display: "flex", gap: 6 }}>
-            <button type="button" className="qz-btn" disabled={!addOk} onClick={() => setRows((rs) => [...rs, { curve: boundCurve(adding, byId), from: null }])}>Add curve</button>
-            <button type="button" className="qz-btn" disabled={!addSource} onClick={addAll}>Add all its Y columns</button>
+            <Button type="button" disabled={!addOk} disabledReason={!addOk && "Choose a source and a column that is not already on the graph."} onClick={() => setRows((rs) => [...rs, { curve: boundCurve(adding, byId), from: null }])}>Add curve</Button>
+            <Button type="button" disabled={!addSource} disabledReason={!addSource && "Choose a source dataset first."} onClick={addAll}>Add all its Y columns</Button>
           </div>
         </>
       )}
@@ -163,16 +164,15 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
         </ul>
       )}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-        <button type="button" className="qz-btn" onClick={onClose}>Cancel</button>
-        <button
-          type="button"
-          className="qz-btn qz-primary"
-          disabled={problems.length > 0}
+        <Button type="button" onClick={onClose}>Cancel</Button>
+        <Button
+          type="button" variant="primary"
+          disabled={problems.length > 0} disabledReason={problems.length > 0 && problems[0]}
           aria-describedby={problems.length > 0 ? problemsId : undefined}
           onClick={apply}
         >
           Apply
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -64,6 +64,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Projections of a reciprocal space map in Q are now the mean intensity per bin; the summed version carried the scan's point density as a sawtooth.
 - Material presets: X-ray SLD and absorption follow formula and density (absorption was zero for several materials), and neutron values for gold (4.46 to 4.51e-6), TiO2, TiN, Si3N4, HfO2 and polyethylene follow the Sears/NIST table.
 - A fit equation holding a negative number to a fractional power, such as `(-8)^(1/3)`, is now rejected with the term named; it silently used the real part of a complex root.
+- Hysteresis: a loop measured 0 -> -H -> +H could have its initial (virgin) curve read as a branch, giving about half the true Hc. Where the data shows that curve, Hc, Mr and loop area are now left blank, because one branch cannot give them; add the return sweep.
+- Hysteresis background subtraction could remove a wrong slope when one field end held only a single point, or readings all at one field. An end whose readings span less than 1 % of the tail window now gives no slope; if neither end does, only the vertical offset is removed (nothing if the two ends sit at different fields). Lower the high-field fraction to fit a slope.
+- Curie-Weiss: switching files could leave the previous file's sample mass or molar mass in the form, and a mass you typed could be replaced by the file header's after a fit.
+- Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
+- Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
+- Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
 
 ### Changed
 
@@ -101,6 +107,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
 - The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
 - Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
+- Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
+- Many greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
+- Delete and other destructive buttons now look destructive before you hover them, every button shows the same keyboard focus ring, and the title-bar and legend-swatch tooltips match the control's name.
+- Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
 
 ### Fixed
 
@@ -191,6 +201,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Pasting text with no numbers no longer creates a dataset.
 - `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
 - `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
+- Accessibility: form fields are named for screen readers, small buttons have larger click areas, and light-theme accent text meets contrast.
+- Accessibility: reflectometry workspace fields now show a focus outline from the keyboard.
+- Accessibility: the file name under a selected row in the Library's Details view meets contrast in the dark theme.
+- A typed Curie-Weiss fit range is no longer reset by renaming the worksheet or excluding rows; another X column or new temperatures still start from the default range.
+- The transition tab's smoothed curves worksheet now holds every temperature sweep, not only the first.
+- The series comparison summary is withdrawn when a source worksheet's data changes.
 
 ## [0.61.0] - 2026-12-24
 

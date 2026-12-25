@@ -62,7 +62,7 @@ export default function PawleySection() {
       <ReopenBanner tool="pawley" />
       <PawleyPresetBar s={s} />
       <label className="qzk-field-lbl">Intensity channel</label>
-      <Select
+      <Select aria-label="Intensity channel"
         options={s.columns.map((x) => ({ value: String(x.index), label: x.label }))}
         value={String(s.col)}
         onChange={(e) => s.setCol(Number(e.target.value))}
@@ -74,7 +74,7 @@ export default function PawleySection() {
 
       <div style={grid}>
         <label className="qzk-field-lbl" style={lbl}>Axes</label>
-        <Select options={[...PAWLEY_TIE_OPTIONS]} value={s.tie} onChange={(e) => s.setTie(e.target.value as PawleyTie)} />
+        <Select aria-label="Axes" options={[...PAWLEY_TIE_OPTIONS]} value={s.tie} onChange={(e) => s.setTie(e.target.value as PawleyTie)} />
         {field("a", "a (Å)", 0.001)}
         {field("b", "b (Å)", 0.001, s.tie !== "none")}
         {field("c", "c (Å)", 0.001, s.tie === "abc")}
@@ -82,7 +82,7 @@ export default function PawleySection() {
         {field("beta", "β (°)", 0.1)}
         {field("gamma", "γ (°)", 0.1)}
         <label className="qzk-field-lbl" style={lbl}>Centering</label>
-        <Select
+        <Select aria-label="Centering"
           options={[...PAWLEY_CENTERING_OPTIONS]}
           value={s.symmetry}
           onChange={(e) => s.setSymmetry(e.target.value as PawleyCentering)}

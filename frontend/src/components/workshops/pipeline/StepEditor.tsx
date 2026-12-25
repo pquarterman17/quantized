@@ -57,7 +57,7 @@ export default function StepEditor({
       {fields.map((f) => (
         <span key={f.key} style={{ display: "inline-flex", flexDirection: "column", gap: 2, marginRight: 8 }}>
           <label className="qzk-field-lbl">{f.label}</label>
-          <NumberField
+          <NumberField aria-label={f.label}
             numeric={false}
             width={f.key === "expr" ? 180 : 110}
             value={String(draft[f.key] ?? "")}

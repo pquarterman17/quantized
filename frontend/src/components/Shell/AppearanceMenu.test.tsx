@@ -16,7 +16,7 @@ import { useGlobalShortcuts } from "../../useGlobalShortcuts";
 /** Click the gear and wait for the dropdown's body, which loads on demand
  *  (bundle diet slice 26, ./AppearancePanel.tsx). */
 async function open(): Promise<void> {
-  fireEvent.click(screen.getByTitle("Appearance (theme · accent · density · palette)"));
+  fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
   await screen.findByText("Theme");
 }
 
@@ -88,7 +88,7 @@ describe("AppearanceMenu Escape ownership (P3.3 round 4)", () => {
     useApp.setState({ plotTool: "zoom" });
     renderHook(() => useGlobalShortcuts());
     render(<AppearanceMenu />);
-    fireEvent.click(screen.getByTitle(/Appearance/));
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
     expect(await screen.findByText("Theme")).toBeInTheDocument();
 
     await pressEscape();

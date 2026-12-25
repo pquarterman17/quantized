@@ -16,6 +16,7 @@ import { fontNote, fontOptions } from "../../workshops/figurebuilder/TypographyP
 import ApplyButtons from "./ApplyButtons";
 import { Num, rowStyle, Well } from "./StatBoxFields";
 import DialogSubject from "./DialogSubject";
+import { Button } from "../../primitives/ButtonSelect";
 
 type Draft = Pick<HandBracket, "text" | "family" | "size" | "bold" | "color" | "lineWidth" | "tip">;
 const pick = (h: HandBracket): Draft => ({ text: h.text, family: h.family, size: h.size, bold: h.bold, color: h.color, lineWidth: h.lineWidth, tip: h.tip });
@@ -71,7 +72,7 @@ export default function StatSigHandDialog({ mode, id, onClose }: { mode: HandMod
         <Num label="Bracket tip length" value={draft.tip} lo={0} hi={10} unit="%" placeholder={String(SIG_TIP_DEFAULT)} title="Length of the bracket's end tips, percent of the value axis, 0 to 10" onSet={(v) => set({ tip: v })} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost qz-sm" onClick={() => { inSession(() => removeHandBracket(mode, id)); onClose(); }}>Delete bracket</button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => { inSession(() => removeHandBracket(mode, id)); onClose(); }}>Delete bracket</Button>
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={() => void apply()} onCancel={onClose} />
       </div>
     </div>

@@ -69,13 +69,13 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
       {showGadget && gadget && (
         <div className="qzk-glass qzk-result-chip qzk-gadget-chip">
           <span className="g">≈</span>
-          <Select
+          <Select aria-label="Gadget mode"
             options={gadget.modes.map((m) => ({ value: m, label: GADGET_MODE_LABELS[m] }))}
             value={gadget.mode}
             onChange={(e) => gadget.setMode(e.target.value as GadgetChipState["mode"])}
           />
           {gadget.mode === "fit" && (
-            <Select
+            <Select aria-label="Fit model"
               options={gadget.models.map((m) => ({ value: m, label: m }))}
               value={gadget.model}
               onChange={(e) => gadget.setModel(e.target.value)}

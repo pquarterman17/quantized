@@ -11,6 +11,7 @@ import type { Dataset } from "../../../lib/types";
 import FilterChips from "./FilterChips";
 import FilterCondition from "./FilterCondition";
 import { type FilterList, type SheetFilter } from "./useSheetFilter";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface WorksheetFilterBarProps {
   ds: Dataset;
@@ -88,19 +89,19 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
         />
       )}
       {!open && (
-        <button type="button" className="qz-btn" title="Add a condition on a column." onClick={() => setOpen({ kind: "add" })}>
+        <Button type="button" title="Add a condition on a column." onClick={() => setOpen({ kind: "add" })}>
           + condition
-        </button>
+        </Button>
       )}
       {total > 0 && (
-        <button type="button" className="qz-btn" title="Delete every condition of the filter." onClick={filter.clear}>
+        <Button type="button" title="Delete every condition of the filter." onClick={filter.clear}>
           Clear filter
-        </button>
+        </Button>
       )}
       {canExtract && (
-        <button className="qz-btn" onClick={onExtract}>
+        <Button onClick={onExtract}>
           Extract →
-        </button>
+        </Button>
       )}
       <span className="qzk-ds-meta" data-filter-status style={{ color: "var(--text-faint)" }}>
         {savedUsed ? `Plots, fits and statistics use ${totalCount - droppedBySaved} of ${totalCount} rows` : `${totalCount} rows`}

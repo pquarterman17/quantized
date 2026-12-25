@@ -86,8 +86,8 @@ export default function ShapesCard() {
                 {sh.anchor === "page" ? " (page)" : ""}
               </span>
               <IconButton
-                aria-label={`Remove shape ${i + 1}`}
-                title="Remove"
+                label={`Remove shape ${i + 1}`}
+                description="Remove"
                 onClick={(e) => {
                   e.stopPropagation();
                   removeRowSafely(containerRef.current, () => removeShape(sh.id, true));
