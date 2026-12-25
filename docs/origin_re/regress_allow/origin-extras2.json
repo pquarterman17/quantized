@@ -1,4 +1,18 @@
 {
+  "public:Bariumoxid_MIMOTechniques/Report/Graph_Template.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "plot_title None ->",
+      "reason": "F-1614: the text box Origin shows above a panel's frame, centred on it, opens as that panel's title. It was a listed note only. Every title of the corpus (1,153) was compared with Origin's own text objects as read over COM: 0 differ in text, visibility, place over their own frame or font size. Origin's export and the app's screen and export were looked at side by side for 42PO and Graph2."
+    }
+  ],
+  "public:Bariumoxid_MIMOTechniques/Report/Graphs.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "plot_title None ->",
+      "reason": "F-1614: the text box Origin shows above a panel's frame, centred on it, opens as that panel's title. It was a listed note only. Every title of the corpus (1,153) was compared with Origin's own text objects as read over COM: 0 differ in text, visibility, place over their own frame or font size. Same pages as Graph_Template, whose pictures were looked at beside Origin's."
+    }
+  ],
   "public:MehsamKhan_Analytical-model---STS/model implementation 1 kN.opju": [
     {
       "kind": "figure_look_changed",
@@ -25,6 +39,13 @@
       "kind": "figure_look_changed",
       "contains": "plot_title None ->",
       "reason": "F-1610: the text box Origin shows above the layer's frame, centred on it, opens as the plot title. It was a listed note only. Every new title was compared with Origin's own text objects over COM (1,129 added titles and panel labels, 0 differ in text, visibility or place); Origin's export and the app's screen and export were looked at for five pages."
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "plot_title None ->",
+      "reason": "F-1614: the text box Origin shows above a panel's frame, centred on it, opens as that panel's title. It was a listed note only. Every title of the corpus (1,153) was compared with Origin's own text objects as read over COM: 0 differ in text, visibility, place over their own frame or font size. Origin's export and the app's screen and export were looked at side by side for Graph31, fig_SOP_1n2, fig_SOP_3to7 and fig_SOPestimation_CCout. Graph33 is a page of heat maps: its titles are decoded, the map windows do not draw them."
     }
   ],
   "public:envdes_code_CMAQ_FLAML_Germany_2030/4_result_analysis/fig_6_a.opju": [
