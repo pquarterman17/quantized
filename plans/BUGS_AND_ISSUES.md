@@ -161,6 +161,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | **Fixed** 2026-12-25 after an independent review that kept the core and removed most of the rules, except what is listed below; design in `docs/fit_scaling_design.md` |
 | BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Open** 2026-12-25: reproduced with numbers; a narrower case (one chain stuck opposite the cluster) now warns |
 | BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Fixed** 2026-12-25: an early guard cancels the default and hands the file to the handler |
+| BUG-050 | P3 | Curve fit models | Known limits left by the fit-model audit: bounded exponential fits can stop short and report converged, Approach to Saturation is often marked not converged at the right answer, a 4-parameter logistic without an upper plateau has no interval, and a piecewise segment with fewer than two X values is not found | — | **Open** 2026-12-25: measured, not fixed |
 
 ---
 
@@ -10205,3 +10206,22 @@ bytes) cancels the default for file drags from first paint, keeps a file dropped
 drops it again once a handler answers (it gives up after a minute). It acts on trusted events
 only. `e2e/specs/early-file-drop.spec.ts` holds the handler's chunk and drops with Chromium's
 own drag.
+
+## BUG-050 — known limits of the fit models after the audit
+
+**Priority:** P3 — each needs unusual starts, bounds or data; two of the four fail closed  
+**State:** Open  
+**Found:** 2026-12-25, in the independent check before the fit-model branch was merged.
+
+- [ ] **Bounded exponential fits can stop short and report converged** on data of ordinary size (same on `main`). The
+  review counted 8 of 150 jittered starts. Measured again with typed starts up to 3 times off and narrow two-sided
+  bounds (tau 0.1 to 10): Exponential Decay 5 of 150, Exponential Growth 7, Saturation Growth 10, some of them started
+  on a bound. Starts within 1.3 times of the answer all converged. The automatic start is not affected. Check R² and
+  refit without the bounds.
+- [ ] **Approach to Saturation is marked not converged in about 9 % of right fits** (12 of 130): two of its terms are
+  nearly proportional over a usual field range, so the solver uses up its evaluations (2 to 3 seconds) at the answer.
+  Compare models then gives such a fit no ΔAICc.
+- [ ] **A 4-parameter logistic standard curve without an upper plateau gives no interval.** The upper asymptote runs to
+  the fit's limit; the concentration is given, with a warning. An interval would need a profile likelihood.
+- [ ] **A piecewise-linear segment that holds fewer than two X values is not found**, even in exact data: every segment
+  must hold two (its slope rests on no data otherwise). The neighbouring breakpoint is then placed off its true value.
