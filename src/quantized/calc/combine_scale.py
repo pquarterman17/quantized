@@ -56,9 +56,13 @@ def _pairs(ref: Pts, p: Pts, opt: Options) -> tuple[Any, Any]:
     return np.nonzero(ok)[0], j[ok]
 
 
-def _curve_terms(ref: Pts, p: Pts, opt: Options) -> tuple[dict[str, Any], dict[str, Any] | None]:
+def _curve_terms(
+    ref: Pts, p: Pts, opt: Options, shared: bool
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """One curve's share of a seam: its pairs, point selection and
-    negative log-likelihood of log f (``None`` without pairs)."""
+    negative log-likelihood of log f (``None`` without pairs). ``shared``:
+    other curves count towards ``min_pairs``, so the slope limit holds however
+    few pairs this one has."""
     ib, ja = _pairs(ref, p, opt)
     info: dict[str, Any] = {"nPairs": 0, "nSlopeDropped": 0, "seam": []}
     if ib.size == 0:
@@ -81,12 +85,16 @@ def _curve_terms(ref: Pts, p: Pts, opt: Options) -> tuple[dict[str, Any], dict[s
         sig = pooled
     keep = sig > opt.min_snr
     dxp = np.abs(ref.x[ja] - p.x[ib])
-    if np.any(dxp > 0) and keep.sum() >= 3:
+    if np.any(dxp > 0) and (shared or keep.sum() >= 3):
         lnmu = np.log(np.maximum(0.5 * (ra + rb * f0), 1e-300))
         order = np.argsort(p.x[ib])
         sl = np.zeros(ib.size)
-        sl[order] = np.abs(np.gradient(lnmu[order], p.x[ib][order])) if ib.size > 1 else 0.0
-        slope_bad = sl * dxp > opt.max_shift_bias
+        if ib.size > 1:
+            sl[order] = np.abs(np.gradient(lnmu[order], p.x[ib][order]))
+        else:  # a lone offset pair: its slope cannot be measured, so it cannot be trusted
+            sl[:] = np.where(dxp > 0, np.finfo(float).max, 0.0)
+        with np.errstate(over="ignore"):
+            slope_bad = sl * dxp > opt.max_shift_bias
         info["nSlopeDropped"] = int(np.sum(keep & slope_bad))
         keep &= ~slope_bad
     info["nPairs"] = int(keep.sum())
@@ -122,7 +130,7 @@ def fit_shared(
     curve), and its error: the minimiser of the SUM of the curves' negative
     log-likelihoods. ``min_pairs`` counts the pairs of all curves together.
     Returns ``(f or None, err, one info per curve)``."""
-    got = [_curve_terms(ref, p, opt) for ref, p in pairs]
+    got = [_curve_terms(ref, p, opt, len(pairs) > 1) for ref, p in pairs]
     infos = [info for info, _ in got]
     used = [t for info, t in got if t is not None and info["nPairs"]]
     if not used or sum(i["nPairs"] for i in infos) < opt.min_pairs:

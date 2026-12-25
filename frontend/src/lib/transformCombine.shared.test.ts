@@ -61,3 +61,11 @@ describe("one scale for all cross sections", () => {
     expect("sharedScale" in withSharedScale(DEFAULT_COMBINE_OPTIONS, d({}), ["R++"])).toBe(false);
   });
 });
+
+it("records every scan of the chain, also one the first cross section has no points in", async () => {
+  const chain = [{ scan: 0, name: "s1", scale: 1, scaleErr: 0, scaleSource: "reference" as const }, { scan: 1, name: "s2", scale: 4, scaleErr: 0.1, scaleSource: "fitted" as const }];
+  const short = { ...curve(), order: [1], scans: curve().scans.slice(1), reference: "s1", allScans: chain };
+  vi.mocked(combineScans).mockResolvedValue({ curves: { "R++": short, "R--": { ...curve(), allScans: chain } } });
+  const out = await computeCombine(params(true), [input("s1"), input("s2")]);
+  expect(out.data.metadata.combine_scans).toMatchObject({ reference: "s1", scans: [{ name: "s1", scale: 1 }, { name: "s2", scale: 4 }] });
+});

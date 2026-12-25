@@ -292,7 +292,8 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     const joined = joint ? joint[label] : Object.values((await request(scans.map((s) => s.wire), backgrounds.map((b) => ({ ...b.wire, bg: [] })))).curves)[0];
     if (!joined) throw new Error("nothing to combine");
     // A typed scale is reported as it was typed.
-    const curve = { ...joined, scans: joined.scans.map((s, k) => (s.scaleSource === "typed" ? { ...s, scale: p.specs[joined.order[k]].scale ?? s.scale } : s)) };
+    const asTyped = <S extends { scale: number; scaleSource: string }>(s: S, i: number): S => (s.scaleSource === "typed" ? { ...s, scale: p.specs[i].scale ?? s.scale } : s);
+    const curve = { ...joined, scans: joined.scans.map((s, k) => asTyped(s, joined.order[k])), ...(joined.allScans ? { allScans: joined.allScans.map((s) => asTyped(s, s.scan)) } : {}) };
     const { base, notes } = joinedUnit(scans, curve);
     for (const text of notes) unitNotes.add(text);
     // Named after the first scan, unless the curve starts with one of another kind and so is in ITS unit.
@@ -306,7 +307,7 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   for (const k of ["wavelength_a", "x_column_name", "x_column_unit"]) if (primary.data.metadata[k] !== undefined) meta[k] = primary.data.metadata[k];
   const first = curves[0].curve;
   const fp = footprintReady(p.options);
-  meta["combine_scans"] = { curves: labels, scans: first.scans.map((s) => ({ name: s.name, scale: s.scale, scaleErr: s.scaleErr, scaleSource: s.scaleSource })), footprint: fp, overlap: p.options.overlap, reference: first.reference, ...(shared ? { sharedScale: true, fittedOn: first.seams.map((s) => s.fittedOn ?? []) } : {}) };
+  meta["combine_scans"] = { curves: labels, scans: (first.allScans ?? first.scans).map((s) => ({ name: s.name, scale: s.scale, scaleErr: s.scaleErr, scaleSource: s.scaleSource })), footprint: fp, overlap: p.options.overlap, reference: first.reference, ...(shared ? { sharedScale: true, fittedOn: first.seams.map((s) => s.fittedOn ?? []) } : {}) };
   if (fp) meta["footprint_corrected"] = true;
   // The angle offset error of detector-map curves (not in dR): the joined curve keeps the largest.
   const offsetErrors = inputs.map((i) => i.data.metadata["theta_offset_uncertainty_deg"]).filter((v): v is number => typeof v === "number" && v > 0);

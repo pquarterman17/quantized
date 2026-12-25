@@ -134,3 +134,37 @@ def test_a_typed_scale_serves_every_curve_and_inputs_must_say_their_scan() -> No
     scans[3].scan = None
     with pytest.raises(ValueError, match="which scan"):
         combine_by_curve(scans, [], Options(shared_scale=True))
+
+
+@pytest.mark.parametrize("points", [1, 2])
+def test_too_few_offset_points_on_a_slope_are_not_fitted_however_many_curves(points: int) -> None:
+    scans = []
+    for curve, height in SECTIONS.items():
+        first = np.arange(1.0, 2.0001, 0.1)
+        second = 2.0 - 0.1 * (points - 1) + 0.04 + 0.1 * np.arange(8)
+        for k, x in enumerate((first, second)):
+            y = height * 1e6 * x**-4.0
+            scans.append(ScanInput("ab"[k], x, y, exposure=1.0, curve=curve, scan=k))
+    res = combine_by_curve(scans, [], Options(shared_scale=True))
+    for curve in SECTIONS:
+        assert res[curve]["scans"][1]["scaleSource"] == "none"
+        assert res[curve]["seams"][0]["nSlopeDropped"] == points
+
+
+def test_every_curve_reports_the_whole_chain_also_where_it_has_no_points() -> None:
+    rng = np.random.default_rng(4)
+    scans = []
+    for curve in SECTIONS:
+        for k, x in enumerate((X1, X2, np.round(np.arange(2.0, 4.01, 0.1), 3))):
+            y = rng.poisson(_mu(x, curve)).astype(float)
+            scans.append(ScanInput("abc"[k], x, y, exposure=1.0, curve=curve, scan=k))
+    for gap in (0, 1):
+        blank = [ScanInput(**{**s.__dict__, "x": np.empty(0), "y": np.empty(0)})
+                 if (s.curve, s.scan) == ("++", gap) else s for s in scans]
+        res = combine_by_curve(blank, [], Options(shared_scale=True))
+        up, down = res["++"], res["--"]
+        assert up["allScans"] == down["allScans"]
+        assert [s["name"] for s in up["allScans"]] == ["a", "b", "c"]
+        assert [s["between"] for s in up["seams"]] == [["a", "b"], ["b", "c"]]
+        assert (up["reference"], down["reference"]) == ("a", "a")
+        assert len(up["scans"]) == 2

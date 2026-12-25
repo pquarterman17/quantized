@@ -62,7 +62,18 @@ export interface CombineSeam {
   fittedOn?: string[];
 }
 
+/** One scan's scale, whichever curves have it (`scan` = its place among the scans sent). */
+export interface CombineChainScan {
+  scan: number;
+  name: string;
+  scale: number;
+  scaleErr: number;
+  scaleSource: CombineScanInfo["scaleSource"];
+}
+
 export interface CombineCurve {
+  /** With one scale for all curves: every scan in chain order, also one this curve has no points in. */
+  allScans?: CombineChainScan[];
   x: number[];
   y: number[];
   err: number[];

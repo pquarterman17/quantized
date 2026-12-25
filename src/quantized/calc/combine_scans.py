@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import Any
 
 import numpy as np
@@ -292,6 +293,29 @@ def _scale(curves: list[_Curve], keys: list[int], opt: Options, shared: bool) ->
             inf["scale"], inf["scaleErr"] = f, ferr
 
 
+def _whole_chain(curves: list[_Curve], keys: list[int], out: dict[str, dict[str, Any]]) -> None:
+    """The scale belongs to the SCAN: every curve reports every scan of the chain
+    (``allScans``, ``scan`` = its key), every seam and the one reference, also
+    where the curve has no points in a scan."""
+    scans: dict[int, dict[str, Any]] = {}
+    seams: dict[tuple[str, str], dict[str, Any]] = {}
+    for c in curves:
+        for key, inf in c.infos.items():
+            scans[key] = {n: inf[n] for n in ("name", "scale", "scaleErr", "scaleSource")}
+        for seam in c.seams:
+            seams.setdefault((seam["between"][0], seam["between"][1]), seam)
+    chain = [{"scan": k, **scans[k]} for k in keys]
+    at = {(scans[a]["name"], scans[b]["name"]): i for i, (a, b) in enumerate(pairwise(keys))}
+    for c in curves:
+        own = {(s["between"][0], s["between"][1]): s for s in c.seams}
+        out[c.name]["allScans"] = chain
+        out[c.name]["reference"] = chain[0]["name"]
+        out[c.name]["seams"] = [
+            own.get(b) or {**seams[b], "seam": [], "nSlopeDropped": 0}
+            for b in sorted(seams, key=lambda b: at.get(b, 0))
+        ]
+
+
 def _finish(c: _Curve, keys: list[int], opt: Options) -> dict[str, Any]:
     present = [k for k in keys if k in c.pts]
     order = [c.index[k] for k in present]
@@ -372,4 +396,6 @@ def combine_by_curve(
                             backgrounds, opt, True))
     order = _order(curves)
     _scale(curves, order, opt, True)
-    return {c.name: _finish(c, order, opt) for c in curves}
+    out = {c.name: _finish(c, order, opt) for c in curves}
+    _whole_chain(curves, order, out)
+    return out
