@@ -59,7 +59,7 @@ async function openApp(page: Page): Promise<void> {
 test("closing the page stops the server", async ({ page }) => {
   await openApp(page);
   await page.close();
-  await expect.poll(() => said).toContain("stopping: the last tab was closed");
+  await expect.poll(() => said, { timeout: 30_000 }).toContain("stopping: the last tab was closed");
   await expect.poll(() => server.exitCode).not.toBeNull();
 });
 
@@ -70,4 +70,6 @@ test("a reload keeps the server", async ({ page }) => {
   await page.waitForTimeout(4_000);
   expect(server.exitCode).toBeNull();
   expect(said).not.toContain("stopping");
+  await page.close(); // the reloaded page replaced the first: a quick stop again
+  await expect.poll(() => said, { timeout: 30_000 }).toContain("stopping: the last tab was closed");
 });

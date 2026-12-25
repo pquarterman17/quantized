@@ -14,6 +14,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from quantized.presence import (
     IDLE_HOURS_ENV,
+    PAGE_LOAD_S,
     SHORT_GRACE_S,
     WAKE_GRACE_S,
     Connection,
@@ -112,6 +113,34 @@ def test_reload_keeps_the_server() -> None:
         w.at(1.0, lambda: w.open("b", "a"))
 
     assert run(scenario).exits == []
+
+
+def test_a_slow_reload_keeps_the_server() -> None:
+    def scenario(w: _World) -> None:
+        a = w.open("a")
+        w.presence.page_requested()  # the reload asks for the page, then unloads
+        w.close(a)
+        w.at(PAGE_LOAD_S - 1, lambda: w.open("b", "a"))
+
+    assert run(scenario).exits == []
+
+
+def test_a_page_request_that_never_connects_only_delays_the_stop() -> None:
+    def scenario(w: _World) -> None:
+        a = w.open("a")
+        w.presence.page_requested()
+        w.close(a)
+
+    assert PAGE_LOAD_S <= run(scenario).exits[0] <= PAGE_LOAD_S + 2 * SHORT_GRACE_S
+
+
+def test_reconnects_that_dropped_before_hello_are_forgotten_with_the_page() -> None:
+    def scenario(w: _World) -> None:
+        w.drop(w.open("a"))
+        w.at(10, lambda: w.drop(w.presence.join()))
+        w.at(60, lambda: w.close(w.open("a")))
+
+    assert run(scenario).exits == [pytest.approx(60 + SHORT_GRACE_S)]
 
 
 def test_a_discarded_tab_opened_again_is_no_longer_missed() -> None:

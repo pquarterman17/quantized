@@ -155,6 +155,18 @@ def test_ws_refused_client_cannot_stop_or_hold_the_server(app: FastAPI) -> None:
     assert app_mod.presence.connections == before
 
 
+def test_only_an_authorised_page_request_holds_the_server(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[bool] = []
+    monkeypatch.setattr(app.state, "page_requested", lambda: asked.append(True))
+    _anon(app).get("/")
+    _anon(app, {COOKIE: "u" * 43}).get("/")
+    assert asked == []
+    _anon(app, {COOKIE: TOKEN}).get("/")
+    assert asked == [True]
+
+
 # ── SPA index: the cookie bootstrap ──────────────────────────────────
 
 

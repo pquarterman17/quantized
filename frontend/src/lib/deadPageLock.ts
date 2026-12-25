@@ -2,10 +2,11 @@
 // crashed page never ran its `pagehide` release, so without this the reload the
 // user makes of their own tab would open read-only (BUG-037).
 //
-// Two conditions, both required: the holder is one of this tab's earlier pages
-// (sessionStorage, which a duplicated tab also copies), and that page is gone
-// (every live page holds a Web Lock named after it, which the browser drops
-// with the page). Without Web Locks nothing is reclaimed.
+// The holder must be one of this tab's earlier pages (sessionStorage) AND
+// already gone when this page loaded. A duplicated tab copies sessionStorage,
+// but its original is alive then, so it is never taken over, even if the
+// browser discards it later. Every live page holds a Web Lock named after it,
+// which the browser drops with the page. Without Web Locks nothing is reclaimed.
 
 export const LOCK_PAGE_KEY = "qz.lock.page";
 const PREFIX = "qz-page:";
@@ -19,21 +20,23 @@ export function claimPage(
 ): (holder: string) => Promise<boolean> {
   const never = async () => false;
   if (!locks?.query) return never;
-  let earlier: string[];
-  try {
-    earlier = (sessionStorage.getItem(LOCK_PAGE_KEY) ?? "").split(",").filter((id) => id && id !== instanceId);
-    sessionStorage.setItem(LOCK_PAGE_KEY, [...earlier, instanceId].slice(-KEEP).join(","));
-    void locks.request(PREFIX + instanceId, () => new Promise<never>(() => {})).catch(() => {});
-  } catch {
-    return never;
-  }
-  return async (holder) => {
-    if (!earlier.includes(holder)) return false;
-    try {
-      const { held = [] } = await locks.query();
-      return !held.some((lock) => lock.name === PREFIX + holder);
-    } catch {
-      return false;
-    }
-  };
+  const stored = () => (sessionStorage.getItem(LOCK_PAGE_KEY) ?? "").split(",").filter((id) => id && id !== instanceId);
+  const keep = (ids: string[]) => sessionStorage.setItem(LOCK_PAGE_KEY, ids.slice(-KEEP).join(","));
+  const gone = (async () => {
+    const earlier = stored();
+    const { held = [] } = await locks.query();
+    const alive = new Set(held.map((lock) => lock.name));
+    const dead = earlier.filter((id) => !alive.has(PREFIX + id));
+    keep(dead);
+    // Recorded only once its liveness lock is granted: a page without one
+    // would look dead to a duplicate.
+    void locks
+      .request(PREFIX + instanceId, () => {
+        keep([...stored(), instanceId]);
+        return new Promise<never>(() => {});
+      })
+      .catch(() => {});
+    return dead;
+  })().catch((): string[] => []);
+  return async (holder) => (await gone).includes(holder);
 }

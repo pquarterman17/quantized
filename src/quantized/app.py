@@ -243,6 +243,7 @@ def create_app(
     application.state.api_token = resolve_token() if api_token is None else api_token
     application.state.desktop_bridge = desktop_bridge
     application.state.shell_window_key = None  # set by ``qz --desktop``
+    application.state.page_requested = presence.page_requested
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     # CORS read access for the Vite dev origin in --dev only (empty otherwise:
     # the served SPA and the desktop shells are same-origin and need none).

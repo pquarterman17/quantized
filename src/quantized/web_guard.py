@@ -266,6 +266,8 @@ async def _index(request: Request, call_next: CallNext) -> Response:
         return _bootstrap(request, request.url.path) if _launch_token_ok(request) else _locked()
     if not authorized(request):
         return _locked()
+    if page_requested := getattr(request.app.state, "page_requested", None):
+        page_requested()  # a reload keeps the server until the new page connects
     response = await call_next(request)
     # A kept QZ_API_TOKEN keeps the token cookie valid without a new
     # bootstrap; drop a marker that outlived its shell or is not this window's.

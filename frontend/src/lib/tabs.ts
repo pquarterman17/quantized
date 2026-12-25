@@ -9,12 +9,21 @@
 export const PAGE_KEY = "qz.presence.page";
 
 const pageId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-let previous = "";
-try {
-  previous = sessionStorage.getItem(PAGE_KEY) ?? "";
-  sessionStorage.setItem(PAGE_KEY, pageId);
-} catch {
-  /* storage unavailable: the server waits longer, nothing else changes */
+let previous: string | undefined; // read once, sent once
+
+/** The page this load replaced, or "". A duplicated tab and `window.open` copy
+ *  sessionStorage while the original may only be asleep, so it is named only
+ *  for a reload or a discarded tab opened again. */
+function replaced(): string {
+  try {
+    const last = sessionStorage.getItem(PAGE_KEY) ?? "";
+    sessionStorage.setItem(PAGE_KEY, pageId);
+    const load = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const discarded = (document as Document & { wasDiscarded?: boolean }).wasDiscarded;
+    return load?.type === "reload" || discarded ? last : "";
+  } catch {
+    return ""; // storage unavailable: the server waits longer, nothing else changes
+  }
 }
 
 let socket: WebSocket;
@@ -22,7 +31,11 @@ let installed = false;
 
 export function tie(ws: WebSocket, wake: () => void): void {
   socket = ws;
-  if (ws.readyState === ws.OPEN) ws.send(`hello ${pageId} ${previous}`.trimEnd());
+  previous ??= replaced();
+  if (ws.readyState === ws.OPEN) {
+    ws.send(`hello ${pageId} ${previous}`.trimEnd());
+    previous = "";
+  }
   if (installed) return;
   installed = true;
   // `persisted === false` exactly: a page entering the back/forward cache may

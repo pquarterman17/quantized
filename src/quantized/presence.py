@@ -47,6 +47,9 @@ _MAX_MESSAGE = 200
 # A page still starting up has not said hello yet (about 1 s). If such a socket
 # drops and another connects this soon after, the page was reloaded.
 STARTUP_RELOAD_S = 5.0
+# A reload asks for the page again before the old one closes its socket, and a
+# slow machine takes a while to connect the new one: hold the server this long.
+PAGE_LOAD_S = 15.0
 _MAX_PAGES = 1000  # remembered page ids, oldest dropped first
 
 
@@ -109,10 +112,16 @@ class Presence:
         self._lost: dict[str, float] = {}  # dropped without saying why -> when
         self._closed: dict[str, float] = {}  # pages that said they were closing
         self._tasks: set[asyncio.Task[None]] = set()
+        self._loading = 0.0  # seconds still allowed for a requested page to connect
 
     # ── sockets ──────────────────────────────────────────────────────────
 
+    def page_requested(self) -> None:
+        """An authorised request for the app page: a page is on its way."""
+        self._loading = PAGE_LOAD_S
+
     def join(self) -> Connection:
+        self._loading = 0.0
         self.clients += 1
         self.connections += 1
         conn = Connection(page=f"?{self.connections}")  # "?" is not a legal page id
@@ -136,9 +145,13 @@ class Presence:
         conn.page, conn.named = hello[1], True
         self._live[conn.page] += 1
         self._closed.pop(conn.page, None)
-        for page in (hello[1], hello[2]):
-            if page:
-                self._lost.pop(page, None)
+        if hello[2]:
+            self._lost.pop(hello[2], None)
+        since = self._lost.pop(hello[1], None)
+        if since is not None:  # its own reconnects that dropped before a hello
+            for page, at in list(self._lost.items()):
+                if page.startswith("?") and at >= since:
+                    del self._lost[page]
 
     def leave(self, conn: Connection) -> None:
         """A socket is gone. Must run inside the event loop."""
@@ -186,6 +199,7 @@ class Presence:
         while self.armed and self.clients == 0 and self.connections == seen:
             long = bool(self._lost)
             total = self.idle_s if long else SHORT_GRACE_S
+            loading = self._loading > 0
             busy = self._has_active_jobs()
             step = min(SHORT_GRACE_S, total - waited)
             before = self._wall()
@@ -195,7 +209,8 @@ class Presence:
             waited += step
             if long and self._wall() - before > step + _JUMP_S:
                 waited = max(min(waited, total - WAKE_GRACE_S), 0.0)
-            if busy or self._has_active_jobs():
+            self._loading = max(self._loading - step, 0.0)
+            if loading or busy or self._has_active_jobs():
                 waited = max(min(waited, total - SHORT_GRACE_S), 0.0)
                 continue
             if waited >= total - 1e-6:

@@ -46,6 +46,8 @@ function pagehide(persisted: boolean | undefined): void {
 // One connection for the file: the listeners are installed once per page load.
 beforeAll(async () => {
   vi.stubGlobal("WebSocket", FakeSocket);
+  sessionStorage.setItem(PAGE_KEY, "earlier-page");
+  vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type: "reload" } as PerformanceNavigationTiming]);
   connectLifecycle();
   last().open();
   await settle();
@@ -64,9 +66,10 @@ afterEach(() => {
 
 describe("presence messages", () => {
   it("introduces the page and remembers its id for the next load", () => {
-    const [word, id] = last().sent[0].split(" ");
+    const [word, id, was] = last().sent[0].split(" ");
     expect(word).toBe("hello");
     expect(sessionStorage.getItem(PAGE_KEY)).toBe(id);
+    expect(was).toBe("earlier-page");
   });
 
   it("says closing on a real pagehide only", () => {
@@ -98,8 +101,22 @@ describe("presence messages", () => {
     last().open();
     await settle();
     expect(useConnection.getState().connected).toBe(true);
-    expect(last().sent[0]).toMatch(/^hello /);
+    expect(last().sent[0]).toMatch(/^hello \S+$/); // the predecessor is named once only
     await vi.advanceTimersByTimeAsync(30_000); // the cancelled retry never fires
     expect(FakeSocket.made).toHaveLength(before + 1);
+  });
+});
+
+describe("a load that replaced nothing", () => {
+  it.each(["navigate", "back_forward"])("names no predecessor after %s (a duplicated or opened tab)", async (type) => {
+    vi.resetModules();
+    vi.useRealTimers();
+    sessionStorage.setItem(PAGE_KEY, "still-asleep");
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type } as PerformanceNavigationTiming]);
+    const { tie } = await import("./tabs");
+    const ws = new FakeSocket("ws://x/api/ws");
+    ws.readyState = ws.OPEN;
+    tie(ws as unknown as WebSocket, () => {});
+    expect(ws.sent[0]).toMatch(/^hello \S+$/);
   });
 });
