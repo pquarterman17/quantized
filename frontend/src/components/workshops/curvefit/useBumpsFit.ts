@@ -25,6 +25,7 @@ import { trackJob } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
 import { onWorkspaceReplace } from "../../../store/workspaceReplace";
 import type { Dataset, FitOverlay } from "../../../lib/types";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { takeBackOverlay } from "./fitOverlayOwnership";
@@ -168,6 +169,8 @@ async function run(modelName: string): Promise<void> {
     const { fit: d, refusal } = readFitRows(ds, state);
     if (refusal) throw new Error(refusal);
     if (!d) return;
+    const badQ = sansQRefusal(ds, modelName, d.xKey);
+    if (badQ) throw new Error(badQ);
     const pairs = dropGapRows(d.x, d.y);
     if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
     if (!pairs.complete) {

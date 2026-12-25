@@ -131,7 +131,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-030 | P1 | Local API Origin guard (security) | `origin_allowed` accepted any `localhost`/`127.0.0.1` origin on any port, so another local dev server or app page could trigger write routes (file writes, job submission) with a simple text/plain POST | Claude (agent) | **FIXED 2026-09-25** on branch `origin-guard` — Origin must match the request's own scheme + Host port (both loopback aliases); the Vite origin is admitted in `qz --dev` only. Tauri-origin residual recorded in the entry |
 | BUG-031 | P2 | Lazy promise dialogs (Confirm/Param) — keyboard hand-off | On the first ask of a session the lazy dialog body painted one macrotask BEFORE it took focus: the background was already `inert` and the pending-ask guard had dropped its Enter/Space swallow, but focus was still on the control behind the backdrop and the body's own Enter handler and Tab trap were not installed yet | Claude (agent) | **FIXED 2026-09-25** — `useRegionLoaded` commits the load flip with `flushSync`, so the body's passive effects run in the task that paints it; forced by `lazyDialogPaintFocus.test.tsx` (fails 2/2 with the fix reverted). Found as a one-off full-suite failure of `dialogFocus.a11y.test.tsx`, whose second reported failure was a cascade (fixed in its `beforeEach`) |
 | BUG-032 | P1 | Cold process — concurrent first imports of lazily imported heavy modules | The app defers matplotlib (every `calc/figure*.py` renderer), lifelines, statsmodels, bumps, openpyxl, h5py, periodictable, `scipy.io`, python-docx/pptx to function-level imports. Sync routes and jobs run on worker threads, so on a freshly started process concurrent requests can perform several DIFFERENT modules' first import at once; CPython locks imports per module name only, so threads racing into a shared package another thread is still initialising see it half-built and fail -- for matplotlib, for the rest of the process's life | Claude (agent) | **FIXED 2026-09-27** — new pure `quantized/heavy_import.py`: every lazy heavy import in `src/` goes through `with heavy_imports("<module>"):`. Fast path (no lock) when every requested module, its parents and its top-level package are loaded and finished initialising -- never gated on other in-flight imports; otherwise one process-wide re-entrant lock serializes the first import (unbounded but cooperative wait: DREAM jobs pass a `while_waiting` hook and stay cancellable). A missing optional package is detected by `find_spec` before the lock and never cached. `tests/test_heavy_import_guard.py` fails any lazy import that bypasses it and any module-scope use; `tests/test_render_lock_import_time.py` forbids taking the render lock at import. Nothing is preloaded. Forced 58-thread cold race: 0 failures in 20 runs; six-thread shared-matplotlib race 0/10. Supersedes a startup preload, a gated single-lock version and a per-package/metadata/timeout version (see the entry) |
-| UX-009 | P2 | Welcome screen | At 1024×700 the default-placed floating Data window covers the welcome card's **Restore last session** button, so a mouse click lands on the window instead | — | **Open** 2026-11-26. Found by the undock-resize e2e spec (#1054), which now presses the button from the keyboard; the overlap itself is unfixed |
+| UX-009 | P2 | Welcome screen | At 1024×700 the default-placed floating Data window covers the welcome card's **Restore last session** button, so a mouse click lands on the window instead | — | **Fixed** (checked 2026-12-25): nothing floats while the workspace is empty, and the undock-resize e2e spec clicks the button with the mouse at both sizes |
 | BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Fixed** 2026-12-25: three spec races, each forced locally (lazy drop handler; lazy overlay with a single hover; row count asserted mid-change). The CI failure itself was not reproduced |
 | UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open.** A Plot menu entry exists (checked 2026-12-24); the main stage still takes no Library drop. "Add to current graph" is on an unmerged branch |
 | UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Fixed** 2026-12-24 for `.csv`: refused when no column holds numbers. A `.txt` table of words still opens as categories |
@@ -151,7 +151,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-039 | P3 | Path allowlist and consent | The template route keeps its own roots list; consent coverage for some path routes is undecided | — | **Fixed** 2026-12-24 for the roots copy; consent coverage for SQLite/template routes is still an owner decision |
 | BUG-040 | P1 | `fit_posterior` | The posterior chain can freeze and report a zero-width interval with no error | — | **Fixed** 2026-12-24: covariance-scaled proposals, mixing warning |
 | BUG-041 | P2 | CSV auto-import | A time-only first column becomes categorical with a row-index x | — | **Already fixed**; regression test added 2026-12-24 |
-| BUG-042 | P3 | CI and repo hygiene | Gaps in CI coverage, linting, dependency metadata and setup docs | — | **Open:** done: shell CI job, `public/*.js` lint, `npm ls`, GHSA comment, README versions. Left: E2E off Linux, one npm audit advisory (semver) |
+| BUG-042 | P3 | CI and repo hygiene | Gaps in CI coverage, linting, dependency metadata and setup docs | — | **Open:** done: shell CI job, `public/*.js` lint, `npm ls`, GHSA comment, README versions; the npm audit advisory (semver) is cleared (2026-12-25). Left: E2E off Linux |
 | BUG-043 | P3 | React hooks | About 50 `react-hooks/exhaustive-deps` disables are unaudited | — | **Fixed** 2026-12-24 (PR #2023): audited; ratchet pins 85 remaining disables, each with its reason |
 | FEATURE-002 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **In review:** PR #2036 (open, not merged) |
 | FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Done** 2026-12-24: fringe positions Q1, Q2 and fringe count give the refraction-corrected thickness |
@@ -160,7 +160,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct (confirmed by removing the app's guard under a held first search: the spec then fails) |
 | BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | **Fixed** 2026-12-25 after an independent review that kept the core and removed most of the rules, except what is listed below; design in `docs/fit_scaling_design.md` |
 | BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Open** 2026-12-25: reproduced with numbers; a narrower case (one chain stuck opposite the cluster) now warns |
-| BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Open** 2026-12-25: found while forcing the BUG-035 races; not yet fixed |
+| BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Fixed** 2026-12-25: an early guard cancels the default and hands the file to the handler |
 
 ---
 
@@ -9442,7 +9442,7 @@ see it half-built.
 ## UX-009 — the floating Data window covers the welcome card's Restore button at 1024×700
 
 **Priority:** P2 — a mouse user at that window size cannot restore the last session without first moving the window
-**State:** Open
+**State:** Fixed (checked 2026-12-25): nothing floats while the workspace is empty
 **Reported:** 2026-11-26 by Claude (agent), while fixing the undock-resize e2e spec (#1054)
 
 #### User-visible problem
@@ -9764,7 +9764,7 @@ have the browser open the file instead of importing it.
 - [x] Lint `frontend/public/loading.js` and `theme-boot.js` — in `npm run lint`, PR #2023
 - [x] Resolve the `package.json` override of minimatch ^10 to ^11, which makes `npm ls` exit ELSPROBLEMS — does not reproduce: after `npm ci`, `npm ls` exits 0 (npm 10.9.9, 2026-12-24); the override is unchanged
 - [x] Refresh the stale GHSA-g3hv comment in `osv-scanner.toml` (the ignore expires 2027-01-31) — comment now describes the two locked copies, dated 2026-12-24
-- [ ] Clear the 3 dev-only npm audit advisories (cross-spawn, minimatch, semver) — `npm audit` on 2026-12-24 still reports one (semver, moderate)
+- [x] Clear the 3 dev-only npm audit advisories (cross-spawn, minimatch, semver) — semver, the last one, cleared 2026-12-25
 - [x] State the required Python and Node versions in the README — Python 3.11+, Node.js 22+, PR #2023
 
 ## BUG-043 — about 50 `react-hooks/exhaustive-deps` disables are unaudited
@@ -10199,3 +10199,9 @@ cancels the browser's own handling of a dropped file, so the browser navigates t
 **Options.** Register a tiny eager listener that only cancels the browser default until the real
 handler takes over (preferred: a few bytes of the eager bundle), or load the whole handler
 eagerly.
+
+**Fixed 2026-12-25.** `public/theme-boot.js` (loaded before the bundle, so no eager-bundle
+bytes) cancels the default for file drags from first paint, keeps a file dropped early and
+drops it again once a handler answers (it gives up after a minute). It acts on trusted events
+only. `e2e/specs/early-file-drop.spec.ts` holds the handler's chunk and drops with Chromium's
+own drag.

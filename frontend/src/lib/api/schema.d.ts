@@ -13102,6 +13102,11 @@ export interface components {
         };
         /** ExtractRequest */
         ExtractRequest: {
+            /**
+             * Allow Mismatch
+             * @default false
+             */
+            allow_mismatch?: boolean;
             /** Maps */
             maps: components["schemas"]["NamedMap"][];
             /** X */

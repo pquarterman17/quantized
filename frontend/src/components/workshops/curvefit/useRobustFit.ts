@@ -25,6 +25,7 @@ import { Refusal } from "../workbench/refusal";
 import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { polynomialFitRecordInput, robustLossRecordInput } from "../../../lib/fitCurveRecordInputs";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { publishFitRecords } from "./publishFitRecord";
 
@@ -94,6 +95,8 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       const { fit: d, refusal } = ds ? rows.read(ds) : { fit: null, refusal: null };
       if (refusal) throw new Refusal(refusal);
       if (!ds || !d) throw new Refusal("no data to fit");
+      const badQ = settings.mode === "loss" ? sansQRefusal(ds, modelName, d.xKey) : null; // the other modes fit polynomials
+      if (badQ) throw new Refusal(badQ);
       const pairs = dropGapRows(d.x, d.y);
       let yFit: (number | null)[];
       let out: RobustRun;

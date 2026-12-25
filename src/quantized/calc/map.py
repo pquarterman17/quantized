@@ -389,9 +389,12 @@ def _native_map(ds: DataStruct, xi: int, yi: int, zi: int) -> MapData | None:
     ny, nx = int(shape[0]), int(shape[1])
     if ny < 1 or nx < 1 or ny * nx != ds.values.shape[0]:
         return None
-    x = np.asarray(ds.values[:nx, xi], dtype=float)
-    y = np.asarray(ds.values[::nx, yi], dtype=float)
-    z = np.asarray(ds.values[:, zi], dtype=float).reshape(ny, nx)
+    rows = _grid_order(ds.values[:, xi], ds.values[:, yi], ny, nx)
+    if rows is None:
+        return None
+    x = np.asarray(ds.values[rows[:nx], xi], dtype=float)
+    y = np.asarray(ds.values[rows[::nx], yi], dtype=float)
+    z = np.asarray(ds.values[rows, zi], dtype=float).reshape(ny, nx)
     if nx > 1 and x[0] > x[-1]:  # the heatmap draws ascending axes
         x, z = x[::-1], z[:, ::-1]
     if ny > 1 and y[0] > y[-1]:
@@ -412,6 +415,31 @@ def _native_map(ds: DataStruct, xi: int, yi: int, zi: int) -> MapData | None:
             "n_points": int(ds.values.shape[0]),
         },
     )
+
+
+def _grid_order(x: Any, y: Any, ny: int, nx: int) -> Any:
+    """Row indices that lay a native map out y-outer, x-inner, or ``None`` when the rows are
+    not that grid. A worksheet sort permutes the rows and keeps ``map_grid``, so the stored
+    order cannot be taken on trust. Axis values that differ by round-off only are the same."""
+
+    def same(grid: Any, first: Any) -> bool:
+        step = np.ptp(first) / max(first.size - 1, 1)
+        tol = 1e-6 * float(step) if np.isfinite(step) else 0.0
+        return bool(np.allclose(grid, first, rtol=0.0, atol=tol, equal_nan=True))
+
+    def tiled(rows: Any, distinct: bool) -> bool:
+        xg, yg = x[rows].reshape(ny, nx), y[rows].reshape(ny, nx)
+        return bool(
+            same(xg, xg[:1])
+            and same(yg, yg[:, :1])
+            and (not distinct or (np.unique(xg[0]).size == nx and np.unique(yg[:, 0]).size == ny))
+        )
+
+    stored = np.arange(ny * nx)
+    if tiled(stored, False):  # as stored, whatever the axis values (repeats are legitimate)
+        return stored
+    by_axes = np.lexsort((x, y))
+    return by_axes if tiled(by_axes, True) else None
 
 
 def _resolve(ds: DataStruct, key: int | str) -> int:

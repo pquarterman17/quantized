@@ -42,7 +42,8 @@ export function fftAxisOf(xUnit: string): { x_column_name: string; x_column_unit
 /** The evenly spaced grid to transform an ascending X on, or null when X is too
  *  uneven for that. The sampling rate then comes from the mean step, so jitter and
  *  rounded X are accepted (no row more than 20% of a step off the grid); a missing
- *  row puts some row at least half a step off and is refused. */
+ *  row puts some row at least half a step off and is refused. The spectral routes
+ *  use the same rule (calc/spectral_grid.py `even_grid`): change both together. */
 export function fftEvenGrid(x: readonly number[]): number[] | null {
   const first = x[0] ?? 0;
   const step = ((x[x.length - 1] ?? 0) - first) / (x.length - 1);
