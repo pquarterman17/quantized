@@ -1,0 +1,633 @@
+{
+ "width": [
+  {
+   "name": "one added column pins the width",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A+B"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 4,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 2,
+   "bounds": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "name": "the second of two added columns leaves two widths",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A+B"
+     }
+    },
+    {
+     "kind": "expression",
+     "params": {
+      "name": "t",
+      "expr": "A-B"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 5,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 2,
+   "bounds": [
+    4,
+    5,
+    5
+   ]
+  },
+  {
+   "name": "a step on the first pins what the second leaves open",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A+B"
+     }
+    },
+    {
+     "kind": "expression",
+     "params": {
+      "name": "t",
+      "expr": "E*2"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 5,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 2,
+   "bounds": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "name": "a repeated name (an edited column) adds once",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "B"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 2,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 2,
+   "bounds": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "no added column is read",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A+B"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 0,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 2,
+   "bounds": null
+  },
+  {
+   "name": "nothing is added",
+   "steps": [
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 3,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 2,
+   "bounds": null
+  },
+  {
+   "name": "columns past Z",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "AA*2"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 27,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 27,
+   "bounds": [
+    27,
+    27,
+    27
+   ]
+  },
+  {
+   "name": "a propagated error column counts",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A",
+      "sigmaName": "ds"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 3,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 1,
+   "bounds": [
+    2,
+    3,
+    3
+   ]
+  },
+  {
+   "name": "a filter lists its channels",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "transform",
+     "params": {
+      "op": "sigop",
+      "method": "median",
+      "channels": [
+       2
+      ],
+      "args": {}
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 0,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 1,
+   "bounds": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "a named signal channel of a correction",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "correction",
+     "params": {
+      "params": {
+       "signalChannels": [
+        2
+       ]
+      }
+     }
+    }
+   ],
+   "columns": 1,
+   "bounds": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "fill missing was never listed, so it may be the file's own",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "transform",
+     "params": {
+      "op": "fillmissing",
+      "channels": [
+       1
+      ]
+     }
+    }
+   ],
+   "columns": 1,
+   "bounds": [
+    1,
+    null,
+    1
+   ]
+  },
+  {
+   "name": "a resample keeps the columns, the steps after it were not listed",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "transform",
+     "params": {
+      "op": "resample"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 3,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 1,
+   "bounds": [
+    3,
+    null,
+    3
+   ]
+  },
+  {
+   "name": "every nth row keeps them too",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "transform",
+     "params": {
+      "op": "sigop",
+      "method": "reduce-nth",
+      "channels": [
+       0
+      ],
+      "args": {}
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 3,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 1,
+   "bounds": [
+    3,
+    null,
+    3
+   ]
+  },
+  {
+   "name": "added after a resample",
+   "steps": [
+    {
+     "kind": "transform",
+     "params": {
+      "op": "resample"
+     }
+    },
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 2,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 0,
+   "bounds": [
+    2,
+    null,
+    2
+   ]
+  },
+  {
+   "name": "a stack makes its own columns",
+   "steps": [
+    {
+     "kind": "expression",
+     "params": {
+      "name": "s",
+      "expr": "A"
+     }
+    },
+    {
+     "kind": "transform",
+     "params": {
+      "op": "stack",
+      "channels": [
+       0
+      ]
+     }
+    },
+    {
+     "kind": "fit",
+     "params": {
+      "model": "Linear",
+      "yKey": 7,
+      "xKey": null
+     }
+    }
+   ],
+   "columns": 1,
+   "bounds": null
+  }
+ ],
+ "xUnit": [
+  {
+   "params": {
+    "op": "sigop",
+    "method": "median",
+    "args": {
+     "window": 3
+    }
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "median",
+    "args": {
+     "xMin": 0
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "median",
+    "args": {
+     "xMax": 2
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "lowess",
+    "args": {
+     "window": 3
+    }
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "lowess",
+    "args": {
+     "xMin": 0
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "lowess",
+    "args": {
+     "xMax": 2
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "median",
+    "args": {
+     "xMin": "",
+     "fwhm": 2
+    }
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "median"
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "convolve",
+    "args": {
+     "fwhm": 2
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "convolve",
+    "args": {
+     "shape": "gaussian"
+    }
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "deconvolve",
+    "args": {
+     "fwhm": 2
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "deconvolve",
+    "args": {
+     "shape": "gaussian"
+    }
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "zoom-fft",
+    "args": {
+     "fMin": 1
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "zoom-fft",
+    "args": {
+     "fMax": 1
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "median",
+    "args": {
+     "fMin": 1
+    }
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "cwt",
+    "args": {
+     "axisMin": 1
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "cwt",
+    "args": {
+     "axis": "frequency",
+     "axisMax": 1
+    }
+   },
+   "needs": true
+  },
+  {
+   "params": {
+    "op": "sigop",
+    "method": "cwt",
+    "args": {
+     "axis": "scale",
+     "axisMax": 1
+    }
+   },
+   "needs": false
+  },
+  {
+   "params": {
+    "op": "resample",
+    "mode": "step",
+    "step": 1
+   },
+   "needs": false
+  }
+ ]
+}

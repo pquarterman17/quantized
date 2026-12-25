@@ -15,7 +15,8 @@
 // A file that passes with columns in another place gets a working copy laid out like the recording input
 // (`conformData`); the caller runs the steps on it. Pure.
 
-import { inputColumnRefs, inputSegment, type RecipeExpectations } from "./recipeExpect";
+import { addedColumnNames, addedNames, asFileOf, columnSteps, inputColumnRefs, inputSegment, inputWidth, type RecipeExpectations } from "./recipeExpect";
+import { widthBounds, widthNote, widthRefusal } from "./recipeWidth";
 import { conformData, defaultBindings, isIdentityBinding, preflightRecipe, type Binding, type Conformed } from "./recipePreflight";
 import { stepsReadX } from "./recipeExpectX";
 import { fileColumnsText, norm, text, xOf, type MatchBy } from "./columnMatch";
@@ -58,10 +59,15 @@ export function duplicated(columns: RecipeExpectations["columns"], d: DataStruct
   return out;
 }
 
-/** The widest column position the steps address (recipes with no recorded input). */
+/** The fewest columns the steps address (recipes with no recorded input): a position past them may be one they add. */
 function widthNeeded(steps: readonly PipelineStep[]): number {
-  const refs = inputColumnRefs(steps);
-  return refs.cols.size ? Math.max(...refs.cols) + 1 : 0;
+  const added = new Set<string>();
+  let need = 0;
+  for (const s of columnSteps(steps)) {
+    for (const c of inputColumnRefs([s]).cols) need = Math.max(need, c - added.size + 1);
+    addedNames(s).forEach((n) => added.add(n));
+  }
+  return need;
 }
 
 /** Decide how `ds` binds to the recipe. `workspaceIds`: every loaded dataset id (a step's recorded reference). */
@@ -71,7 +77,9 @@ export function bindForBatch(
   workspaceIds: ReadonlySet<string>,
   matchBy: MatchBy = "name",
 ): BatchBind {
-  const d = ds.data;
+  // A recipe that corrects reads the file as it was: compare names and units before any correction on it.
+  const seen = asFileOf(recipe.steps, ds);
+  const d = seen.data;
   const have = fileColumnsText(d);
   const exp = recipe.expects;
   if (!exp) {
@@ -86,7 +94,7 @@ export function bindForBatch(
   const notes: string[] = [];
   const bindings = byPosition ? positionBindings(exp.columns, d) : defaultBindings(exp.columns, d);
   if (!byPosition) refusals.push(...duplicated(exp.columns, d).map((r) => r));
-  const pf = preflightRecipe({ steps: recipe.steps, expects: exp }, ds, bindings, workspaceIds, false, { xNameBlocks: true, ignoreNames: byPosition });
+  const pf = preflightRecipe({ steps: recipe.steps, expects: exp }, seen, bindings, workspaceIds, false, { xNameBlocks: true, ignoreNames: byPosition });
   const missing: string[] = [];
   for (const issue of pf.issues) {
     if (!issue.blocking) continue;
@@ -96,7 +104,7 @@ export function bindForBatch(
     } else if (issue.kind === "unit-mismatch" && c && issue.bound !== undefined) {
       refusals.push(`needs ${text(c)}; this file has ${text({ name: d.labels[issue.bound] ?? "", unit: d.units[issue.bound] ?? "" })}`);
     } else if (issue.kind === "x-column-unit" || issue.kind === "x-column-name") {
-      refusals.push(`needs X column ${text(exp.x ?? { name: "x", unit: "" })}; this file has X column ${text(xOf(ds))}`);
+      refusals.push(`needs X column ${text(exp.x ?? { name: "x", unit: "" })}; this file has X column ${text(xOf(seen))}`);
     } else if (!["no-steps", "no-output", "fit-not-kept", "corrections-conflict"].includes(issue.kind)) {
       refusals.push(issue.text);
     }
@@ -107,6 +115,19 @@ export function bindForBatch(
         ? `needs at least ${exp.columns.length} columns (matched by position); this file has ${d.labels.length}: ${have}`
         : `needs ${missing.join(", ")}; this file has ${have}`,
     );
+  }
+  // The columns the steps will really find: a rearranged copy of a recipe that adds columns ends at the recorded ones.
+  const own = inputWidth(recipe.steps, ds);
+  const bounds = widthBounds(recipe.steps, exp);
+  const shifted = widthRefusal(bounds, !isIdentityBinding(bindings) && addedColumnNames(recipe.steps).length ? exp.columns.length : own, byPosition);
+  if (shifted && !missing.length) refusals.push(shifted);
+  const unsure = widthNote(bounds, byPosition);
+  if (unsure) notes.push(unsure);
+  const otherWidth = exp.fullWidth === true && own !== exp.columns.length;
+  if (otherWidth && d.labels.length > exp.columns.length) notes.push(`columns after ${exp.columns.length} are left out: the recipe adds its own there`);
+  // A rearranged working copy holds the corrected values, so the recipe's own correction would apply twice.
+  if (ds.corrections && (otherWidth || !isIdentityBinding(bindings)) && inputSegment(recipe.steps).some((s) => s.kind === "correction" || s.kind === "reset")) {
+    refusals.push("this file has corrections applied and its columns are not laid out like the recipe's: reset its corrections first");
   }
   const unique = [...new Set(refusals)];
   if (byPosition) {
@@ -123,17 +144,20 @@ export function bindForBatch(
   });
   // A recipe saved before X was recorded cannot be checked on X: say so on the row, as for a missing unit.
   if (!exp.x && stepsReadX(inputSegment(recipe.steps))) notes.push(X_NOT_RECORDED_NOTE);
-  if (exp.x?.unit && !xOf(ds).unit) notes.push(`x states no unit (the recipe was recorded with ${exp.x.unit})`);
+  if (exp.x?.unit && !xOf(seen).unit) notes.push(`x states no unit (the recipe was recorded with ${exp.x.unit})`);
   return {
     refusal: unique.length ? unique.join("; ") : null,
     notes,
     matching: byPosition ? "position" : "name",
     bindings,
-    conform: !isIdentityBinding(bindings),
+    conform: otherWidth || !isIdentityBinding(bindings),
   };
 }
 
 /** The file's rows laid out like the recording input (the bound columns at the recorded positions). */
 export function conformForBatch(recipe: { steps: readonly PipelineStep[]; expects?: RecipeExpectations }, d: DataStruct, bind: BatchBind): Conformed {
-  return conformData(d, recipe.expects?.columns ?? [], bind.bindings, recipe.steps);
+  const e = recipe.expects;
+  // No step reads an added column by position: the file's other columns stay, after the recorded ones.
+  const free = e !== undefined && !e.fullWidth && widthBounds(recipe.steps, e) === null;
+  return conformData(d, e?.columns ?? [], bind.bindings, free ? [] : recipe.steps, e?.fullWidth);
 }

@@ -304,13 +304,15 @@ export function conformData(
   columns: readonly ExpectedColumn[],
   bindings: readonly Binding[],
   steps: readonly PipelineStep[] = [],
+  /** The recorded columns are the whole input (`RecipeExpectations.fullWidth`): the target's others are left out. */
+  fullWidth = false,
 ): Conformed {
   const order: (number | null)[] = columns.map((_, i) => {
     const b = bound(bindings[i], src);
     return typeof b === "number" ? b : null;
   });
   const used = new Set(order);
-  if (addedColumnNames(steps).length === 0) {
+  if (!fullWidth && addedColumnNames(steps).length === 0) {
     for (let j = 0; j < src.labels.length; j++) if (!used.has(j)) order.push(j);
   }
   const first = new Map<number, number>();

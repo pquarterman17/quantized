@@ -30,6 +30,10 @@ type StoreGet = () => AppState;
  *  workspace datasets. */
 export type ReplayMap = Map<string, string | null>;
 
+/** Per run: the outputs made again from the worksheet their step was recorded on. Their rows are the recorded output's,
+ *  so rows picked on that output still mean the same points. */
+const remade = new WeakMap<ReplayMap, Set<string>>();
+
 interface RecordedOutput {
   id: string;
   key: string;
@@ -100,11 +104,20 @@ export async function replayTransform(
   options?: SignalBindOptions,
 ): Promise<TransformOutcome> {
   let out: TransformOutcome | null;
+  let faithful = false;
   try {
     const r = resolveRecorded(params, map, target);
     if (params.inputIsTarget === false && !s().datasets.some((d) => d.id === r.primaryId)) {
       const name = String((params.input as { name?: unknown } | undefined)?.name ?? r.primaryId);
       throw new Error(`the recorded input "${name}" is not in this project`);
+    }
+    const picked = (r.params.fitRange ?? (r.params.recipe as { fitRange?: unknown } | undefined)?.fitRange) as { rowIds?: unknown } | undefined;
+    const recordedOn = (params.input as { id?: unknown } | undefined)?.id;
+    faithful = recordedOn === r.primaryId
+      || (typeof recordedOn === "string" && map.get(recordedOn) === r.primaryId && remade.get(map)?.has(r.primaryId) === true);
+    // Rows picked by hand mean nothing on another worksheet (docs/analysis_range_contract.md: never shared).
+    if (picked?.rowIds && typeof recordedOn === "string" && !faithful) {
+      throw new Error("this step ran on rows picked by hand on the recording worksheet, so it cannot run on another one");
     }
     out = await runTransform(s, transformParamsOf(r.params), r.primaryId, undefined, signal, options);
     if (!out) throw new Error("transform produced no output");
@@ -113,7 +126,9 @@ export async function replayTransform(
     throw e;
   }
   for (const rec of recordedOutputs(params)) {
-    map.set(rec.id, out.outputs.find((o) => o.key === rec.key)?.id ?? null);
+    const made = out.outputs.find((o) => o.key === rec.key)?.id ?? null;
+    map.set(rec.id, made);
+    if (made && faithful) remade.set(map, (remade.get(map) ?? new Set()).add(made));
   }
   return out;
 }
