@@ -119,12 +119,7 @@ for (const size of [
       // Floating-window geometry is project state: it is saved in the .dwk
       // (toolWindowLayout, via workspaceSerialize) and comes back only through
       // session hydration. The launch shows the welcome screen, so Restore it.
-      // At 1024x700 the default-placed floating Data window sits over the
-      // card's button, so the shared helper's pointer click is intercepted:
-      // activate it from the keyboard instead.
-      const restore = page.getByRole("button", { name: /Restore last session/ });
-      await restore.focus();
-      await page.keyboard.press("Enter");
+      await page.getByRole("button", { name: /Restore last session/ }).click();
       await expect(page.locator(".qzk-library")).toBeVisible();
       await expect(win).toBeVisible();
       expect(await rect(win)).toEqual(set);
