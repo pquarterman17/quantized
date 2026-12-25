@@ -330,10 +330,11 @@ def surface_fit(
         p_opt = expand(p_free_opt)
         errors_lin = None
         if unbounded:  # offset x, y can leave the simplex far from the optimum
-            p_lin, se_lin, z_lin, centred = _linear_solve(mdl.name, xa, ya, za)
+            # and a finite-difference Hessian there is mostly cancellation: exact errors
+            p_lin, errors_lin, z_lin, centred = _linear_solve(mdl.name, xa, ya, za)
             total = float(np.sum((za - za.mean()) ** 2))
             if cost(p_free_opt) - float(np.sum((za - z_lin) ** 2)) > 1e-10 * total:
-                p_opt, errors_lin, z_exact, res_success = p_lin, se_lin, z_lin, True
+                p_opt, z_exact, res_success = p_lin, z_lin, True
     z_fit = z_exact
     if z_fit is None:
         z_fit = np.asarray(mdl.func(p_opt, xa, ya).ravel(), dtype=float)
@@ -341,7 +342,9 @@ def surface_fit(
     note: dict[str, Any] = {}
     if z_exact is not None:  # the listed parameters may not rebuild it (offset x, y)
         rebuilt = np.asarray(mdl.func(p_opt, xa, ya), dtype=float).ravel()
-        if not np.all(np.abs(rebuilt - z_fit) <= 1e-6 * (float(np.ptp(z_fit)) or 1.0)):
+        # rounding of the values themselves is all the "range" a constant surface has
+        near = max(1e-6 * float(np.ptp(z_fit)), 16 * _EPS * float(np.max(np.abs(za))))
+        if not np.all(np.abs(rebuilt - z_fit) <= near):
             note = {"warnings": [_CANNOT_REBUILD], **centred}
 
     ss_res = float(np.sum(residuals**2))

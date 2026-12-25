@@ -187,3 +187,23 @@ def test_peak_errors_do_not_depend_on_the_units_of_x_and_y(unit: float) -> None:
     scale = np.array([1, unit, unit, unit, unit, 1])
     assert out["params"] == pytest.approx(popt * scale, rel=1e-4)
     assert out["errors"] == pytest.approx(np.sqrt(np.diag(cov)) * scale, rel=1e-2)
+
+
+@pytest.mark.parametrize("model", ["Plane", "Paraboloid", "Polynomial 2D"])
+def test_offset_x_y_errors_are_the_least_squares_ones(model: str) -> None:
+    """The simplex path took them from a finite-difference Hessian: up to 6 times off, or NaN."""
+    rng = np.random.default_rng(11)
+    u, v = rng.uniform(-3, 3, 25), rng.uniform(-2, 2, 25)
+    z = 1e6 * (1 + u + 0.5 * v + u * u - 0.3 * u * v + rng.normal(0, 0.05, 25))
+    errors = surface_fit(u + 2000, v + 1000, z, model)["errors"]
+    # the highest-order coefficients and their errors do not depend on the offset
+    centred = surface_fit(u, v, z, model, linear=True)["errors"]
+    top = {"Plane": [0, 1], "Paraboloid": [0, 1, 2], "Polynomial 2D": [3, 4, 5]}[model]
+    np.testing.assert_allclose(errors[top], centred[top], rtol=1e-6)
+    assert np.all(np.isfinite(errors))
+
+
+def test_constant_z_can_be_rebuilt() -> None:
+    x = np.arange(10.0)
+    r = surface_fit(x, x**2, np.full(10, 0.1), "Plane", linear=True)
+    assert "warnings" not in r and np.isnan(r["r2"])
