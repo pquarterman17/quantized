@@ -14,7 +14,8 @@ screen and an export draw the same proportion whatever the two default sizes are
 in points (canvas px x 0.75). ``rows`` lists the display slots (index in the request's series list)
 in the order the legend shows them (a slot that is not in it has no legend row, and the series
 stays plotted); ``hide`` lists slots whose row is left out of whatever order the legend has.
-``one_row`` puts every row in one line.
+``one_row`` puts every row in one line. ``by_row`` reads the columns row by row, as an imported
+Origin legend does (``calc.figure_legend_above``).
 
 Two kinds of keys. The ones matplotlib takes only when it builds the legend (columns, swatch,
 row gap, the row list) are read by :func:`quantized.calc.figure_legend_order.draw_legend`, which
@@ -34,6 +35,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_fonts import resolve_font
+from quantized.calc.figure_legend_above import COMPACT
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.rich_spans import RICH_MAX
 from quantized.heavy_import import heavy_imports
@@ -138,8 +140,9 @@ def validate_legend_look(entry: Mapping[str, Any]) -> None:
         raise ValueError("legend columns must be a whole number from 1 to 6")
     if entry.get("bg_auto") is not None and not isinstance(entry["bg_auto"], bool):
         raise ValueError("legend bg_auto must be true or false")
-    if entry.get("one_row") is not None and not isinstance(entry["one_row"], bool):
-        raise ValueError("legend one_row must be true or false")
+    for key in ("one_row", "by_row"):
+        if entry.get(key) is not None and not isinstance(entry[key], bool):
+            raise ValueError(f"legend {key} must be true or false")
     validate_rich(entry.get("row_rich"))
     for key in ("rows", "hide"):
         rows = entry.get(key)
@@ -180,6 +183,8 @@ def look_kwargs(look: Mapping[str, Any], n_rows: int) -> dict[str, Any]:
         kw["ncols"] = max(1, n_rows)
     elif look.get("columns"):
         kw["ncols"] = int(look["columns"])
+    if look.get("by_row"):  # an imported legend's row, as tight as Origin sets it
+        kw.update(COMPACT)
     if look.get("swatch_len") is not None:
         kw["handlelength"] = float(look["swatch_len"])
     if look.get("row_gap") is not None:

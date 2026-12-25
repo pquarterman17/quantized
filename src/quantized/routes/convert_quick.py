@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from quantized.data_roots import allowed_data_prefixes, allowed_data_roots, is_refused_network_path
 from quantized.desktop_consent import consented_path
+from quantized.desktop_project_open import note_imported
 from quantized.io.convert_guess import guess_inputs
 from quantized.io.convert_plan import ALL_FORMATS, CONTAINER_FORMATS
 from quantized.io.convert_session import (
@@ -205,6 +206,7 @@ def _inputs(raw: list[str], out_dir: str | None, *, writes: bool) -> tuple[list[
     files -- which have no folder of their own -- need an explicit output
     folder (fail closed); a preview writes nothing, so it does not."""
     paths = [_confine(p, "input file") for p in raw]
+    note_imported([str(p) for p in paths])  # read as data: never saved over
     out = _confine(out_dir, "output folder") if out_dir and out_dir.strip() else None
     stage = str(_stage_root()) + os.sep
     if writes and out is None and any(str(p).startswith(stage) for p in paths):
@@ -304,7 +306,9 @@ def convert_run(req: ConvertRunRequest) -> ConvertRunResponse:
         )
 
     try:
-        return ConvertRunResponse(job_id=jobs.submit(run_job, interactive=True))
+        return ConvertRunResponse(job_id=jobs.submit(
+            run_job, interactive=True, label="Convert files", total=len(paths), unit="files"
+        ))
     except JobQueueFullError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

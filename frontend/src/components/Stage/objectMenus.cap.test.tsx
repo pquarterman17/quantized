@@ -34,7 +34,7 @@ describe("shape menu", () => {
   it("lists stroke, width, opacity, the checks, Format shape… and Delete", () => {
     useApp.getState().addShape({ kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1 });
     const items = shapeMenuItems(useApp.getState().shapes[0]!.id, shapeConv)!;
-    expect(names(items)).toEqual(["#Rect", "#Stroke", "@swatches", "#Fill", "@swatches", "Width", "Opacity", "Dashed", "Pin to page", "—", "Format shape…", "Delete"]);
+    expect(names(items)).toEqual(["#Rectangle", "#Stroke", "@swatches", "#Fill", "@swatches", "Width", "Opacity", "Dashed", "Pin to page", "—", "Format shape…", "Delete"]);
     expect(rows(items)).toBeLessThanOrEqual(14);
   });
 

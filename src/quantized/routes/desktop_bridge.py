@@ -53,6 +53,10 @@ class PickFilesBody(DirectoryBody):
     multiple: bool = True
 
 
+class OpenProjectBody(DirectoryBody):
+    append: bool = False
+
+
 class SaveDialogBody(DirectoryBody):
     suggested_name: str = ""
 
@@ -107,9 +111,10 @@ async def save_file_dialog(body: SaveDialogBody, api: Bridge) -> dict[str, Any]:
 
 
 @router.post("/open_project_file", response_model=dict[str, Any])
-async def open_project_file(body: DirectoryBody, api: Bridge) -> JSONResponse:
+async def open_project_file(body: OpenProjectBody, api: Bridge) -> JSONResponse:
     # Encoded on the dialog thread: a project can be ~200 MB.
-    return await run_dialog(lambda: JSONResponse(api.open_project_file(body.directory)))
+    where, append = body.directory, body.append
+    return await run_dialog(lambda: JSONResponse(api.open_project_file(where, append)))
 
 
 # -- paths --------------------------------------------------------------------

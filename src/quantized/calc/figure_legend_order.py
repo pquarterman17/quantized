@@ -34,14 +34,18 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
+from quantized.calc.figure_legend_above import is_above, row_major
+from quantized.calc.figure_legend_hand import HandAnchor, screen_layout
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
 from quantized.calc.figure_legend_name import keep_name, legend_name, name_kept
+from quantized.calc.figure_legend_placed import fit_placed, seat_by_place
 from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.calc.figure_stick_swatch import STICK_ATTR, stick_swatch
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
+from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "LEGEND_TOP_FIRST",
@@ -160,7 +164,17 @@ def draw_legend(
     ax: Any, ov: Mapping[str, Any], kw: Mapping[str, Any], handles: Sequence[Any] | None = None
 ) -> Any:
     """The first legend (:func:`_draw_first`), then each legend after it (``legend.more``)."""
-    first = _draw_first(ax, ov, kw, handles)
+    hand = kw.get("bbox_to_anchor")
+    by_hand = isinstance(hand, HandAnchor)
+    cols, width = screen_layout(ov.get("legend") or {}) if by_hand else (None, None)
+    own = ov
+    if cols:  # the box starts in the columns it had on screen, whatever its look asks for
+        look = {**legend_look(ov), "columns": cols, "one_row": None}
+        own = {**ov, "text_fonts": {**(ov.get("text_fonts") or {}), "legend": look}}
+    first = _draw_first(ax, own, kw, handles)
+    if first is not None and isinstance(hand, HandAnchor):
+        seat_by_place(first, hand.place, hand=True)
+        first._qz_width = width
     if first is not None:  # placed by the app, not the user: a table may move it
         auto = kw.get("loc") == "best" and kw.get("bbox_to_anchor") is None
         first._qz_app_placed = auto
@@ -210,14 +224,18 @@ def _draw_first(
     found: list[Any] = (
         list(handles) if handles is not None else list(ax.get_legend_handles_labels()[0])
     )
+    above = is_above(ov.get("legend"))
+    by_row = bool(look.get("by_row"))  # an imported layout: rows as Origin reads them
     swatched = any(_own_swatch(h) for h in (found if explicit else getattr(host, "lines", ())))
     mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
     kept = any(name_kept(h) for h in found)  # a name matplotlib would drop: names handed over
-    if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip or kept):
+    special = explicit or swatched or rows >= 2 or chosen is not None or mixed or skip or kept
+    if not (special or by_row):
         merged = {**kw, **look_kwargs(look, len(found))}
-        return _legend(
+        drawn = _legend(
             ax, found, **{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)}
         )
+        return _marked(drawn, above=above, by_row=False)
     listed = (
         [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found]
         if swatched
@@ -238,8 +256,37 @@ def _draw_first(
         if not listed and not kw.get("title"):
             return None  # every row is left out: no box, as on the canvas
     merged = {**kw, **look_kwargs(look, len(listed))}
-    return ax.legend(
+    if by_row:
+        listed = row_major(listed, int(merged.get("ncols", 1)))
+    drawn = ax.legend(
         listed,
         [legend_name(h) for h in listed],
         **{**merged, **fit_kwargs(listed, merged), **swatch_kwargs(listed)},
     )
+    return _marked(drawn, above=above, by_row=by_row, legend=ov.get("legend") or {})
+
+
+def _marked(
+    drawn: Any, *, above: bool, by_row: bool, legend: Mapping[str, Any] | None = None
+) -> Any:
+    """What an imported layout needs of a ``drawn`` legend: a row-by-row one is marked so a refit
+    keeps the order. One above its frame is seated later (``figure_legend_seat``); a row of columns
+    anywhere else on the plot stands by the rule of every placed legend, so it covers no number
+    and squeezes no plot. ``legend``: the override that placed it."""
+    if drawn is None or not (above or by_row):
+        return drawn
+    drawn._qz_by_row = by_row
+    if above:
+        with heavy_imports("quantized.calc.figure_legend_seat"):  # matplotlib: not at startup
+            from quantized.calc.figure_legend_seat import mark_above
+        mark_above(drawn)
+        return drawn
+    loc, anchor = (legend or {}).get("loc"), (legend or {}).get("anchor") or (0.0, 0.0)
+    if loc == "axes":
+        seat_by_place(drawn, (float(anchor[0]), float(anchor[1]), 0.0, 0.0))
+    elif loc == "custom":  # a drag in the Figure Builder: the box's centre on the page, y up
+        seat_by_place(drawn, (float(anchor[0]), 1.0 - float(anchor[1]), 0.5, 0.5), paged=True)
+    elif drawn._bbox_to_anchor is None:  # in a corner: only kept to its frame
+        seat_by_place(drawn, None)
+        fit_placed(drawn)
+    return drawn  # beside or over the plot ("outside right", "outside top", auto): the layout's

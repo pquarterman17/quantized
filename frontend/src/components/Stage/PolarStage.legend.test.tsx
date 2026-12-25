@@ -61,7 +61,8 @@ describe("polar legend on the stage", () => {
     fireEvent.mouseMove(document, { clientX: 310, clientY: 210 });
     fireEvent.mouseUp(document);
     expect(st().legendXY).not.toBeNull();
-    expect(box.style.left).toMatch(/%$/);
+    expect(st().legendXY).toHaveLength(4); // a hand placement against the circle's frame
+    expect(box.style.left + box.style.right).toContain("--qz-frame-width");
     act(() => st().undo());
     expect(st().legendXY).toBeNull();
   });

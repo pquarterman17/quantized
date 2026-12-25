@@ -33,7 +33,7 @@ import os
 import stat
 from typing import Any
 
-__all__ = ["probe_source_path", "volume_present"]
+__all__ = ["folder_missing", "probe_source_path", "volume_present"]
 
 # Where POSIX mounts removable and network volumes — verbatim copy of
 # desktop_bridge.py's prior private constant (see this module's own doc for
@@ -78,6 +78,24 @@ def volume_present(resolved: str) -> bool:
         except OSError:
             return False
     return True  # not on a recognizable volume — cannot tell, so do not claim offline
+
+
+def folder_missing(resolved: str) -> bool:
+    """Is the FOLDER that should hold ``resolved`` gone, on a volume that is
+    there? Asked only about a file already found ``missing``: a file deleted
+    from its folder can be written anew, a file whose folder was deleted or
+    renamed cannot, and neither can its lock file. A folder that cannot be
+    looked at (no permission, a share that stopped answering) is not called
+    gone."""
+    parent = os.path.dirname(resolved)
+    try:
+        return not stat.S_ISDIR(os.stat(parent).st_mode)
+    except FileNotFoundError as exc:
+        if getattr(exc, "winerror", None) in _WINDOWS_ENOENT_NETWORK_ERRORS:
+            return False
+        return volume_present(parent)
+    except (OSError, ValueError):
+        return False
 
 
 # Windows error codes a stat can return when the network or the share

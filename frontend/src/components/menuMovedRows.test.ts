@@ -41,7 +41,7 @@ const MOVED: readonly [string, string, Home][] = [
   ["plot area", "X / Y axis settings…", { command: "axis-dialog" }],
   ["plot area", "Link X / Y axis with…", { menu: "axis", label: "Link with…" }],
   ["plot area", "Legend position", { menu: "legend", label: "Top-left" }],
-  ["plot area", "Static (Origin) legend", { menu: "legend", label: "Static (Origin) legend" }],
+  ["plot area", "Static (Origin) legend", { menu: "legend", label: "Leave out hidden curves" }],
   ["plot area", "Peak / FWHM tool", { command: "tool-fwhm" }],
   ["plot area", "Gadget (fit/stats/FFT/cursors)", { command: "tool-qfit" }],
   ["plot area", "Measure (Δx, Δy)", { command: "tool-measure" }],

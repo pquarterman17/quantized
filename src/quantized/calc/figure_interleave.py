@@ -12,9 +12,10 @@ still reads its own scale, and the twin keeps its ticks, its title, its spine an
 the whole figure is ordered by display position with the zorder rule of ``figure_paint_order``.
 That keeps the grid, the ticks and the Y2 axis exactly as they were drawn: only WHERE a curve is
 painted changes. The limits are fixed first (a bar's sticky edge on the Y2 scale must not move
-Y1's margin). What stays on its own twin: region shades, reference lines, graph layers, the values
+Y1's margin). What stays on its own twin: reference lines, graph layers, the values
 written on bars, drop lines and axis fills (they belong to a scale, not to a curve's place in the
-order). A figure whose curves are already in axis order is not touched (the PNG is byte-identical).
+order). A figure whose curves are already in axis order is not touched (the PNG is byte-identical),
+except that a region shade of a further axis always moves to the host: it lies under every curve.
 
 A note belongs to the host axes, so the curves of a twin would also paint over it. Where a note is
 crossed by one, the same move is made, but only when the file is written
@@ -59,6 +60,7 @@ def interleave_curves(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
     """
     if 0 not in axes or not any(axis_of):
         return False
+    _shades_under(axes)
     if not needs_interleave(axis_of):
         _real(axes[0])._qz_under_notes = ({k: _real(a) for k, a in axes.items()}, list(axis_of))
         return False
@@ -111,10 +113,7 @@ def _seat(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
             return False
         orders[k] = order
     host = _real(axes[0])
-    for ax in axes.values():  # fixed limits: a curve's sticky edge must not move another scale
-        real = _real(ax)
-        real.set_xlim(*real.get_xlim())
-        real.set_ylim(*real.get_ylim())
+    _fix_limits(axes)
     n = len(axis_of)
     step = curve_step(n)
     seen = dict.fromkeys(orders, 0)
@@ -132,10 +131,25 @@ def _seat(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
             if order.first_z[id(art)] <= 2.0 and type(art).__name__ != "PathPatch":
                 art.set_zorder(TOP)
             _move(art, host, k != 0)
-    for k, ax in axes.items():  # a region shade of a further axis stays under every curve
-        for patch in [p for p in _real(ax).patches if k and p.get_zorder() == 0]:
-            _move(patch, host, True)
     return True
+
+
+def _fix_limits(axes: Mapping[int, Any]) -> None:
+    """A moved artist's sticky edge must not move another scale."""
+    for ax in axes.values():
+        real = _real(ax)
+        real.set_xlim(*real.get_xlim())
+        real.set_ylim(*real.get_ylim())
+
+
+def _shades_under(axes: Mapping[int, Any]) -> None:
+    """A region shade of a further axis goes to the host, under every curve as the screen has it:
+    on its twin it was painted over the host's. No shade, nothing touched."""
+    shades = [p for k, a in axes.items() if k for p in _real(a).patches if p.get_zorder() == 0]
+    if shades:
+        _fix_limits(axes)
+        for patch in shades:
+            _move(patch, _real(axes[0]), True)
 
 
 def _move(art: Any, host: Any, off_host: bool) -> None:

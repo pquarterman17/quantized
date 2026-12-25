@@ -10,6 +10,8 @@
 // The output is each panel with a `pageRect` set, so `buildSpatialPageRequest` (the page export, unchanged)
 // draws it through the same `/api/export/figure-page` route.
 
+import { aboveHeight, SHARE } from "./legendAboveRoom";
+import { ratioOf, tickOf } from "./originTextSize";
 import { defaultPageSetup } from "./pageGeometry";
 import type { SpatialPanel } from "./multipanel";
 import { spatialGridSize } from "./multipanel";
@@ -69,6 +71,23 @@ export function readablePage(panels: readonly SpatialPanel[], pageSetup: PageSet
   return { ...pageSetup, width: grown, height: grown / aspect };
 }
 
+const LEGEND_PT = 10; // a legend's text in the export where the page names no size of its own
+const NOTE_IN = 0.06; // over and under a legend above its frame
+
+/** The inches a legend above the frame of a top-row panel needs over it, as the screen gives it room (`withAboveLegends`); one too tall
+ *  for its place stands inside and needs none. `laid`: the page without that room. */
+function aboveBand(panels: readonly SpatialPanel[], laid: { panels: SpatialPanel[]; pageSetup: PageSetup }): number {
+  const top = Math.min(...panels.filter((p) => !p.inset).map((p) => p.frameRect!.top));
+  return Math.max(0, ...laid.panels.map((p) => {
+    if (p.inset || p.showLegend === false || p.frameRect!.top > top + 1e-3) return 0;
+    const pt = p.originText?.legend ? LEGEND_PT * ratioOf(p.originText.legend, tickOf(p.originText)) : LEGEND_PT;
+    const wide = p.pageRect!.width * laid.pageSetup.width, most = SHARE * p.pageRect!.height * laid.pageSetup.height;
+    // at the size it will be drawn above at: its own, else as small as 70 %
+    const needs = [1, 0.9, 0.8, 0.7].map((k) => aboveHeight(p, Object.values(p.seriesLabels ?? {}), (k * pt) / 72, wide));
+    return (needs.find((need) => need > 0 && need <= most) ?? -NOTE_IN) + NOTE_IN;
+  }));
+}
+
 /** The panels with `pageRect` laid on a `widthIn` x `heightIn` figure (blank = derived from the frames), and the
  *  figure's page model. Null when the frames are not trusted. */
 export function framedPage(
@@ -77,8 +96,16 @@ export function framedPage(
   heightIn?: number | null,
 ): { panels: SpatialPanel[]; pageSetup: PageSetup } | null {
   if (!canExportFramedPage(panels)) return null;
+  const laid = layFrames(panels, widthIn, heightIn, 0);
+  const over = aboveBand(panels, laid);
+  return over ? layFrames(panels, widthIn, heightIn, over) : laid;
+}
+
+/** The frames laid with `over` inches more at the top. */
+function layFrames(panels: readonly SpatialPanel[], widthIn: number | null | undefined, heightIn: number | null | undefined, over: number): { panels: SpatialPanel[]; pageSetup: PageSetup } {
   const aspect = panels[0].layoutAspect as number;
-  const { l, t, r, b } = FRAMED_BANDS_IN;
+  const { l, r, b } = FRAMED_BANDS_IN;
+  const t = FRAMED_BANDS_IN.t + over;
   let w = good(widthIn ?? undefined) ? (widthIn as number) : null;
   let h = good(heightIn ?? undefined) ? (heightIn as number) : null;
   const derived = w === null && h === null;
