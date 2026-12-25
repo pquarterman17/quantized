@@ -34,6 +34,20 @@ export function needsOwnColumns(books: Dataset[], ...figures: (OriginFigure | un
   });
 }
 
+/** `fig` as an earlier version read it: without the curves it could not draw. A layer that then needed no overlay was drawn from its
+ *  book, and a project saved so holds no overlay for it. */
+export function withoutOwnColumns(books: Dataset[], fig: OriginFigure): OriginFigure {
+  const seen = new Set<string>();
+  const kept = (fig.curves ?? []).filter((c) => {
+    const book = books.find((d) => String(d.data.metadata?.origin_book ?? "") === c.book);
+    const key = `${c.book}|${c.x}|${c.y}`;
+    const again = seen.has(key);
+    seen.add(key);
+    return !again && !c.function && !(book && plotsXColumn(book, c));
+  });
+  return { ...fig, curves: kept };
+}
+
 const views = new WeakMap<Dataset, Dataset>();
 
 /** `book` with its X column as one more value column, the last. The same id and rows, so its curves share the book's X blocks. */
