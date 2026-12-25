@@ -30,6 +30,11 @@ evaluate nothing extra: the solve is the previous one, bit for bit. Otherwise:
 | no bound | the change that would move the curve by the spread of the data, extrapolated from a small trial step (bisection on the size of the step); its own size if no step has a usable effect |
 | ... started at 0 | the same, but enough to reach the data (an offset has its whole baseline to cover); the simplex's first step is one unit |
 
+**Polynomials** (`calc/fit_poly_rescue.py`) are linear in their parameters and are solved exactly after the
+simplex, in a centred basis and in the caller's units, bounds included. On ordinary data the simplex's
+answer stands where it is at the optimum and has errors; on any other data, or x far from zero, the exact one is
+always taken. Its covariance is exact too, so the difference steps below are not used for it.
+
 A unit is never finer than 2^-16 of the start (else `xatol` is below its float spacing). Where every
 non-zero start is less than 2^-16 of what moves the data (Ms = 0.001 for M of 1e6 A/m), none is in the data's units: all
 units are then 1, as before. `gain` makes the
@@ -50,7 +55,9 @@ undetermined, not precise; on ordinary data the rank test sees that.
 * **x far from zero** (more than 2^13 of its spans, e.g. epoch seconds): a slope and an intercept have
   almost the same column. Linear parameters are differenced over a wide step, exact to round-off, and the columns are
   brought to unit length before the rank test. Non-linear columns that differ by less than 1e-5 give no errors.
-* **bands** there are blank where `J cov Jᵀ` may be round-off.
+* **bands**, on any x, are blank as a whole, with a warning, where `J cov Jᵀ` may be round-off at any point; the
+  prediction band is judged by its own, larger variance. A band's step is short, and the round-off of terms that
+  cancel (a quartic on years) must not pass for curvature: a curvature below 1e-7 of its effect is not cut.
 
 ## Measured (against main at c41c8975)
 

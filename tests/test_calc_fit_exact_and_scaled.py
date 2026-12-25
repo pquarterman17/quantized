@@ -158,3 +158,15 @@ def test_the_band_of_a_polynomial_is_right_or_blank_as_a_whole(
     assert np.isnan(half).all() == ("warnings" in band)
     if axis == "ordinary" or (axis == "years" and degree <= 2):
         assert np.isfinite(half).all()
+
+
+def test_a_prediction_band_outlives_a_confidence_band_lost_to_round_off() -> None:
+    u = np.linspace(0.0, 10.0, 40)
+    x = 1e7 + u
+    y = 1 + 2 * u + 0.1 * _noise(40, 3)
+    out = curve_fit(x, y, _line, [1.0, 0.0])
+    band = fit_bands(x, _line, out["params"], out["covar"], 40, 2, mse=out["MSE"])
+    assert np.isnan(band["ciHi"]).all() and "round-off" in band["warnings"][0]
+    lev = 1 / 40 + (u - 5) ** 2 / np.sum((u - 5) ** 2)
+    want = stats.t.ppf(0.975, 38) * np.sqrt(out["MSE"] * (1 + lev))
+    assert_allclose(band["piHi"] - band["yFit"], want, rtol=1e-3)
