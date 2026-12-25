@@ -89,7 +89,7 @@ export function chooseAndImport(
   );
 }
 
-/** The ONE "Import data..." action: Ctrl/Cmd+O, the palette, the menu, the
+/** The ONE "Import data..." action: Ctrl/Cmd+I, the palette, the menu, the
  *  welcome card and the Library button all call this, so they share the
  *  in-flight guard, the native/remembered-folder routing and the accept filter. */
 export function runImportEntry(store: ImportEntryStore): Promise<void> {

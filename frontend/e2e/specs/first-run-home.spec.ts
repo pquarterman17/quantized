@@ -19,7 +19,7 @@ test("Home can open a local 2-D example directly in the map view @core", async (
 
   // One start page: the stage card's three actions; the Library repeats none of them.
   const start = page.getByRole("region", { name: "Empty project" });
-  await expect(start.getByRole("button")).toHaveText(["Open…", /^Import data…/, "Sample data…"]);
+  await expect(start.getByRole("button")).toHaveText([/^Open…/, /^Import data…/, "Sample data…"]); // each of the first two also shows its shortcut
   await expect(page.locator(".qzk-library").getByRole("button", { name: /Plot a curve|Compare groups|Inspect a map/ })).toHaveCount(0);
   await start.getByRole("button", { name: "Sample data…" }).click();
   await page.getByRole("button", { name: "Inspect a map", exact: true }).click();

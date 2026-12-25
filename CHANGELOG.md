@@ -32,7 +32,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Import problems are one card.** Files that cannot be imported are listed together with the reason for each, in place of notifications that went away. Each file offers what applies to it: Import with options…, Try as text (reads it as a delimited table and says what it noted, such as a decimal comma; nothing is added if it holds no numbers) or Skip. Hide (or Escape) collapses the card without answering it.
 - **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
 - **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
-- **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
+- **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. With unsaved work it first asks Save, Don't save or Cancel, because it cannot know yet whether you will pick a project; a data file you then pick is added to the open project and replaces nothing. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
 
 ### Fixed
 

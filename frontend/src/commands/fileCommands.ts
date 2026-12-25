@@ -18,7 +18,7 @@ import type { Action } from "../store/commands";
 import { nextDatasetId } from "../store/useApp";
 
 // P3.4 slice 1, 2026-07-26 audit gap #1: the double-import guard. The real
-// chokepoint lives in store/importDatasets.ts's `runImport` (covers ⌘O, the
+// chokepoint lives in store/importDatasets.ts's `runImport` (covers ⌘I, the
 // Library toolbar button, drag-drop, and Recent-files — every entry point
 // that calls importFiles/importPaths, however it got there). These two
 // commands get an EXTRA pre-flight check so clicking "Import…" while a batch
