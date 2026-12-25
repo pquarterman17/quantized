@@ -6,12 +6,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, launchPath, waitForDatasetCount } from "../utils/harness";
 
-async function nativeDrop(page: Page, files: string[]): Promise<void> {
+// Input.dispatchDragEvent is a Chromium DevTools command.
+test.skip(({ browserName }) => browserName !== "chromium", "needs CDP");
+
+async function nativeDrop(page: Page, files: string[], spot?: { x: number; y: number }): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   const box = (await page.locator("#root").boundingBox())!;
-  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const at = spot ?? { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const data = { items: [], files, dragOperationsMask: 1 };
   for (const type of ["dragEnter", "dragOver", "drop"] as const) await cdp.send("Input.dispatchDragEvent", { type, ...at, data });
   await cdp.detach();
@@ -43,5 +46,16 @@ test("a file dropped before the drop handler has loaded is imported, not opened 
   await nativeDrop(page, [fixturePath("dataset-a.csv")]);
   await expect(page.locator("[data-ds-id]").filter({ hasText: "dataset-a.csv" })).toHaveCount(1);
   await waitForDatasetCount(page, 3); // a drop on the graph also makes it a graph with a row of its own
+  expect(page.url()).toBe(url);
+});
+
+test("a drop outside the Quick convert drop zone is ignored and leaves the zone at rest", async ({ page }) => {
+  await page.goto(launchPath().replace("/?", "/convert?"));
+  const zone = page.locator(".qzk-qc-drop");
+  await expect(zone).toBeVisible();
+  const url = page.url();
+  await nativeDrop(page, [fixturePath("linear-ramp.csv")], { x: 5, y: 5 });
+  await expect(zone).not.toHaveClass(/qzk-qc-drop-over/);
+  await expect(zone).toContainText("Drop files here");
   expect(page.url()).toBe(url);
 });

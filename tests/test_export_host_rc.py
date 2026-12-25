@@ -1,4 +1,4 @@
-"""An export is the same file whatever matplotlibrc the machine has.
+"""A host matplotlibrc's ``figure.dpi`` does not change an export.
 
 Layout is measured at the figure's own dpi, which a host ``figure.dpi`` used to
 set: a tick, a legend or a table could then be placed for one size of text and

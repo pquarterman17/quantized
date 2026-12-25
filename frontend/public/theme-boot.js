@@ -29,8 +29,11 @@
   var timer = 0;
   var tries = 0;
   // The /convert page listens only on its drop zone.
+  function zone() {
+    return document.querySelector(".qzk-qc-drop");
+  }
   function target() {
-    return document.querySelector(".qzk-qc-drop") || document.body;
+    return zone() || document.body;
   }
   function send(type, files) {
     var dt = new DataTransfer();
@@ -61,13 +64,22 @@
     if (!e.isTrusted || e.defaultPrevented || !dt || e.target.type === "file") return;
     if (Array.prototype.indexOf.call(dt.types, "Files") < 0) return;
     e.preventDefault();
-    if (e.type !== "drop") {
-      dt.dropEffect = "copy";
+    // The calculators-only view never imports: refuse the drag there.
+    var calc = new URLSearchParams(location.search).get("view") === "calc";
+    if (e.type !== "drop" || calc) {
+      dt.dropEffect = calc ? "none" : "copy";
       return;
     }
     var files = Array.prototype.slice.call(dt.files); // dt is emptied after the event
-    if (!files.length || listening()) return; // a handler is up and this spot is not its own
-    held = held.concat(files);
+    // With the zone drawn or a handler answering, the app is up and this spot takes no files.
+    if (!files.length || zone() || listening()) return;
+    // The same file dropped again while waiting is imported once.
+    files.forEach(function (f) {
+      var again = held.some(function (h) {
+        return h.name === f.name && h.size === f.size && h.lastModified === f.lastModified;
+      });
+      if (!again) held.push(f);
+    });
     tries = 0;
     if (!timer) timer = setInterval(deliver, 100);
   }
