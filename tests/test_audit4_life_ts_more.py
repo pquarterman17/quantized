@@ -164,3 +164,38 @@ def test_arima_constant_and_forecast_shift_with_a_large_offset() -> None:
         np.testing.assert_allclose(
             np.array(got["forecast"][key]) - 1e12, base["forecast"][key], atol=1e-2
         )
+
+
+def _ma1_loglik(w: np.ndarray, theta: float, sigma2: float) -> float:
+    """Exact zero-mean Gaussian MA(1) log-likelihood from the full covariance."""
+    n = w.size
+    cov = np.eye(n) * (1.0 + theta**2) + (np.eye(n, k=1) + np.eye(n, k=-1)) * theta
+    return float(stats.multivariate_normal(np.zeros(n), sigma2 * cov).logpdf(w))
+
+
+def test_arima_ma_term_on_jittered_timestamps() -> None:
+    """Steps of 1 with 1e-5 jitter and no drift term: the innovation is the size
+    of the step, not of the jitter. Scaling by the jitter alone gave sigma2 = 1."""
+    y = np.cumsum(1.0 + 1e-5 * _noise(200))
+    w = np.diff(y)
+    res = fit_arima(y, (0, 1, 1), steps=0)
+    theta, sigma2 = (p["estimate"] for p in res["params"])
+    assert res["loglik"] == pytest.approx(_ma1_loglik(w, theta, sigma2), abs=1e-3)
+    best = optimize.minimize(
+        lambda v: -_ma1_loglik(w, np.tanh(v[0]), np.exp(v[1])),
+        [2.0, np.log(0.25)],
+        method="Nelder-Mead",
+        options={"maxiter": 400},
+    )
+    assert res["loglik"] >= -best.fun - 0.1
+
+
+def test_arima_reported_likelihood_is_that_of_its_estimates_under_large_drift() -> None:
+    y = np.cumsum(1.0 + 1e-5 * _noise(200))
+    w = np.diff(y)
+    res = fit_arima(y, (1, 1, 0), steps=2)
+    phi, sigma2 = (p["estimate"] for p in res["params"])
+    ss = (1.0 - phi**2) * w[0] ** 2 + np.sum((w[1:] - phi * w[:-1]) ** 2)
+    exact = -0.5 * w.size * np.log(2.0 * np.pi * sigma2) + 0.5 * np.log1p(-(phi**2))
+    assert res["loglik"] == pytest.approx(exact - 0.5 * ss / sigma2, abs=1e-2)
+    np.testing.assert_allclose(np.array(res["forecast"]["mean"]) - y[-1], [1.0, 2.0], atol=1e-3)

@@ -55,8 +55,9 @@ def _check_orthogonal(terms: Sequence[Sequence[str]], c: NDArray[np.float64]) ->
             )
         raise ValueError(
             f"terms {a!r} and {b!r} are not orthogonal over the runs with a response, so a "
-            "difference of means would mix their effects: fill in (or stop excluding) every "
-            "factorial run's response, or fit the model by least squares (Analyze design)"
+            "difference of means would mix their effects: fill in (or stop excluding) any "
+            "missing response, drop the partly aliased term, or fit the model by least "
+            "squares (Analyze design)"
         )
 
 

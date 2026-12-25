@@ -3,7 +3,8 @@
 A thin, bounded wrapper over statsmodels ``tsa.arima.model.ARIMA`` (BSD-3;
 optional ``[stats]`` extra, already a dependency of GLM/survival: no new
 dependency, decision D8 not triggered). Exact Gaussian maximum likelihood by
-the Kalman filter; ``d`` differences are applied inside the model, so the
+the Kalman filter; ``d`` differences are part of the model (the parameters are
+fitted to the differenced series, which is its exact likelihood), and the
 forecast is on the original scale.
 
 Bounds (fail closed): p, q <= 5, d <= 2; a constant is allowed only for d = 0
@@ -26,6 +27,47 @@ from quantized.heavy_import import heavy_imports
 __all__ = ["fit_arima"]
 
 MAX_ARIMA_POINTS = 10_000
+
+
+def _scales(y: NDArray[np.float64], diffs: NDArray[np.float64], d: int) -> list[float]:
+    """Units to try the optimiser in: it is only well conditioned when the
+    innovations are of order one (sigma2 ~ 1e-10 for a pressure log in torr fails
+    to converge), and their size is not known before the fit. The spread of the
+    differences suits most series, their RMS a steady drift, the spread of the
+    levels an ordinary stationary one; candidates within 2x count once."""
+    candidates = [float(np.std(diffs))]
+    if d:
+        candidates += [float(np.sqrt(np.mean(diffs**2))), float(np.std(y))]
+    out: list[float] = []
+    for c in candidates:
+        if all(not 0.5 <= c / kept <= 2.0 for kept in out):
+            out.append(c)
+    return out
+
+
+def _best_fit(
+    model: Any,
+    target: NDArray[np.float64],
+    scales: list[float],
+    order: tuple[int, int],
+    trend: str,
+) -> tuple[Any, float, list[str]]:
+    """The ARMA fit of highest likelihood (in the data's own unit) over ``scales``."""
+    best: tuple[float, Any, float, list[str]] | None = None
+    for scale in scales:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            try:
+                res = model(target / scale, order=(order[0], 0, order[1]), trend=trend).fit()
+            except np.linalg.LinAlgError:
+                continue
+        loglik = float(res.llf) - float(res.nobs_effective) * float(np.log(scale))
+        if np.isfinite(loglik) and (best is None or loglik > best[0] + 1e-6):
+            notes = list(dict.fromkeys(str(w.message).splitlines()[0] for w in caught))
+            best = (loglik, res, scale, notes)
+    if best is None:
+        raise ValueError("the ARIMA fit failed numerically; try a lower order or difference once")
+    return best[1], best[2], best[3]
 
 
 def fit_arima(
@@ -62,35 +104,30 @@ def fit_arima(
         raise RuntimeError(
             f"ARIMA needs statsmodels, which is missing. {install_hint('stats')}"
         ) from exc
-    # The optimiser is only well conditioned when the INNOVATIONS are of order
-    # one (sigma2 ~ 1e-10 for a pressure log in torr fails to converge), so fit
-    # (y - base) / scale and map every result back: parameters and forecasts by
-    # the change of variables, the log-likelihood by -n_eff ln(scale) (the
-    # Jacobian, tested in tests/test_calc_timeseries.py as scale invariance of AIC).
-    #
-    # scale is the spread of the d-th differences, not of the levels: on a
-    # trending series the levels' spread is the trend, which left sigma2 ~ 1e-9
-    # and the fit at a wrong answer. base is what the model cannot see (a level
-    # for d >= 1, also a straight line for d = 2, the mean when a constant is
-    # fitted), removed so a large offset does not swamp the start-up.
+    # For d >= 1 the parameters are fitted to the d-th differences: that is the
+    # exact likelihood of the model, where a fit on the levels approximates the
+    # unknown starting level and goes wrong when the drift is large.
+    # base is what the model cannot see (a level for d >= 1, also a straight
+    # line for d = 2, the mean when a constant is fitted), removed so a large
+    # offset does not swamp the arithmetic.
     diffs = np.diff(y, d)
     # differences that vary only by the rounding of the levels are constant
     noise = 2.0 ** (d + 1) * np.finfo(float).eps * float(np.max(np.abs(y)))
     if not float(np.ptp(diffs)) > noise:
         what = "the series" if d == 0 else f"the series differenced {d} time(s)"
         raise ValueError(f"{what} is constant: there is nothing to fit")
-    scale = float(np.std(diffs))
     level = float(np.mean(y)) if use_trend == "c" else float(y[0]) if d else 0.0
     slope = float(y[1] - y[0]) if d == 2 else 0.0
     base = level + slope * np.arange(n + steps, dtype=float)
-    notes: list[str] = []
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        res = ARIMA((y - base[:n]) / scale, order=(p, d, q), trend=use_trend).fit()
-    for w in caught:
-        text = str(w.message).splitlines()[0]
-        if text not in notes:
-            notes.append(text)
+    target = diffs if d else y - level
+    res, scale, notes = _best_fit(ARIMA, target, _scales(y, diffs, d), (p, q), use_trend)
+    nobs = float(res.nobs_effective)
+    shift = nobs * float(np.log(scale))
+    # the model on the levels, at the fitted parameters: predictions and forecasts
+    full = res
+    if d:
+        model = ARIMA((y - base[:n]) / scale, order=(p, d, q), trend="n")
+        full = model.smooth(res.params, cov_type="none")
     names = list(res.param_names)
     # unit power of `scale` of each parameter: const 1, sigma2 2, ARMA terms 0
     power = np.array([2 if nm == "sigma2" else 1 if nm == "const" else 0 for nm in names])
@@ -106,13 +143,12 @@ def fit_arima(
         {"name": nm, "estimate": float(v), "se": float(s), "p": float(pv)}
         for nm, v, s, pv in zip(names, params, se, pvals, strict=True)
     ]
-    fitted = np.asarray(res.fittedvalues, dtype=float) * scale + base[:n]
-    resid = np.asarray(res.resid, dtype=float) * scale
+    fitted = np.asarray(full.fittedvalues, dtype=float) * scale + base[:n]
+    resid = np.asarray(full.resid, dtype=float) * scale
     # The first d one-step predictions come from the diffuse start (statsmodels
     # reports 0 or an arbitrary level there): not predictions, so not shown.
     fitted[:d] = np.nan
     resid[:d] = np.nan
-    shift = float(res.nobs_effective) * float(np.log(scale))
     out: dict[str, Any] = {
         "order": [p, d, q],
         "trend": use_trend,
@@ -128,7 +164,7 @@ def fit_arima(
         "notes": notes,
     }
     if steps:
-        fc = res.get_forecast(steps)
+        fc = full.get_forecast(steps)
         ci = np.asarray(fc.conf_int(alpha=alpha), dtype=float)
         out["forecast"] = {
             "mean": (np.asarray(fc.predicted_mean, dtype=float) * scale + base[n:]).tolist(),
