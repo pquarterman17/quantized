@@ -291,3 +291,32 @@ def test_capability_refusals() -> None:
         process_capability([1.0] * 8, lsl=0.0, usl=3.0)
     with pytest.raises(ValueError, match="finite"):
         process_capability([1.0, float("inf")] * 4, lsl=0.0, usl=3.0)
+
+
+@pytest.mark.parametrize(
+    ("chart", "kw"),
+    [
+        # 0.1 is not exact in binary: the mean of three of them is not 0.1, so
+        # every point used to fall outside zero-width limits.
+        ("imr", {"values": [0.1] * 3}),
+        ("xbar-r", {"subgroups": [[0.1] * 3] * 3}),
+        ("xbar-s", {"subgroups": [[0.1] * 3] * 3}),
+        ("xbar-s", {"subgroups": [[0.1] * 3, [0.1] * 3, [0.1] * 2]}),
+        ("xbar-r", {"subgroups": [[1.0, 1.0], [2.0, 2.0]]}),
+    ],
+)
+def test_data_without_spread_is_refused_not_charted(chart: str, kw: dict) -> None:
+    with pytest.raises(ValueError, match="sigma is 0"):
+        control_chart(chart, **kw)
+
+
+def test_capability_of_constant_subgroups_is_undefined_not_huge() -> None:
+    # s of [0.1, 0.1, 0.1] is 1.7e-17 in floating point; it gave Cp ~ 1e16.
+    with pytest.raises(ValueError, match="no variation"):
+        process_capability(
+            [], lsl=0.0, usl=1.0, subgroups=[[0.1] * 3, [0.1] * 3], sigma_method="sd"
+        )
+    with pytest.raises(ValueError, match="no variation"):
+        process_capability(
+            [], lsl=0.0, usl=1.0, subgroups=[[0.1] * 3, [0.7] * 3], sigma_method="sd"
+        )

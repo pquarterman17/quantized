@@ -236,7 +236,8 @@ def xbar_varying(
     disp = np.full(k, np.nan)
     for i, g in enumerate(groups):
         if two[i]:
-            disp[i] = float(g.max() - g.min()) if chart == "xbar-r" else float(g.std(ddof=1))
+            ptp = float(g.max() - g.min())
+            disp[i] = ptp if chart == "xbar-r" else float(K.row_std(g[None, :])[0])
 
     start, stop = 0, k
     if frozen is not None:

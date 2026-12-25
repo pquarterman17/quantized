@@ -178,11 +178,15 @@ def _xbar(chart: str, g: np.ndarray, rules: list[str], run_length: int) -> dict[
         half = const["A2"] * dbar
         disp_name, lo, hi = "R", const["D3"] * dbar, const["D4"] * dbar
     else:
-        disp = g.std(axis=1, ddof=1)
+        disp = K.row_std(g)
         dbar = float(disp.mean())
         sigma_w = dbar / const["c4"]
         half = const["A3"] * dbar
         disp_name, lo, hi = "S", const["B3"] * dbar, const["B4"] * dbar
+    if dbar == 0:
+        raise ValueError(
+            "the estimated sigma is 0: no subgroup has any spread, so there are no limits"
+        )
     ones = np.ones(k)
     sig = np.full(k, half / 3.0)
     panels = [
@@ -216,6 +220,8 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
         raise ValueError("the individuals chart needs at least 3 observations")
     mr = np.abs(np.diff(x))
     mrbar = float(mr.mean())
+    if mrbar == 0:
+        raise ValueError("the data have no variation (sigma is 0), so there are no limits")
     mean = float(x.mean())
     sigma_w = mrbar / _D2_N2
     half = 3.0 * sigma_w  # 3 MRbar / 1.128 = 2.660 MRbar (NIST 6.3.2.2)

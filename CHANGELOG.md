@@ -83,6 +83,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Peak and decay surface fit standard errors were wrong or missing for x, y smaller than about 1e-4.
 - The in-plane lattice net (and the mismatch from it) could be wrong for very skewed input cells.
 - On I-MR charts, moving-range point numbers were one lower than the observation that ends the range. They now match, and the I-MR figure export works.
+- Control charts and capability on data with no spread could flag every point or report an enormous capability index. Such data is now refused.
 
 ### Changed
 
