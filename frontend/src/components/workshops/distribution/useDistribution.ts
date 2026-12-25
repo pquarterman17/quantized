@@ -51,6 +51,7 @@ import {
   type HistBins,
   type Normality,
   colValues,
+  histogramRefusal,
   normalityFallback,
   numArr,
   useDistributionByLevels,
@@ -269,7 +270,7 @@ export function useDistribution(): DistributionState {
       const note = norm ? null : await normalityFallback(finite);
       if (cancelled) return;
       setBusy(false);
-      setError(h.status === "fulfilled" ? null : "too few finite values to bin");
+      setError(h.status === "fulfilled" ? null : histogramRefusal(h.reason, "too few finite values to bin"));
       setLanded({
         finite,
         hist: h.status === "fulfilled"

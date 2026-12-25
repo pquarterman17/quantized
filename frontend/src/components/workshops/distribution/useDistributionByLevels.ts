@@ -84,6 +84,13 @@ export const colValues = (data: DataStruct, index: number): number[] =>
 export const numArr = (v: unknown): number[] =>
   Array.isArray(v) ? v.map((x) => Number(x)) : [];
 
+/** A histogram refusal that names its bin rule (one value far from the rest asks
+ *  for too many bins) is shown as the server words it; any other is `fallback`. */
+export function histogramRefusal(reason: unknown, fallback: string): string {
+  const msg = reason instanceof Error ? reason.message : "";
+  return /bin rule/.test(msg) ? msg : fallback;
+}
+
 const isConstant = (values: readonly number[]): boolean => values.every((v) => v === values[0]);
 
 /** The normality-unavailable line, derived from the finite values the backend
@@ -178,7 +185,7 @@ export function useDistributionByLevels(
           desc: d.status === "fulfilled" ? d.value : null,
           norm: levelNorm,
           normNote: levelNorm ? null : await normalityFallback(vals),
-          error: levelHist ? null : `not enough data (n=${vals.length})`,
+          error: h.status === "fulfilled" ? null : histogramRefusal(h.reason, `not enough data (n=${vals.length})`),
         };
       }),
     )

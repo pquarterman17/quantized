@@ -23,6 +23,8 @@ from numpy.typing import ArrayLike, NDArray
 
 __all__ = [
     "LOG_SCALES",
+    "MAX_RULE_BINS",
+    "check_rule_bins",
     "dropped_note",
     "log_edges",
     "log_options",
@@ -34,6 +36,28 @@ __all__ = [
 ]
 
 LOG_SCALES = ("log", "ln", "log2")
+
+# The most bins a rule may ask for (the ceiling an explicit count has).
+MAX_RULE_BINS = 100_000
+
+
+def check_rule_bins(values: NDArray[np.float64], bins: str | int) -> None:
+    """Refuse, before anything is allocated, a Freedman-Diaconis rule that asks for more than
+    :data:`MAX_RULE_BINS` bins. Its width comes from the interquartile range alone, so one value
+    far from the rest (a glitch, an over-range sentinel) asks for billions of bins. numpy's other
+    rules are bounded by the number of values or the spread."""
+    if bins != "fd" or values.size < 2:
+        return
+    lo, q1, q3, hi = (float(q) for q in np.percentile(values, [0, 25, 75, 100]))
+    width = 2.0 * (q3 - q1) * float(values.size) ** (-1.0 / 3.0)
+    if width <= 0.0:  # numpy draws one bin
+        return
+    need = (hi - lo) / width
+    if need > MAX_RULE_BINS:
+        raise ValueError(
+            f"the fd bin rule needs {need:.3g} bins here (at most {MAX_RULE_BINS}): a value far "
+            "from the rest stretches the range; pick another bin rule or leave that value out"
+        )
 
 # The plot kinds that take a log value axis here, and the screen axis that is the value axis.
 _VALUE_AXIS = {"violin": "y", "histogram": "x", "cdf": "x", "qq": "y", "probability": "y"}
@@ -113,6 +137,7 @@ def log_edges(pooled: NDArray[np.float64], bins: str | int) -> NDArray[np.float6
     back at the values. One distinct value gets the unit-wide bin of the rule, in ln space."""
     ln = np.log(pooled)
     one = [float(ln[0]) - 0.5, float(ln[0]) + 0.5] if np.unique(ln).size == 1 else None
+    check_rule_bins(ln, bins)
     return np.asarray(np.exp(np.histogram_bin_edges(ln, bins=one if one else bins)), dtype=float)
 
 
@@ -123,6 +148,7 @@ def rule_edges(
     distinct value (linear); on a log axis the rule runs on ln(value) (:func:`log_edges`)."""
     if log:
         return log_edges(pooled, bins)
+    check_rule_bins(pooled, bins)
     return np.asarray(np.histogram_bin_edges(pooled, bins=one if one else bins), dtype=float)
 
 

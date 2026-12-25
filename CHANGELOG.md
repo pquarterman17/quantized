@@ -239,6 +239,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The ternary scatter colour bar names the colour column.
 - Figure labels taken from the X column include its unit.
 - A histogram with a fitted curve now shows density bars on screen, as the exported figure does.
+- A Freedman-Diaconis histogram that would need more than 100,000 bins is refused with the reason instead of running out of memory.
 
 ## [0.61.0] - 2026-12-24
 
