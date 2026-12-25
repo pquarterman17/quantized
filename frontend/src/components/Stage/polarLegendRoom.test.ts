@@ -57,6 +57,19 @@ describe("a polar legend with no room above", () => {
     expect(aboveRoom(host)).toBe(44);
   });
 
+  it("is decided again when what was said is gone", () => {
+    const { el, host, circle } = sized(3, 130);
+    seatPolarAbove(host, circle);
+    el.style.removeProperty("--qz-lg-n"); // the legend was hidden, moved or shown by another settle
+    seatPolarAbove(host, circle);
+    expect(said(el, 3).columns).toBe(2);
+    const inside = sized(30, 60);
+    seatPolarAbove(inside.host, inside.circle);
+    inside.el.removeAttribute("data-lg-in");
+    seatPolarAbove(inside.host, inside.circle);
+    expect(inside.el.hasAttribute("data-lg-in")).toBe(true);
+  });
+
   it("leaves the circle 60 % of its size", () => {
     const { el, host } = sized(3, 60);
     seatPolarAbove(host, (room) => ({ cx: 200, radius: 150 - 4 * room }));

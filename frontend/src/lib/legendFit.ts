@@ -77,3 +77,36 @@ export function fitBox(at: (columns: number, scale: number) => readonly [number,
   }
   return best!;
 }
+
+/** How far (px) a box put somewhere by hand steps off a text before another layout of it is tried. */
+export const NEAR = 48;
+const SMALLER = 1200; // px of way a full step to no text is worth: 10 % smaller text for 120 px
+const OTHER = 40; // and another column count
+
+/** Fit a box the person put somewhere, in `region` and off `texts`: as it is wherever it covers no text, over the plot's marks too, for
+ *  those are the person's choice; as it is, one short step aside, when it would cover one; else in the columns and text size with the
+ *  shortest way from where it was put to a clear spot. Null when no layout has a clear spot. `leave`: a spot
+ *  (its top left) that is no answer, for the person is dragging the box away from it. The export's `figure_legend_placed.fit_hand`. */
+export function fitNear(at: (columns: number, scale: number) => readonly [number, number, number, number], rows: number, stated: number, region: Box, texts: readonly Box[], gap: number, least = 0, leave?: readonly [number, number]): Fit | null {
+  const most = [region[2] - region[0], region[3] - region[1]] as const;
+  let best: Fit | null = null, short = Infinity;
+  for (const step of STEPS) {
+    const scale = Math.max(step, Math.min(least, 1));
+    if (SMALLER * (1 - scale) >= short) break; // no way is short enough to pay for smaller text
+    const own = at(stated, scale);
+    const counts = columnCounts(rows, stated, [own[2], own[3]], most);
+    for (const columns of counts.includes(stated) ? counts : [stated, ...counts]) {
+      const [x0, y0, w, h] = columns === stated ? own : at(columns, scale);
+      if (w > most[0] + 0.5 || h > most[1] + 0.5) continue;
+      const from = [Math.max(region[0], Math.min(x0, region[2] - w)), Math.max(region[1], Math.min(y0, region[3] - h))] as const;
+      const [x, y, covers] = freeSpot(from, [w, h], region, texts, [], gap);
+      if (covers === 2 || (leave && Math.hypot(x - leave[0], y - leave[1]) < 8)) continue;
+      const way = Math.hypot(x - from[0], y - from[1]); // off the texts: coming back onto the stage is no choice of the box as it is
+      const cost = Math.hypot(x - x0, y - y0) + SMALLER * (1 - scale) + (columns === stated ? 0 : OTHER);
+      if (columns === stated && scale === 1 && way <= NEAR) return { columns, scale, x, y, covers: 0 };
+      if (cost < short) [best, short] = [{ columns, scale, x, y, covers: 0 }, cost];
+    }
+    if (scale <= least) break;
+  }
+  return best;
+}

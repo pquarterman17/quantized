@@ -74,6 +74,9 @@ class PolarLegendSpec(BaseModel):
         ),
     )
     anchor: tuple[float, float] | None = Field(default=None)
+    point: tuple[float, float] | None = Field(
+        default=None, description="Dragged: the pinned point (`anchor` is then the top left)."
+    )
     pin: tuple[int, int] | None = Field(default=None, description="Dragged: the pinned edges.")
     title: str | None = Field(default=None, description="A bold heading above the rows.")
 

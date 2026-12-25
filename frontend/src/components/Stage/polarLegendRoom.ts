@@ -6,7 +6,8 @@
 // circle gives it the room it measures.
 
 import { ladder, SHARE } from "../../lib/legendAboveRoom";
-import { drawnTexts, flag, frameOf, nameOf, placeRooms, put, say, settleChosen, settledFor, settlePlaced, statedColumns, toBox, unsettled } from "../../lib/legendSettle";
+import { drawnTexts, flag, frameOf, nameOf, put, say, saidOn, settleChosen, settledFor, settlePlaced, statedColumns, toBox, unsettled } from "../../lib/legendSettle";
+import { discBoxes } from "../../lib/legendSpot";
 import { observeResize } from "../../lib/ownDocument";
 import { noteWords, type Word } from "../../lib/plotWords";
 import { FRAME_VARS } from "../../lib/uplotFrameVars";
@@ -33,8 +34,8 @@ export function seatPolarAbove(host: HTMLElement, circle: (room: number) => { cx
   const box = stage?.querySelector<HTMLElement>(ABOVE);
   if (!stage || !box) return void (stage && flag(stage, "data-lg-in", false));
   const key = JSON.stringify([nameOf(box), host.clientWidth, host.clientHeight, circle(0)]);
-  if (decided.get(stage) === key) return;
-  decided.set(stage, key);
+  const last = decided.get(stage); // it counts only while what it said is still there: hiding the legend takes it back
+  if (last?.key === key && (last.said === null ? stage.hasAttribute("data-lg-in") : last.said === saidOn(stage))) return;
   const stated = statedColumns(box), least = FLOOR * circle(0).radius, align = Number(box.style.getPropertyValue("--lg-a"));
   flag(stage, "data-lg-in", false);
   const above = ladder(stated, (n, scale) => say(stage, n < stated ? n : null, scale), () => {
@@ -43,8 +44,9 @@ export function seatPolarAbove(host: HTMLElement, circle: (room: number) => { cx
     return high <= SHARE * host.clientHeight && left >= 0 && left + wide <= host.clientWidth && radius >= least;
   });
   flag(stage, "data-lg-in", !above);
+  decided.set(stage, { key, said: above ? saidOn(stage) : null });
 }
-const decided = new WeakMap<HTMLElement, string>();
+const decided = new WeakMap<HTMLElement, { key: string; said: string | null }>(); // what was decided for, and said of a legend above
 
 /** After the drawing: a legend that keeps a place, or found none above, stands off the labels just drawn. `words`: what was
  *  drawn, which every reader of drawn texts gets (`lib/legendSettle.drawnTexts`). */
@@ -58,7 +60,7 @@ export function settlePolar(host: HTMLElement, canvas?: HTMLCanvasElement, words
   const s = toBox(stage.getBoundingClientRect()), f = frameOf(stage), texts = drawnTexts(stage);
   const key = JSON.stringify([nameOf(box), ...[s, f, ...texts].map((b) => b.map(Math.round))]);
   if (!unsettled(stage, box, key)) return;
-  settleChosen(box, stage, (tools) => ({ ...placeRooms([], f, s, [...texts, ...tools], true)[0]![0], aside: true }));
+  settleChosen(box, stage, (tools) => ({ region: s, texts: [...texts, ...tools], plots: discBoxes(f[0], f[1], f[2] - f[0]), aside: true }));
   settledFor(stage, box, key);
 }
 

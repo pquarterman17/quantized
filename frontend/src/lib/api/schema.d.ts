@@ -19354,6 +19354,14 @@ export interface components {
                 number
             ] | null;
             /**
+             * Point
+             * @description Dragged: the pinned point (`anchor` is then the top left).
+             */
+            point?: [
+                number,
+                number
+            ] | null;
+            /**
              * Show
              * @description The plot's legend switch.
              * @default true

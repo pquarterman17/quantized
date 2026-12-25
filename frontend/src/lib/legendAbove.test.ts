@@ -83,6 +83,39 @@ describe("a single plot's legend above its frame", () => {
   });
 });
 
+// review five, finding 3: the room was given back when the legend was hidden, and the seat still counted as decided
+describe("a legend hidden and shown again", () => {
+  it("is given its room again on a single plot", async () => {
+    const { el, box, u } = single(4, 2, 100);
+    settleLegend(u, el);
+    for (let i = 0; i < 12; i++) {
+      box.remove();
+      await Promise.resolve();
+      expect(el.style.getPropertyValue("--qz-lg-room")).toBe("");
+      el.appendChild(box);
+      await Promise.resolve();
+      expect(el.style.getPropertyValue("--qz-lg-room")).toBe("44px");
+    }
+  });
+
+  it("is seated again on a page, however often", () => {
+    const { host, parts } = page([{ left: 40, top: 200, rows: 3, stated: 3, col: 140 }]);
+    seatPage(host);
+    const { div, layer } = parts[0]!;
+    for (let i = 0; i < 12; i++) { // the page is built anew each time: nothing is said on its new elements
+      const next = div.cloneNode(true) as HTMLElement;
+      host.replaceChild(next, host.querySelector(".qzk-spatial-panel")!);
+      const over = next.querySelector<HTMLElement>(".u-over")!, l = next.lastElementChild as HTMLElement, b = l.firstElementChild as HTMLElement;
+      l.removeAttribute("style"); l.removeAttribute("data-lg-n"); l.removeAttribute("data-lg-fit"); l.removeAttribute("data-lg-tight");
+      over.getBoundingClientRect = () => rect(40, 200, 300, 200);
+      standIn(b, l, 3, 3, 140, 20, (_w, h) => [40, 190 - h]);
+      seatPage(host);
+      expect(said(l, 3).columns).toBe(2);
+    }
+    expect(layer).toBeDefined();
+  });
+});
+
 interface Spec { left: number; top: number; rows?: number; stated?: number; col?: number; align?: number }
 /** A page 800 x 600 of panels 300 x 200 (frames), each with 10 px of band over its frame and a legend above it. */
 function page(specs: Spec[], letters: DOMRect[] = []) {

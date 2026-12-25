@@ -57,11 +57,16 @@ interface Page {
   /** The panels whose legend found no place above for this key: they stay inside, so the page comes to rest. */
   inside: Set<HTMLElement>;
   passes: number;
+  /** When it was last looked at, ms: the passes of one coming to rest are counted, not those of the page's life. */
+  at: number;
+  /** The panels' elements: a page drawn anew (a legend hidden and shown) is another page. */
+  divs: readonly HTMLElement[];
   /** The boxes as the last pass left them. */
   seen: string;
 }
 const pages = new WeakMap<HTMLElement, Page>();
 const layouts = new WeakMap<HTMLElement, () => void>();
+const REST_MS = 1000;
 const MAX_PASSES = 8; // a page is laid out again for its legends' real heights, and its letters settle twice: bounded
 
 /** `lay` lays the panels of `host` out again after the room of a legend changed. */
@@ -88,10 +93,14 @@ export function seatPage(host: HTMLElement): void {
   const key = JSON.stringify([Math.round(page[2] - page[0]), Math.round(page[3] - page[1]), held.map((h) => nameOf(h.box)), letters.map((l) => l.textContent)]);
   const state = () => JSON.stringify([held.map((h) => [round(toBox(h.box.getBoundingClientRect())), round(h.frame)]), letters.map((l) => round(toBox(l.getBoundingClientRect())))]);
   let at = pages.get(host);
-  if (at?.key === key) {
-    if (at.seen === state() || at.passes >= MAX_PASSES) return;
+  const now = performance.now();
+  if (at?.key === key && at.divs.length === held.length && held.every((h, i) => h.div === at!.divs[i])) {
+    if (at.seen === state()) return;
+    if (now - at.at > REST_MS) at.passes = 0;
+    if (at.passes >= MAX_PASSES) return;
     at.passes += 1;
-  } else pages.set(host, (at = { key, inside: new Set(), passes: 1, seen: "" }));
+    at.at = now;
+  } else pages.set(host, (at = { key, inside: new Set(), passes: 1, seen: "", at: now, divs: held.map((h) => h.div) }));
 
   const texts = drawnTexts(host);
   const frames = panels.flatMap((p) => (p.frame ? [toBox(p.frame)] : []));

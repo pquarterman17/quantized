@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { legendEl, rect, said, standIn } from "./legendDom.testkit";
-import { dropSpot, settlePlaced } from "./legendSettle";
+import { askHand, dropSpot, settlePlaced } from "./legendSettle";
 import { drawn } from "./pageLabelNumbers";
 
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); });
@@ -78,6 +78,30 @@ describe("settlePlaced", () => {
     settlePlaced(el);
     expect(el.hasAttribute("data-lg-fit") || el.hasAttribute("data-lg-n")).toBe(false);
     expect(el.style.getPropertyValue("--qz-lg-n")).toBe("");
+  });
+});
+
+describe("askHand", () => {
+  it("answers for a box still held, and leaves the stage as it was", () => {
+    const { el, box } = stage([0.1, 0.1, 0, 0], 25, () => [100, 50]);
+    settlePlaced(el);
+    const all = () => [el.getAttribute("style"), ...el.getAttributeNames().sort()].join("|"), before = all();
+    const at = askHand(box, () => [140, 330]); // over the numbers under the frame
+    expect(at.fit.y + at.height <= 325 || at.fit.y >= 337).toBe(true);
+    expect(all()).toBe(before);
+  });
+
+  // review five, finding 5: a slip of 9 px near the right edge moved a wide box 104 px
+  it("wraps at the width it was picked up with where that keeps it under the pointer", () => {
+    const { el, box } = stage([0.1, 0.1, 0, 0], 3, () => [100, 50]);
+    const wide = () => (el.style.getPropertyValue("--qz-lg-w") === "120px" ? 120 : 200);
+    vi.spyOn(box, "getBoundingClientRect").mockImplementation(() => rect(370, 50, wide(), 60));
+    expect(askHand(box, () => [370, 50], 120)).toMatchObject({ wide: 120, width: 120, fit: { x: 370, y: 50 } });
+    expect(askHand(box, () => [200, 50], 120).wide).toBeUndefined(); // room for its rows: as wide as they are
+    const room = (cutAt: number) => vi.spyOn(box, "getBoundingClientRect").mockImplementation(() => rect(350, 50, el.style.getPropertyValue("--qz-lg-w") === `${cutAt}px` ? cutAt : 200, 60));
+    room(150); // at 120 px a name would be cut: what is free right of it
+    expect(askHand(box, () => [350, 50], 120)).toMatchObject({ wide: 150, width: 150, fit: { x: 350, y: 50 } });
+    expect(el.style.getPropertyValue("--qz-lg-w")).toBe("");
   });
 });
 

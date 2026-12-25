@@ -38,9 +38,10 @@ export const LEGEND_POS: readonly LegendPos[] = ["auto", "ne", "nw", "se", "sw"]
 /** `PlotView.legendXY`: a fraction pair, or a hand placement (`lib/legendHand`: the point may stand
  *  outside the frame; the two pins are 0 or 1). */
 export function legendPlaceOrNull(v: unknown): LegendXY | null {
-  if (!Array.isArray(v) || v.length !== 4) return legendXYOrNull(v);
-  const [x, y, px, py] = v as number[];
-  return isRange([x, y]) && (px === 0 || px === 1) && (py === 0 || py === 1) ? [x, y, px, py] : null;
+  if (!Array.isArray(v) || v.length < 4 || v.length > 5) return legendXYOrNull(v);
+  const [x, y, px, py, wide] = v as number[];
+  if (!isRange([x, y]) || (px !== 0 && px !== 1) || (py !== 0 && py !== 1)) return null;
+  return wide !== undefined && Number.isFinite(wide) && wide > 0 ? [x, y, px, py, wide] : [x, y, px, py];
 }
 
 /** A `legendXY` fraction pair: a finite 2-tuple, each component clamped to

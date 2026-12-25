@@ -31,6 +31,14 @@ describe("legendPlaceAt", () => {
     expect(legendPlaceAt(stage(300, 200), 560, 395)?.patch).toEqual({ legendPos: "se", legendXY: null, legendFrameXY: null });
   });
 
+  it("does not pull a box past an edge farther in than it snaps, nor a slipped one to a corner", () => {
+    expect(legendPlaceAt(stage(300, 200), 562, 200)?.rect.left).toBe(562); // 12 px past: the inset would make it 20
+    expect(legendPlaceAt(stage(300, 200), 555, 200)?.rect.left).toBe(542);
+    const held = { grip: [5, 5], wide: 100, from: [570, 390] } as const;
+    expect(legendPlaceAt(stage(570, 390), 560, 395, undefined, undefined, held)?.patch.legendPos).toBe("ne"); // unchanged: placed by hand
+    expect(legendPlaceAt(stage(570, 390), 560, 395, undefined, undefined, { ...held, from: [700, 300] })?.patch.legendPos).toBe("se");
+  });
+
   it("Shift+arrow out of a corner leaves the frame", () => {
     nudgeLegend(stage(542, 200), 16, 0);
     expect(useApp.getState().legendXY).toEqual([658 / 800, 0.4, 1, 0]);
@@ -71,6 +79,46 @@ describe("a drag that changes the layout under the box", () => {
     vi.advanceTimersByTime(500);
     expect(useApp.getState().legendXY).toEqual([616 / 800, 200 / 500, 1, 0]);
     vi.useRealTimers();
+  });
+
+  // removing `settle` after the release left the place of the old layout, and every test green
+  it("follows a layout that changes only after the release", () => {
+    vi.useFakeTimers();
+    const box = stage(300, 200), over = box.parentElement!.querySelector(".u-over")!;
+    dragLegend({ x: 305, y: 205 }, box);
+    document.dispatchEvent(new MouseEvent("mousemove", { clientX: 705, clientY: 205 }));
+    vi.advanceTimersByTime(500); // held still: the looks that follow a move are over
+    document.dispatchEvent(new MouseEvent("mouseup"));
+    expect(useApp.getState().legendXY).toEqual([1, 0.4, 1, 0]);
+    box.getBoundingClientRect = () => rect(700, 200, 90, 50)(); // free, it is narrower
+    over.getBoundingClientRect = () => rect(50, 40, 700, 400)();
+    vi.advanceTimersByTime(500);
+    expect(useApp.getState().legendXY).toEqual([790 / 800, 0.4, 1, 0]);
+    vi.useRealTimers();
+  });
+
+  // the box is wider in the corner than free: judged again there it was put free, then in the corner, and so on
+  it("leaves a corner it took alone, whatever width the box has there", () => {
+    vi.useFakeTimers();
+    const box = stage(300, 200), taken: unknown[] = [];
+    box.getBoundingClientRect = () => (useApp.getState().legendXY || taken.length < 1 ? rect(300, 200, 100, 50)() : rect(300, 200, 640, 50)());
+    const stop = useApp.subscribe((s) => taken.push([s.legendPos, s.legendXY]));
+    dragLegend({ x: 305, y: 205 }, box);
+    document.dispatchEvent(new MouseEvent("mousemove", { clientX: 545, clientY: 385 }));
+    vi.advanceTimersByTime(500);
+    document.dispatchEvent(new MouseEvent("mouseup"));
+    vi.advanceTimersByTime(500);
+    stop();
+    expect(useApp.getState()).toMatchObject({ legendPos: "se", legendXY: null });
+    expect(taken.filter((t) => (t as unknown[])[1])).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it("keeps the width of a wrapped box dropped at a corner", () => {
+    const box = stage(300, 200);
+    box.style.setProperty("--lg-k", "0.5,0.5,0,0,100");
+    useApp.setState({ legendXY: [0.5, 0.5, 0, 0, 100] });
+    expect(legendPlaceAt(box, 540, 385)?.patch.legendXY?.[4]).toBe(100);
   });
 
   it("does not place the box again once it was undone or reset", () => {

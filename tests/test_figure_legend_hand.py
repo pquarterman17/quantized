@@ -420,3 +420,44 @@ def test_a_tall_polar_legend_steps_clear_without_shrinking(
     assert boxes[-1]["angles"] == []
     assert boxes[-1]["on_page"]
     assert sizes[-1] == pytest.approx(9.0)
+
+
+def _polar_drawn(
+    monkeypatch: pytest.MonkeyPatch, rows: int, anchor: list[float], page: tuple[float, float]
+) -> tuple[int, float, float]:
+    """Columns, text size and the way (points) of a legend put by hand on a polar plot."""
+    seen: list[tuple[int, float, float]] = []
+    inner = Legend.draw
+
+    def draw(self: Any, renderer: Any) -> None:
+        inner(self, renderer)
+        way = float(self._qz_way[0]) / self.figure.dpi * 72.0
+        seen.append((int(self._ncols), float(self.get_texts()[0].get_fontsize()), way))
+
+    draw._supports_rasterization = True  # type: ignore[attr-defined]
+    monkeypatch.setattr(Legend, "draw", draw)
+    _polar({"show": True, "loc": "axes", "anchor": anchor, "pin": [0, 0]}, MANY[:rows], page)
+    return seen[-1]
+
+
+@pytest.mark.parametrize("anchor", [[0.1, 0.55], [0.55, 0.55], [0.12, 0.2]])
+def test_a_legend_put_on_the_circle_stays_there_as_it_is(
+    monkeypatch: pytest.MonkeyPatch, boxes: list[dict[str, Any]], anchor: list[float]
+) -> None:
+    """Covering the circle and the curves is the person's choice: it was laid out in columns or
+    moved beside the circle for it."""
+    cols, size, way = _polar_drawn(monkeypatch, 3, anchor, (7.0, 6.0))
+    assert (cols, size) == (1, 9.0)
+    assert way <= 36.0
+    assert boxes[-1]["covered"] == []
+
+
+def test_the_pinned_point_wins_over_the_corner_older_releases_read(
+    boxes: list[dict[str, Any]],
+) -> None:
+    pinned = {"show": True, "loc": "axes", "anchor": [0.98, 0.1], "pin": [1, 0]}
+    _single(pinned, TWO, (6.0, 4.0))
+    want = dict(boxes[-1])
+    _single({**pinned, "anchor": [0.4, 0.1], "point": [0.98, 0.1]}, TWO, (6.0, 4.0))
+    for side in ("left", "right", "top", "bottom"):
+        assert boxes[-1][side] == pytest.approx(want[side], abs=1e-6)

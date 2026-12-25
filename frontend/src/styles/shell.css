@@ -1270,7 +1270,14 @@ body {
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-col { display: contents; }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content .it { break-inside: avoid; margin-block: calc(var(--lg-gap, 4px) / 2); }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-title { column-span: all; }
-[data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-reorder { display: none !important; } /* the buttons kept a row as high and wide as ever: Ctrl+Up / Down moves it */
+/* A box put there by hand wraps its names at the width it was picked up with, unless that would cut one or it is in other columns. */
+.qzk-legend[style*="--lg-k"] { max-width: min(var(--qz-lg-w, var(--lg-w, 100%)), calc(100% - 24px)); }
+:is([data-lg-wide], [data-lg-n]) > .qzk-legend[style*="--lg-k"] { max-width: calc(100% - 24px); }
+/* Its hidden reorder buttons, and those of any fitted box, take no room: they show beside the row that is hovered or focused. */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it { position: relative; }
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .qzk-legend-reorder { position: absolute; left: 100%; top: 50%; z-index: 3; translate: 0 -50%; padding-left: 12px; pointer-events: none; }
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+:is(.qzk-legend[style*="--lg-k"]:not([style*=" height:"]), [data-lg-tight] > .qzk-legend) .qzk-legend-content { overflow: visible; }
 [data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .it { gap: 0.45em; }
 [data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-sample { width: 1.6em; height: 0.8em; flex-basis: 1.6em; }
 /* A legend above the frame (`--lg-a`, `frameAnchorStyle`): a single plot's host makes room for it (`--qz-lg-room`, Stage/PlotViewport), under its title (lib/legendAbove). */

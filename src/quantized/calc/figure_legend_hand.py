@@ -2,13 +2,14 @@
 
 The screen records the box against the plot frame at the moment of the drag::
 
-    {"loc": "axes", "anchor": [x, y], "pin": [px, py]}
+    {"loc": "axes", "point": [x, y], "pin": [px, py], "anchor": [left, top]}
 
-``anchor`` is a point of the box as fractions of the FRAME (x right, y DOWN); ``pin`` says which
+``point`` is a point of the box as fractions of the FRAME (x right, y DOWN); ``pin`` says which
 point: ``px`` 0 the left edge, 1 the right; ``py`` 0 the top edge, 1 the bottom. The screen pins
 the edge NEAREST its frame edge, so a box whose text is wider or narrower here than on screen
-grows away from that edge and keeps its distance to it. How such a box is settled on the page is
-:mod:`quantized.calc.figure_legend_placed`. Pure layer.
+grows away from that edge and keeps its distance to it. ``anchor`` is the box's top left corner,
+by which a release that knows neither hangs it; without a ``point`` it is the pinned point. How
+such a box is settled on the page is :mod:`quantized.calc.figure_legend_placed`. Pure layer.
 """
 
 from __future__ import annotations
@@ -42,7 +43,8 @@ def usable_legend(legend: Mapping[str, Any]) -> Mapping[str, Any]:
     if is_above(legend):
         return {**legend, "loc": "axes"}
     if legend.get("loc") == "axes" and legend.get("pin") is not None:
-        legend = {**legend, "loc": "hand"}
+        point = legend.get("point")
+        legend = {**legend, "loc": "hand", **({} if point is None else {"anchor": point})}
     if legend.get("loc") != "hand":
         return legend
     anchor, pin = legend.get("anchor"), legend.get("pin")

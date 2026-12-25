@@ -32,7 +32,7 @@ export const REFERENCE_STICK: Classify<ReferenceStick> = {
 export const OVERRIDE_STICK: Classify<NonNullable<OvList<"ref_lines">["stick"]>> = {
   intensity: V, baseline: V, height: V, color: V, visible: V, show_label: V,
 };
-export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, pin: S, title: V }; // pin: SAFE-DROP, see below
+export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, point: S, pin: S, title: V }; // point, pin: SAFE-DROP, see below
 export const OVERRIDE_TICKS: Classify<NonNullable<FigureOverrides["ticks"]>> = { dir: V, len: V, minor: V };
 export const OVERRIDE_SPINES: Classify<NonNullable<FigureOverrides["spines"]>> = { top: V, right: V };
 /** `margins` and `page_pad` share one shape (asserted below). */
@@ -62,11 +62,11 @@ type _OverrideAnnotationIsAnnotation = Exclude<
 > extends never ? true : never;
 export const OVERRIDE_ANNOTATION_OK: _OverrideAnnotationIsAnnotation = true;
 
-// NESTED KEY `overrides.legend.pin` (a legend placed by hand: `loc: "axes"`, `anchor` = the pinned point, `pin` = which
-// point): SAFE-DROP, classified by hand against `git show v0.61.0:` figureOverridesParse.ts (no `pin`), figure_overrides.py and
+// NESTED KEYS `overrides.legend.pin` and `.point` (a legend placed by hand: `loc: "axes"`, `point` = the pinned point, `pin` = which
+// point, `anchor` = the box's top left corner): SAFE-DROP, classified by hand against `git show v0.61.0:` figureOverridesParse.ts (neither key), figure_overrides.py and
 // PolarLegendSpec (`axes` is known, extra keys are ignored): that release draws a saved report figure with the box hung by its
-// top left at the anchor, and drops `pin` on a re-save; the figure never fails to render. Not gated, so no new rung.
+// top left at the anchor, where it stood, and drops both on a re-save; the figure never fails to render. Not gated, so no new rung.
 
-// NEW VALUE: `legendXY` of four numbers, a legend placed by hand (`PlotView`, a plot recipe, a Graph Builder block, a graph format;
+// NEW VALUE: `legendXY` of four or five numbers, a legend placed by hand (`PlotView`, a plot recipe, a Graph Builder block, a graph format;
 // lib/legendHand.ts): SAFE-DROP against v0.61.0, whose reader takes a pair only: it shows the legend at its corner, never at a
 // wrong place, and loses the hand place if the file is saved there. Where a legend stands, never a value. Not gated.

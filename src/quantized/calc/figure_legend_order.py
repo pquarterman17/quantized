@@ -167,7 +167,7 @@ def draw_legend(
     first = _draw_first(ax, ov, kw, handles)
     hand = kw.get("bbox_to_anchor")
     if first is not None and isinstance(hand, HandAnchor):
-        seat_by_place(first, hand.place)
+        seat_by_place(first, hand.place, hand=True)
     if first is not None:  # placed by the app, not the user: a table may move it
         auto = kw.get("loc") == "best" and kw.get("bbox_to_anchor") is None
         first._qz_app_placed = auto
