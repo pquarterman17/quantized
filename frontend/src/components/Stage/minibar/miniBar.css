@@ -1,0 +1,18 @@
+/* The curve and axis mini-bars (GUI redesign 5.3), beside the object they edit. Lazy with their component. */
+.qzk-obj-bar {
+  position: absolute; z-index: 6; box-sizing: border-box; max-width: calc(100% - 12px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 6px;
+  font-family: var(--font-ui); font-size: var(--font-size-sm); color: var(--text); cursor: default;
+}
+/* Not placed yet, or no room for it: laid out (its size is read) but out of sight and out of the Tab order. */
+.qzk-obj-bar[data-off] { visibility: hidden; }
+/* A press on the plot is a gesture of the plot's (box zoom, pan, legend or axis drag): it goes through the bar. */
+.qzk-obj-bar[data-through] { opacity: 0.35; pointer-events: none; }
+.qzk-obj-bar .qz-iconsel { min-width: 0; }
+.qzk-obj-bar .qz-iconsel > .qz-iconsel-name { display: none; }
+.qzk-obj-bar .qz-iconsel > .qz-iconsel-pic { width: 18px; }
+.qzk-obj-bar .qz-seg-btn { padding: 3px 7px; }
+.qzk-obj-bar .qz-seg-btn svg { display: block; }
+.qzk-obj-bar-dash { color: var(--text-faint); }
+.qzk-obj-bar .qz-input[aria-invalid="true"] { border-color: var(--danger); }
+.qzk-swatch-pic { display: block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border-strong); }

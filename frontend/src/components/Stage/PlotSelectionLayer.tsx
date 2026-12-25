@@ -15,18 +15,23 @@
 // changes. Selection is view state (store/plotSelection.ts): it is cleared
 // when this plot unmounts, its dataset or columns change, and never saved.
 
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import type uPlot from "uplot";
 
+import { lazyRegion } from "../../lib/lazyRegion";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { listenEachDocument } from "../../lib/focusedDoc";
 import type { PlotTool } from "../../lib/uplotOpts";
 import { selectionKey, usePlotSelection } from "../../store/plotSelection";
 import { selectPlotObject, useSelectionGuards } from "../../store/plotSelectionHooks";
 import { useApp } from "../../store/useApp";
+import { clickedAt, type ClickedAt } from "./minibar/miniBarGeometry";
 import { haloGeometry, haloKey, pickAt } from "./plotPick";
 import "./plotSelection.css";
 import { isElement } from "../../lib/ownDocument";
+
+// The bar beside a selected curve or axis (GUI redesign 5.3), its own chunk: loaded by the first selection.
+const ObjectMiniBar = lazyRegion(() => import("./minibar/ObjectMiniBar"), "Plot");
 
 /** A press that moves further than this (CSS px) is a drag, not a click. */
 const CLICK_SLOP = 4;
@@ -40,6 +45,7 @@ interface Props {
 export default function PlotSelectionLayer({ plotRef, plotted, tool }: Props) {
   const sel = usePlotSelection((s) => s.sel);
   const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0);
+  const [clicked, setClicked] = useState<{ key: string; at: ClickedAt | null }>({ key: "", at: null });
   const svgRef = useRef<SVGSVGElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const boxRef = useRef<SVGRectElement>(null);
@@ -89,7 +95,9 @@ export default function PlotSelectionLayer({ plotRef, plotted, tool }: Props) {
       if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > CLICK_SLOP) return;
       if (e.altKey && target.closest(".qzk-legend")) return; // Alt+click: the row's hide/show
       const pick = pickAt(u, target, e.clientX, e.clientY, plotted, hasY2, owned);
-      if (pick !== undefined) selectPlotObject(pick);
+      if (pick === undefined) return;
+      if (pick) setClicked({ key: selectionKey(pick), at: clickedAt(u, pick, plotted, e.clientX, e.clientY) });
+      selectPlotObject(pick);
     };
     // In every window the app is shown in: the plot may be in one of its own, or move to one.
     const offs = [
@@ -140,8 +148,9 @@ export default function PlotSelectionLayer({ plotRef, plotted, tool }: Props) {
 
   if (!sel) return null;
   return (
-    // Off the Pointer tool the selection stays (and stays editable in the
-    // Inspector) but can't be changed on the plot: the halo dims to say so.
+    <>
+    {/* Off the Pointer tool the selection stays (and stays editable in the
+        Inspector) but can't be changed on the plot: the halo dims to say so. */}
     <svg
       ref={svgRef}
       className={`qzk-selection-halo${tool === "pointer" ? "" : " qzk-selection-idle"}`}
@@ -156,5 +165,9 @@ export default function PlotSelectionLayer({ plotRef, plotted, tool }: Props) {
       <path ref={pathRef} className="qzk-selection-curve" clipPath={`url(#${clipId})`} />
       <rect ref={boxRef} className="qzk-selection-box" display="none" rx={3} />
     </svg>
+    {tool === "pointer" && plotRef && sel.kind !== "legend" && (
+      <ObjectMiniBar key={selectionKey(sel)} plotRef={plotRef} plotted={plotted} sel={sel} clicked={clicked.key === selectionKey(sel) ? clicked.at : null} />
+    )}
+    </>
   );
 }

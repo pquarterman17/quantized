@@ -1,0 +1,247 @@
+// GUI redesign 5.3: the small bar beside a selected curve or axis. Real
+// Chromium, because the promises are geometric (it does not cover what it
+// edits, it follows a zoom) and about native gestures (it takes no wheel or
+// drag from the plot). Set QZ_E2E_SHOTS to a folder for screenshots.
+
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import { dropFileOnto } from "../utils/dnd";
+import { fixturePath } from "../utils/fixtures";
+import { gotoApp, waitForDatasetCount } from "../utils/harness";
+
+interface Snap {
+  style: { color?: string; width?: number; marker?: boolean };
+  hidden: number[];
+  xLim: unknown;
+  yLim: unknown;
+  yScale: string;
+  steps: number;
+  views: number;
+  fitOpen: boolean;
+}
+type Store = {
+  seriesStyles: Record<number, Snap["style"]>; hiddenChannels: number[]; xLim: unknown; yLim: unknown; yScale: string;
+  history: unknown[]; viewHistory: unknown[]; curveFitOpen: boolean;
+};
+const state = (page: Page): Promise<Snap> =>
+  page.evaluate(() => {
+    const s = (window as unknown as { __qz: { useApp: { getState: () => Store } } }).__qz.useApp.getState();
+    return {
+      style: s.seriesStyles[0] ?? {}, hidden: s.hiddenChannels, xLim: s.xLim, yLim: s.yLim, yScale: s.yScale,
+      steps: s.history.length, views: s.viewHistory.length, fitOpen: s.curveFitOpen,
+    };
+  });
+const shots = process.env.QZ_E2E_SHOTS;
+const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
+
+const curveBar = (page: Page) => page.getByRole("toolbar", { name: "Curve settings" });
+const axisBar = (page: Page) => page.getByRole("toolbar", { name: "Axis settings" });
+const over = (page: Page) => page.locator(".qzk-stage .u-over").first();
+const box = async (l: Locator) => (await l.boundingBox())!;
+
+async function open(page: Page, file = "linear-ramp.csv") {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file));
+  await waitForDatasetCount(page, 1);
+  await expect(over(page)).toBeVisible();
+  await page.evaluate(() => document.fonts.load("12px Arimo").then(() => undefined));
+}
+
+/** Click the curve at the point the cursor marks (see select-curve-inspector.spec.ts for why it is retried as one step). */
+async function selectCurve(page: Page) {
+  await expect(async () => {
+    await over(page).hover();
+    const pt = await page.locator(".qzk-stage .u-cursor-pt").first().boundingBox();
+    expect(pt).not.toBeNull();
+    await page.mouse.click(pt!.x + pt!.width / 2, pt!.y + pt!.height / 2);
+    await expect(page.locator(".qzk-selection-halo")).toHaveAttribute("data-selection", /^series:/, { timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(curveBar(page)).toBeVisible();
+}
+
+const selectAxis = async (page: Page, axis: "x" | "y") => {
+  // One retried step, as for a curve: the click handler is a lazy chunk, and the plot is rebuilt once when its font lands.
+  await expect(async () => {
+    const b = await box(page.locator(`.qzk-stage [data-qz-axis="${axis}"]`));
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(page.locator(".qzk-selection-halo")).toHaveAttribute("data-selection", `axis:${axis}`, { timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(axisBar(page)).toBeVisible();
+};
+
+/** How many drawn points of the selected curve's halo lie under the bar (sampled along the path, in client pixels). */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const bar = document.querySelector(".qzk-obj-bar")!.getBoundingClientRect();
+    const path = document.querySelector<SVGPathElement>(".qzk-selection-curve")!;
+    const plot = document.querySelector(".qzk-stage .u-over")!.getBoundingClientRect();
+    const o = path.ownerSVGElement!.getBoundingClientRect();
+    const len = path.getTotalLength();
+    let hits = 0;
+    for (let d = 0; d <= len; d += 2) {
+      const p = path.getPointAtLength(d);
+      const [x, y] = [p.x + o.left, p.y + o.top];
+      const drawn = x >= plot.left && x <= plot.right && y >= plot.top && y <= plot.bottom; // the halo is clipped to the plot
+      if (drawn && x >= bar.left && x <= bar.right && y >= bar.top && y <= bar.bottom) hits++;
+    }
+    return { hits, len };
+  });
+
+test.describe("Mini-bars @core", () => {
+  test("a selected curve gets a bar beside it, never on it; it styles live, one undo step each", async ({ page }) => {
+    await open(page);
+    await selectCurve(page);
+    await shot(page, "curve-bar");
+    const c = await covered(page);
+    expect(c.len).toBeGreaterThan(100);
+    expect(c.hits).toBe(0);
+    const stage = await box(page.locator(".qzk-stage").first());
+    const b = await box(curveBar(page));
+    expect(b.x).toBeGreaterThanOrEqual(stage.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(stage.x + stage.width);
+
+    const { steps } = await state(page);
+    await curveBar(page).getByRole("combobox", { name: "Curve color" }).click();
+    await page.getByRole("option", { name: "Series 4" }).click();
+    await curveBar(page).getByRole("radio", { name: "Line + symbol" }).click();
+    const width = curveBar(page).getByRole("combobox", { name: "Curve line width" });
+    await width.fill("");
+    await width.pressSequentially("3.5");
+    await expect.poll(() => state(page).then((s) => s.style)).toMatchObject({ color: "--series-4", marker: true, width: 3.5 });
+    expect((await state(page)).steps).toBe(steps + 3);
+    await shot(page, "curve-bar-styled");
+    await width.blur();
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => state(page).then((s) => s.style.width)).toBeUndefined();
+
+    await curveBar(page).getByRole("button", { name: "Format curve…" }).click();
+    await expect(page.getByRole("dialog", { name: "Format curves" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(curveBar(page)).toBeVisible(); // Escape closed the popup only
+    await page.keyboard.press("Escape");
+    await expect(curveBar(page)).toHaveCount(0);
+  });
+
+  test("the bar follows a zoom, and a wheel over it zooms the plot under it", async ({ page }) => {
+    await open(page);
+    await selectCurve(page);
+    const b = await box(curveBar(page));
+    // On the bar's own padding, not on a control.
+    await page.mouse.move(b.x + 2, b.y + b.height / 2);
+    const before = await state(page);
+    await page.mouse.wheel(0, -240);
+    await expect.poll(() => state(page).then((s) => JSON.stringify(s.xLim))).not.toBe(JSON.stringify(before.xLim));
+    await expect(curveBar(page)).toBeVisible();
+    await expect.poll(() => covered(page).then((c) => c.hits)).toBe(0);
+    await shot(page, "curve-bar-zoomed");
+  });
+
+  test("a box-zoom drag passes through the bar", async ({ page }) => {
+    await open(page);
+    await selectCurve(page);
+    const o = await box(over(page));
+    const b = await box(curveBar(page));
+    const inside = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    // From a free corner of the plot, ending on the bar.
+    const from = { x: o.x + o.width - 12, y: o.y + o.height - 12 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move((from.x + inside.x) / 2, (from.y + inside.y) / 2, { steps: 4 });
+    await page.mouse.move(inside.x, inside.y, { steps: 4 });
+    await expect(curveBar(page)).toHaveAttribute("data-through", "");
+    await page.mouse.up();
+    await expect.poll(() => state(page).then((s) => s.xLim)).not.toBeNull();
+    const lim = (await state(page)).xLim as [number, number];
+    // The zoomed range starts where the pointer was let go, over the bar.
+    expect(lim[0]).toBeLessThan(lim[1]);
+    await expect(curveBar(page)).not.toHaveAttribute("data-through", "");
+  });
+
+  test("a selected axis: range, autoscale and log act on that axis; the numbers stay uncovered", async ({ page }) => {
+    await open(page);
+    await selectAxis(page, "y");
+    await shot(page, "axis-bar-y");
+    const strip = await box(page.locator('.qzk-stage [data-qz-axis="y"]'));
+    expect((await box(axisBar(page))).x).toBeGreaterThanOrEqual(strip.x + strip.width);
+    await axisBar(page).getByLabel("Y axis range, minimum").fill("1");
+    await axisBar(page).getByLabel("Y axis range, maximum").fill("5");
+    await axisBar(page).getByLabel("Y axis range, maximum").press("Enter");
+    await expect.poll(() => state(page).then((s) => s.yLim)).toEqual([1, 5]);
+    await axisBar(page).getByRole("button", { name: "Autoscale" }).click();
+    await expect.poll(() => state(page).then((s) => s.yLim)).toBeNull();
+    await axisBar(page).getByLabel("Y axis type").selectOption("log");
+    await expect.poll(() => state(page).then((s) => s.yScale)).toBe("log");
+    await expect(axisBar(page)).toBeVisible(); // the plot was rebuilt under it
+
+    // A curve instead: the axis bar goes, the curve's comes.
+    await selectCurve(page);
+    await expect(axisBar(page)).toHaveCount(0);
+
+    await selectAxis(page, "x");
+    const xs = await box(page.locator('.qzk-stage [data-qz-axis="x"]'));
+    const xb = await box(axisBar(page));
+    expect(xb.y + xb.height).toBeLessThanOrEqual(xs.y);
+    await shot(page, "axis-bar-x");
+    // Escape from a field closes the bar and drops what was typed.
+    await axisBar(page).getByLabel("X axis range, minimum").fill("2");
+    await page.keyboard.press("Escape");
+    await expect(axisBar(page)).toHaveCount(0);
+    expect((await state(page)).xLim).toBeNull();
+  });
+
+  test("an axis drag and the axis wheel still work while its bar is up", async ({ page }) => {
+    await open(page);
+    await selectAxis(page, "x");
+    const b = await box(page.locator('.qzk-stage [data-qz-axis="x"]'));
+    const [cx, cy] = [b.x + b.width / 2, b.y + 8];
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 80, cy, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(() => state(page).then((s) => s.xLim)).not.toBeNull();
+    const panned = JSON.stringify((await state(page)).xLim);
+    await page.mouse.move(cx, cy);
+    await page.mouse.wheel(0, -240);
+    await expect.poll(() => state(page).then((s) => JSON.stringify(s.xLim))).not.toBe(panned);
+    await expect(axisBar(page)).toBeVisible();
+  });
+
+  test("two curves: Hide and Show, Fit takes this curve, and the bar goes with another tool", async ({ page }) => {
+    await open(page, "two-channel.csv");
+    await page.locator(".qzk-stage .qzk-legend .it[data-channel='1'] .qzk-legend-label").click();
+    await expect(curveBar(page)).toBeVisible();
+    await expect.poll(() => covered(page).then((c) => c.hits)).toBe(0);
+    await curveBar(page).getByRole("button", { name: "Hide" }).click();
+    await expect.poll(() => state(page).then((s) => s.hidden)).toEqual([1]);
+    await curveBar(page).getByRole("button", { name: "Show" }).click();
+    await expect.poll(() => state(page).then((s) => s.hidden)).toEqual([]);
+    await curveBar(page).getByRole("button", { name: "Fit this curve…" }).click();
+    await expect.poll(() => state(page).then((s) => s.fitOpen)).toBe(true);
+    await page.evaluate(() => (window as never as { __qz: { useApp: { setState: (s: object) => void } } }).__qz.useApp.setState({ plotTool: "pan" }));
+    await expect(curveBar(page)).toHaveCount(0);
+  });
+
+  test("keyboard: Tab reaches the bar from the plot, its controls work, and Escape gives the focus back", async ({ page }) => {
+    await open(page);
+    await page.getByRole("region", { name: "Selection" }).getByLabel("Select plot object").selectOption({ index: 1 });
+    await expect(curveBar(page)).toBeVisible();
+    await page.locator('.qzk-stage [data-qz-axis="y"]').focus();
+    const inBar = () => page.evaluate(() => !!document.activeElement?.closest(".qzk-obj-bar"));
+    await expect(async () => {
+      await page.keyboard.press("Tab");
+      expect(await inBar()).toBe(true);
+    }).toPass({ timeout: 10_000, intervals: [50] });
+    await expect(curveBar(page).getByRole("combobox", { name: "Curve color" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => state(page).then((s) => s.style.color)).toBe("#ffffff");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => state(page).then((s) => [s.style.marker, s.style.width])).toEqual([true, 0]);
+    await page.keyboard.press("Escape");
+    await expect(curveBar(page)).toHaveCount(0);
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".qzk-stage"))).toBe(true);
+  });
+});
