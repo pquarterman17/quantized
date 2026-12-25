@@ -223,14 +223,16 @@ def _column(
     visibly curved over it: an unidentified parameter has a huge standard error,
     and a step that size gave bands thousands of times too wide."""
     floor, first = abs(float(p[j])) * 1e-7, step
+    ok = np.isfinite(y0)  # points the model is undefined at say nothing about the step
     for _ in range(12):
         hi, lo = p.copy(), p.copy()
         hi[j] += step
         lo[j] -= step
         up = np.asarray(model_fcn(x, hi), dtype=float)
         down = np.asarray(model_fcn(x, lo), dtype=float)
-        bend, rise = np.abs(up - 2.0 * y0 + down), np.abs(up - down)
-        if np.all(np.isfinite(up)) and np.nanmax(bend) <= 1e-5 * np.nanmax(rise):
+        bend, rise = np.abs(up - 2.0 * y0 + down)[ok], np.abs(up - down)[ok]
+        finite = bool(np.all(np.isfinite(up[ok])))
+        if not ok.any() or (finite and np.nanmax(bend) <= 1e-5 * np.nanmax(rise)):
             break
         if step * 0.1 <= floor or step * 0.1 == 0.0:
             break

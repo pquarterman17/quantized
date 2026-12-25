@@ -214,3 +214,14 @@ def test_bands_of_an_unidentified_parameter_use_a_local_slope() -> None:
     half = np.asarray(bands["ciHi"]) - np.asarray(bands["yFit"])
     slope = np.exp(-x / 2.0) * x / 4.0  # d/dtau exp(-x/tau) at tau = 2
     np.testing.assert_allclose(half, student_t.ppf(0.975, 20) * slope * 1e8, rtol=1e-3, atol=1e-3)
+
+
+def test_one_undefined_grid_point_does_not_shrink_the_band_steps() -> None:
+    x = np.linspace(0.0, 10.0, 101)
+    x[50] = np.nan
+    cov = np.diag([1e-8, 2.5e-7])
+    bands = fit_bands(x, lambda xx, pp: pp[0] * xx + pp[1], np.array([2.0, 0.0]), cov, 101, 2)
+    half = np.asarray(bands["ciHi"]) - np.asarray(bands["yFit"])
+    want = student_t.ppf(0.975, 99) * np.sqrt(1e-8 * x**2 + 2.5e-7)
+    ok = np.isfinite(x)
+    np.testing.assert_allclose(half[ok], want[ok], rtol=1e-6)
