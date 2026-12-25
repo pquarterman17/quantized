@@ -7,6 +7,7 @@
 // Same shell as useRobustFit: manual run, a result fitted under changed inputs
 // or settings is `stale`, validation failures are refusals, and the fitted
 // curve becomes the fit overlay (the existing fit result path).
+// The rows are the Fit button's (advancedFitInputs.ts, through selectedFitData).
 
 import { useEffect, useRef, useState } from "react";
 
