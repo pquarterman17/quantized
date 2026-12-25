@@ -32,7 +32,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 2.5 Tool frame | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
 | 3.1 Vocabulary pass 2 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
 | 3.2 Menu tree | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
-| 3.3 Context menus | not started as a step; the Library branch has a bulk menu and "Add to current graph" |
+| 3.3 Context menus | in review (branch reviewed, PR pending: `claude/reviewed-gui-context-menus`). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
 | 3.4 Project model | not started as a step; the labels branch renames the document to "project" and regroups File |
 | 3.5 Delete model | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
 | 3.6 Export | not started as a step; the labels branch has one Export data group |
