@@ -113,7 +113,7 @@ describe("PlotObjectsCard", () => {
     pick("Select annotation peak");
     pick("Select line shape");
     pick("Select annotation dip");
-    pick("Select rect shape");
+    pick("Select rectangle shape");
     fireEvent.click(screen.getByRole("button", { name: "Group" }));
 
     const { annotations, shapes } = useApp.getState();

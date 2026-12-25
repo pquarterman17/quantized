@@ -280,11 +280,11 @@ describe("legend box", () => {
   it("lists position, hide, static and format", () => {
     const c = ctx();
     const items = legendBoxMenu(c);
-    expect(names(items)).toEqual(["#Legend", "Position", "Hide legend", "Static (Origin) legend", "—", "Format legend…"]);
+    expect(names(items)).toEqual(["#Legend", "Position", "Hide legend", "Leave out hidden curves", "—", "Format legend…"]);
     expect(find(sub(items, "Position"), "Top-left")).toMatchObject({ radio: true, checked: true });
     find(sub(items, "Position"), "Bottom-right").run();
     find(items, "Hide legend").run();
-    find(items, "Static (Origin) legend").run();
+    find(items, "Leave out hidden curves").run();
     find(items, "Format legend…").run();
     expect(c.setLegendPos).toHaveBeenCalledWith("se");
     expect(c.setLegendStatic).toHaveBeenCalledWith(true);

@@ -21,6 +21,7 @@ import { IconButton } from "../primitives/IconButton";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import { duplicateAnnotation } from "../Stage/annotationShapeActions";
+import { shapeNoun } from "../../lib/shapeNoun";
 
 function openSeriesProperties(doc: Document, channel: number, boxLabel?: string): void {
   const row = doc.getElementById(`series-style-${channel}`) as HTMLDetailsElement | null;
@@ -261,7 +262,7 @@ export default function PlotObjectsCard() {
         <div key={shape.id} className="qz-meta-row" style={{ display: "flex", alignItems: "center", gap: 3 }}>
           <input
             type="checkbox"
-            aria-label={`Select ${shape.kind} shape`}
+            aria-label={`Select ${shapeNoun(shape.kind)} shape`}
             checked={selection.has(shapeKey(shape.id))}
             onChange={() => toggleObject(shapeKey(shape.id))}
           />
@@ -270,7 +271,7 @@ export default function PlotObjectsCard() {
             aria-pressed={selectedShapeId === shape.id}
             onClick={() => { setSelection(new Set([shapeKey(shape.id)])); setSelectedAnnotationId(null); setSelectedShapeId(shape.id); }}
             style={{ flex: 1, textAlign: "left" }}
-          >{shape.kind}</button>
+          >{shapeNoun(shape.kind)}</button>
           <IconButton label={`Duplicate shape ${si + 1}`} description="Duplicate" onClick={() => { const { id: _id, ...copy } = shape; addShape(copy); }}>⧉</IconButton>
           <IconButton label={`Shape ${si + 1} properties`} description="Properties" onClick={() => { setSelectedShapeId(shape.id); setStatus("Shape selected; edit it in Shapes below"); }}>⚙</IconButton>
           <IconButton label={`Delete shape ${si + 1}`} description="Delete" onClick={() => removeShape(shape.id, true)}>×</IconButton>
