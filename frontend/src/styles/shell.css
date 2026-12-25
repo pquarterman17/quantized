@@ -764,7 +764,7 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
 .qzk-ds-path { font-size: var(--type-nano); color: var(--text-faint); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Inspector breadcrumb (sub-item 2) — the active dataset's folder path. */
-.qzk-ds-breadcrumb { padding: 4px 6px; font-size: var(--type-nano); font-family: var(--font-mono); color: var(--text-faint); border-bottom: 1px solid var(--border-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qzk-ds-breadcrumb { flex: none; padding: 4px 6px; font-size: var(--type-nano); font-family: var(--font-mono); color: var(--text-faint); border-bottom: 1px solid var(--border-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Figures section (item 18): one restorable plot-state snapshot per row.
    `.qzk-fig-row` wraps this button plus its trailing rename/preview/
