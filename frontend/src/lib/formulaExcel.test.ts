@@ -54,6 +54,16 @@ describe("function names against Excel's", () => {
       expect([t, typedFormulaProblem(t)]).toEqual([t, null]);
   });
 
+  it("refuses a mis-cased condition with <>, which counts blank cells in Excel", () => {
+    for (const t of ['COUNTIF(A, "<>0")', 'SUMIF(A, "<>0", B)', "Averageif(A, '<> 0', B)", 'MINIFS(B, A, "<>0")']) expect([t, typedFormulaProblem(t)]).toEqual([t, expect.stringContaining("blank cells in Excel")]);
+    for (const t of ['countif(A, "<>0")', 'COUNTIF(A, ">0")', 'IF(A > 0, countif(B, "<>0"), 1)']) expect([t, typedFormulaProblem(t)]).toEqual([t, null]);
+  });
+
+  it("gives advice for FLOOR that lands on Excel's step", () => {
+    expect(EXCEL_DIFFERS.floor).toContain("floor(round(x / step, 9)) * step");
+    for (const [x, step, excel] of [[0.3, 0.1, 0.3], [0.7, 0.1, 0.7], [7, 3, 6], [-7, -3, -6], [-7, 3, -9]]) expect(Math.floor(MATH_FUNCS.round(x / step, 9)) * step).toBeCloseTo(excel, 12);
+  });
+
   it("knows the argument limit of every element-wise function", () => {
     const variadic = new Set(["min", "max", "hypot", "choose", "complex", "polar", ...Object.keys(ROW_FUNCS)]);
     for (const table of [FUNCS, MATH_FUNCS, DATE_FUNCS, DIST_FUNCS, WAVE2_FUNCS, REAL_COMPLEX_FUNCS])

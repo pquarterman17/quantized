@@ -18,7 +18,7 @@ const DATE = (name: string): string =>
 export const EXCEL_DIFFERS: Readonly<Record<string, string>> = {
   log: "LOG(x) is base 10 in Excel: type log10(x), or log(x) for the natural logarithm",
   atan2: "ATAN2 takes x first in Excel: here it is atan2(y, x)",
-  floor: "FLOOR(x, step) rounds to a multiple in Excel: type floor(x / step) * step, or floor(x) for a whole number",
+  floor: "FLOOR(x, step) rounds to a multiple in Excel: type floor(round(x / step, 9)) * step, or floor(x) for a whole number",
   round: "ROUND takes halves away from zero in Excel: round(x, n) here takes them to the even digit",
   percentile: "PERCENTILE takes 0 to 1 in Excel: type percentile(A, p) with p from 0 to 100",
   tinv: "TINV is two-tailed in Excel: for TINV(p, df) type tinv(1 - p / 2, df)",
@@ -71,9 +71,10 @@ function differs(name: string): string | undefined {
 
 interface Call {
   name: string;
-  /** Arguments written, and whether one holds a `*` or `?` in quotes. */
+  /** Arguments written, whether one holds a `*` or `?` in quotes, and whether one is a quoted `<>` condition. */
   args: number;
   wildcard: boolean;
+  notEqual: boolean;
 }
 
 /** Every call of `expr`, read without the tokenizer (a cell formula's `Sheet!A1` is not in its language). */
@@ -95,7 +96,8 @@ function calls(expr: string): Call[] {
     }
     if (call && call.args === 0) call.args = 1;
     if (quoted && /[*?]/.test(quoted)) for (const c of open) if (c) c.wildcard = true;
-    if (name) open.push({ name, args: 0, wildcard: false });
+    if (quoted && call && /^.\s*<>/.test(quoted)) call.notEqual = true;
+    if (name) open.push({ name, args: 0, wildcard: false, notEqual: false });
     else if (bracket) open.push(null);
   }
   return out;
@@ -103,13 +105,14 @@ function calls(expr: string): Call[] {
 
 /** Why the formula being typed is refused, in one line, or null. */
 export function typedFormulaProblem(expr: string): string | null {
-  for (const { name, args, wildcard } of calls(expr)) {
+  for (const { name, args, wildcard, notEqual } of calls(expr)) {
     const line = differs(name);
     if (line) return line;
     const key = name.toLowerCase();
     const most = MAX_ARGS.get(key);
     if (most !== undefined && args > most) return `${key}() takes ${most === 1 ? "one argument" : `at most ${most} arguments`} here, not ${args}`;
     if (name !== key && wildcard && CONDITIONAL.has(key)) return `${name}() has no wildcards here: * and ? are read as they are written`;
+    if (name !== key && notEqual && CONDITIONAL.has(key)) return `${name}() with "<>" counts blank cells in Excel: type ${key}(…) to leave blanks out`;
   }
   return null;
 }

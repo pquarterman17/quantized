@@ -17,8 +17,8 @@ __all__ = ["canonical_calls", "excel_line", "extra_arguments", "unknown_call"]
 _EXCEL_DIFFERS = {
     "log": "LOG(x) is base 10 in Excel: type log10(x), or log(x) for the natural logarithm",
     "atan2": "ATAN2 takes x first in Excel: here it is atan2(y, x)",
-    "floor": "FLOOR(x, step) rounds to a multiple in Excel: type floor(x / step) * step, "
-    "or floor(x) for a whole number",
+    "floor": "FLOOR(x, step) rounds to a multiple in Excel: "
+    "type floor(round(x / step, 9)) * step, or floor(x) for a whole number",
     "round": "ROUND takes halves away from zero in Excel: round(x, n) here takes them to the "
     "even digit",
     "tinv": "TINV is two-tailed in Excel: for TINV(p, df) type tinv(1 - p / 2, df)",
@@ -29,12 +29,23 @@ _EXCEL_DIFFERS = {
     "bessely": "BESSELY takes x first in Excel: here it is bessely(n, x)",
 }
 
-#: ``formulaExcel.ts``'s MAX_ARGS, for the functions a map formula is likely to use.
+#: ``formulaExcel.ts``'s MAX_ARGS: the element-wise functions, which ignore what follows
+#: (``tests/test_column_formula_case.py`` holds the two tables equal).
 _MAX_ARGS = {
-    **dict.fromkeys(
-        "sin cos tan asin acos atan arcsin arccos arctan sinh cosh tanh exp log ln log10 log2 "
-        "sqrt abs sign erf erfc gamma lgamma".split(), 1),
-    **dict.fromkeys("atan2 floor ceil pow round".split(), 2),
+    name: most
+    for most, names in {
+        1: """sin cos tan asin acos atan arcsin arccos arctan sinh cosh tanh exp log ln log10 log2
+            sqrt abs sign erf erfc gamma lgamma year month day hour minute second weekday dayofyear
+            quarter norminv re real im imag arg angle conj sinc todb fromdb degrees radians trunc
+            fact isnan cbrt expm1 log1p erfinv erfcinv digamma""",
+        2: """atan2 floor ceil pow round normcdf tpdf tinv chi2pdf chi2inv exppdf expinv poisspdf
+            poisscdf heaviside mod combin permut gcd lcm ifnan beta lbeta besselj bessely""",
+        3: """weeknum normpdf tcdf chi2cdf fpdf finv gampdf gaminv betapdf betainv lognpdf logninv
+            wblpdf wblinv expcdf binopdf binocdf clamp between wrap""",
+        4: "fcdf gamcdf betacdf logncdf wblcdf",
+        6: "make_date",
+    }.items()
+    for name in names.split()
 }
 
 _QUOTED_OR_CALL = re.compile(
@@ -67,7 +78,8 @@ def extra_arguments(expr: str) -> str | None:
     """A call of ``expr`` with more arguments than its function takes, in words.
     Only for a formula being typed: saved ones evaluate as they always did."""
     open_: list[list[object]] = []  # [name or "", commas]
-    for m in re.finditer(r"([A-Za-z_]\w*)[ \t]*\(|(\()|(\))|(,)", expr, re.ASCII):
+    part = r"""(?:"[^"]*"?|'[^']*'?)|([A-Za-z_]\w*)[ \t]*\(|(\()|(\))|(,)"""
+    for m in re.finditer(part, expr, re.ASCII):
         name, bracket, close, comma = m.groups()
         if name or bracket:
             open_.append([(name or "").lower(), 1])
