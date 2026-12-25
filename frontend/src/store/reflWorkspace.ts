@@ -19,7 +19,7 @@ import {
   renameLayer,
   reorderLayer,
 } from "../lib/reflWsLayerOps";
-import { syncDomain } from "../lib/reflWsDomain";
+import { isDomain, syncDomain } from "../lib/reflWsDomain";
 
 export const MAX_SAMPLES = 8;
 
@@ -155,7 +155,7 @@ export const useReflWorkspace = create<ReflWorkspaceState>((set, get) => {
 // model, whichever path it takes (an action, a loaded record, fitted values written back), is followed by that
 // derivation, so the copy can never disagree with the first stack. `syncDomain` returns the same model when it already does.
 useReflWorkspace.subscribe((state, prev) => {
-  if (state.model === prev.model || !state.model?.mixture?.domain) return;
+  if (state.model === prev.model || !state.model || !isDomain(state.model)) return;
   const next = syncDomain(state.model);
   if (next !== state.model) useReflWorkspace.setState({ model: next });
 });

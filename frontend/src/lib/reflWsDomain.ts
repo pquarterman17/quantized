@@ -11,6 +11,9 @@
 //   keeps only the factor, the angle and the share. A layer added to the first stack appears in the copy; a layer removed
 //   takes its copy with it; regrouping the first stack regroups the copy. Nothing in the copy can drift from the first stack.
 //
+// With `mixture.own` instead (lib/reflWsDomainOwn.ts switches), the copy is structural only: each magnetic layer of the second stack keeps its own
+// magnetic SLD and angle. A layer that becomes magnetic starts at factor x the first stack's value and the domain's angle, held.
+//
 // Constraints a user wrote about the second stack (`B.L2.mangle = ...`) are followed to the layer they named.
 
 import { remapSecondRefs } from "./reflWsLayerOps";
@@ -28,9 +31,12 @@ export const DOMAIN_MOMENT: WsMoment = { scale: { value: 0.9, vary: true, min: -
 export const MOMENT_RANGE = { scale: [-1, 1], angle: [-90, 90] } as const;
 const TIED = ["thickness", "sld", "isld", "roughness", "msld"] as const;
 
-export const isDomainTie = (c: WsConstraint): boolean => c.id.startsWith(DOMAIN_TIE);
-export const isDomain = (m: WsModel): boolean => m.mixture?.domain === true;
-const twin = (id: string): string => `dom-${id}`;
+/** Own-profile ties are named as an ordinary second stack's, which is what a release without that mode takes them for. */
+export const OWN_TIE = "mix-tie-dom-";
+export const isDomainTie = (c: WsConstraint): boolean => c.id.startsWith(DOMAIN_TIE) || c.id.startsWith(OWN_TIE);
+export const isDomainMix = (mix: WsMixture | null | undefined): boolean => mix?.domain === true || mix?.own !== undefined;
+export const isDomain = (m: WsModel): boolean => isDomainMix(m.mixture);
+export const twin = (id: string): string => `dom-${id}`;
 const fixed = (p: WsParam): WsParam => (p.vary ? { ...p, vary: false } : p);
 
 function copyLayer(l: WsLayer): WsLayer {
@@ -54,11 +60,11 @@ function copyLayer(l: WsLayer): WsLayer {
 
 /** The ties that make the second stack the first one's twin: one constraint per layer field (a field the request does
  *  not carry is skipped when it compiles), and the top roughness of each repeat group that has one. */
-export function domainTies(first: readonly WsLayer[], repeats: readonly WsRepeat[] | undefined): WsConstraint[] {
+export function domainTies(first: readonly WsLayer[], repeats: readonly WsRepeat[] | undefined, own?: readonly string[]): WsConstraint[] {
   const out: WsConstraint[] = [];
-  const add = (target: string, expr: string): number => out.push({ id: `${DOMAIN_TIE}${target}`, target, expr });
+  const add = (target: string, expr: string): number => out.push({ id: `${own ? OWN_TIE : DOMAIN_TIE}${target}`, target, expr });
   first.forEach((l, i) => {
-    TIED.forEach((f) => add(`B.L${i}.${f}`, `L${i}.${f}`));
+    TIED.forEach((f) => (f === "msld" && own?.includes(l.id)) || add(`B.L${i}.${f}`, `L${i}.${f}`));
     DEAD_FIELDS.forEach((f) => l[f] && add(`B.L${i}.${f}`, `L${i}.${f}`));
   });
   orderedGroups(first, repeats).forEach(({ group }, k) => {
@@ -73,26 +79,54 @@ export function domainTies(first: readonly WsLayer[], repeats: readonly WsRepeat
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
+/** A magnetic layer of the first stack: one with a moment, or whose moment the fit or a constraint may give it. */
+const magnetic = (m: WsModel, l: WsLayer, i: number): boolean => l.msld.value !== 0 || l.msld.vary || m.constraints.some((c) => !isDomainTie(c) && c.target === `L${i}.msld`);
+
+/** What a layer's own values start as: the scaled copy it has now (factor x the first stack's, at the domain's angle), held. */
+export function ownSeed(l: WsLayer, moment: WsMoment): Pick<WsLayer, "msld" | "mangle"> {
+  const plain = (value: number): WsParam => ({ value, vary: false, min: null, max: null });
+  return { msld: plain(Number((moment.scale.value * l.msld.value).toPrecision(12))), mangle: plain(moment.angle.value) };
+}
+
+/** The own-profile second stack's layers and the ids that have values of their own: kept ones, and newly magnetic ones seeded. */
+function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers: WsLayer[]; own: string[] } {
+  const prev = new Map(mix.layers.map((l) => [l.id, l]));
+  const own: string[] = [];
+  const layers = m.layers.map((l, i) => {
+    const copy = copyLayer(l);
+    const was = prev.get(copy.id);
+    if (had.includes(l.id) && was) {
+      own.push(l.id);
+      return { ...copy, msld: was.msld, mangle: was.mangle };
+    }
+    if (!magnetic(m, l, i)) return copy;
+    own.push(l.id);
+    return { ...copy, ...ownSeed(l, mix.moment ?? DOMAIN_MOMENT) };
+  });
+  return { layers, own };
+}
+
 /** The model with its second stack brought back in line with the first (the same model when it already is, or when the
  *  second stack is not a domain). */
 export function syncDomain(m: WsModel): WsModel {
   const mix = m.mixture;
-  if (!mix?.domain) return m;
-  const layers = m.layers.map(copyLayer);
+  if (!mix || !isDomainMix(mix)) return m;
+  const built = mix.own ? ownLayers(m, mix, mix.own) : null;
+  const layers = built?.layers ?? m.layers.map(copyLayer);
   const repeats = m.repeats?.map((g) => ({ ...g, id: twin(g.id), layerIds: g.layerIds.map(twin), ...(g.topRoughness ? { topRoughness: fixed(g.topRoughness) } : {}), ...(g.drift ? { drift: { on: g.drift.on, thickness: fixed(g.drift.thickness), roughness: fixed(g.drift.roughness) } } : {}) }));
   const user = m.constraints.filter((c) => !isDomainTie(c));
   const at = new Map(layers.map((l, i) => [l.id, i]));
   const followed = same(mix.layers.map((l) => l.id), layers.map((l) => l.id)) ? user : remapSecondRefs(user, (i) => at.get(mix.layers[i]?.id ?? "") ?? null);
-  const constraints = [...followed, ...domainTies(m.layers, m.repeats)];
+  const constraints = [...followed, ...domainTies(m.layers, m.repeats, built?.own)];
   const { repeats: _old, ...rest } = mix;
   const moment = mix.moment ?? DOMAIN_MOMENT;
-  if (same(mix.layers, layers) && same(mix.repeats, repeats) && same(m.constraints, constraints) && mix.moment) return m;
-  return { ...m, mixture: { ...rest, layers, moment, ...(repeats?.length ? { repeats } : {}) }, constraints };
+  if (same(mix.layers, layers) && same(mix.repeats, repeats) && same(m.constraints, constraints) && same(mix.own, built?.own) && mix.moment) return m;
+  return { ...m, mixture: { ...rest, layers, moment, ...(built ? { own: built.own } : {}), ...(repeats?.length ? { repeats } : {}) }, constraints };
 }
 
 /** Turn the second stack on as a domain of the first (`kept`: the domain the user set aside, with its factor, angle and share). */
 export function startDomain(m: WsModel, kept?: WsMixture | null): WsModel {
-  const mixture: WsMixture = kept?.domain ? kept : { layers: [], fraction: { ...DOMAIN_SHARE }, moment: { scale: { ...DOMAIN_MOMENT.scale }, angle: { ...DOMAIN_MOMENT.angle } }, domain: true };
+  const mixture: WsMixture = kept && isDomainMix(kept) ? kept : { layers: [], fraction: { ...DOMAIN_SHARE }, moment: { scale: { ...DOMAIN_MOMENT.scale }, angle: { ...DOMAIN_MOMENT.angle } }, domain: true };
   return syncDomain({ ...m, mixture });
 }
 
@@ -116,8 +150,11 @@ export function setMoment(m: WsModel, which: "scale" | "angle", patch: Partial<W
   return { ...m, mixture: { ...mix, moment: { ...(mix.moment ?? DOMAIN_MOMENT), [which]: next } } };
 }
 
+export const OWN_ONE_SET = "Own magnetic profile works with one data set only: use Scaled copy to fit several together.";
+
 /** Why a first stack cannot have a domain copy (null when it can). A graded layer would be copied as a flat one: a different stack. */
 export function domainProblem(m: WsModel): string | null {
   if (!isDomain(m)) return null;
-  return m.layers.some((l, i) => i > 0 && i < m.layers.length - 1 && l.graded) ? "A graded layer cannot have a magnetic-domain copy: make it a plain layer or turn the second stack off." : null;
+  if (m.layers.some((l, i) => i > 0 && i < m.layers.length - 1 && l.graded)) return "A graded layer cannot have a magnetic-domain copy: make it a plain layer or turn the second stack off.";
+  return m.mixture?.own && m.data.some((d) => !d.off && d.sample !== "S1") ? OWN_ONE_SET : null;
 }

@@ -8,7 +8,7 @@
 // ON again restores that stash, so an entered second stack is never thrown away by a click.
 
 import type { LayerField, WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "../../../lib/reflWsModel";
-import { isDomainTie, setMoment, startDomain } from "../../../lib/reflWsDomain";
+import { isDomainMix, isDomainTie, setMoment, startDomain } from "../../../lib/reflWsDomain";
 import { remapSecondRefs, deleteLayer, insertLayer, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
 
 export type MixtureStart = "bare" | "copy" | "domain";
@@ -44,7 +44,7 @@ export function startSecond(m: WsModel, how: MixtureStart): WsMixture {
 /** Turn the mixture on: the stash if the user had one, else a fresh second stack; its default ties come with it. */
 export function enableMixture(m: WsModel, stash: WsMixture | null, how: MixtureStart): WsModel {
   if (m.mixture) return m;
-  if (stash?.domain || (!stash && how === "domain")) return startDomain(m, stash);
+  if (isDomainMix(stash) || (!stash && how === "domain")) return startDomain(m, stash);
   const mixture = stash ?? startSecond(m, how === "copy" ? "copy" : "bare");
   const ties = mixtureDefaultTies(m.layers.length, mixture.layers.length);
   const own = new Set(m.constraints.map((c) => c.target));
@@ -61,7 +61,7 @@ export function disableMixture(m: WsModel): { model: WsModel; stash: WsMixture |
 const withSecond = (m: WsModel, mix: WsMixture | null, constraints = m.constraints): WsModel => (mix ? { ...m, mixture: mix, constraints } : m);
 
 /** The second stack of a magnetic domain is derived from the first (lib/reflWsDomain.ts): only its moment and share are its own. */
-const derived = (m: WsModel): boolean => m.mixture?.domain === true;
+const derived = (m: WsModel): boolean => isDomainMix(m.mixture);
 
 export function patchSecond(m: WsModel, layerId: string, field: LayerField, patch: Partial<WsParam>): WsModel {
   if (!m.mixture || derived(m)) return m;
@@ -118,6 +118,10 @@ export function loadSecond(m: WsModel, layers: WsLayer[]): WsModel {
 /** A loaded first stack (a slabs file) with the second stack the model already had: its default ties follow the new rows, and a magnetic domain is copied from the new layers. */
 export function withSecondKept(loaded: WsModel, kept: WsModel): WsModel {
   if (!kept.mixture) return { ...loaded, data: kept.data };
-  if (kept.mixture.domain) return startDomain({ ...loaded, data: kept.data, mixture: kept.mixture, constraints: [] });
+  if (isDomainMix(kept.mixture)) {
+    // Another stack: values of an own magnetic profile (and what was set aside) belong to the old rows.
+    const { ownKept: _k, aside: _a, ...mix } = kept.mixture;
+    return startDomain({ ...loaded, data: kept.data, mixture: { ...mix, ...(mix.own ? { own: [], layers: [] } : {}) }, constraints: [] });
+  }
   return { ...loaded, data: kept.data, mixture: kept.mixture, constraints: mixtureDefaultTies(loaded.layers.length, kept.mixture.layers.length) };
 }

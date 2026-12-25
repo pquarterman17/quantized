@@ -3,7 +3,7 @@
 // from. Read-side validation only (the write side is the shared `encodeStored`).
 // A record that fails here is skipped like any malformed record.
 
-import type { SampleId, WsConstraint, WsLayer, WsModel, WsMoment, WsParam, WsRepeat, WsSample } from "../../../lib/reflWsModel";
+import type { SampleId, WsConstraint, WsLayer, WsMixture, WsModel, WsMoment, WsParam, WsRepeat, WsSample } from "../../../lib/reflWsModel";
 import { spanOf } from "../../../lib/reflWsRepeat";
 import type { SplineMethod } from "../../../lib/api/reflectivity";
 import { Bad, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
@@ -124,6 +124,23 @@ function repeatGroups(v: unknown, layers: WsLayer[]): WsRepeat[] | undefined {
 const MIX_KEYS = ["fraction", "moment_scale", "moment_angle"] as const;
 const SET_KEYS = ["scale", "background", "theta_offset", "sample_broadening"] as const;
 
+/** What a domain remembers of its other mode: values and constraints set aside (never read by a fit, so what cannot be read is dropped). */
+function remembered(v: Record<string, unknown>): Pick<WsMixture, "ownKept" | "aside"> {
+  const { ownKept: k, aside: a } = v;
+  const kept = isObj(k) ? optional(() => Object.fromEntries(Object.entries(k).map(([id, c]) => [id, isObj(c) ? { msld: param(c.msld), mangle: param(c.mangle) } : bad()]))) : undefined;
+  const aside = isObj(a) ? optional(() => ({ layers: list(a.layers, (x) => need(str(x), "layer id")), constraints: list(a.constraints, constraint) })) : undefined;
+  return { ...(kept ? { ownKept: kept } : {}), ...(aside ? { aside } : {}) };
+}
+
+const bad = (): never => {
+  throw new Bad("kept");
+};
+
+/** A domain with its own magnetic profile. */
+function ownFields(v: Record<string, unknown>, stored: WsMoment | null): Pick<WsMixture, "own" | "moment" | "ownKept" | "aside"> {
+  return { own: list(v.own, (x) => need(str(x), "layer id")), ...(stored ? { moment: stored } : {}), ...remembered(v) };
+}
+
 /** The stored model, or throws `Bad`. */
 export function decodeWsModel(v: unknown): WsModel {
   if (!isObj(v) || v.engine !== "collinear") throw new Bad("ws model");
@@ -184,9 +201,11 @@ export function decodeWsModel(v: unknown): WsModel {
     const second = list(v.mixture.layers, layer);
     const repeats = repeatGroups(v.mixture.repeats, second);
     const base = { layers: second, fraction: param(v.mixture.fraction), ...(repeats ? { repeats } : {}) };
-    if (v.mixture.domain === true) {
+    if (Array.isArray(v.mixture.own)) {
+      out.mixture = { ...base, ...ownFields(v.mixture, moment(v.mixture.moment)) };
+    } else if (v.mixture.domain === true) {
       const opened = openDomain(base, moment(v.mixture.moment));
-      out.mixture = opened.mixture;
+      out.mixture = { ...opened.mixture, ...(opened.ordinary ? {} : remembered(v.mixture)) };
       if (opened.ordinary) out.constraints = keepDomainTies(out.constraints);
     } else {
       out.mixture = { ...base, ...(typeof v.mixture.note === "string" ? { note: v.mixture.note } : {}) };
