@@ -22,8 +22,8 @@ import { parseWorkspace, serializeWorkspace } from "./lib/workspace";
 import { useRecoveryChoice } from "./store/recoveryChoice";
 import { useApp } from "./store/useApp";
 
-const { offerLateRestore, holdForWelcome } = vi.hoisted(() => ({ offerLateRestore: vi.fn(), holdForWelcome: vi.fn() }));
-vi.mock("./lib/lateRestore", () => ({ offerLateRestore, holdForWelcome }));
+const { offerLateRestore, holdForWelcome, holdQuietly } = vi.hoisted(() => ({ offerLateRestore: vi.fn(), holdForWelcome: vi.fn(), holdQuietly: vi.fn() }));
+vi.mock("./lib/lateRestore", () => ({ offerLateRestore, holdForWelcome, holdQuietly }));
 vi.mock("./commands/recentProjectReopen", () => ({ openRecentProject: vi.fn().mockResolvedValue("opened") }));
 vi.mock("./lib/api", () => ({ fetchBookData: vi.fn() }));
 

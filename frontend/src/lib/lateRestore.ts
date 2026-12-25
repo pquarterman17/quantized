@@ -44,12 +44,12 @@ interface Held {
   appended?: boolean;
 }
 let held: Held | null = null;
-/** An older unanswered session, asked about after the held one. */
+/** An older unanswered session, held after the current one is answered. */
 let older: Held | null = null;
-function offerOlder(): void {
+function holdOlder(): void {
   const next = older;
   older = null;
-  if (next) offerLateRestore(next);
+  if (next) holdQuietly(next);
 }
 /** The held session came from a crash (kept across Append, which re-sets `held`). */
 let heldCrashed = false;
@@ -88,6 +88,14 @@ export function offerLateRestore(picked: Held, carried?: Held): void {
   holdSession(PENDING, picked.at + 1);
   report();
   reofferLateRestore();
+}
+
+/** Hold `picked` without a prompt, right after the user answered another
+ *  question: the status bar's label (and the welcome card) ask when they want. */
+export function holdQuietly(picked: Held): void {
+  setHeld({ workspace: picked.workspace, at: picked.at }, false);
+  holdSession(PENDING, picked.at + 1);
+  report();
 }
 
 const WELCOME_PENDING = "The previous session was not reopened: restore it from the welcome screen, or click to choose Append, Replace or Discard";
@@ -141,7 +149,7 @@ export async function replaceRecovered(): Promise<boolean> {
   autosaveRestoreSettled();
   report();
   toast("Replaced the workspace with the recovered previous session (Ctrl+Z undoes it)", "info");
-  offerOlder();
+  holdOlder();
   return true;
 }
 
@@ -161,7 +169,7 @@ export async function discardRecovered(): Promise<boolean> {
   autosaveRestoreSettled();
   report();
   toast("Discarded the recovered previous session", "info");
-  offerOlder();
+  holdOlder();
   return true;
 }
 

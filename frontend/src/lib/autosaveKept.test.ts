@@ -69,6 +69,11 @@ describe("a waiting autosave is kept", () => {
     await new Promise((r) => setTimeout(r, 20));
     p = await page(backend);
     await p.late.replaceRecovered();
+    // Held for the status bar's label, not asked on top of the answer just given.
+    expect(p.held.getState().held?.names).toEqual(["A"]);
+    expect(p.autosave.autosaveHealth().restoreError).toContain("waiting");
+    const { useToasts } = await import("../store/toasts");
+    expect(useToasts.getState().toasts.filter((t) => t.actions?.length)).toEqual([]);
     for (let i = 0; i < 3; i++) await p.autosave.saveAutosave({ datasets: [ds("C" + i)] } as never, Date.now() + i);
     expect(await names(backend, p.ws)).toContain("A");
   });
@@ -92,6 +97,9 @@ describe("a waiting autosave is kept", () => {
     expect(p.rec.getState().pending?.workspace.datasets[0]?.name).toBe("A");
     const { applyCancelRecovery } = await import("./applyRecoveryChoice");
     applyCancelRecovery();
+    await vi.waitFor(() => expect(p.held.getState().held?.names).toEqual(["A"]));
+    const { useToasts } = await import("../store/toasts");
+    expect(useToasts.getState().toasts.filter((t) => t.actions?.length)).toEqual([]);
     await p.autosave.saveAutosave({ datasets: [ds("P")] } as never, Date.now());
     p.stop();
     p = await page(backend, "reopen");

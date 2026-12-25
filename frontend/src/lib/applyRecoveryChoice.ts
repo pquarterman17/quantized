@@ -12,10 +12,11 @@ import { autosaveHealth } from "./autosave";
 import { autosaveRestoreSettled } from "./autosavePins";
 import { replaceWorkspace } from "./openWorkspaceReplace";
 
-/** Declined, not discarded: the candidate stays one click away. */
+/** Declined, not discarded: the candidate stays one click away (the
+ *  status bar's label), with no second prompt on top of the answer. */
 async function keepOffering(prompt: RecoveryPrompt): Promise<void> {
   const late = await import("./lateRestore");
-  late.offerLateRestore({ workspace: prompt.workspace, at: prompt.autosaveAt });
+  late.holdQuietly({ workspace: prompt.workspace, at: prompt.autosaveAt });
 }
 
 /** "Recover autosaved work" — load the autosave candidate into the live
