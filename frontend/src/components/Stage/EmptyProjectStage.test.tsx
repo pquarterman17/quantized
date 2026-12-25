@@ -28,18 +28,18 @@ describe("EmptyProjectStage", () => {
     expect(imp).toHaveAttribute("aria-keyshortcuts", expect.stringMatching(/^(Control|Meta)\+O$/));
     expect(imp).toHaveTextContent(/(Ctrl\+|⌘)O/); // shown visibly (UX-Q: "Ctrl+O" off macOS)
     expect(screen.getByRole("button", { name: "Paste from clipboard" })).toHaveAttribute("aria-keyshortcuts");
-    expect(screen.getByRole("button", { name: "Open workspace (.dwk)…" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open project…" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add demo dataset" })).toBeInTheDocument();
   });
 
   it("opens with the drop-or-Open prompt and the shortcut that reaches Import (u1)", () => {
     render(<EmptyProjectStage />);
-    expect(screen.getByText(/Drop a data file here, or Open… \((Ctrl\+|⌘)O\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Drop a data file here, or use Import data… \((Ctrl\+|⌘)O\)/)).toBeInTheDocument();
   });
 
   it("Open runs the open-workspace command's body", () => {
     render(<EmptyProjectStage />);
-    fireEvent.click(screen.getByRole("button", { name: "Open workspace (.dwk)…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open project…" }));
     expect(runOpen).toHaveBeenCalledTimes(1);
   });
 
@@ -56,10 +56,10 @@ describe("EmptyProjectStage", () => {
     expect(useApp.getState().datasets[0].name).toMatch(/^demo-\d+\.dat$/);
   });
 
-  it("Import wizard opens the wizard", () => {
+  it("Import with options opens the wizard", () => {
     useApp.setState({ importWizardOpen: false } as never);
     render(<EmptyProjectStage />);
-    fireEvent.click(screen.getByRole("button", { name: "Import wizard…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import with options…" }));
     expect(useApp.getState().importWizardOpen).toBe(true);
   });
 

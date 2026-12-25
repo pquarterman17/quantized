@@ -53,7 +53,7 @@ describe("export names the revision it wrote", () => {
     expect(statuses.at(-1)).toMatch(/^exported scan\.pdf/);
   });
 
-  it("a plot change while the file renders does not change what was exported or what is reported", async () => {
+  it("a graph change while the file renders does not change what was exported or what is reported", async () => {
     const shown = doc("As previewed");
     const statuses: string[] = [];
     let release!: () => void;
@@ -70,8 +70,8 @@ describe("export names the revision it wrote", () => {
   });
 });
 
-describe("a preview that follows the plot says so", () => {
-  it("an unedited session refreshes onto the live plot and the notice names the new revision", () => {
+describe("a preview that follows the graph says so", () => {
+  it("an unedited session refreshes onto the live graph and the notice names the new revision", () => {
     const before = doc("Old");
     const now = doc("Newer");
     live.doc = now;
@@ -79,7 +79,7 @@ describe("a preview that follows the plot says so", () => {
     rebaseFigurePublicationOnLive();
     const refreshed = useApp.getState().figurePublicationSession!.draft;
     expect(refreshed.plot.view.plotTitle).toBe("Newer");
-    expect(useApp.getState().status).toMatch(/preview refreshed.*plot changed/i);
+    expect(useApp.getState().status).toMatch(/preview refreshed.*graph changed/i);
     expect(useApp.getState().status).toContain(`revision ${figureRevision(refreshed)}`);
     expect(useApp.getState().status).not.toContain(figureRevision(before));
   });

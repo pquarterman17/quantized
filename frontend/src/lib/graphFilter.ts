@@ -52,7 +52,7 @@ export function planViewFilter(s: RebindState & { xLim: HalfLim | null; yLim: Ha
     if (!b) return { ok: false, why: "A curve has no sheet of its own to filter." };
     const xCol = b.xKey === null ? -1 : b.xKey;
     const seen = bySource.get(b.datasetId);
-    if (seen && seen.xCol !== xCol) return { ok: false, why: "One sheet is drawn against two different X columns: filter it in the Data Filter window." };
+    if (seen && seen.xCol !== xCol) return { ok: false, why: "One sheet is drawn against two different X columns: filter it in the Filter window." };
     bySource.set(b.datasetId, { xCol, yCol: b.yKey });
   }
   const edits: FilterEdit[] = [];

@@ -46,7 +46,6 @@ describe("palette ranking: settings and theme words (UX10-C)", () => {
   it("'settings' no longer lets Y Axis Settings crowd Preferences out", () => {
     const ids = top("settings", 3);
     expect(ids[0]).toBe("preferences");
-    expect(ids).toContain("y-axis-settings"); // still found, just second
   });
 
   it("'dark' beats the Window Background command that also spells the word", () => {

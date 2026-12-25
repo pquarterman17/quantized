@@ -1,4 +1,4 @@
-// Wave 53, the labels of one curve, through the real popup: a double-click on the curve opens Plot details, "Labels" is changed, OK applies
+// Wave 53, the labels of one curve, through the real popup: a double-click on the curve opens Format curves, "Labels" is changed, OK applies
 // it as ONE undo step; the layout and the export request carry it, and a plot-wide setting of an older file is the default of the curve.
 
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -56,7 +56,7 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
@@ -65,7 +65,7 @@ const select = (label: string, value: string) => fireEvent.change(screen.getByLa
 
 const labels = (ch = 0) => useApp.getState().seriesStyles[ch]?.labels;
 
-describe("Plot details: the Labels tab", () => {
+describe("Format curves: the Labels tab", () => {
   it("is off by default; choosing what, which rows, format, place, size, colour and angle is one undo step and reaches the layout", async () => {
     await openByDoubleClick(0);
     tab("Labels");

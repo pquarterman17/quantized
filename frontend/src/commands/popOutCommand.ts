@@ -1,4 +1,4 @@
-// Window > "Move this tool to its own window" / "Bring this tool back": the keyboard and menu twin of the title-bar
+// Window > "Pop out to desktop window" / "Bring this tool back": the keyboard and menu twin of the title-bar
 // button, acting on the tool window the user last worked in (the menu itself holds focus while it is open, so the
 // tool is remembered from the last press or focus inside one). Plots, Data, Analysis and the Library stay (steps 5, 9).
 
@@ -43,8 +43,8 @@ export function buildPopOutCommands(): Action[] {
       id: "window-popout",
       group: "Window",
       section: "Active window",
-      label: "Move this tool to its own window",
-      labelFn: () => (out() ? "Bring this tool back" : "Move this tool to its own window"),
+      label: "Pop out to desktop window",
+      labelFn: () => (out() ? "Bring this tool back" : "Pop out to desktop window"),
       description: "Show the tool you are working in as a separate desktop window, for example on a second monitor; the same command brings it back where it was.",
       keywords: "pop out separate window second monitor detach undock bring back tool style",
       disabled: () => last === null || (!out() && !canPopOut()),

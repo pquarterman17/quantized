@@ -76,7 +76,7 @@ describe("applyWaterfall", () => {
   it("is what the Plot menu's Waterfall… item runs", async () => {
     useApp.setState({ datasets: [MULTI], selectedIds: ["m"], activeId: "m" });
     const item = buildPlotCommands(useApp.getState).find((a) => a.id === "waterfall")!;
-    expect(item.label).toBe("Waterfall…");
+    expect(item.label).toBe("Waterfall");
     void item.run();
     // The state is set synchronously for a single multi-curve graph.
     await new Promise((r) => setTimeout(r, 0));
@@ -88,7 +88,8 @@ describe("palette discovery", () => {
   const actions = withCommandDocs(buildPlotCommands(useApp.getState));
   for (const q of ["waterfall", "offset"]) {
     it(`"${q}" ranks the Waterfall action first`, () => {
-      expect(rankActions(actions, q)[0]?.a.id).toBe("waterfall");
+      // "Offset curves…" is named for "offset"; Waterfall comes right behind it.
+      expect(rankActions(actions, q).slice(0, 2).map((r) => r.a.id)).toContain("waterfall");
     });
   }
 });

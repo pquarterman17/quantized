@@ -72,7 +72,7 @@ export function withLiveText(
   const filled = axes.flat.slots.filter((s) => s.n > 0);
   const drawn = filled.map((s) => channelOf(s.key));
   // per-channel plots only (slot keys `ch:<channel>`), and exactly the groups the draw has
-  if (n < 1 || drawn.length !== n || drawn.some(Number.isNaN) || axes.flat.slots.some((s) => Number.isNaN(channelOf(s.key)))) return withPageMarks(draw, live, dsId, { legend: null, legendNote: live.legendBind ? "The page's colour legend is not drawn: the plot is not one box per column" : null }, [], []);
+  if (n < 1 || drawn.length !== n || drawn.some(Number.isNaN) || axes.flat.slots.some((s) => Number.isNaN(channelOf(s.key)))) return withPageMarks(draw, live, dsId, { legend: null, legendNote: live.legendBind ? "The page's colour legend is not drawn: the graph is not one box per column" : null }, [], []);
   const metas = columnMetaList(data);
   const out: Record<string, unknown> = {};
   if (live.labelRow) {

@@ -41,7 +41,7 @@ function comparable(text: string): Doc {
 
 async function save(page: Page): Promise<string> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByText("Save project as…", { exact: true }).click()]);
   return (await download.path())!;
 }
 
@@ -70,7 +70,7 @@ test("a saved project reopens in a fresh browser as the same document", async ({
   const fresh = await (await browser.newContext()).newPage();
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), first);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), first);
   await waitForDatasetCount(fresh, 1);
   const second = await save(fresh);
   expect(comparable(readFileSync(second, "utf8"))).toEqual(comparable(readFileSync(first, "utf8")));
@@ -99,7 +99,7 @@ test("ignoring the offer and working on deletes nothing", async ({ page }) => {
   await expect.poll(() => autosaveHolds(page, "cooled in 1 T"), { timeout: 15_000 }).toBe(true);
   for (const round of ["one", "two", "three", "four"]) {
     await page.reload();
-    await expect(page.getByRole("button", { name: /Restore last session/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Restore last project/ })).toBeVisible();
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dense-scatter.csv"));
     await waitForDatasetCount(page, 1);
     await page.evaluate((tag) => {

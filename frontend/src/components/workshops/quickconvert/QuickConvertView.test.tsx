@@ -1,4 +1,4 @@
-// The Quick Convert window against a fake backend (lib/api/convertQuick is
+// The Convert files window against a fake backend (lib/api/convertQuick is
 // mocked): guessed type / format / status per file, the three options and their
 // defaults (folder = next to each input, format = Auto, overwrite = off),
 // per-file errors in words, dropped files needing a folder, the chooser's Esc.
@@ -70,7 +70,7 @@ afterEach(() => vi.useRealTimers());
 const A = "/d/scan1.xrdml";
 const B = "/d/run2.dat";
 
-describe("Quick Convert view", () => {
+describe("Convert files view", () => {
   it("lists the launcher's files with the guessed type and format, ready to convert", async () => {
     wire({ prefill: [A, B], previews: { [B]: { kind_label: "Quantum Design magnetometry .dat", format: "csv", outputs: ["run2.dat.csv"] } } });
     render(<QuickConvertView prefill />);

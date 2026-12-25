@@ -181,7 +181,7 @@ describe("rendered controls are named in words (U6)", () => {
     expect(unnamedControls(baseElement), FIX).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Choose drawing tool" }));
     expect(unnamedControls(baseElement), `drawing flyout: ${FIX}`).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Toolbar Options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
     expect(screen.getByRole("menuitemcheckbox", { name: "Group labels" })).toBeInTheDocument();
     expect(unnamedControls(baseElement), `options menu: ${FIX}`).toEqual([]);
   });

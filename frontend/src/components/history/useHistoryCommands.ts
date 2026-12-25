@@ -111,6 +111,7 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
       id: "history-list",
       group: "Edit",
       label: "Undo history…",
+      opensDialog: true,
       paletteOnly: true,
       run: () =>
         void import("../../lib/undoHistory").then((m) => m.openUndoHistory(useApp.getState), () =>

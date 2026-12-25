@@ -3,7 +3,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { lazyRegion } from "../../lib/lazyRegion";
 
 // Only ever rendered after a crash, so its markup is a lazy chunk.
-const WorkspaceFailure = lazyRegion(() => import("./WorkspaceFailure"), "Workspace recovery view");
+const WorkspaceFailure = lazyRegion(() => import("./WorkspaceFailure"), "Recovery view");
 
 interface Props {
   children: ReactNode;
@@ -23,7 +23,7 @@ export default class WorkspaceErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error("Workspace view failed", error, info.componentStack);
+    console.error("View failed", error, info.componentStack);
   }
 
   componentDidUpdate(previous: Props): void {

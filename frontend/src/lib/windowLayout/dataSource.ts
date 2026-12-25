@@ -40,7 +40,7 @@ export interface DataSourceInput {
 }
 
 export const PINNED_GONE = "The pinned dataset was removed, so there is nothing to show until you unpin the window.";
-const NO_PLOT_DATA = "The focused plot shows no dataset; pick one in the Library or focus another plot.";
+const NO_PLOT_DATA = "The focused graph shows no dataset; pick one in the Library or focus another plot.";
 const NO_LIBRARY = "Nothing is selected in the Library; click a dataset there to show its data.";
 
 /** A plot's inputs: the dataset itself, then each live source a multi-dataset

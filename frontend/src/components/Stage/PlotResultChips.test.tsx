@@ -103,9 +103,9 @@ describe("PlotResultChips — gadget chip, fit mode (#33)", () => {
     const props = { integral: null, fwhm: null, onClearIntegral: vi.fn(), onClearFwhm: vi.fn() };
     const { container, rerender } = render(<PlotResultChips {...props} gadget={fakeGadget()} armed />);
     expect(container.querySelector(".qzk-gadget-chip")).not.toBeNull();
-    expect(container.textContent).toContain("Drag on the plot to measure");
+    expect(container.textContent).toContain("Drag on the graph to measure");
     rerender(<PlotResultChips {...props} gadget={fakeGadget({ roi: [1, 3] })} armed />);
-    expect(container.textContent).not.toContain("Drag on the plot to measure");
+    expect(container.textContent).not.toContain("Drag on the graph to measure");
     // Not armed and nothing drawn: still no chip (the existing contract).
     rerender(<PlotResultChips {...props} gadget={fakeGadget()} />);
     expect(container.querySelector(".qzk-result-chips")).toBeNull();
@@ -176,7 +176,7 @@ describe("PlotResultChips — gadget chip, fit mode (#33)", () => {
     const { getByText } = render(
       <PlotResultChips integral={null} fwhm={null} onClearIntegral={vi.fn()} onClearFwhm={vi.fn()} gadget={gadget} />,
     );
-    fireEvent.click(getByText("→ Report"));
+    fireEvent.click(getByText("Add to report"));
     expect(report).toHaveBeenCalledOnce();
   });
 });
@@ -198,7 +198,7 @@ describe("PlotResultChips — ROI gadget family, other modes (#34)", () => {
     expect(container.textContent).toContain("area");
     expect(container.textContent).toContain("centroid");
     expect(queryByText("Commit")).toBeNull();
-    expect(getByText("→ Report")).toBeInTheDocument();
+    expect(getByText("Add to report")).toBeInTheDocument();
   });
 
   it("stats mode shows N/mean/sd/min/max", () => {
@@ -227,7 +227,7 @@ describe("PlotResultChips — ROI gadget family, other modes (#34)", () => {
     );
     expect(container.textContent).toContain("extremum");
     expect(queryByText("Commit")).toBeNull();
-    expect(queryByText("→ Report")).toBeNull();
+    expect(queryByText("Add to report")).toBeNull();
   });
 
   it("fft mode shows N/window and a '→ Spectrum' commit button, no Report", () => {
@@ -242,7 +242,7 @@ describe("PlotResultChips — ROI gadget family, other modes (#34)", () => {
       <PlotResultChips integral={null} fwhm={null} onClearIntegral={vi.fn()} onClearFwhm={vi.fn()} gadget={gadget} />,
     );
     expect(container.textContent).toContain("hanning");
-    expect(queryByText("→ Report")).toBeNull();
+    expect(queryByText("Add to report")).toBeNull();
     fireEvent.click(getByText("→ Spectrum"));
     expect(commit).toHaveBeenCalledOnce();
   });
@@ -260,7 +260,7 @@ describe("PlotResultChips — ROI gadget family, other modes (#34)", () => {
     expect(container.textContent).toContain("slope");
     expect(container.textContent).toContain("A (1, 10) B (3, 30)"); // both cursors' x and y, not only the differences
     expect(queryByText("Commit")).toBeNull();
-    expect(queryByText("→ Report")).toBeNull();
+    expect(queryByText("Add to report")).toBeNull();
   });
 
   it("says the pair is the nearest sample's own (x, y) only when a cursor sits between samples", () => {

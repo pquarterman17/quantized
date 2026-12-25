@@ -67,7 +67,8 @@ test("Origin worksheet grid: new workbook, typing, headers, columns, rows, paste
 
   // File > New workbook opens an empty worksheet.
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
-  await page.getByRole("menuitem", { name: "New workbook" }).click();
+  await page.getByRole("menuitem", { name: "New", exact: true }).hover();
+  await page.getByRole("menuitem", { name: "Workbook", exact: true }).click();
   await expect.poll(async () => (await sheet(page)).name).toBe("Book1");
   expect((await sheet(page)).x).toHaveLength(32);
 
@@ -144,7 +145,7 @@ test("Origin worksheet grid: new workbook, typing, headers, columns, rows, paste
 
   // Number format: display only.
   await header(page, 0).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Format…", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Format column…", exact: true }).click();
   const fmt = page.getByRole("dialog", { name: "Format" });
   await fmt.getByRole("combobox", { name: "Display" }).selectOption({ label: "Decimal places" });
   await fmt.getByLabel("Digits").fill("1");
@@ -157,8 +158,8 @@ test("Origin worksheet grid: new workbook, typing, headers, columns, rows, paste
 
   // Sort the worksheet by Signal, descending; undo restores the order.
   await header(page, 0).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Sort worksheet…" }).click();
-  const sort = page.getByRole("dialog", { name: "Sort worksheet" });
+  await page.getByRole("menuitem", { name: "Sort…" }).click();
+  const sort = page.getByRole("dialog", { name: "Sort" });
   await sort.getByRole("combobox", { name: "Sort by" }).selectOption({ label: "A — Signal" });
   await sort.getByRole("combobox", { name: "Order", exact: true }).selectOption({ label: "Descending" });
   await sort.getByRole("button", { name: "Sort" }).click();

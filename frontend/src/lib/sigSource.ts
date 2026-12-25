@@ -115,8 +115,8 @@ export function matchPairs(pairs: readonly NamedPair[], plotLabels: readonly str
   const missing = plotLabels.filter((_, i) => !seen.has(i));
   if (extra.size || missing.length) {
     const parts = [
-      extra.size ? `the source names ${quoted([...extra])}, which the plot does not have` : "",
-      missing.length ? `the source has no p-values for the plot's ${quoted(missing)}` : "",
+      extra.size ? `the source names ${quoted([...extra])}, which the graph does not have` : "",
+      missing.length ? `the source has no p-values for the graph's ${quoted(missing)}` : "",
     ].filter(Boolean);
     return { error: `The p-value source does not match the plotted groups: ${parts.join("; ")}` };
   }

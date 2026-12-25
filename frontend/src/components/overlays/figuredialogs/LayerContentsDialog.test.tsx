@@ -1,4 +1,4 @@
-// Gap audit 3 N1: Layer Contents in one dialog — remove, reorder, re-bind
+// Gap audit 3 N1: Graph data in one dialog — remove, reorder, re-bind
 // (fail closed: a new source's Y must be picked) and add, applied as one
 // undo step; Cancel changes nothing; "Add curve from…" opens it.
 
@@ -35,10 +35,10 @@ beforeEach(async () => {
   useApp.setState({ history: [], future: [] });
 });
 
-describe("Layer Contents dialog (N1)", () => {
+describe("Graph data dialog (N1)", () => {
   it("“Add curve from…” opens one dialog listing the graph's curves", () => {
     openFromCommand();
-    expect(screen.getByRole("dialog", { name: "Layer contents" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Graph data" })).toBeInTheDocument();
     const curves = within(screen.getAllByRole("list")[0]).getAllByRole("listitem");
     expect(curves.map((li) => li.textContent?.replace(/[↑↓✕]|Data…/g, ""))).toEqual(["Sa", "Sb"]);
   });
@@ -98,7 +98,7 @@ describe("Layer Contents dialog (N1)", () => {
     expect(curveIds()).toEqual(["a0", "b0"]); // nothing applied yet
     await act(async () => useConfirm.getState().resolve?.(false));
     expect(curveIds()).toEqual(["a0", "b0"]);
-    expect(screen.getByRole("dialog", { name: "Layer contents" })).toBeInTheDocument(); // still open: the user can edit the draft
+    expect(screen.getByRole("dialog", { name: "Graph data" })).toBeInTheDocument(); // still open: the user can edit the draft
 
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     await act(async () => useConfirm.getState().resolve?.(true));

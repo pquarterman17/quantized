@@ -66,7 +66,7 @@ function openPreview(s: StoreGet): void {
   const state = s();
   const active = state.datasets.find((dataset) => dataset.id === state.activeId);
   if (!active) {
-    s().setStatus("no plot window is focused — previewing the active dataset; Apply is unavailable in this mode");
+    s().setStatus("no graph window is focused — previewing the active dataset; Apply is unavailable in this mode");
     s().setFigureBuilderOpen(true);
     return;
   }
@@ -78,7 +78,7 @@ function openPreview(s: StoreGet): void {
   });
   if (s().beginDetachedFigurePublicationEdit(draft)) {
     s().setStatus(
-      `no plot window is focused — previewing "${active.name}"; Apply will save it as a new editable figure`,
+      `no graph window is focused — previewing "${active.name}"; Apply will save it as a new editable figure`,
     );
   }
 }

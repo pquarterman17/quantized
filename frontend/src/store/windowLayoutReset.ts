@@ -62,6 +62,8 @@ export async function resetWindowLayout(beforeWrite?: () => void): Promise<boole
       return false;
     }
     beforeWrite?.();
+    // Floating tool windows go home too: this replaced "Reset window positions".
+    useApp.getState().resetToolWindowPositions();
     applyLayout((l) => resetLayout({ seed: run.seedLayout(useApp.getState()), live: l, openTools: [...mountedTools().keys()], small, minimized: useApp.getState().plotWindows.filter((w) => w.winState === "minimized").map((w) => `plot:${w.id}` as const) }), false);
     // (applyLayout's own template write is off: the explicit, replacing write below is the only one.)
     // The template becomes the reset desk outright: a merge would keep the old tool or plot place when

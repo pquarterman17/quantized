@@ -1,4 +1,4 @@
-// Wave 52, the value on a bar, through the real popup: a double-click on the curve opens Plot details,
+// Wave 52, the value on a bar, through the real popup: a double-click on the curve opens Format curves,
 // "Fill and bars" is changed, OK applies it as ONE undo step, and the store and the export request carry it. Where an option cannot apply
 // the control is disabled WITH the reason.
 
@@ -56,7 +56,7 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
@@ -64,7 +64,7 @@ const styles = () => useApp.getState().seriesStyles;
 const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 
-describe("Plot details: the value on a bar", () => {
+describe("Format curves: the value on a bar", () => {
   it("is off by default; choosing a place, format, size, colour and turn is one undo step and rides the export request", async () => {
     useApp.setState({ seriesStyles: { 0: { bars: true } } });
     await openByDoubleClick(0);

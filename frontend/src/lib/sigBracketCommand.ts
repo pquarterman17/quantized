@@ -8,7 +8,7 @@ export function sigBracketBlock(s: { statMode: boolean; statPicks: { mode?: stri
   if (!s.statMode || s.polarMode) return "it stands between the groups of a box, violin, strip or bar plot (Plot type, Statistics)";
   const mode = s.statPicks.mode ?? "box";
   if (!["box", "violin", "strip", "bar"].includes(mode)) return `the ${mode} plot has no groups to put a bracket between`;
-  return s.statPicks.cols?.facet ? "a faceted plot draws each panel as a plot of its own" : null;
+  return s.statPicks.cols?.facet ? "a faceted plot draws each panel as a graph of its own" : null;
 }
 
 export function insertSigBracket(): void {

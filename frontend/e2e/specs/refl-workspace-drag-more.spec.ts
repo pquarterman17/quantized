@@ -162,7 +162,7 @@ test.describe("more dragging", () => {
   });
 });
 
-test.describe("the plots follow the table after a fit", () => {
+test.describe("the graphs follow the table after a fit", () => {
   test.setTimeout(300_000);
 
   test("a typed value moves the curves, residuals and chi-squared; the fit is out of date; Undo brings it back", async ({ page }) => {

@@ -23,7 +23,7 @@ export default function InspectorResizer() {
       aria-valuemin={INSPECTOR_PANEL_WIDTH_MIN}
       aria-valuemax={INSPECTOR_PANEL_WIDTH_MAX}
       aria-orientation="vertical"
-      aria-label="Resize Inspector panel"
+      aria-label="Resize Format panel"
     />
   );
 }

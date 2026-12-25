@@ -83,7 +83,7 @@ export default function LabelsTab({ channel, style, setSeriesStyle }: CurveTabPr
   );
   return (
     <div role="group" aria-label="Point labels" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={tabRow} title={legacy ? "This plot also has the plot-wide labels of an older file; the first change here gives this curve its own." : undefined}>
+      <div style={tabRow} title={legacy ? "This graph also has the graph-wide labels of an older file; the first change here gives this curve its own." : undefined}>
         <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 96 }}>Write</span>
         <Select
           aria-label="Label text" value={on ? what : "off"} options={WHATS}

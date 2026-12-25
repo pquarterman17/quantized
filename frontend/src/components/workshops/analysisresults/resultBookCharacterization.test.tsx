@@ -62,7 +62,7 @@ describe.each([
     reportInline.mockResolvedValue(true);
     useApp.setState({ analysisResults: [result], openAnalysisResultId: result.id });
     render(<AnalysisResultPanel />);
-    const send = screen.getByRole("button", { name: "Send summary to report" });
+    const send = screen.getByRole("button", { name: "Add summary to report" });
     fireEvent.click(send);
     await waitFor(() => expect(send).toBeEnabled());
     expect(reportInline).toHaveBeenCalledWith(result.id);

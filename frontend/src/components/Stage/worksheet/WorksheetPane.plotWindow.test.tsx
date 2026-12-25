@@ -24,7 +24,7 @@ describe("worksheet gutter bar", () => {
     render(<WorksheetPane datasetId="d" />);
     expect(barred()).toEqual(["3", "4", "5", "6"]);
     const first = screen.getAllByRole("rowheader").find((h) => h.textContent === "3")!;
-    expect(first.getAttribute("title")).toContain("in the plot's row window");
+    expect(first.getAttribute("title")).toContain("in the graph's row window");
   });
 
   it("marks nothing for a window that does not fit the sheet, or on another sheet", () => {

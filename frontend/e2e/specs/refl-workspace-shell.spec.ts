@@ -74,14 +74,14 @@ async function shownAll(page: Page, label: string, names: string[]): Promise<num
 
 async function reopen(page: Page, browser: Browser): Promise<Page> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   const path = await saved.path();
   expect(path, "the .dwk download completed").toBeTruthy();
   const fresh = await (await browser.newContext()).newPage();
   await fresh.setViewportSize({ width: 1440, height: 900 });
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path!);
   await waitForDatasetCount(fresh, 1);
   await runPaletteCommand(fresh, "Reflectometry workspace…");
   await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();
@@ -90,7 +90,7 @@ async function reopen(page: Page, browser: Browser): Promise<Page> {
 
 const free = (p: Sent, re: RegExp): string[] => p.parameters.filter((x) => x.vary && !x.tie && re.test(x.name)).map((x) => x.name).sort();
 
-test.describe("the joined workspace: one film at four fields", () => {
+test.describe("the joined project: one film at four fields", () => {
   test.setTimeout(420_000);
 
   test("groups on the magnetic SLD, a scale for each field, a field off, fit, undo, reset, on, fit, save, reopen", async ({ page, browser }) => {
@@ -155,7 +155,7 @@ test.describe("the joined workspace: one film at four fields", () => {
     await expect(page.getByTestId("ws-param-row")).toHaveCount(0);
     await runFit(page);
     const second = await fittedRows(page);
-    await header(page).getByRole("button", { name: "Reset", exact: true }).click();
+    await header(page).getByRole("button", { name: "Reset to start values", exact: true }).click();
     expect((await shownAll(page, "Nickel thickness", ["R1"]))[0]).toBe(before[0]);
     await header(page).getByRole("button", { name: "Undo", exact: true }).click();
     expect(await fittedRows(page)).toEqual(second);

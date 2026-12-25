@@ -61,7 +61,7 @@ export default function AnalysisWindowBody({ host }: { host: AnalysisHost }) {
       <div className="qzk-wl-empty" role="status">
         <div>
           <p>{src.reason}</p>
-          <button type="button" className="qzk-wl-tbtn" title="Follow the focused plot again." onClick={host.unpin}>
+          <button type="button" className="qzk-wl-tbtn" title="Follow the focused graph again." onClick={host.unpin}>
             Unpin
           </button>
         </div>

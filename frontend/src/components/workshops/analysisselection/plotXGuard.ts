@@ -14,5 +14,5 @@ export function columnName(ds: Dataset, key: number | null): string {
 export function plotXMismatch(ds: Dataset, toolXKey: number | null, plotXKey: number | null): string | undefined {
   const tool = toolXKey !== null && toolXKey < 0 ? null : toolXKey;
   if (tool === plotXKey) return undefined;
-  return `the plot's X is ${columnName(ds, plotXKey)}, this tool reads ${columnName(ds, tool)}`;
+  return `the graph's X is ${columnName(ds, plotXKey)}, this tool reads ${columnName(ds, tool)}`;
 }

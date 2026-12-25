@@ -70,7 +70,7 @@ right-click ▸ **Short name…**.
 
 | To | Do this |
 |---|---|
-| Exclude rows from analysis | Select rows, then **Exclude** (or **Keep only** to mask everything else). Excluded rows are greyed (**View ▸ Panels & workspace ▸ Grayed excluded rows**). |
+| Exclude rows from analysis | Select rows, then **Exclude** (or **Keep only** to mask everything else). Excluded rows are greyed (**View ▸ Gray excluded rows**). |
 | Mask single cells | Cell menu ▸ **Mask cell** / **Unmask cell** / **Unmask all cells** |
 | Hide rows or columns | **Hide row** / **Hide column**, then **Show all rows** / **Show all columns** |
 | Freeze headers | **Freeze through row N**, **Freeze through column**, and the matching **Unfreeze** items |
@@ -95,7 +95,7 @@ rows through sort, insert and delete, and they are undoable.
 The filter bar above the grid shows conditions per column as chips. Conditions
 typed there start as **view only** (the grid hides rows; plots and fits are not
 touched); one click promotes a condition to **plots, fits and statistics**. It
-is the same single filter that **Data ▸ Rows & summary ▸ Data filter…** edits:
+is the same single filter that **Data ▸ Filter…** edits:
 conditions can be joined, grouped with OR, and switched off without deleting
 them. The bar always says which rows each part reaches.
 
@@ -147,7 +147,7 @@ through sort, insert, delete and paste, and export to `.xlsx` as comments.
   paste back into Quantized round-trips. **Copy as ▸ Table (for Word /
   PowerPoint)** and **Displayed (rounded, as shown)** choose explicitly.
 - **Paste special ▸ Paste with trimmed spaces** cleans pasted text.
-- **Insert ▸ Graph into sheet…** places a live picture of an open graph or a
+- **Data ▸ Worksheet ▸ Insert graph into sheet…** places a live picture of an open graph or a
   saved figure over a block of cells.
 
 Related: [[Plotting]], [[Analysis Tools|Analysis-Tools]],

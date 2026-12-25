@@ -65,7 +65,7 @@ export async function applyKeepLastProject(prompt: RecoveryPrompt): Promise<void
   // would read as "the recovery lost my work". Say what actually happened.
   if (outcome === "cancelled") {
     toast(
-      `"${prompt.lastProject.name}" was not reopened — use File ▸ Open recent project to try again; the autosave stays available next launch`,
+      `"${prompt.lastProject.name}" was not reopened — use File ▸ Open recent to try again; the autosave stays available next launch`,
       "info",
     );
   }

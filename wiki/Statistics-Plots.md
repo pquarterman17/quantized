@@ -2,16 +2,16 @@
 
 Distribution-style figures (box, violin, histogram, Q-Q and more) are drawn
 by the **Stat Stage**, the statistics view of a plot window. Everything on
-screen is what the export draws: **File ▸ Export** produces the same figure
+screen is what the export draws: **File ▸ Export figure…** produces the same figure
 as vector PDF or SVG, or PNG ([[Figures and Publication|Figures-and-Publication]]).
 
 ## Opening the Stat Stage
 
-- **Plot ▸ Curves & legend ▸ Plot type…** opens the gallery; the
+- **Plot ▸ Plot type ▸ Change plot type…** opens the gallery; the
   **Statistical** group holds Box, Histogram, CDF, Marginal scatter,
   Ridgeline, Violin, Half violin, Paired before-after, Lollipop, Pareto
   chart, Bland-Altman and Parallel coordinates.
-- **Plot ▸ Curves & legend ▸ Toggle statistics view** switches the active
+- **Plot ▸ View ▸ Statistics view** switches the active
   numeric column between its plot and its statistical views.
 - A segmented control across the top of the stage switches the mode:
   **Box, Strip, Violin, Q-Q, Histogram, CDF, Marginal, Ridgeline,
@@ -104,7 +104,7 @@ bracket by hand between two groups.
 
 ## Exporting and placing
 
-- **Export** in the stage opens the **File ▸ Export** dialog (format, style,
+- **Export** in the stage opens the **File ▸ Export figure…** window (format, style,
   DPI) for the statistics figure; **Copy figure** and **Send to report**
   use the same drawing.
 - A statistics figure can sit on a **Figure Page** slot and is drawn as its

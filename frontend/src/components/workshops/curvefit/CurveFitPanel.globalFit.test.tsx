@@ -111,7 +111,7 @@ describe("CurveFitPanel — Global fit mode", () => {
     expect(vi.mocked(globalFitJob).mock.calls[0]![0].constraints).toEqual([{ param_name: "b", datasets: [0, 1] }]);
     const stats = screen.getByRole("table", { name: "Global fit per series" });
     expect(within(stats).getAllByRole("row")).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "→ Report" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeInTheDocument();
     await waitFor(() => expect(useApp.getState().fitOverlay).toEqual({ datasetId: "d1", binding: { yKey: 0, xKey: null }, y: [1, 3, 5], curveFit: true }));
   });
 

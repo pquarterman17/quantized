@@ -66,7 +66,7 @@ const dockedDesk = () => dock(dock(dock(emptyLayout(), "plot:w1", "centre"), "pl
 
 afterEach(() => void ((window as { innerWidth: number }).innerWidth = 1024));
 
-describe("m1 the last plot window's Close", () => {
+describe("m1 the last graph window's Close", () => {
   it("is disabled with its reason, and a click says why instead of doing nothing", () => {
     seed(dock(dock(emptyLayout(), "plot:w1", "centre"), "style", "right"), [win({})]);
     render(<LayoutHost />);
@@ -79,7 +79,7 @@ describe("m1 the last plot window's Close", () => {
     expect(s().plotWindows).toHaveLength(1);
   });
 
-  it("is enabled while another plot window exists", () => {
+  it("is enabled while another graph window exists", () => {
     seed(dockedDesk(), two());
     render(<LayoutHost />);
     const btn = within(screen.getByRole("region", { name: "Graph A" })).getByRole("button", { name: "Close Graph A" });
@@ -91,7 +91,7 @@ describe("m2 focus after closing Style", () => {
   it("lands on the Action bar's Layout button, which reopens it", async () => {
     seed(dockedDesk(), two());
     render(<LayoutHost />);
-    fireEvent.click(within(screen.getByRole("region", { name: "Style" })).getByRole("button", { name: "Close Style" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Format" })).getByRole("button", { name: "Close Format" }));
     expect(L().placements.style!.open).toBe(false);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Layout" })));
   });
@@ -143,9 +143,9 @@ describe("m6 a disabled Plot | Data gives feedback", () => {
     useApp.setState({ focusedWindowId: null });
     render(<LayoutHost />);
     openBarMenu("Layout");
-    const item = row("Plot | Data side by side");
+    const item = row("Graph and worksheet side by side");
     expect(item.getAttribute("aria-disabled")).toBe("true");
-    expect(item.getAttribute("title")).toMatch(/No plot window is focused/);
+    expect(item.getAttribute("title")).toMatch(/No graph window is focused/);
     fireEvent.click(item);
     expect(L().placements.data?.open).not.toBe(true);
   });
@@ -202,7 +202,7 @@ describe("m12 Escape out of move mode", () => {
 });
 
 describe("p1 / p3 / p5", () => {
-  it("Float all puts Style against the right edge, not over the first plot window", async () => {
+  it("Float all puts Style against the right edge, not over the first graph window", async () => {
     (window as { innerWidth: number }).innerWidth = 1440;
     seed(dockedDesk(), two());
     render(<LayoutHost />);
