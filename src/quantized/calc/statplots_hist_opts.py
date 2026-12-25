@@ -21,7 +21,8 @@ never comes here (the routes keep the named-rule path byte for byte).
 - **Fit**: ``scipy.stats`` maximum likelihood on the values binned (the note says the left-out
   values are left out of the fit too) (``statplots_fitdist``), on a
   grid across the edges, scaled to the chosen height (``pdf * n * width`` for counts, ``* 100 *
-  width`` for percent, ``* width`` for probability, ``* 1`` for density). One column only.
+  width`` for percent, ``* width`` for probability, ``* 1`` for density). On a log axis the width
+  is that of a log bin at x, so it grows with x. One column only.
 """
 
 from __future__ import annotations
@@ -250,11 +251,18 @@ def histogram_options(
         lo, hi = float(span[0]), float(span[1])
         grid = np.geomspace(lo, hi, _GRID) if log and hi > lo else np.linspace(lo, hi, _GRID)
         pdf = np.asarray(rv.pdf(grid, *params), dtype=float)
-        w = float(width[0])
+        # The expected bar at x: pdf(x) * n * (the width of a bin there). Linear bins share one
+        # width; log bins have equal RATIOS, so a bin centred (geometrically) on x is
+        # x * (sqrt(r) - 1 / sqrt(r)) wide.
+        w: float | NDArray[np.float64] = float(width[0])
+        if log:
+            root = math.sqrt(float(edges[1] / edges[0]))
+            w = np.asarray(grid * (root - 1.0 / root), dtype=float)
         scale = {"count": v.size * w, "percent": 100.0 * w, "probability": w, "density": 1.0}[kind]
         out["fit"] = {
             "dist": fit, "params": list(params), "x": [float(x) for x in grid],
-            "pdf": [float(p * scale) for p in pdf], "note": fit_note(fit, params),
+            "pdf": [float(p) for p in np.asarray(pdf * scale, dtype=float)],
+            "note": fit_note(fit, params),
         }
     return out
 

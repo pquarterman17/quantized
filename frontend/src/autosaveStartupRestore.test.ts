@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startAutosaveRestore } from "./autosaveStartupRestore";
 import { applyCancelRecovery, applyKeepLastProject, applyRecoverAutosave } from "./lib/applyRecoveryChoice";
-import { autosaveHealth, autosaveRestorePending, autosaveRestoreSettled, setAutosaveBackend } from "./lib/autosave";
+import { autosaveHealth, autosaveRestorePending, setAutosaveBackend } from "./lib/autosave";
+import { autosaveRestoreSettled } from "./lib/autosavePins";
 import { memoryBackend } from "./lib/autosaveBackend";
 import { installSessionMarker, markSessionActive } from "./lib/sessionMarker";
 import type { Dataset } from "./lib/types";
@@ -21,8 +22,8 @@ import { parseWorkspace, serializeWorkspace } from "./lib/workspace";
 import { useRecoveryChoice } from "./store/recoveryChoice";
 import { useApp } from "./store/useApp";
 
-const { offerLateRestore, holdForWelcome } = vi.hoisted(() => ({ offerLateRestore: vi.fn(), holdForWelcome: vi.fn() }));
-vi.mock("./lib/lateRestore", () => ({ offerLateRestore, holdForWelcome }));
+const { offerLateRestore, holdForWelcome, holdQuietly } = vi.hoisted(() => ({ offerLateRestore: vi.fn(), holdForWelcome: vi.fn(), holdQuietly: vi.fn() }));
+vi.mock("./lib/lateRestore", () => ({ offerLateRestore, holdForWelcome, holdQuietly }));
 vi.mock("./commands/recentProjectReopen", () => ({ openRecentProject: vi.fn().mockResolvedValue("opened") }));
 vi.mock("./lib/api", () => ({ fetchBookData: vi.fn() }));
 

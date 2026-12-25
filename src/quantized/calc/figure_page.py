@@ -60,6 +60,11 @@ from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
 from quantized.calc import figure_page_text_fit as fpt
 from quantized.calc.figure import style_rc
+from quantized.calc.figure_legend_seat import (
+    seat_before_layout,
+    settle_legends,
+    unseated_hidden,
+)
 from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_auto_labels import clear_auto_labels, letters_collide
 from quantized.calc.figure_page_build import _build_page_figure
@@ -354,13 +359,15 @@ def render_figure_page(
 
     raw_build = make_raw(ordered)
 
-    def build(**over: Any) -> Any:
+    def build(*, seat: bool = True, **over: Any) -> Any:
         fig = raw_build(**over)
         fig.qz_band_plan = over.get("bands")  # what the band rule had to take away (text_fit notes)
         if shared_axes and not free_placement and (link_x or link_y):
             share_inner_axes(fig, rows, cols, link_x, link_y)
         if page_legend:
             add_page_legend(fig)
+        if seat and not free_placement:  # each legend above its frame, by the grid's own layout
+            seat_before_layout(fig, fig.draw_without_rendering)  # (every draw runs it)
         return fig
 
     rc = {
@@ -372,10 +379,18 @@ def render_figure_page(
         if free_placement and any(p.rect_auto for p in ordered):
             ordered = fpt.fitted_panels(ordered, lambda od: make_raw(od)())
             raw_build = make_raw(ordered)
-        fig = build()
         if label_pos in ("nw", "ne") and not free_placement and not mixed:
-            if letters_collide(fig):  # one common position for every letter: above the frames
+            # the letters are judged before any legend is seated above (those keep clear of the
+            # letters themselves), so the page that is kept is the only one seated
+            fig = build(seat=False)
+            with unseated_hidden(fig) as held:
+                collide = letters_collide(fig)
+            if collide:  # one common position for every letter: above the frames
                 fig = build(label_pos="outside")
+            elif held:  # laid out just now as with every legend inside: measured as it is
+                seat_before_layout(fig, fig.draw_without_rendering, laid=True)
+        else:
+            fig = build()
         if stack:  # x on the bottom panel only, as the canvas stack draws it
             for ax in fig.axes:
                 spec = ax.get_subplotspec()
@@ -395,6 +410,8 @@ def render_figure_page(
             fig = settle(build(), build, ordered, w, h)
 
         def finish(fig: Any) -> Any:  # all that follows the band rule: a rebuild runs it again
+            if free_placement:  # its frames are fixed; the band rule has measured it untouched
+                seat_before_layout(fig, None)
             if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
                 held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one
                 if mixed:
@@ -410,6 +427,7 @@ def render_figure_page(
                 keep_notes_on_page(fig)  # fixed text on a small page: not cut (F-1212)
             fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
             keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
+            settle_legends(fig)  # every seat is checked before the labels are placed
             clear_labels_of_titles(fig)  # a page label off every panel's axis titles
             clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
             if free_placement:  # two panels' end numbers on one spot: the lower one's is left off

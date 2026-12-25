@@ -56,6 +56,7 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
+import { onPageRoom, reserveAbove } from "../../lib/legendAboveRoom";
 import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS, statOutsets, textOutsets, placeAgain } from "./spatialFrameFit";
 import { DROP_TITLE, panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { panelSeriesStyles } from "./spatialPanelStyles";
@@ -103,7 +104,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     xFmt,
     yFmt,
     showGrid,
-    showAxisBox, xReversed = false,
+    showAxisBox, xReversed = false, showLegend,
     titleFont, titleEdit,
     fontSize,
     baseLineWidth,
@@ -295,13 +296,14 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
             const target = document.createElement("div");
             target.className = "qzk-spatial-legend-layer";
             div.appendChild(target);
-            target.style.setProperty("--lg-fs", `${spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale, text: p.originText })}px`); // one text rule with the panel's axes
+            const fs = spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale, text: p.originText }); // one text rule with the panel's axes
+            target.style.setProperty("--lg-fs", `${fs}px`); if (showLegend) reserveAbove(div, p, legendEntries, fs, rect); // room for a shown legend above the frame
             legends.push({
               key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`,
               target,
               entries: legendEntries,
               ...(p.legendTitle ? { title: p.legendTitle } : {}),
-              ...(p.legendFrameXY ? { frameXY: p.legendFrameXY } : {}),
+              ...(p.legendFrameXY ? { frameXY: p.legendFrameXY } : {}), columns: p.legendColumns,
             });
           }
         });
@@ -310,7 +312,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         linkPanelZoom(byPanel(), panels); // a zoom of a linked panel moves its group
         place(width, height);
       };
-      build(null, w, h);
+      build(null, w, h); onPageRoom(host, () => place(host.clientWidth || w, host.clientHeight || h));
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
       const baseOut = byPanel().map((u) => (u ? plotOutsets(u) : STAT_OUTSETS));
       const replan = (width: number, height: number) =>
@@ -454,7 +456,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     spatial,
     spatialPayloads,
     panels,
-    grid,
+    grid, showLegend,
     panelFit, // #54: switching fit mode re-lays the spatial grid
     pageSetup, // #54 Stage 2: page dims/aspect change re-lays "page" fit
     breakMode,

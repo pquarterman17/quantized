@@ -42,8 +42,8 @@ class Hint:
 
 def _with_unit(text: str, table: dict[str, float], default: float | None) -> float | None:
     m = re.search(rf"({_NUM})\s*([A-Za-z\u00b5\u03bc]+\s*/\s*[A-Za-z\u00b5\u03bc]+)?", text)
-    if m is None:
-        return None
+    if m is None or re.match(r",\d", text[m.end(1) :]):
+        return None  # "5,339" may be a decimal comma or thousands: not guessed
     v = float(m.group(1))
     unit = (m.group(2) or "").lower().replace(" ", "").replace("\u00b5", "u").replace("\u03bc", "u")
     if not unit:

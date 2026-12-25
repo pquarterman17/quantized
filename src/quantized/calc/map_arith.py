@@ -116,12 +116,20 @@ def map_binary(
             "Choose 'interpolate B onto A's grid' to resample B explicitly, or crop/regrid first"
         )
     else:
-        interp = RegularGridInterpolator(
-            (b.y, b.x), b.z, method="linear", bounds_error=False, fill_value=np.nan
-        )
         yy, xx = np.meshgrid(a.y, a.x, indexing="ij")
         query = np.column_stack([yy.ravel(), xx.ravel()])
-        zb = np.asarray(interp(query), dtype=float).reshape(a.z.shape)
+        # A blank cell of B must only blank the points that use it: 0 x NaN is NaN, so it
+        # spread to neighbours where it had no weight. Interpolate it as 0 and mask apart.
+        blank = np.isnan(b.z)
+
+        def sample(values: NDArray[np.float64]) -> NDArray[np.float64]:
+            f = RegularGridInterpolator(
+                (b.y, b.x), values, method="linear", bounds_error=False, fill_value=np.nan
+            )
+            return np.asarray(f(query), dtype=float).reshape(a.z.shape)
+
+        zb = sample(np.where(blank, 0.0, b.z))
+        zb = np.where(sample(blank.astype(float)) > 1e-9, np.nan, zb)
         info["interpolated"] = True
         outside = (
             (yy < b.y[0]) | (yy > b.y[-1]) | (xx < b.x[0]) | (xx > b.x[-1])

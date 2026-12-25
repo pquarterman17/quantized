@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from quantized import dev_vite
+from quantized import desktop_window_process, dev_vite
 from quantized.auth import (
     CHALLENGE_HEADER,
     DEV_BOOTSTRAP_PATH,
@@ -27,9 +27,10 @@ from quantized.auth import (
     server_proof,
     tokens_equal,
 )
+from quantized.server_ports import FALLBACK_PORTS, family_of, url_host
+from quantized.server_ports import bind as _bind
 
 if TYPE_CHECKING:
-    import socket as _socket
     from collections.abc import Callable
 
     from quantized.desktop_bridge import DesktopApi
@@ -67,7 +68,7 @@ def _health_ok(host: str, port: int, timeout: float = 0.4) -> bool:
 
     try:
         with urllib.request.urlopen(
-            f"http://{host}:{port}/api/health", timeout=timeout
+            f"http://{url_host(host)}:{port}/api/health", timeout=timeout
         ) as r:
             if r.status != 200:
                 return False
@@ -159,37 +160,14 @@ def check_bind_host(host: str, *, allow_remote: bool) -> str | None:
     )
 
 
-def _bind(host: str, port: int) -> _socket.socket | None:
-    """Bind + listen on host:port, returning the live socket, or None if the
-    port is taken. Binding up front turns a busy port into a value we can
-    branch on (reuse a healthy sibling, refuse a foreign app) instead of an
-    'address already in use' traceback; the socket is handed to
-    ``Server.run(sockets=[...])``, closing the check->bind race."""
-    import os
-    import socket
-
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    try:
-        # SO_REUSEADDR everywhere EXCEPT Windows, where it acts like
-        # SO_REUSEPORT and would let us bind a port a foreign server owns.
-        if os.name != "nt":
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind((host, port))
-        s.listen()
-        return s
-    except OSError:
-        s.close()
-        return None
-
-
 def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
     """Return the port to actually bind: ``port`` unchanged if it's free (or
     if the caller passed ``--port`` explicitly — an explicit port that's busy
     still errors the same way it does today, via the caller's own bind /
     ``uvicorn.run``). Otherwise (default port, busy — the main app is often
     already running on 8000, MAIN_PLAN #22) probe for a free OS-assigned
-    ephemeral port and return that instead, printing a note so the user
-    knows where the server actually came up.
+    port (``FALLBACK_PORTS``, then an OS-assigned one) and return that instead,
+    printing a note so the user knows where the server actually came up.
 
     Skips the bind probe entirely when ``explicit`` is set, so passing an
     explicit ``--port`` never touches a socket here.
@@ -204,13 +182,21 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
 
     import socket
 
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as free:
-        free.bind((host, 0))
-        fallback = int(free.getsockname()[1])
+    fallback = 0
+    for candidate in FALLBACK_PORTS:
+        if candidate != port and (sock := _bind(host, candidate)) is not None:
+            sock.close()
+            fallback = candidate
+            break
+    if not fallback:
+        with socket.socket(family_of(host), socket.SOCK_STREAM) as free:
+            free.bind((host.strip("[]"), 0))
+            fallback = int(free.getsockname()[1])
     print(
         f"[qz] port {port} is busy - using {fallback} instead "
-        "(preferences come from the server's prefs file; this browser origin's "
-        "autosave and recent lists start empty)"
+        "(preferences come from the server's prefs file; this address keeps its own "
+        f"autosave and recent lists, separate from port {port}'s. An earlier qz with no "
+        "tab open may still hold the port: stop it and relaunch to get those back.)"
     )
     return fallback
 
@@ -293,10 +279,16 @@ def _run_desktop(
     width: int = 1440,
     height: int = 920,
     path: str = "",
+    explicit_port: bool = False,
 ) -> None:
     """Native window: uvicorn in a thread, pywebview on top — pure Python, no
     Rust toolchain (the Tauri shell in src-tauri/ is the packaged path).
     Closing the window stops the server.
+
+    The window is always served by this process, with its own bridge
+    (``desktop_window_process``): a taken ``port`` moves to a free one, or,
+    when it was given with ``--port`` (``explicit_port``), ends the launch
+    with exit status 2.
 
     ``title``/``width``/``height``/``path`` let the ``--calc`` combo
     (MAIN_PLAN #22) open a smaller window titled "DiraCulator" at
@@ -309,9 +301,19 @@ def _run_desktop(
         )
         return
 
+    # The port first, before anything slow is imported: a taken port is said
+    # at once. Bound here and handed to uvicorn, so nothing can take it between.
+    claimed = desktop_window_process.claim_port(
+        host, port, explicit=explicit_port, bind=_bind, quantized_there=_health_ok
+    )
+    if claimed is None:
+        raise SystemExit(2)
+    sock, port = claimed
+
     try:
         import webview
     except ImportError as e:
+        sock.close()
         print(f"[qz] {_WEBVIEW_HINT}\n(import error: {e})")
         return
 
@@ -339,43 +341,19 @@ def _run_desktop(
 
         revoke_grants = clear_dir_grants
 
-        # Bind up front so a taken port is a clean branch, not a crashed
-        # server thread: reuse our own healthy instance (point the window at
-        # it), or refuse a foreign app instead of hanging 30 s on a dead
-        # window.
-        sock = _bind(host, port)
-        if sock is None:
-            if not _health_ok(host, port):
-                print(f"[qz] port {port} is in use by another app - close it and retry")
-                return
-            # The window gets the token in its URL, so a server this process
-            # did not start must prove it holds that token.
-            if not _proves_token(host, port, app.state.api_token):
-                print(
-                    f"[qz] port {port} has a Quantized server from another launch; "
-                    "close it, choose another --port, or launch both with the same "
-                    "QZ_API_TOKEN"
-                )
-                return
-            # The bridge is attached in the serving process, so there is none
-            # to give this window: `bridge=0` keeps its page from using one.
-            path = f"{path or '/'}{'&' if '?' in path else '?'}bridge=0"
-            print(
-                f"[qz] reusing the Quantized server on port {port}; this window has no "
-                "native file features (files open and save as in a browser)"
+        # A window that closes resets its connections: not worth a traceback.
+        desktop_window_process.quiet_hangups()
+        # Before the server thread: the first page load must find the bridge.
+        if desktop_pywebview.bridge_wanted(check_bind_host(host, allow_remote=False) is None):
+            api = desktop_pywebview.serve_bridge(app, DesktopApi())
+        server = uvicorn.Server(
+            uvicorn.Config(
+                app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=2
             )
-        else:
-            # Before the server thread: the first page load must find the bridge.
-            if desktop_pywebview.bridge_wanted(check_bind_host(host, allow_remote=False) is None):
-                api = desktop_pywebview.serve_bridge(app, DesktopApi())
-            server = uvicorn.Server(
-                uvicorn.Config(
-                    app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=2
-                )
-            )
-            s = sock  # bound socket handed to uvicorn — closes the bind race
-            t = threading.Thread(target=lambda: server.run(sockets=[s]), daemon=True)
-            t.start()
+        )
+        s = sock  # bound socket handed to uvicorn — closes the bind race
+        t = threading.Thread(target=lambda: server.run(sockets=[s]), daemon=True)
+        t.start()
 
         # Wait for the server to answer before pointing the window at it,
         # else the webview shows a connection-refused page and never retries.
@@ -389,7 +367,7 @@ def _run_desktop(
         win = webview.create_window(
             title,
             launch_url(
-                f"http://{host}:{port}",
+                f"http://{url_host(host)}:{port}",
                 app.state.api_token,
                 desktop_pywebview.window_path(app, path),
             ),
@@ -417,7 +395,11 @@ def _run_desktop(
         if revoke_grants is not None:
             revoke_grants()
         if server is not None:
+            # The requests a closing window leaves behind are cut: not errors.
+            desktop_window_process.quiet_cancelled()
             server.should_exit = True
+        else:
+            sock.close()  # never handed to a server
         if t is not None:
             t.join(timeout=5)
         # After the server, so a request still being served cannot add a lock.

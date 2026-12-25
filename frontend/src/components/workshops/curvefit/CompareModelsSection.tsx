@@ -64,8 +64,11 @@ export default function CompareModelsSection({ options, groups = [], current, cu
             </thead>
             <tbody>
               {r.results.map((e) => (
-                <tr key={`${e.kind}:${e.name}`} title={e.error ?? undefined} style={{ opacity: e.error ? 0.6 : 1 }}>
-                  <td>{e.kind === "equation" ? `ƒ ${e.name}` : e.name}</td>
+                <tr key={`${e.kind}:${e.name}`} title={e.error ?? (e.warnings?.join("; ") || undefined)} style={{ opacity: e.error ? 0.6 : 1 }}>
+                  <td>
+                    {e.kind === "equation" ? `ƒ ${e.name}` : e.name}
+                    {e.converged === false && <span style={{ color: "var(--danger)" }}> (not converged)</span>}
+                  </td>
                   {e.error ? (
                     <td colSpan={5} style={{ color: "var(--danger)" }}>
                       {e.error}

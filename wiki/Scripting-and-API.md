@@ -125,6 +125,7 @@ Recipes come from the Pipeline panel (Templates, Export) or the Recipe Library. 
 | Variable | Effect |
 |---|---|
 | `QZ_AUTO_SHUTDOWN=0` | Keep the server running after the last tab closes |
+| `QZ_AUTO_SHUTDOWN_IDLE_HOURS` | How long the server waits for a tab that went away without closing (asleep, discarded, crashed); default 24 |
 | `QZ_API_TOKEN` | Use your own API token (at least 32 characters from `A-Z a-z 0-9 . _ ~ -`) |
 | `QZ_URL` | Server URL for `quantized.client` |
 | `QZ_CONFIG_DIR` | Override the per-user config folder (prefs, plugins, import filters) |

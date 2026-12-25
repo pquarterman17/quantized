@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { columnShown, shortNameRefusal, shortNames } from "./columnShortNames";
 import { loadFormulaExtension } from "./formulaExt";
-import { resolveColumnNames } from "./formulaRefs";
+import { resolveColumnNames } from "./formulaColumnNames";
 
 const data = { labels: ["Moment", "Field", "Temp (raw)"] };
 const props = { 0: { short: "mom" }, 1: { short: "Bfield" } };

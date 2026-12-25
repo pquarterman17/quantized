@@ -9,6 +9,7 @@
 // Not in the eager bundle for the same reason its parent isn't: the store
 // `import()`s packProjectRun.ts on the click, and this comes with it.
 
+import { withLiveViews } from "./workspacePrepare";
 import { lastBookError, truncateReason } from "../lib/bookData";
 import { serializeWorkspace } from "../lib/workspaceSerialize";
 import { packError, type PackProjectState } from "./packProject";
@@ -126,7 +127,10 @@ export async function serializeCurrentWorkspaceForPack(): Promise<PackContent> {
   // `pack_project`'s own `rewrite_payload_for_bundle` is what turns the
   // packed sources into `kind: "bundle"` entries; this is a different
   // concern from a native Save's own bundle-relative round trip.
-  return { ok: true, content: serializeWorkspace({ ...s, plotWindows: s.windowsForSave() }) };
+  // A held bundle link is relative to a folder this pack is not: left out.
+  const datasets = s.datasets.map((d) => ({ ...d, heldSource: undefined }));
+  const workbooks = s.workbooks.map((w) => ({ ...w, heldSource: undefined }));
+  return { ok: true, content: serializeWorkspace({ ...withLiveViews(s), datasets, workbooks }) };
 }
 
 /** The shared abort for a refused `serializeCurrentWorkspaceForPack` —

@@ -25,7 +25,7 @@ const actionIds = (t: DatasetActionTarget): string[] => (multiSelected(t) ? [...
 export const datasetCombineSeparateActions: ContextAction<DatasetActionTarget>[] = [
   {
     id: "dataset.combine",
-    label: (t) => `Combine ${t.selectedIds.length} selected into new workbook…`,
+    label: "Combine into one workbook…",
     hidden: (t) => !multiSelected(t),
     run: (t) => openCombineDialog({ workbookIds: [], worksheetIds: actionIds(t) }),
   },

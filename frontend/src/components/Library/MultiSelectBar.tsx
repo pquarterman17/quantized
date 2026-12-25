@@ -1,75 +1,81 @@
-// Compact multi-select action bar (GUI_INTERACTION_PLAN #13 sub-item 3):
-// "N selected · Plot · Move · Tag · Export · Combine · Clear", shown at the
-// top of the Library panel whenever >=2 rows are selected. Every action
-// reuses an EXISTING bulk operation — nothing here is a new primitive:
-//   - Plot    -> plotSelectedTogether(ids) (UX8-C): ONE live graph with a
-//                legend, the SAME "Overlay in one plot" the row menu and the
-//                palette run. The composite panel window it used to open
-//                (no legend, a concatenated Y title) stays reachable as
-//                "Panel: overlay (separate scales)".
-//   - Add to graph / Move / Tag / Export / Delete -> the same functions the multi-selection row menu runs
-//                (lib/addToGraph, lib/bulkLibraryActions, lib/datasetRemoval).
-//   - Combine -> openCombineDialog (PR J slice 2, L0.32-L0.34) — the SAME
-//                dialog the workbook row's "Combine…" and the row menu's
-//                "Combine N selected…" (lib/combineSeparateActions.ts) open,
-//                seeded with the whole bar selection; the dialog itself is
-//                where the user chooses/confirms exactly which land in the
-//                new workbook.
-//   - Clear   -> selectIds([]) (the same primitive selectFolderContents/
-//                bulk-select already use, just emptied).
+// The selection bar: "N selected" and the commands for all of them, pinned at the
+// foot of the Library whenever two or more rows are selected.
+//
+// It defines no command of its own. Overlay, Combine and Delete are the shared
+// dataset registry's entries (lib/contextActions) and Add to graph is the row
+// menu's; the bar only shortens the text (`as`), and the full name -- or the
+// reason a command is off -- is the button's tooltip. So a rename or a new rule
+// there reaches the bar. Move / Tag / Export are the row menu's functions
+// (lib/bulkLibraryActions).
 
-import { addToCurrentGraph } from "../../lib/addToGraph";
+import { useLayoutEffect, useRef } from "react";
+
+import { addToGraphBlock } from "../../lib/addToGraph";
 import { exportSelection, moveSelectionDialog, tagSelectionDialog } from "../../lib/bulkLibraryActions";
-import { requestDatasetRemoval } from "../../lib/datasetRemoval";
-import { plotSelectedTogether } from "../../lib/plotSelectedTogether";
+import { datasetCombineSeparateActions } from "../../lib/combineSeparateActions";
+import { buildMenuItems, type ContextAction, type DatasetActionTarget } from "../../lib/contextActions";
+import { datasetMultiSelectActions, datasetRemoveActions } from "../../lib/datasetContextActions";
 import { askParams } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
-import { openCombineDialog } from "../../store/combineDialog";
+import { addToGraphItem } from "./datasetRowMenu";
+import { revealAboveFoot } from "./revealRow";
+import type { ContextMenuItem } from "../overlays/ContextMenu";
 import { Button } from "../primitives/ButtonSelect";
+
+/** One menu entry as a button under a shorter name. */
+function CommandButton({ item, as }: { item: ContextMenuItem | undefined; as: string }) {
+  if (!item || !("run" in item)) return null;
+  const name = typeof item.label === "string" ? item.label : as;
+  return (
+    <Button size="sm" onClick={item.run} title={name} disabled={item.disabled} disabledReason={item.disabled && (item.title ?? false)}>
+      {as}
+    </Button>
+  );
+}
 
 export default function MultiSelectBar() {
   const selectedIds = useApp((s) => s.selectedIds);
   const n = selectedIds.length;
-  if (n < 2) return null;
+  // The pinned bar must not hide the row just selected: then, and only then,
+  // scroll by what it covers.
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = bar.current?.ownerDocument.activeElement?.closest("[data-ds-id]");
+    if (row && bar.current) revealAboveFoot(row);
+  }, [selectedIds]);
+  useApp(() => addToGraphBlock(selectedIds)); // re-render as "Add to graph" turns on or off
+  const first = useApp((s) => s.datasets.find((d) => d.id === selectedIds[0]));
+  if (n < 2 || !first) return null;
 
-  const onPlot = () => void plotSelectedTogether([...selectedIds]);
-  const onMove = () => void moveSelectionDialog(askParams, [...selectedIds]);
-  const onTag = () => void tagSelectionDialog(askParams, [...selectedIds]);
-  const onExport = () => exportSelection(selectedIds);
-
-  // PR J slice 2 (L0.32-L0.34): same discoverable-from-the-multi-selection
-  // entry point as Plot/Move/Tag/Export above — the dialog itself (not this
-  // bar) is where the user chooses/confirms exactly which of these land in
-  // the new workbook.
-  const onCombine = () => openCombineDialog({ workbookIds: [], worksheetIds: [...selectedIds] });
-
-  const onClear = () => useApp.getState().selectIds([]);
+  const target: DatasetActionTarget = {
+    dataset: first, active: false, selected: true, selectedIds,
+    canMoveUp: false, canMoveDown: false, onRename: () => {}, onAddTag: () => {},
+  };
+  const command = (from: ContextAction<DatasetActionTarget>[], id: string) => buildMenuItems(from.filter((a) => a.id === id), target)[0];
+  const onClear = () => {
+    // The bar goes away with the focus in it: hand it to the list's current row.
+    const row = bar.current?.closest(".qzk-library")?.querySelector<HTMLElement>(":is([role='treeitem'], tbody tr)[tabindex='0']");
+    useApp.getState().selectIds([]);
+    row?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="qzk-multiselect-bar">
+    <div className="qzk-multiselect-bar" ref={bar} role="group" aria-label="Selected rows">
       <span className="qzk-multiselect-count">{n} selected</span>
-      <Button onClick={onPlot} title="Overlay the selection in one graph, with a legend">
-        Plot
-      </Button>
-      <Button onClick={() => addToCurrentGraph(selectedIds)} title="Add the selection's curves to the focused graph">
-        Add to graph
-      </Button>
-      <Button onClick={onMove}>
+      <CommandButton as="Overlay" item={command(datasetMultiSelectActions, "dataset.plotSelectedTogether")} />
+      <CommandButton as="Add to graph" item={addToGraphItem(selectedIds)} />
+      <Button size="sm" onClick={() => void moveSelectionDialog(askParams, [...selectedIds])}>
         Move
       </Button>
-      <Button onClick={onTag}>
+      <Button size="sm" onClick={() => void tagSelectionDialog(askParams, [...selectedIds])}>
         Tag
       </Button>
-      <Button onClick={onExport}>
+      <Button size="sm" onClick={() => exportSelection(selectedIds)}>
         Export
       </Button>
-      <Button onClick={onCombine} title="Put the selected worksheets together in one new workbook">
-        Combine into workbook
-      </Button>
-      <Button onClick={() => requestDatasetRemoval(selectedIds)} title="Delete the selected items (to the Trash)">
-        Delete
-      </Button>
-      <Button onClick={onClear}>
+      <CommandButton as="Combine into workbook" item={command(datasetCombineSeparateActions, "dataset.combine")} />
+      <CommandButton as="Delete" item={command(datasetRemoveActions, "dataset.removeSelected")} />
+      <Button size="sm" onClick={onClear}>
         Clear
       </Button>
     </div>

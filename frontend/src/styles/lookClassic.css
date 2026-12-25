@@ -45,10 +45,11 @@
 
 /* Library as a Project Explorer: a plain tree, no cards. One header row. */
 .qzk-app[data-look="classic"] .qzk-library { padding-top: 0; gap: 0; background: var(--surface-1); border-right: 1px solid var(--cl-edge); }
-.qzk-app[data-look="classic"] .qzk-lib-head { flex-wrap: nowrap; margin: 0 calc(-1 * var(--pad)) var(--pad); padding: 3px var(--pad); top: 0; }
+.qzk-app[data-look="classic"] .qzk-lib-head { margin: 0 calc(-1 * var(--pad)) var(--pad); padding: 3px var(--pad); top: 0; }
 .qzk-app[data-look="classic"] .qzk-lib-head .qz-icon-btn { width: 20px; height: 20px; }
 .qzk-app[data-look="classic"] .qzk-lib-view-switch { grid-template-columns: repeat(3, 20px); margin-left: auto; margin-right: 4px; }
 .qzk-app[data-look="classic"] .qzk-library > * + * { margin-top: var(--pad); }
+.qzk-app[data-look="classic"] .qzk-library > .qzk-lib-foot { margin-top: auto; }
 .qzk-app[data-look="classic"] .qzk-library :is([data-lib-row], [data-ds-id]) { background: transparent; border-color: transparent; border-bottom: 1px solid var(--border-soft); box-shadow: none; }
 .qzk-app[data-look="classic"] .qzk-library :is([data-lib-row], [data-ds-id]):hover { background: var(--surface-3); }
 .qzk-app[data-look="classic"] .qzk-library :is([data-lib-row], [data-ds-id])[aria-selected="true"], .qzk-app[data-look="classic"] .qzk-library [data-ds-id].active { background: var(--accent-soft); border-color: var(--accent); }

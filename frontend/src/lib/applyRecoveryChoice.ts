@@ -8,8 +8,16 @@ import { useRecoveryChoice, type RecoveryPrompt } from "../store/recoveryChoice"
 import { useApp } from "../store/useApp";
 import { toast } from "../store/toasts";
 import { reportAutosaveHealth } from "../store/autosaveStatus";
-import { autosaveHealth, autosaveRestoreSettled } from "./autosave";
+import { autosaveHealth } from "./autosave";
+import { autosaveRestoreSettled } from "./autosavePins";
 import { replaceWorkspace } from "./openWorkspaceReplace";
+
+/** Declined, not discarded: the candidate stays one click away (the
+ *  status bar's label), with no second prompt on top of the answer. */
+async function keepOffering(prompt: RecoveryPrompt): Promise<void> {
+  const late = await import("./lateRestore");
+  late.holdQuietly({ workspace: prompt.workspace, at: prompt.autosaveAt });
+}
 
 /** "Recover autosaved work" — load the autosave candidate into the live
  *  session and adopt the LAST PROJECT's identity for it (so an immediate
@@ -50,6 +58,7 @@ export function applyRecoverAutosave(prompt: RecoveryPrompt): void {
 export async function applyKeepLastProject(prompt: RecoveryPrompt): Promise<void> {
   useRecoveryChoice.getState().clearRecovery();
   const outcome = await openRecentProject(prompt.lastProject.name, prompt.lastProject.path);
+  await keepOffering(prompt);
   // P1.1: after a relaunch the reopen goes through a native dialog (consent
   // is per-process), and cancelling it is silent for a Recent click — but
   // here the prompt is already gone, so an empty session with no word
@@ -67,5 +76,7 @@ export async function applyKeepLastProject(prompt: RecoveryPrompt): Promise<void
  *  project's file stays on disk, and the live session is whatever it was
  *  before the prompt appeared (nothing was auto-loaded) — "keeps both". */
 export function applyCancelRecovery(): void {
+  const prompt = useRecoveryChoice.getState().pending;
   useRecoveryChoice.getState().clearRecovery();
+  if (prompt) void keepOffering(prompt);
 }

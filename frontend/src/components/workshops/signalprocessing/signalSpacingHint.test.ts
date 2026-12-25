@@ -29,9 +29,12 @@ describe("spacingErrorWithCause", () => {
     expect(spacingErrorWithCause("some other error", ds(even, [4]), false)).toBe("some other error");
     expect(spacingErrorWithCause(null, ds(even, [4]), false)).toBeNull();
   });
-  it("evenlySpaced follows the backend's 1e-3 test", () => {
+  it("evenlySpaced follows the backend's rule: 1e-3 per step, or every row within a fifth of a step of an even grid", () => {
     expect(evenlySpaced(even)).toBe(true);
     expect(evenlySpaced([0, 1, 2.0005, 3])).toBe(true);
-    expect(evenlySpaced([0, 1, 2.1, 3])).toBe(false);
+    expect(evenlySpaced([0, 1, 2.1, 3])).toBe(true);
+    expect(evenlySpaced([3, 2.1, 1, 0])).toBe(true);
+    expect(evenlySpaced([0, 1, 2.3, 3])).toBe(false);
+    expect(evenlySpaced([0, 1, 3, 4])).toBe(false);
   });
 });

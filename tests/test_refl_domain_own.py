@@ -233,3 +233,13 @@ def test_a_repeat_with_drift_is_fitted_in_this_mode() -> None:
             for s, r in zip(SPINS, exact, strict=True)]
     fit = fit_reflectivity(params + angles, data, repeats=repeats)
     assert any("every layer of both domains" in w for w in fit["warnings"]), fit["warnings"]
+
+
+def test_a_sampled_second_domain_started_in_the_wrong_orientation_is_found() -> None:
+    # B.L1 at 180 - 65 degrees: the same spin-flip, another non-spin-flip signal.
+    wrong = {**TRUTH, "B.L1.mangle": 115.0}
+    out = sample_reflectivity(model(wrong, FREE), channels(TRUTH, 1), seed=3, samples=1000,
+                              burn=30, band_draws=10)
+    assert out["map_chi2"] / out["n_points"] < 1.25, out["warnings"]
+    by = {p["name"]: p for p in out["parameters"]}
+    assert by["B.L1.mangle"]["interval95"][1] < 90.0 < by["B.L2.mangle"]["interval95"][0], by

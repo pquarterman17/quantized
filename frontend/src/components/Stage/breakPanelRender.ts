@@ -43,6 +43,7 @@
 // (`lib/uplotErrorRange.ts`); the export draws the same bars per panel
 // (`calc/figure_break.py`).
 
+import { frameRect, publishFrameVars } from "../../lib/uplotFrameVars";
 import uPlot from "uplot";
 
 import { breakAutoRange } from "../../lib/axisBreaks";
@@ -226,6 +227,10 @@ export function renderBreakPanels(host: HTMLDivElement, args: BreakPanelsArgs): 
     // No x-zoom sync: each panel shows its OWN x-slice, so copying one
     // panel's x domain onto another would show the wrong slice there.
     opts.hooks = { ...opts.hooks, setScale: [...(opts.hooks?.setScale ?? []), ySync] };
+    // The row's legend stands in the LAST panel's cell and, placed by hand, against that panel's frame, as the export's does.
+    if (i === args.panels.length - 1) {
+      opts.hooks.draw = [...(opts.hooks.draw ?? []), (u) => publishFrameVars(div, frameRect(u.over.getBoundingClientRect(), div.getBoundingClientRect()))];
+    }
     const plot = mountUPlot(opts, p.payload.data, div);
     clampBoxDragToPanel(plot, args.cell.tool);
     plots.push(plot);

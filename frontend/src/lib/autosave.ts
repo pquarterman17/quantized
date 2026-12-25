@@ -35,6 +35,11 @@ export interface AutosaveState {
   /** The previous session was APPENDED; its full copy is still pinned for a
    *  Replace or Discard — "kept", not "not restored". */
   restoreKept: boolean;
+  /** The pin of each unanswered session, oldest first: answering the newest
+   *  leaves the ones before it pinned. */
+  pins: number[];
+  /** The generations the last restore could not read. */
+  unreadable?: { ats: Set<number>; seen: Set<number>; be: AutosaveBackend; /** One was not marked yet: say so, once. */ news: boolean } | null;
   /** An unanswered recovery carried over from the previous page (review F2):
    *  generations before this time are that session, still to be offered. */
   carried: number | null;
@@ -47,32 +52,33 @@ export interface AutosaveState {
  *  and letting it rotate the old one out. Cleared when the pin settles. */
 export const PENDING_RECOVERY_KEY = "qz.autosave.pendingRecovery";
 
-function readMarker(): number | null {
+function readMarker(): number[] {
   try {
-    const at = Number(localStorage.getItem(PENDING_RECOVERY_KEY));
-    return Number.isFinite(at) && at > 0 ? at : null;
+    return String(localStorage.getItem(PENDING_RECOVERY_KEY)).split(",").map(Number).filter(Boolean);
   } catch {
-    return null;
+    return []; // storage blocked
   }
 }
 
-function writeMarker(at: number | null): void {
+export function writeMarker(pins: number[]): void {
   try {
-    if (at === null) localStorage.removeItem(PENDING_RECOVERY_KEY);
-    else localStorage.setItem(PENDING_RECOVERY_KEY, String(at));
+    if (pins[0]) localStorage.setItem(PENDING_RECOVERY_KEY, String(pins));
+    else localStorage.removeItem(PENDING_RECOVERY_KEY);
   } catch {
     /* storage blocked: the pin still holds for this page */
   }
 }
 
-const carried = readMarker();
-const autosaveState: AutosaveState = {
+const pins = readMarker();
+const carried = pins.at(-1) ?? null;
+export const autosaveState: AutosaveState = {
   backend: null,
   health: { savedAt: null, error: null, count: 0 },
   pinBefore: Math.min(Date.now(), carried ?? Infinity),
   restoreError: null,
   restoreKept: false,
   carried,
+  pins,
 };
 
 type Core = typeof import("./autosaveCore");
@@ -102,23 +108,19 @@ export function setAutosaveBackend(next: AutosaveBackend): void {
   autosaveState.health = { savedAt: null, error: null, count: 0 };
   autosaveState.pinBefore = autosaveState.restoreError = null; // a test starts settled
   autosaveState.restoreKept = false;
+  autosaveState.pins = [];
 }
 
 /** The startup restore failed (`error`) and will be retried: generations from
  *  before `pinBefore` stay out of the rotation, and the failure stays on the
  *  health line. */
 export function autosaveRestorePending(error: string, pinBefore = Date.now(), kept = false): void {
-  autosaveState.pinBefore ??= pinBefore;
+  const at = (autosaveState.pinBefore ??= pinBefore);
+  const { pins } = autosaveState;
+  if (!pins[0]) pins.push(at);
   autosaveState.restoreError = error;
   autosaveState.restoreKept = kept;
-  writeMarker(autosaveState.pinBefore);
-}
-
-/** The startup restore succeeded, or the user declined it: normal rotation. */
-export function autosaveRestoreSettled(): void {
-  autosaveState.pinBefore = autosaveState.restoreError = autosaveState.carried = null;
-  autosaveState.restoreKept = false;
-  writeMarker(null);
+  writeMarker(pins);
 }
 
 /** The health readout. A pending restore rides on its OWN field (review R8):

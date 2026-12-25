@@ -194,10 +194,13 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { DATASET_DND, FOLDER_DND, WORKBOOK_DND } from "./dnd";
+import { idList } from "../../lib/dndIds";
 import { isSelfOrDescendant } from "../../lib/foldertree";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import type { FolderNode } from "../../lib/types";
 import type { WorkbookNode } from "../../lib/workbooks";
+import { commitMove, planFor } from "../../store/libraryMoveApply";
+import { toast } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 import { getLibraryState, useLibraryStore } from "../../store/hooks/useLibraryStore";
 import type { ActiveDrag } from "../../store/libraryPanel";
@@ -214,6 +217,12 @@ function dragSourceOf(node: LibraryNode): { type: string; drag: ActiveDrag["kind
   if (node.kind === "worksheet") return { type: DATASET_DND, drag: "dataset" };
   return null;
 }
+
+// The drag a `drop` in dispatch belongs to. The container's capture listener
+// clears the store first, and a browser runs microtasks between two listeners
+// of one event, so the target has re-rendered with no drag by the time its own
+// handler runs: that handler reads the drag here instead.
+const dropped = new WeakMap<Event, ActiveDrag>();
 
 export interface DetailsDragDropContext {
   activeDrag: ActiveDrag | null;
@@ -270,6 +279,11 @@ export function useDetailsDragDropContext(): DetailsDragDropContext {
   // with an Event, which must not reach `setActiveDrag`'s `drag` parameter.
   // Clearing the owner press is `setActiveDrag`'s own job now (ROUND 6).
   const clearDrag = useCallback((): void => setActiveDrag(null), [setActiveDrag]);
+  const clearOnDrop = useCallback((event: Event): void => {
+    const live = getLibraryState().activeDrag; // null for a second container's listener: the first noted it
+    if (live) dropped.set(event, live);
+    clearDrag();
+  }, [clearDrag]);
 
   useEffect(() => {
     if (activeDrag == null) return;
@@ -277,12 +291,12 @@ export function useDetailsDragDropContext(): DetailsDragDropContext {
     // it runs before any specific drop target's own handler, so a
     // committed move's `event.stopPropagation()` cannot suppress it.
     document.addEventListener("dragend", clearDrag, true);
-    document.addEventListener("drop", clearDrag, true);
+    document.addEventListener("drop", clearOnDrop, true);
     return () => {
       document.removeEventListener("dragend", clearDrag, true);
-      document.removeEventListener("drop", clearDrag, true);
+      document.removeEventListener("drop", clearOnDrop, true);
     };
-  }, [activeDrag, clearDrag]);
+  }, [activeDrag, clearDrag, clearOnDrop]);
 
   // ROUND 4/5/6: a SEPARATE, ALWAYS-live listener — registered once,
   // independent of `activeDrag`, so it can end a drag whose source element no
@@ -375,15 +389,12 @@ export function useDetailsDragDrop(node: LibraryNode, ctx: DetailsDragDropContex
   // walks up from THIS folder and returns true the moment it meets the
   // dragged id, so the identity case (dropped on itself) is already covered
   // and needs no separate clause.
-  // `legalDrag` is a RENDER-TIME closure over `activeDrag`, and a committed
-  // drop's correctness depends on that: the container-level catch (file
-  // header) nulls the store before this target's own `onDrop` runs, so if
-  // this ever became a live `getState()` read instead, every legal drop
-  // would incorrectly refuse itself.
-  const legalDrag =
-    activeDrag != null
-    && (activeDrag.kind === "workbook"
-      || (activeDrag.kind === "folder" && !isSelfOrDescendant(folders, activeDrag.id, folderId)));
+  // A drag of several selected rows (`ids`, from the Tree) may land in any folder.
+  const legal = (drag: ActiveDrag | null): boolean =>
+    drag != null
+    && (drag.kind === "workbook" || drag.ids != null
+      || (drag.kind === "folder" && !isSelfOrDescendant(folders, drag.id, folderId)));
+  const legalDrag = legal(activeDrag);
 
   return {
     handleProps,
@@ -410,10 +421,19 @@ export function useDetailsDragDrop(node: LibraryNode, ctx: DetailsDragDropContex
         if (!types.includes(WORKBOOK_DND) && !types.includes(FOLDER_DND)) return;
         // The SAME predicate `onDragOver` applies, not a flag it set: with no
         // drag in flight (`activeDrag == null`) nothing is legal here.
-        if (!legalDrag) return;
+        if (!legalDrag && !legal(dropped.get(event.nativeEvent) ?? null)) return;
         if (types.includes(WORKBOOK_DND)) {
           const id = event.dataTransfer.getData(WORKBOOK_DND);
           if (!id) return;
+          const several = idList(id);
+          if (several) {
+            const plan = planFor({ kind: "dataset", id: several[0]!, ids: several }, { key: node.key, zone: "into" });
+            if (plan && !plan.patch) toast(plan.label, "info");
+            if (!commitMove(plan)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
           const workbook = workbooks.find((w) => w.id === id);
           if (!workbook || (workbook.folderId ?? null) === folderId) return;
           event.preventDefault();

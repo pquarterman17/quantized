@@ -72,7 +72,7 @@ def test_gui_desktop_uses_a_small_window_at_convert(
     assert (
         port == 8765
         and kw["path"] == "/convert"
-        and kw["title"] == "Quick Convert"
+        and kw["title"] == "Convert files"
         and kw["width"] < 1000
     )
     assert "served" not in launched and "opened" not in launched

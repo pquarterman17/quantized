@@ -26,8 +26,16 @@ const norm = (s: string): string => s.trim().toLowerCase();
 function readColumns(p: TransformParams): number[] {
   switch (p.op) {
     case "stack":
-    case "sigop":
+    case "fillmissing":
+    case "standardize":
       return p.channels;
+    case "sigop": {
+      // An inverse FFT names its magnitude and phase columns in its arguments.
+      const named = [p.args.magnitudeChannel, p.args.phaseChannel].filter((c): c is number => typeof c === "number");
+      return [...p.channels, ...named];
+    }
+    case "dedupe":
+      return p.keys.filter((k): k is number => typeof k === "number" && k >= 0);
     case "spectrogram":
       return [p.channel];
     default:
@@ -60,8 +68,11 @@ export function replayRefusal(p: TransformParams, ds: Dataset): string | null {
   switch (p.op) {
     case "spectrogram":
       return p.channel < labels.length ? null : missing(p.channel);
-    case "stack": {
-      const bad = p.channels.find((c) => c < 0 || c >= labels.length);
+    case "stack":
+    case "fillmissing":
+    case "standardize":
+    case "dedupe": {
+      const bad = readColumns(p).find((c) => c < 0 || c >= labels.length);
       return bad === undefined ? null : missing(bad);
     }
     case "split":

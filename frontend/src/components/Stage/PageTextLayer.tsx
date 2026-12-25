@@ -8,7 +8,8 @@ import { addPageLabel, editPageLabel } from "../../lib/pageLabelEdit";
 import ContextMenu from "../overlays/ContextMenuLazy";
 import { openInPlaceText } from "../../store/inPlaceText";
 import { nearestFrame } from "./pageLabelPlace";
-import { sameBoxes, titleBoxes } from "./pageTitleBoxes";
+import { seatPage } from "../../lib/legendAboveRoom";
+import { sameBoxes, titleBoxes } from "../../lib/pageTitleBoxes";
 import { clearLabelOfNumbers, numberBoxes } from "../../lib/pageLabelNumbersEdit";
 import { clearLabelAt, pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
@@ -65,6 +66,7 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
       setTitles((was) => (sameBoxes(was, next) ? was : next));
       const nums = numberBoxes(host, target.getBoundingClientRect());
       setNumbers((was) => (sameBoxes(was, nums) ? was : nums));
+      seatPage(host); // the legends above the frames stand clear of the letters where they are now
     };
     const id = requestAnimationFrame(measure);
     const late = window.setTimeout(measure, 250); // a panel's canvas may draw after this layer's first frame

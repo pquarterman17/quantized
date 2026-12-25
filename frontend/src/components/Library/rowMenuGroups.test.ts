@@ -1,4 +1,4 @@
-// UX audit 10 (P1-7): the Library row menus stay within 16 top-level entries,
+// UX audit 10 (P1-7), tightened by GUI_REDESIGN_PLAN 3.3: the Library row menus stay within 14 top-level entries,
 // whatever the row (collapsed workbook, multi-selection, corrections, folders),
 // and Re-import has one spelling.
 
@@ -60,17 +60,41 @@ describe("Library row menu size (P1-7)", () => {
     ["collapsed workbook row", [], true],
     ["plain row in a multi-selection", ["d1", "d2", "d3"], false],
     ["collapsed row in a multi-selection", ["d1", "d2", "d3"], true],
-  ] as const)("%s has at most 16 entries and at most 5 separators", (_n, selected, collapsed) => {
+  ] as const)("%s has at most 14 entries and at most 5 separators", (_n, selected, collapsed) => {
     const items = build([...selected], collapsed);
     expect(topLevelCount(items)).toBeLessThanOrEqual(ROW_MENU_MAX_ITEMS);
     expect(items.filter((i) => "separator" in i).length).toBeLessThanOrEqual(5);
   });
 
-  it("the multi-selection menu offers Metadata to factors", () => {
-    expect(labels(build(["d1", "d2"], false))).toContain("Metadata → factors…");
+  it("a multi-selection menu holds no single-item command", () => {
+    for (const collapsed of [false, true]) {
+      const all = labels(build(["d1", "d2", "d3"], collapsed));
+      for (const single of ["Plot", "Plot in new window", "Open", "Rename…", "Duplicate", "Properties…", "Source", "Derive", "Split by column value…", "Metadata to factors…", "Export as CSV", "Delete"]) {
+        expect(all, single).not.toContain(single);
+      }
+    }
   });
 
-  it("the workbook row menu has at most 16 entries too, and no dead Browse outside Tiles", () => {
+  it("lists the bulk menu of a selection, Dataset math… only for exactly two", () => {
+    const top = (ids: string[]) => build(ids, false).flatMap((i) => ("label" in i ? [i.label] : []));
+    expect(top(["d1", "d2", "d3"])).toEqual([
+      "Overlay in one graph", "Panels", "Add 3 to current graph", "Merge into one dataset", "Combine into one workbook…",
+      "Tag…", "Move 3 to", "Export 3 items…", "Delete 3 items",
+    ]);
+    expect(top(["d1", "d2"])).toContain("Dataset math…");
+  });
+
+  it("lists the single row's rows in order", () => {
+    useApp.setState({ folders });
+    const top = build([], false).flatMap((i) => ("label" in i ? [i.label] : []));
+    expect(top).toEqual([
+      "Plot", "Add to current graph", "Plot in new window", "Open",
+      "Rename…", "Duplicate", "Tag…", "Add sheet", "Move to",
+      "Source", "Derive", "Export as CSV", "Delete",
+    ].filter((l) => l !== "Add sheet"));
+  });
+
+  it("the workbook row menu has at most 14 entries too, and no dead Browse outside Tiles", () => {
     const d = ds("d1", { workbookId: "wb" });
     const h = buildLibraryHierarchy({ folders, workbooks: [{ id: "wb", name: "W", folderId: "f1" }], datasets: [d, ds("d2", { workbookId: "wb" })] });
     const node = h.byKey.get("workbook:wb") as Extract<LibraryNode, { kind: "workbook" }>;
@@ -80,14 +104,13 @@ describe("Library row menu size (P1-7)", () => {
     expect(labels(buildWorkbookRowMenu(node, () => {}, () => {}))).toContain("Browse");
   });
 
-  it("every entry the row used to offer is still reachable (no capability dropped)", () => {
-    const all = labels(build([], true));
-    for (const want of [
-      "Plot (make active)", "Plot in new window", "Open worksheet in window", "Quick Plot", "Configure Quick Plot…", "Show workflow",
-      "Rename…", "Add tag…", "Duplicate", "Copy", "Re-import from source", "Auto-update from source", "Re-import all",
-      "Re-import available sources", "Reveal source", 'Move to "Beta"', "New folder with this…", "Move up", "Move down",
-      "Apply corrections to all", "Create derived worksheet", "Split by column value…", "Combine…", "Properties…", "Delete", "Add to current graph",
-    ]) expect(all, want).toContain(want);
+  it("shows the chords that work, at the right of their rows", () => {
+    const chord = (items: ContextMenuItem[], label: string) => {
+      const it = items.find((i) => "label" in i && i.label === label);
+      return it && "shortcutLabel" in it ? it.shortcutLabel : undefined;
+    };
+    const items = build([], false);
+    expect([chord(items, "Plot"), chord(items, "Rename…"), chord(items, "Delete")]).toEqual(["Enter", "F2", "Del"]);
   });
 
   it("Re-import has one spelling across the row menus", () => {
@@ -97,12 +120,33 @@ describe("Library row menu size (P1-7)", () => {
   });
 
   it("labels follow sentence case (feature names and proper nouns excepted)", () => {
-    const exempt = /Quick Plot|Origin|Metadata|Combine|Split|Separate/g;
+    const exempt = /Quick Plot|Origin|Metadata|Combine|Split|Separate|CSV/g;
     for (const l of labels(build([], true))) {
       // Words after the first must not be Capitalized: "Reveal Source", "Create Derived Worksheet".
       const rest = l.replace(exempt, "").replace(/"[^"]*"/g, "").trim().replace(/^\S+ ?/, "");
       expect(rest, l).not.toMatch(/(^|\s)[A-Z][a-z]{2,}\b/);
     }
+  });
+});
+
+describe("bulk Dataset math… and Plot's chord", () => {
+  const run = (d: Dataset, label: string) => {
+    const item = buildDatasetRowMenu(d, false, true, [], false, false, () => {}, () => {}).find((i) => "label" in i && i.label === label);
+    if (item && "run" in item) item.run();
+  };
+
+  it("hands the panel the two selected datasets, the plotted one first", () => {
+    useApp.setState({ datasets: [ds("d0"), ds("d1"), ds("d2")], activeId: "d2", selectedIds: ["d1", "d2"] });
+    run(ds("d1"), "Dataset math…");
+    expect(useApp.getState().datasetMathMode).toBe("pair:d2|d1");
+    useApp.getState().setDatasetMathOpen(false);
+  });
+
+  it("shows no Enter beside Plot on an Origin book, whose Enter may open the worksheet", () => {
+    useApp.setState({ selectedIds: [] });
+    const book = ds("o", { data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: { origin_book: "Book1" } } });
+    const plot = buildDatasetRowMenu(book, false, false, [], false, false, () => {}, () => {}).find((i) => "label" in i && i.label === "Plot");
+    expect(plot && "shortcutLabel" in plot ? plot.shortcutLabel : undefined).toBeUndefined();
   });
 });
 

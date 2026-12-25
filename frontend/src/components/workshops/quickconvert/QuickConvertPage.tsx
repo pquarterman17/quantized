@@ -5,12 +5,28 @@
 
 import { useEffect } from "react";
 
+import { hasDesktopShell } from "../../../lib/desktopBridge";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import "../../../store/useApp";
 import QuickConvertView from "./QuickConvertView";
 
 export default function QuickConvertPage() {
   useEffect(() => {
     document.title = "Convert files";
+  }, []);
+  // In a desktop window, closing asks while a conversion runs (lib/closeGuard.ts).
+  useEffect(() => {
+    if (!hasDesktopShell()) return;
+    let gone = false;
+    let disarm: (() => void) | undefined;
+    runLazy("Loading close guard…", () => import("../../../lib/closeGuard"))
+      .then((m) => {
+        if (!gone) disarm = m.installCloseGuard();
+      }, onLoadFailure);
+    return () => {
+      gone = true;
+      disarm?.();
+    };
   }, []);
   return (
     <main className="qzk-qc-page">

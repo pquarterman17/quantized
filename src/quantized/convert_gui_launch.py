@@ -22,6 +22,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.data_roots import is_inside_data_roots
@@ -32,11 +33,12 @@ from quantized.server_launch import (
     _resolve_port,
     _run_desktop,
 )
+from quantized.server_ports import url_host
 
 __all__ = ["CONVERT_PATH", "gui_command", "prepare_prefill"]
 
 CONVERT_PATH = "/convert"
-_WINDOW = {"title": "Quick Convert", "width": 820, "height": 700}
+_WINDOW = {"title": "Convert files", "width": 820, "height": 700}
 
 
 def prepare_prefill(files: list[Path], environ: dict[str, str] | None = None) -> list[str]:
@@ -77,15 +79,18 @@ def gui_command(
     token = ensure_launch_token()
     resolved = _resolve_port(host, port if port is not None else 8000, explicit=port is not None)
     if desktop:
-        _run_desktop(host, resolved, path=CONVERT_PATH, **_WINDOW)  # type: ignore[arg-type]
+        window: dict[str, Any] = dict(_WINDOW)
+        _run_desktop(
+            host, resolved, path=CONVERT_PATH, explicit_port=port is not None, **window
+        )
         return 0
     if port is not None and (in_use := _foreign_listener(host, resolved, token)):
         print(f"[qz] convert --gui: {in_use}", file=sys.stderr)
         return 2
     os.environ.setdefault("QZ_AUTO_SHUTDOWN", "1")  # before quantized.app reads it
-    url = launch_url(f"http://{host}:{resolved}", token, CONVERT_PATH)
+    url = launch_url(f"http://{url_host(host)}:{resolved}", token, CONVERT_PATH)
     _open_when_healthy(url, host, resolved)
-    print(f"[qz] quick convert -> {url}   (closing the tab stops it)")
+    print(f"[qz] convert files -> {url}   (closing the tab stops it)")
     import uvicorn  # noqa: PLC0415
 
     uvicorn.run("quantized.app:app", host=host, port=resolved, log_level="warning")

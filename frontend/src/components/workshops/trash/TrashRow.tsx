@@ -2,10 +2,12 @@
 // component ceiling as P3.7 widened the panel to every entry kind — see
 // TrashPanel.tsx's own header for the restore/purge asymmetry this keeps).
 
+import { useState } from "react";
 
 import { formatBytes } from "../../../lib/formatBytes";
 import { purgeForever } from "../../../lib/datasetRemoval";
 import { askConfirm } from "../../overlays/ConfirmDialog";
+import ContextMenu from "../../overlays/ContextMenu";
 import { trashAge } from "../../../lib/trashSummary";
 import { trashEntryId, type TrashEntry } from "../../../store/trash";
 import { useApp } from "../../../store/useApp";
@@ -38,6 +40,7 @@ const KIND_BADGE: Record<TrashEntry["kind"], string> = {
 export default function TrashRow({ entry, now }: { entry: TrashEntry; now: number }) {
   const restore = useApp((s) => s.restoreFromTrash);
   const setStatus = useApp((s) => s.setStatus);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const id = trashEntryId(entry);
   const name = entryName(entry);
   const deleteForever = async () => {
@@ -46,8 +49,28 @@ export default function TrashRow({ entry, now }: { entry: TrashEntry; now: numbe
     setStatus(`permanently deleted ${name}`);
   };
 
+  const putBack = () => {
+    restore(id)
+      .then((result) => {
+        setStatus(result.ok ? (result.note ? `restored ${name} — ${result.note}` : `restored ${name}`) : result.reason);
+      })
+      // The restore crosses a dynamic import (store/trashRestore.ts);
+      // a stale tab after a rebuild or a dropped connection rejects
+      // the chunk load, and a silent click is the wrong answer
+      // (self-review on #292).
+      .catch(() => setStatus(`could not restore ${name} — reload and try again`, "danger"));
+  };
+
   return (
-    <div className="qz-meta-row" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+    <div
+      className="qz-meta-row"
+      style={{ display: "flex", alignItems: "center", gap: 6 }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation(); // not the panel's own menu
+        setMenu({ x: e.clientX, y: e.clientY });
+      }}
+    >
       <Badge>{KIND_BADGE[entry.kind]}</Badge>
       <span className="qzk-menu-trunc" style={{ flex: 1 }} title={name}>
         {name}
@@ -56,17 +79,7 @@ export default function TrashRow({ entry, now }: { entry: TrashEntry; now: numbe
       <span className="qz-shortcut">{trashAge(entry.at, now)}</span>
       <Button
         size="sm"
-        onClick={() => {
-          restore(id)
-            .then((result) => {
-              setStatus(result.ok ? (result.note ? `restored ${name} — ${result.note}` : `restored ${name}`) : result.reason);
-            })
-            // The restore crosses a dynamic import (store/trashRestore.ts);
-            // a stale tab after a rebuild or a dropped connection rejects
-            // the chunk load, and a silent click is the wrong answer
-            // (self-review on #292).
-            .catch(() => setStatus(`could not restore ${name} — reload and try again`, "danger"));
-        }}
+        onClick={putBack}
         title="Put this back where it was"
       >
         Restore
@@ -74,6 +87,17 @@ export default function TrashRow({ entry, now }: { entry: TrashEntry; now: numbe
       <Button size="sm" variant="ghost" aria-label={`Delete permanently: ${name}`} onClick={() => void deleteForever()}>
         Delete permanently…
       </Button>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          help={{ label: "the Trash", query: "library items" }} onClose={() => setMenu(null)}
+          items={[
+            { label: "Restore", run: putBack },
+            { label: "Delete permanently…", danger: true, run: () => void deleteForever() },
+          ]}
+        />
+      )}
     </div>
   );
 }

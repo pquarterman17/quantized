@@ -25,6 +25,12 @@ bumps' compiled DE kernel (``bumps.dream.compiled.dll``) the kernel's
 generator is seeded from this stream — reproducible, but a different sequence
 from the pure-Python path. Either way a seed reproduces a result on one
 installation at best, never across installations.
+
+quantized imports bumps with numba hidden (``heavy_import``), so the first case
+arises only where a script imported bumps itself. numba reads ``rng`` when it
+compiles a kernel, at the kernel's first call, and can type ``numpy.random`` but
+not a ``RandomState``; so there the kernels are run once before the first swap
+(:func:`_compile_kernels`), or the seeded run dies in numba.
 """
 
 from __future__ import annotations
@@ -35,6 +41,7 @@ from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from quantized.heavy_import import heavy_import
 
@@ -49,6 +56,7 @@ DREAM_RNG_MODULES = (
 
 _LOCK = threading.Lock()
 _WAIT_POLL_S = 0.25
+_compiled = False  # this process has run the numba kernels; read and written under _LOCK
 
 
 class DreamCancelled(Exception):
@@ -60,6 +68,35 @@ def seed_reproducible() -> bool:
     set from Python cannot reach (a seeded run is then NOT reproducible)."""
     diffev = heavy_import("bumps.dream.diffev")
     return getattr(diffev, "prange", range) is range
+
+
+class _Flat:
+    """The smallest bumps.dream model: two parameters in [0, 1], every point as likely."""
+
+    labels = ["a", "b"]
+    bounds = np.array([[0.0, 0.0], [1.0, 1.0]])
+
+    def map(self, population: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.zeros(len(population))
+
+
+def _compile_kernels(dream: Any) -> None:
+    """Make numba compile bumps' kernels while their ``rng`` is still ``numpy.random``.
+
+    A tiny run, not a call per kernel: the sampler itself then picks the argument types, and
+    those are the ones it will ask for again. It draws on the global stream, which is put back.
+    """
+    global _compiled
+    if _compiled:
+        return
+    kept = np.random.get_state()
+    try:
+        start = np.random.RandomState(0).rand(1, 10, 2)  # a step draws on up to 6 other chains
+        dream.Dream(model=_Flat(), population=start, draws=100, burn=100, alpha=0.0,
+                    monitor=lambda *_: True).sample()
+    finally:
+        np.random.set_state(kept)
+    _compiled = True
 
 
 @contextmanager
@@ -96,6 +133,8 @@ def seeded_dream(
         swaps: list[tuple[Any, str, Any]] = [(m, "rng", stream) for m in mods]
         if seed_reproducible():  # the pure-Python DE step's import-time choice()
             swaps.append((diffev, "pchoice", stream.choice))
+        else:
+            _compile_kernels(mods[DREAM_RNG_MODULES.index("bumps.dream.core")])
         saved = [(m, attr, getattr(m, attr)) for m, attr, _ in swaps]
         try:
             for m, attr, new in swaps:

@@ -9,6 +9,7 @@
 // saved standalone and appliable to any figure. Pure, bar the
 // lib/storageWarning.ts toast on a refused storage write.
 
+import { encodePersistedCells } from "./nonFiniteCells";
 import type { ErrorBinding } from "./errorRoles";
 import type { FigureOverrides } from "./figureOverrides";
 // The wire-style type AND its persistence sanitizer, both from the module that
@@ -163,7 +164,7 @@ export function saveGraphTemplate(t: GraphTemplate): GraphTemplate[] {
   const list = loadGraphTemplates().filter((x) => x.name !== t.name);
   list.push(t);
   try {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    localStorage.setItem(KEY, JSON.stringify(list, encodePersistedCells)); // a format's above-frame legend: as a project saves it
   } catch {
     warnStorageRefused("graph template"); // stays session-local
   }
@@ -173,7 +174,7 @@ export function saveGraphTemplate(t: GraphTemplate): GraphTemplate[] {
 export function deleteGraphTemplate(name: string): GraphTemplate[] {
   const list = loadGraphTemplates().filter((x) => x.name !== name);
   try {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    localStorage.setItem(KEY, JSON.stringify(list, encodePersistedCells)); // a format's above-frame legend: as a project saves it
   } catch {
     warnStorageRefused("graph template");
   }

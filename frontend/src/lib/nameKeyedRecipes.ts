@@ -35,6 +35,7 @@
 // unexpected suffix. The result reports the name actually used so a caller can
 // say so.
 
+import { encodePersistedCells } from "./nonFiniteCells";
 import { isGraphTemplate, loadGraphTemplates, saveGraphTemplate, deleteGraphTemplate, type GraphTemplate } from "./figuredoc";
 import { sanitizeFigureOverrides } from "./figureOverridesParse";
 import { sanitizeExportSeriesStyles } from "./publicationStyles";
@@ -127,7 +128,7 @@ const takenNames = (a: Adapter): string[] => [...a.load().map((r) => r.name), ..
 // trusted) record is tolerated to look like, which is not this change's
 // business; an imported file is untrusted input and gets the stricter gate.
 function serializeRecord(record: NamedRecord): string {
-  return JSON.stringify(record, null, 2) + "\n";
+  return JSON.stringify(record, encodePersistedCells, 2) + "\n"; // a graph template's format: as a project saves it
 }
 
 function parseJsonRecord(text: string, label: string): Record<string, unknown> {

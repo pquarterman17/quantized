@@ -62,7 +62,7 @@ export function drawQQ(
   }
 
   if (d.qqLegend?.length) drawQQLegend(ctx, rect, d, ink, muted, color);
-  if (d.stats?.length) drawStatsBox(ctx, rect, qqStatsLines(d.obs, d.stats, d.dist), ink, muted);
+  if (d.stats?.length) drawStatsBox(ctx, rect, qqStatsLines(d.obs, d.stats, d.dist, d.log), ink, muted);
 }
 
 /** The statistics box in the upper left corner of the plot (the export's `qq-stats` text sits at the same corner). */

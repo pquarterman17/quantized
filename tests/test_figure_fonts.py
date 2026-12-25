@@ -20,6 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import quantized.calc.figure as figure_mod
+import quantized.calc.figure_fonts as figure_fonts
 from quantized.app import app
 from quantized.calc.figure import render_figure
 from quantized.calc.figure_fonts import effective_style, installed_font_families, resolve_font
@@ -27,6 +28,13 @@ from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_warnings import collect_figure_warnings
 
 client = TestClient(app)
+
+
+def _without_the_real_faces(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hide a host's own Arial / Helvetica, so every machine takes the substitute.
+    The app bundles it (Arimo, Arial's metrics), so it is always there."""
+    have = tuple(f for f in installed_font_families() if f not in {"Arial", "Helvetica"})
+    monkeypatch.setattr(figure_fonts, "installed_font_families", lambda: have)
 
 
 def _figure(monkeypatch: pytest.MonkeyPatch, **kwargs: Any) -> Any:
@@ -102,14 +110,12 @@ def test_proprietary_families_resolve_to_metric_compatible_twins() -> None:
     assert resolve_font("Nope Sans", "serif", have).family == "DejaVu Serif"
 
 
-@pytest.mark.skipif(
-    "Liberation Sans" not in installed_font_families(), reason="needs Liberation Sans installed"
-)
-def test_arial_renders_in_liberation_sans_and_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_arial_renders_in_the_bundled_twin_and_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    _without_the_real_faces(monkeypatch)
     with collect_figure_warnings() as notes:
         fig = _figure(monkeypatch, overrides={"font_name": "Arial"})
-    assert fig.qz_title_font == "Liberation Sans"
-    assert any("Liberation Sans" in n for n in notes)
+    assert fig.qz_title_font == "Arimo"
+    assert any("Arimo" in n for n in notes)
 
 
 def test_a_missing_font_falls_back_with_a_warning_on_the_export_route() -> None:
@@ -144,17 +150,18 @@ def test_the_font_picker_lists_what_the_export_can_render() -> None:
         assert res["family"] in body["families"] or res["status"] == "fallback"
 
 
-@pytest.mark.skipif(
-    "Liberation Sans" not in installed_font_families(), reason="needs Liberation Sans installed"
-)
 @pytest.mark.parametrize("style", ["aps", "nature", "web"])
-def test_every_renderer_resolves_a_preset_font_the_same_way(style: str) -> None:
+def test_every_renderer_resolves_a_preset_font_the_same_way(
+    style: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Every figure renderer (map, statplot, corner, facets, ...) builds its
     family rc through ``font_family_rc``; a Helvetica/Arial preset renders in
-    Liberation Sans there too, not a silent DejaVu."""
+    the bundled Arimo there too, not a silent DejaVu."""
     from quantized.calc.figure_fonts import font_family_rc
 
+    _without_the_real_faces(monkeypatch)
+
     rc = font_family_rc(figure_style(style))
-    assert rc["font.family"][0] == "Liberation Sans"
+    assert rc["font.family"][0] == "Arimo"
     assert rc["font.family"][-1] == "DejaVu Sans"
-    assert rc["font.sans-serif"][0] == "Liberation Sans"
+    assert rc["font.sans-serif"][0] == "Arimo"

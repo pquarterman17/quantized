@@ -12,7 +12,8 @@
 // `lazy()`-gated, never the eager create-gate path. See that file's own
 // header for the verified-no-eager-consumer rationale.
 
-import { incompleteAsymmetricPairs, type ErrorBinding, type IncompleteAsymmetricPair } from "./errorRoles";
+import { incompleteAsymmetricPairs, type IncompleteAsymmetricPair } from "./errorPairs";
+import type { ErrorBinding } from "./errorRoles";
 import { MAX_QUICK_POINT_LABELS, quickFigurePointLabels } from "./quickFigureLabels";
 import type { Dataset } from "./types";
 

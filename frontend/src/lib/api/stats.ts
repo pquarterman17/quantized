@@ -27,14 +27,16 @@ import type { BoxRule } from "../boxRule";
 import type { Recommendation } from "../statschooser";
 
 /** Histogram with a data-driven bin rule (`fd`/`sturges`/`scott`/…/int) and an
- *  optional distribution-fit overlay (scipy dist name). */
+ *  optional distribution-fit overlay (scipy dist name). A fit asks for a density:
+ *  the curve is a pdf, so bars of counts would put it on another scale (the
+ *  export draws the same pair, `calc.figure_hist_multi.draw_histogram_one`). */
 export function statsHistogram(
   data: number[],
   bins: string | number = "fd",
   fit?: string | null,
   log = false,
 ): Promise<CalcResult> {
-  return postJSON("/api/statplots/histogram", { data, bins, ...(fit ? { fit } : {}), ...(log ? { log } : {}) });
+  return postJSON("/api/statplots/histogram", { data, bins, ...(fit ? { fit, density: true } : {}), ...(log ? { log } : {}) });
 }
 
 /** Several columns binned on ONE shared set of edges (the multi-column

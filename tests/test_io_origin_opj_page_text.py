@@ -167,12 +167,12 @@ def test_page_attached_label_lands_on_the_panel_it_sits_beside() -> None:
         _text("(b)"),
     )
     top, bottom = extract_figures(data)
-    assert top["annotation_marks"] == []
-    (mark,) = bottom["annotation_marks"]
-    assert mark["text"] == "(b)"
-    assert mark["x"] == pytest.approx(10 * (640 - 708) / (3070 - 708))
-    assert mark["y"] == pytest.approx(5 - 10 * (2200 - 2126) / (3546 - 2126))
-    assert "_geom" not in mark
+    assert top["annotation_marks"] == [] and not top.get("page_notes")
+    assert bottom["annotation_marks"] == []  # its centre is outside every frame: not pulled in
+    (note,) = bottom["page_notes"]
+    assert note["text"] == "(b)"
+    assert note["u"] == pytest.approx((640 - 708) / (3070 - 708), abs=1e-6)
+    assert note["v"] == pytest.approx((2200 - 2126) / (3546 - 2126), abs=1e-6)
 
 
 def test_rotated_text_left_of_a_panel_is_that_panels_y_title() -> None:
@@ -200,7 +200,9 @@ def test_unrotated_text_left_of_a_panel_stays_a_mark() -> None:
     )
     _, bottom = extract_figures(data)
     assert bottom["y_title"] == ""
-    assert [m["text"] for m in bottom["annotation_marks"]] == ["a note"]
+    # still no axis title: a page label beside the panel, where Origin draws it
+    assert [n["text"] for n in bottom["page_notes"]] == ["a note"]
+    assert bottom["annotation_marks"] == []
 
 
 def test_unrotated_text_below_a_panel_is_that_panels_x_title() -> None:

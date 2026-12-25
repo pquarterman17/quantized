@@ -125,17 +125,20 @@ def _detect_layout(tokens: Sequence[Sequence[str]]) -> tuple[int, int]:
 
 _CONC_RE = re.compile(r"^\s*(?:conc(?:entration)?)\s+", re.IGNORECASE)
 _MASS_PREFIX_RE = re.compile(r"^\d+([A-Z][a-z]?)")
+_MASS_LAST_RE = re.compile(r"^([A-Z][a-z]?)(\d{2,3})$")  # As75: the same species as 75As
 _MASS_TRAIL_RE = re.compile(r"^([A-Z][a-z]?)\d+[+\-]?$")
 
 
 def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
     names: list[str] = []
     units: list[str] = []
+    full: list[str] = []  # each name with its mass number still on
     for header in headers:
         h = header.strip()
         bare = _BARE_UNIT_RE.match(h)
         if bare:
             names.append("")
+            full.append("")
             units.append(bare.group(1).strip())
             continue
         unit = ""
@@ -143,6 +146,7 @@ def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
         if suffix:
             h, unit = suffix[0].strip(), suffix[1].strip()
         h = _CONC_RE.sub("", h)
+        full.append(h.rstrip("+-"))
         mass_prefix = _MASS_PREFIX_RE.match(h)
         if mass_prefix:
             h = mass_prefix.group(1)
@@ -152,6 +156,13 @@ def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
         h = h.rstrip("+-")
         names.append(h)
         units.append(unit)
+    # Two isotopes of one element (10B, 11B) must stay tellable apart: where dropping the
+    # mass number would give two different species one name, it stays. One isotope in two
+    # columns (counts and concentration) is one species: its name does not change.
+    species: dict[str, set[str]] = {}
+    for n, f in zip(names, full, strict=True):
+        species.setdefault(n, set()).add(_MASS_LAST_RE.sub(r"\2\1", f))
+    names = [f if n and len(species[n]) > 1 else n for n, f in zip(names, full, strict=True)]
     return names, units
 
 

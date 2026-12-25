@@ -4,6 +4,7 @@
 // result says so. The values go to the fit route with the x and y they belong to (the same kept rows).
 
 import { figureSeedErrorBindings } from "./errorRoles";
+import { guessQUnit } from "./qUnit";
 import { analysisData } from "./rowstate";
 import type { Dataset } from "./types";
 
@@ -18,6 +19,18 @@ const SLIT = /^\s*dQl\b|slit/i;
 
 /** True for the registry's small-angle models (category SANS, names "SANS sphere" ...). */
 export const isSansModel = (name: string | undefined): boolean => /^SANS /.test(name ?? "");
+
+/** Why a fit of `models` against channel `xKey` (null / undefined: the worksheet's X) of `ds` must not run, or null. The
+ *  small-angle models take Q in 1/Å and Curve Fit converts nothing (neither Q nor a bound dQ), so Q in 1/nm is refused. */
+export function sansQRefusal(ds: Dataset, models: string | readonly string[], xKey: number | null | undefined): string | null {
+  const model = (typeof models === "string" ? [models] : models).find(isSansModel);
+  if (!model) return null;
+  const meta = ds.data.metadata ?? {};
+  const unit = xKey == null ? String(meta["x_column_unit"] ?? "") : ds.data.units[xKey] ?? "";
+  const label = xKey == null ? String(meta["x_column_name"] ?? "") : ds.data.labels[xKey] ?? "";
+  if (guessQUnit(unit, label) !== "1/nm") return null;
+  return `${model} needs Q in 1/Å, but the X of "${ds.name}" is in 1/nm and Curve Fit does not convert it (or its dQ). Fit it in the Small-angle scattering window, which does.`;
+}
 
 /** `keep`: positions in the worksheet's analysis view (what `dyForFit` indexes) of the points the fit used. */
 function fromColumn(ds: Dataset, channel: number, name: string, kind: "pinhole" | "slit", keep: readonly number[]): FitResolution | null {
@@ -41,8 +54,10 @@ export function fitResolution(ds: Dataset, category: string | undefined, keep: r
 }
 
 /** A saved fit that was smeared, replayed: the column it recorded, read again. Throws when it is gone (a replay never
- *  quietly becomes an unsmeared fit); `{}` for a fit that was not smeared. */
-export function replayResolution(ds: Dataset, spec: { model: string; smearing?: { kind: "pinhole" | "slit"; column: string } }, keep: readonly number[]): Partial<FitResolution> {
+ *  quietly becomes an unsmeared fit) or when a small-angle model would get Q in 1/nm; `{}` for a fit that was not smeared. */
+export function replayResolution(ds: Dataset, spec: { model: string; xKey?: number | null; smearing?: { kind: "pinhole" | "slit"; column: string } }, keep: readonly number[]): Partial<FitResolution> {
+  const refused = sansQRefusal(ds, spec.model, spec.xKey);
+  if (refused) throw new Error(refused);
   const was = spec.smearing;
   if (!was) return {};
   const channel = ds.data.labels.indexOf(was.column);

@@ -24,11 +24,12 @@ import { useApp } from "../../../store/useApp";
 import { trackJob } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
 import { onWorkspaceReplace } from "../../../store/workspaceReplace";
-import { selectedFitData, throwFitSelectionRefusal } from "../../../lib/fitselection";
 import type { Dataset, FitOverlay } from "../../../lib/types";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { takeBackOverlay } from "./fitOverlayOwnership";
+import { fitRowsKey, readFitRows, useAdvancedFitRows } from "./advancedFitInputs";
 
 export type EngineChoice = "parity" | BumpsEngine;
 
@@ -97,9 +98,9 @@ const useBumpsSession = create<BumpsSession>(() => INITIAL);
  *  the plotted channels and, for DREAM only, the sampling budget. */
 export function bumpsKey(
   model: string, ds: Dataset | undefined, xKey: number | null, yKeys: readonly number[] | null,
-  seriesOrder: readonly number[] | null, engine: EngineChoice, dream: DreamSettings,
+  seriesOrder: readonly number[] | null, engine: EngineChoice, dream: DreamSettings, rowsKey: string,
 ): string {
-  return JSON.stringify([model, datasetInputsToken(ds), xKey, yKeys, seriesOrder, engine, engine === "dream" ? dream : null]);
+  return JSON.stringify([model, datasetInputsToken(ds), xKey, yKeys, seriesOrder, engine, engine === "dream" ? dream : null, rowsKey]);
 }
 
 /** Bumped by every reset: a run that started before it is orphaned and
@@ -164,9 +165,12 @@ async function run(modelName: string): Promise<void> {
     // land, then stamp the run with the key it is launched under.
     if (hadPending) await afterCommit();
     const state = useApp.getState();
-    const launchKey = bumpsKey(modelName, state.datasets.find((x) => x.id === activeId), state.xKey, state.yKeys, state.seriesOrder, engine, dream);
-    const d = selectedFitData(ds, state.xKey, state.yKeys, state.seriesOrder);
-    if (!d) return throwFitSelectionRefusal(ds, state.xKey, state.yKeys, state.seriesOrder);
+    const launchKey = bumpsKey(modelName, state.datasets.find((x) => x.id === activeId), state.xKey, state.yKeys, state.seriesOrder, engine, dream, fitRowsKey(activeId, state));
+    const { fit: d, refusal } = readFitRows(ds, state);
+    if (refusal) throw new Error(refusal);
+    if (!d) return;
+    const badQ = sansQRefusal(ds, modelName, d.xKey);
+    if (badQ) throw new Error(badQ);
     const pairs = dropGapRows(d.x, d.y);
     if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
     if (!pairs.complete) {
@@ -201,7 +205,7 @@ async function run(modelName: string): Promise<void> {
     // in register with the full-length plot x (same as the parity path).
     if (Array.isArray(fit.yFit)) {
       const n = ds.data.time.length;
-      const kept = activeRowIndices(n, droppedRows(ds));
+      const kept = d.sourceRows ?? activeRowIndices(n, droppedRows(ds));
       const aligned = restoreGapRows(fit.yFit, pairs);
       const y = kept.length === n ? aligned : expandToFull(aligned, kept, n);
       const overlay: FitOverlay = { datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey }, y, curveFit: true };
@@ -234,7 +238,8 @@ export function useBumpsFit(modelName?: string): BumpsFitState {
   const stamped = useBumpsSession((s) => s.key);
   const ranModel = useBumpsSession((s) => s.model);
   const overlay = useBumpsSession((s) => s.overlay);
-  const liveKey = useApp((s) => bumpsKey(modelName ?? ranModel ?? "", s.datasets.find((x) => x.id === activeId), s.xKey, s.yKeys, s.seriesOrder, engine, dream));
+  const rowsKey = useAdvancedFitRows(activeId ?? undefined).key;
+  const liveKey = useApp((s) => bumpsKey(modelName ?? ranModel ?? "", s.datasets.find((x) => x.id === activeId), s.xKey, s.yKeys, s.seriesOrder, engine, dream, rowsKey));
   const stale = mine && result !== null && stamped !== null && stamped !== liveKey && !busy;
   // An out-of-date fit's curve is taken off the plot (only if it is still ours).
   useEffect(() => {

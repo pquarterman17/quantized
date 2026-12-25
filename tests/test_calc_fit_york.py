@@ -128,3 +128,29 @@ def test_matches_origin_fitlrxerr_oracle(corpus_dir: Path) -> None:
     assert_allclose(r["chiSq"], ref["qz_chisq"], rtol=1e-9)
     assert_allclose(r["mswd"], ref["qz_redchisq"], rtol=1e-9)
     assert r["dof"] == ref["qz_dof"]
+
+
+def test_york_solves_data_on_which_the_iteration_cycles() -> None:
+    """York's fixed-point step can 2-cycle; the estimator (min S) still exists."""
+    rng = np.random.default_rng(1)
+    refused = 0
+    for _ in range(120):
+        n = int(rng.integers(3, 30))
+        x = rng.normal(size=n)
+        y = rng.choice([0, 0.5, 1, 3]) * x + rng.normal(size=n) * rng.choice([1e-3, 0.3, 3])
+        sx, sy = 10 ** rng.uniform(-2, 1, n), 10 ** rng.uniform(-2, 1, n)
+        try:
+            got = york_fit(x, y, sx, sy)
+        except ValueError:
+            refused += 1
+            continue
+
+        def chi(b: float, x=x, y=y, sx=sx, sy=sy) -> float:
+            w = 1.0 / (sy**2 + b**2 * sx**2)
+            a = np.sum(w * (y - b * x)) / np.sum(w)
+            return float(np.sum(w * (y - a - b * x) ** 2))
+
+        b, h = got["slope"], 1e-6 * max(abs(got["slope"]), 1.0)
+        assert chi(b) <= min(chi(b - h), chi(b + h)) * (1 + 1e-9)  # a local minimum of S
+        assert got["chiSq"] == pytest.approx(chi(b), rel=1e-9)
+    assert refused == 0

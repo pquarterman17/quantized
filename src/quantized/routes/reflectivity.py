@@ -265,7 +265,7 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
         return to_jsonable(out)
 
     try:
-        return {"job_id": jobs.submit(run_job, interactive=True)}
+        return {"job_id": jobs.submit(run_job, interactive=True, label="Reflectivity fit")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
 
@@ -356,6 +356,9 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
         return to_jsonable(out)
 
     try:
-        return {"job_id": jobs.submit(run_job), "plan": {**plan, "band_draws": band_draws}}
+        return {
+            "job_id": jobs.submit(run_job, label="Reflectivity DREAM uncertainty"),
+            "plan": {**plan, "band_draws": band_draws},
+        }
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc

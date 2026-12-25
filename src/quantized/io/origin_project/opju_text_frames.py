@@ -67,6 +67,7 @@ from quantized.io.origin_project.figure_text import (
     _LEGEND_SEG_RE,
     _iter_legend_entries,
 )
+from quantized.io.origin_project.legend_place import columns_of, record_above
 from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
 from quantized.io.origin_project.opju_figure_text import FigureText, _object_headers
 from quantized.io.origin_project.opju_legend_names import (
@@ -280,6 +281,8 @@ def _framed(
     heading = ""  # the legend's plain lines (F-1611)
     legend_note = False  # the one Legend object became a note (F-1370)
     off_page = False  # the one Legend object is wholly off the page (F-1461)
+    above: float | None = None
+    columns = 1
     found = False
     for i, (pos, name) in enumerate(headers):
         legend = name.lower() == "legend" or pos in adopted_at
@@ -350,6 +353,10 @@ def _framed(
             spot := framed_position(first, True, geometry)
         ) is not None:
             legend_pos = {"x": spot[0], "y": spot[1]}
+        if labels:  # a legend above its frame, and its columns (legend_place)
+            columns = columns_of(boxes[0][1])
+            if len(boxes) == 1 and (top := record_above(boxes[0][0], geometry, page)) is not None:
+                above, legend_pos = top[0], {"x": top[1], "y": top[2]}
     if not found:
         # The window's object table was walked to its end (it lists the layer's own axis or 3D
         # objects) and holds no readable Legend or text box: the layer has no text object, so
@@ -361,7 +368,7 @@ def _framed(
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText(
         "", "", "", labels, heading, notes, marks, legend_pos, tuple(page_notes), tuple(apart),
-        order, legend_note, off_page,
+        order, legend_note, off_page, above, columns,
     ), legend_lines
 
 
@@ -409,7 +416,13 @@ def with_framed_text(
         annotations=routed.annotations or framed.annotations,
         annotation_marks=routed.annotation_marks if routed.annotations else framed.annotation_marks,
         page_notes=routed.page_notes if routed.annotations else framed.page_notes,
-        legend_pos=routed.legend_pos if routed.legend_labels else framed.legend_pos,
+        legend_pos=(
+            routed.legend_pos
+            if routed.legend_labels and framed.legend_above is None
+            else framed.legend_pos
+        ),
+        legend_above=framed.legend_above,
+        legend_columns=framed.legend_columns,
         legend_boxes=framed.legend_boxes,
         legend_order=routed.legend_order if routed.legend_labels else framed.legend_order,
         legend_note=framed.legend_note and not routed.legend_labels,

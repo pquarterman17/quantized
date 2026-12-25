@@ -3,8 +3,8 @@
 // `avoid`; the export measures the same boxes, `calc/figure_page_labels.clear_labels_of_titles`). uPlot draws an axis title
 // as a `.u-label` element, rotated by CSS for a Y axis, so its bounding rectangle is the box the reader sees.
 
-import type { FrameRect } from "../../lib/panelLayout";
-import { isHtml } from "../../lib/ownDocument";
+import type { FrameRect } from "./panelLayout";
+import { isHtml } from "./ownDocument";
 
 // A statistics panel draws its axis titles on its own canvas, not as uPlot labels: it notes each title's box (canvas px)
 // here as it draws, and the page text layer reads them back with the canvas's place on the page.

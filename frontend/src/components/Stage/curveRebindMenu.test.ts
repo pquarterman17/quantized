@@ -70,13 +70,14 @@ describe("curveRebindItems", () => {
 
 describe("plot menu splice", () => {
   const ctx = (series: PlotMenuContext["series"], curveExtras?: ContextMenuItem[]) =>
-    ({ series, zone: "plot", curveExtras, canMoveSeries: () => true, xScale: "linear", yScale: "linear", y2Scale: "linear", legendPos: "auto" }) as unknown as PlotMenuContext;
+    ({ series, zone: "plot", curveExtras, canMoveSeries: () => true, scale: {}, defaultTrace: "Line", peakRange: null, insert: {}, analyze: {} }) as unknown as PlotMenuContext;
   const series = { channel: 1, label: "R", style: {}, hidden: false, onY2: false };
 
   it("puts the entries in a curve's menu and none in the empty-plot menu", () => {
     const extras = curveRebindItems(useApp.getState(), 1, [1, 2]);
-    expect(names(buildPlotMenu(ctx(series, extras)))).toContain("Change Y");
-    expect(names(buildPlotMenu(ctx(null)))).not.toContain("Change Y");
+    const change = (items: ContextMenuItem[]) => items.flatMap((i) => ("submenu" in i && i.label === "Change data" ? names(i.submenu) : []));
+    expect(change(buildPlotMenu(ctx(series, extras)))).toContain("Y"); // "Change data ▸ Y"
+    expect(names(buildPlotMenu(ctx(null)))).not.toContain("Change data");
   });
 });
 

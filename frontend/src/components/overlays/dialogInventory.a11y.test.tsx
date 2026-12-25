@@ -132,7 +132,7 @@ describe("dialog basics — the most-used dialogs", () => {
     const asked = create(() => ({ open: false }));
     const answer = () => asked.setState({ open: false });
     function Host() {
-      return asked((s) => s.open) ? <UnsavedCloseDialog name="a.dwk" onChoose={answer} /> : null;
+      return asked((s) => s.open) ? <UnsavedCloseDialog unsaved name="a.dwk" jobs={[]} onChoose={answer} /> : null;
     }
     const opener = await openWith(<Host />, () => asked.setState({ open: true }));
     expect(await auditDialog(dialog, { opener, user })).toEqual([]);

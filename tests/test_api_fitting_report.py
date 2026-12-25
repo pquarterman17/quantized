@@ -103,3 +103,11 @@ def test_direct_weights_equal_the_calc_and_exclude_with_dy() -> None:
     assert both.status_code == 422
     neg = client.post("/api/fitting/report", json={**req, "weights": [-1.0] * 50})
     assert neg.status_code == 422
+
+
+def test_null_residual_at_a_zero_weight_point(client: TestClient) -> None:
+    body = {"params": [1.0], "errors": [0.1], "y": [0, 1, 2, 3, 4],
+            "residuals": [None, 0.1, -0.1, 0.1, -0.1], "n_free": 1, "weights": [0, 1, 1, 1, 1]}
+    out = client.post("/api/fitting/report", json=body)
+    assert out.status_code == 200
+    assert out.json()["stats"]["rss"] == pytest.approx(0.04)

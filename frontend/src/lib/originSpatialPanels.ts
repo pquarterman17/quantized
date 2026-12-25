@@ -93,6 +93,7 @@ export function resolveFigurePanels(
       ...(legend.legendTitle ? { legendTitle: legend.legendTitle } : {}),
       ...(legend.legendFrameXY ? { legendFrameXY: legend.legendFrameXY } : {}),
       ...(legend.legendLook?.order ? { legendOrder: legend.legendLook.order } : {}),
+      ...(legend.legendLook?.columns ? { legendColumns: legend.legendLook.columns } : {}),
       errKeys: sel.errKeys,
       ...(sel.errors?.length ? { errors: sel.errors } : {}),
       hiddenChannels: sel.hiddenChannels,
@@ -282,6 +283,7 @@ function mergePanelWithY2(
   const legendTitle = host.legendTitle ?? y2.legendTitle;
   const legendFrameXY = host.legendFrameXY ?? y2.legendFrameXY;
   const legendOrder = [...(host.legendOrder ?? host.yKeys), ...(y2.legendOrder ?? y2.yKeys)]; // the host's rows first, as without an order
+  const legendColumns = host.legendColumns ?? y2.legendColumns;
   const { fmt: _alone, ...rest } = host; // the host's sides alone: the pair's are in `fmt`
   const shapes = pairShapes(host, y2);
   return {
@@ -296,6 +298,7 @@ function mergePanelWithY2(
     ...(legendTitle ? { legendTitle } : {}),
     ...(legendFrameXY ? { legendFrameXY } : {}),
     ...(host.legendOrder || y2.legendOrder ? { legendOrder } : {}),
+    ...(legendColumns ? { legendColumns } : {}),
     y2Keys: y2.yKeys,
     y2Lim: y2.yLim,
     y2Log: y2.yLog,

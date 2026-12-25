@@ -100,6 +100,11 @@ def _local_correlation(a: _Arr, b: _Arr, *, subtract_means: bool, min_overlap: f
     """Correlation normalised over each offset's overlap of valid cells (see the
     module docstring); offsets with too little overlap or no variance are NaN."""
     ma, mb = np.isfinite(a).astype(float), np.isfinite(b).astype(float)
+    if subtract_means:
+        # Pearson's r ignores a constant, but the FFT sums below do not: on a large offset
+        # they lost all precision and every offset was refused.
+        a = a - np.mean(a[ma > 0]) if ma.any() else a
+        b = b - np.mean(b[mb > 0]) if mb.any() else b
     a0, b0 = np.where(ma > 0, a, 0.0), np.where(mb > 0, b, 0.0)
     n = np.rint(_xcorr(ma, mb))
     saa, sbb = _xcorr(a0 * a0, mb), _xcorr(ma, b0 * b0)

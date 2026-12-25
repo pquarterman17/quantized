@@ -336,7 +336,7 @@ export default function PlotLegend(props: PlotLegendProps) {
               {offLog?.off[i] && <span className="qzk-legend-off" title={offLog.title} style={{ opacity: 0.6, fontStyle: "italic", marginLeft: 6 }}>({offLog.note})</span>}
             </span>
             {live && plotted.length > 1 && (
-              <span className="qzk-legend-reorder" style={{ marginLeft: 6, display: "inline-flex", gap: 2 }}>
+              <span className="qzk-legend-reorder">
                 {/* ▲ always moves the row UP the list: earlier in draw order,
                     or under a waterfall (rows listed top trace first) later. */}
                 {[up, -up].map((dir) => (
@@ -369,7 +369,6 @@ export default function PlotLegend(props: PlotLegendProps) {
           plotted={plotted}
           onClose={() => setMenu(null)}
           onRename={editRow}
-          move={move}
         />
       )}
     </div>

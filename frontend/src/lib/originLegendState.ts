@@ -72,7 +72,7 @@ export function originLegendFrameXY(
  *  `set({...})` in place of the bare `legendPos` conditional — one call site
  *  per apply branch, so the coupled legend fields never drift apart. */
 export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "text_pt" | "show_legend" | "legend_boxes" | "legend_order">,
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "text_pt" | "show_legend" | "legend_boxes" | "legend_order" | "legend_above" | "legend_columns">,
   curveChannels?: Record<number, number>,
 ): {
   /** The decoded plot title (F-141), "" when the file proves none: always present, like the fields below. */
@@ -92,15 +92,18 @@ export function originLegendState(
   const pos = originLegendPos(fig);
   const boxes = originLegendBoxes(fig, curveChannels, originLegendFrameXY);
   const rows = originLegendOrder(fig, curveChannels); // the text's own row order (F-872)
+  const columns = fig.legend_columns && Math.min(fig.legend_columns, 6); // entries of one line of Origin's text
   return {
     plotTitle: fig.plot_title ?? "",
     ...(size ? { titleFont: { size } } : {}),
     showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
     ...(pos ? { legendPos: pos } : {}),
     legendTitle: fig.legend_title ? fig.legend_title : null,
-    legendFrameXY: originLegendFrameXY(fig),
+    // above the frame: only the place, how it aligns (left, centre, right); -1 says above (`frameAnchorStyle`)
+    legendFrameXY: fig.legend_above === undefined ? originLegendFrameXY(fig) : [Math.round(fig.legend_above * 2) / 2, -1],
     legendSize: null,
     ...boxes,
-    legendLook: rows ? { ...boxes.legendLook, order: rows } : boxes.legendLook,
+    // entries Origin's text puts on one line are columns, read row by row: in the look, so a drag or resize keeps them
+    legendLook: rows || columns ? { ...boxes.legendLook, ...(rows && { order: rows }), ...(columns && { columns, byRow: true }) } : boxes.legendLook,
   };
 }

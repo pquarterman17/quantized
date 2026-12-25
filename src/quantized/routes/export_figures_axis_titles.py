@@ -107,6 +107,9 @@ class LegendBoxLook(BaseModel):
     )
     columns: int | None = Field(default=None, ge=1, le=6)
     one_row: bool | None = None
+    by_row: bool | None = Field(
+        default=None, description="Columns read row by row, as an imported Origin legend's."
+    )
     swatch_len: float | None = Field(
         default=None, ge=0.5, le=10, description="Ems of the legend font."
     )

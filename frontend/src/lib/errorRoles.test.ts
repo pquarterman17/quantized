@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   asymmetricPair,
-  incompleteAsymmetricPairs,
   classifyErrorLabel,
   errKeysFromBindings,
   hasRichErrorBindings,
@@ -16,6 +15,7 @@ import {
   symmetricBinding,
   type ErrorBinding,
 } from "./errorRoles";
+import { incompleteAsymmetricPairs } from "./errorPairs";
 import type { DataStruct } from "./types";
 
 const ds = (labels: string[]): DataStruct => ({

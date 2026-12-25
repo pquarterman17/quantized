@@ -19,6 +19,7 @@ import { autoGuess } from "./api/curvefit";
 import { dropGapRows } from "./api/finitePairs";
 import { errorRoleViewDefaults } from "./errorbars";
 import { boundsForWire } from "./fitBoundsWire";
+import { sansQRefusal } from "./fitResolution";
 import type { FitTemplateSettings } from "./fitTemplates";
 import { dyForFit, weightRequestFields } from "./fitweights";
 import { fitRangeRefusal } from "./analysisRangeRule";
@@ -45,6 +46,8 @@ export async function templateFitRequest(
 ): Promise<TemplateFitRequest> {
   const d = analysisData(ds);
   if (!d || d.values.length === 0) throw new Error("no data to fit");
+  const badQ = sansQRefusal(ds, t.model, null); // a template is fitted against the worksheet's X
+  if (badQ) throw new Error(badQ);
   const roles = errorRoleViewDefaults({ ...ds, data: d });
   const hidden = new Set(roles.hiddenChannels);
   const yKey = d.labels.findIndex((_, k) => !hidden.has(k));

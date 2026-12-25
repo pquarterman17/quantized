@@ -10,6 +10,7 @@ import { sanitizeFigureDocs } from "./figuredocSanitize";
 import type { FigureDocument } from "./figureDocument";
 import { parseEditableFigures } from "./workspaceEditableFigures";
 import { sanitizePageDocuments, type PageDocument } from "./pageDocument";
+import { droppedEntryWarnings } from "./workspaceDropped";
 import { sanitizeSteps, type PipelineStep } from "./pipeline";
 import { dropStaleFitSteps } from "./pipelineFitRefs";
 import { sanitizeSavedPlotSpecs, type SavedPlotSpec } from "./plotspec";
@@ -331,8 +332,8 @@ export function parseWorkspace(
   if (o.format !== WORKSPACE_FORMAT) {
     throw new Error("not a quantized project (.dwk) file");
   }
-  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11 && o.version !== 12 && o.version !== 13) {
-    throw new Error(`unsupported project file version: ${String(o.version)}`);
+  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11 && o.version !== 12 && o.version !== 13 && o.version !== 14) {
+    throw new Error(`unsupported project file version: ${String(o.version)}${Number(o.version) > 14 ? " (saved by a newer release of Quantized)" : ""}`);
   }
   if (!Array.isArray(o.datasets)) {
     throw new Error("project has no datasets");
@@ -432,7 +433,7 @@ export function parseWorkspace(
   const recipeSourcesComplete =
     slotFidelity(o.plotRecipes, plotRecipes.length) &&
     slotFidelity(o.quickPlotTemplates, sanitizedQuickPlotTemplates.length);
-  return {
+  const read = {
     datasets,
     folders: migration.folders,
     workbooks,
@@ -479,6 +480,8 @@ export function parseWorkspace(
     windowLayout: parseSavedWindowLayout(o.windowLayout, plotWindows, dsIds, migrationWarnings, viewport),
     ...parseProjectNotes(o, new Set(migration.folders.map((f) => f.id))),
   };
+  migrationWarnings.push(...droppedEntryWarnings(o, read)); // `read` holds this array
+  return read;
 }
 
 // Append-a-second-workspace ("Append Project") — `mergeWorkspace` +
@@ -487,13 +490,10 @@ export function parseWorkspace(
 // with store/workspaceIO.ts as its only external caller, so extracting it
 // funds the named-ROI hook-in below without that caller needing to change).
 export * from "./workspaceMerge";
-
-// The .dwk WRITE side (`serializeWorkspace` + the private `WorkspaceDoc`) —
-// extracted to ./workspaceSerialize.ts under this file's size pin, re-exported
+// The .dwk WRITE side lives in ./workspaceSerialize.ts (size pin), re-exported
 // here so every caller keeps importing it from `lib/workspace`.
 export * from "./workspaceSerialize";
 
-// The store's load/append reach the fit-model merge through this (already
-// loaded) codec rather than a chunk of their own — lib/fitModelsProject.ts.
+// The fit-model merge rides this (already loaded) codec — lib/fitModelsProject.ts.
 export { adoptProjectFitModels, autosaveRestoreFitModels } from "./fitModelsProject";
 export { adoptProjectTemplates } from "./templatesProject";

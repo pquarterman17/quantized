@@ -14,6 +14,7 @@
 // workaround FolderRow.test.tsx and LibraryDetails.parity.test.tsx use.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import LibraryWorkspace from "./LibraryWorkspace";
@@ -238,10 +239,38 @@ describe("LibraryTiles — L1.4 drop target parity", () => {
     expect(tileFor("folder:f2")).toBeNull();
   });
 
+  // A real browser runs microtasks between two listeners of one event, so React re-renders after the container's
+  // capture listener has cleared the drag and before the tile's own drop handler. jsdom does not: force it.
+  const rerenderInsideDrop = (): (() => void) => {
+    const flush = () => flushSync(() => {});
+    document.body.addEventListener("drop", flush, true);
+    return () => document.body.removeEventListener("drop", flush, true);
+  };
+
+  it("a drop still lands when the drag is cleared and re-rendered before the tile's own handler", () => {
+    render(<LibraryWorkspace onClose={vi.fn()} />);
+    const stop = rerenderInsideDrop();
+    dragTileOnto("workbook:w", "folder:f2", WORKBOOK_DND, "w");
+    stop();
+    expect(useApp.getState().workbooks.find((wb) => wb.id === "w")!.folderId).toBe("f2");
+    expect(useApp.getState().activeDrag).toBeNull();
+  });
+
+  it("several selected rows dragged from the Tree move together, as one undo step", () => {
+    applyToStore(() => useApp.setState({ datasets: [worksheet("a", "w"), worksheet("b", "x")], workbooks: [{ id: "w", name: "Run" }, { id: "x", name: "Other" }] }));
+    render(<LibraryWorkspace onClose={vi.fn()} />);
+    act(() => useApp.getState().setActiveDrag({ kind: "workbook", id: "w", datasetId: "a", ids: ["a", "b"] }));
+    const payload = transfer(WORKBOOK_DND, JSON.stringify(["a", "b"]));
+    expect(fireDrag(tileFor("folder:f2"), "dragover", payload)).toBe(false);
+    fireDrag(tileFor("folder:f2"), "drop", payload);
+    expect(useApp.getState().workbooks.map((wb) => wb.folderId)).toEqual(["f2", "f2"]);
+    expect(useApp.getState().history).toHaveLength(1);
+  });
+
   it("the menu's Move to … and the drag reach the same destination", () => {
     render(<LibraryWorkspace onClose={vi.fn()} />);
     fireEvent.contextMenu(tileFor("workbook:w"), { clientX: 10, clientY: 10 });
-    clickMenuItem('Move to "Beta"');
+    clickMenuItem("Beta");
     expect(useApp.getState().workbooks.find((wb) => wb.id === "w")!.folderId).toBe("f2");
   });
 

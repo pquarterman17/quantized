@@ -52,6 +52,34 @@ describe("useForceCurve", () => {
     expect(result.current.s.spring.text).toBe("7");
   });
 
+  it("reads each picked column in its own unit, never as a unit the picker happens to list", async () => {
+    const data = { time: [0, 1, 2], values: [[0, 1, 2], [1, 2, 3], [2, 3, 4]], labels: ["z", "deflection", "other"], units: ["pm", "N", "nN"], metadata: {} };
+    useApp.setState({ datasets: [{ ...sheet("a", null), data }] });
+    const { result } = renderHook(() => useForceCurve());
+    await settle();
+    expect([result.current.s.zUnit, result.current.s.deflUnit]).toEqual(["pm", "N"]);
+    act(() => result.current.setPicks({ defl: 2 }));
+    expect(result.current.s.deflUnit).toBe("nN");
+  });
+
+  it("reads each line against its own Z when a WSxM sheet keeps two", async () => {
+    const data = {
+      time: [0, 1, 2], values: [[1, 2, 3], [2, 1, 4], [3, 0, 5]],
+      labels: ["Normal force 1 forward", "Z backward", "Normal force 1 backward"], units: ["V", "nm", "V"],
+      metadata: { wsxm_curves: 1, x_column_name: "Z forward", x_column_unit: "nm", column_designations: { "Normal force 1 forward": "Y", "Z backward": "X", "Normal force 1 backward": "Y" } },
+    };
+    useApp.setState({ datasets: [{ ...sheet("a", null), data }] });
+    const load = vi.fn(async () => ({ id: "a", name: "a", data }));
+    useApp.setState({ resolveDataset: load as never });
+    const { result } = renderHook(() => useForceCurve());
+    await settle();
+    const body = vi.mocked(forceAnalyze).mock.calls.at(-1)![0];
+    expect([body.z, body.y, body.z_retract, body.y_retract]).toEqual([[0, 1, 2], [1, 2, 3], [2, 1, 0], [3, 4, 5]]);
+    // another line brings its own Z
+    act(() => result.current.setPicks({ defl: 2 }));
+    expect(result.current.picks.z).toBe(1);
+  });
+
   it("drops the failure of a run for a worksheet the user has left", async () => {
     let fail: (e: Error) => void = () => undefined;
     vi.mocked(forceAnalyze).mockImplementation(() => new Promise((_r, reject) => { fail = reject; }));

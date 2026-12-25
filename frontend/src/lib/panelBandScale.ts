@@ -19,6 +19,7 @@
 // constant: it has no layout-grows-with-the-bands dependency.
 //
 // Units are CSS px; the export converts inches at 96 per inch, so the same numbers decide both sides.
+import { plotRatio } from "./plotRatio";
 import { titleEm } from "./axisTitleFit";
 import type { PixelRect } from "./panelLayout";
 
@@ -97,7 +98,7 @@ export interface BandFrame {
 }
 
 /** An axis at scale 1 as `buildOpts` made it: its tick band and title band, the tick length (null: the axis sets none, and uPlot's own 10 px is not scaled) and gap, and the two font sizes (px). */
-export interface AxisRaw { size: number; labelSize: number; tick: number | null; gap: number; font: number; labelFont: number }
+export interface AxisRaw { /** `MEASURED`: a band uPlot measures from the drawn numbers; the plan takes it from the panel's measured band. */ size: number; labelSize: number; tick: number | null; gap: number; font: number; labelFont: number }
 
 export interface BandPlan {
   /** The one scale for fonts, bands and markers, in [BAND_FLOOR, 1]. */
@@ -145,8 +146,9 @@ export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: reado
     const part = (total: number, tick: number, drop: number, extra: number): number =>
       (drop & DROP_TICKS ? 0 : total * tick * r) +
       (drop & DROP_TITLE ? 0 : drop & DROP_LINES ? Math.max(0, total * (1 - tick) - extra) * r : titleBand(total * (1 - tick), extra, s, r));
+    const yr = f.yRaw?.size === MEASURED ? { ...f.yRaw, size: Math.max(0, f.out.l - f.yRaw.labelSize) } : f.yRaw;
     return {
-      l: f.yRaw ? exactBand(f.out.l, f.yRaw, s, yDrop[i] ?? 0, k, false, extraLinesPx(f.yLines, f.yTitlePx)) : part(f.out.l, f.yTick, yDrop[i] ?? 0, extraLinesPx(f.yLines, f.yTitlePx)),
+      l: yr ? exactBand(f.out.l, yr, s, yDrop[i] ?? 0, k, false, extraLinesPx(f.yLines, f.yTitlePx)) : part(f.out.l, f.yTick, yDrop[i] ?? 0, extraLinesPx(f.yLines, f.yTitlePx)),
       t: f.out.t,
       r: f.out.r * r,
       b: f.xRaw && f.out.b > 0 ? exactBand(f.out.b, f.xRaw, s, xDrop[i] ?? 0, k, true, extraLinesPx(f.xLines, f.xTitlePx)) : part(f.out.b, f.xTick, xDrop[i] ?? 0, extraLinesPx(f.xLines, f.xTitlePx)),
@@ -231,6 +233,16 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
     yDrop = ny;
     fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k)!;
   }
+  // on screen a curve keeps its scale: where both were dropped, or the numbers alone, give up the title instead when the numbers then fit
+  if (k === SCREEN_K) frames.forEach((_f, i) => {
+    if (!(yDrop[i] & DROP_TICKS)) return;
+    const tried = yDrop.slice();
+    tried[i] = DROP_TITLE;
+    const next = evaluate(frames, rectsAt, scale, xDrop, tried, k)!;
+    if (next.bands.some((b) => b.axis === "y" && b.i === i)) return;
+    yDrop = tried;
+    fit = next;
+  });
   // 3. a title longer than its own panel: shortened, or dropped when too little would remain
   const xChars: (number | null)[] = new Array(n).fill(null);
   const yChars: (number | null)[] = new Array(n).fill(null);
@@ -290,6 +302,17 @@ export function markerScale(width: number, height: number): number {
 
 // ---- applying a plan to a uPlot panel ------------------------------------------------------------------------
 
+const MEASURED = -1;
+/** A measured Y band (`lib/uplotAxisSize.ts`) at the plan's size: the widest number in the SCALED font, its ticks and gap. The builder's
+ *  own function keeps the font and the floor of the unscaled page, so a shrunk panel kept a band its neighbour's gap could not hold. */
+const measuredBand = (font: string, tick: number, gap: number) => (u: { ctx: CanvasRenderingContext2D }, values: (string | null)[] | null): number => {
+  const prev = u.ctx.font;
+  u.ctx.font = font.replace(/([\d.]+)px/, (_m, v: string) => `${parseFloat(v) * plotRatio(u as never)}px`);
+  const wide = Math.max(0, ...(values ?? []).map((v) => (v ? u.ctx.measureText(v).width : 0)));
+  u.ctx.font = prev;
+  return Math.max(8, Math.ceil(wide / plotRatio(u as never) + tick + gap + 2));
+};
+
 const px = (font: unknown): number | null => {
   const m = /([\d.]+)px/.exec(String(font ?? ""));
   return m ? parseFloat(m[1]) : null;
@@ -311,7 +334,7 @@ export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTic
   type Ax = { size?: unknown; labelSize?: number; label?: string; font?: unknown; labelFont?: unknown; gap?: number; ticks?: { size?: number }; _qzLines?: string[]; _qzFull?: string };
   const [x, y] = (opts.axes ?? []) as (Ax | undefined)[];
   const raw = (a: Ax | undefined): AxisRaw | undefined =>
-    typeof a?.size === "number" ? { size: a.size, labelSize: a.labelSize ?? 0, tick: a.ticks ? (a.ticks.size ?? UPLOT_TICK) : null, gap: a.gap ?? UPLOT_GAP, font: px(a.font) ?? 12, labelFont: px(a.labelFont) ?? 14 } : undefined;
+    typeof a?.size === "number" || typeof a?.size === "function" ? { size: typeof a.size === "number" ? a.size : MEASURED, labelSize: a.labelSize ?? 0, tick: a.ticks ? (a.ticks.size ?? UPLOT_TICK) : null, gap: a.gap ?? UPLOT_GAP, font: px(a.font) ?? 12, labelFont: px(a.labelFont) ?? 14 } : undefined;
   const xTitlePx = px(x?.labelFont) ?? 14;
   const yTitlePx = px(y?.labelFont) ?? 14;
   // the titles are measured with the canvas the title fitter uses; only where there is none (jsdom) is the average-glyph estimate kept
@@ -328,7 +351,7 @@ export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTic
     yLines: 1 + (y?._qzLines?.length ?? 0),
     ...(xEm ? { xEm } : {}),
     ...(yEm ? { yEm } : {}),
-    ...(raw(x) ? { xRaw: raw(x) } : {}),
+    ...(raw(x) && typeof x?.size === "number" ? { xRaw: raw(x) } : {}),
     ...(raw(y) ? { yRaw: raw(y) } : {}),
   };
 }
@@ -353,6 +376,8 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const size = typeof axis.size === "number" ? axis.size : null;
   const out: A = { ...axis };
   if (size !== null) out.size = drop & DROP_TICKS ? 4 : Math.max(8, Math.round(size * r));
+  const measured = !horizontal && typeof axis.size === "function" && (s < 1 || !!(drop & DROP_TICKS));
+  if (measured && drop & DROP_TICKS) out.size = 4;
   // the lines past the first of a wrapped title are text: they shrink by `s`, the rest of the title band by `r` (the plan's own `titleBand`)
   const extra = extraLinesPx(1 + ((axis as { _qzLines?: string[] })._qzLines?.length ?? 0), px(axis.labelFont) ?? 14);
   const oneLine = !!(drop & DROP_LINES) && !(drop & DROP_TITLE);
@@ -365,6 +390,7 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const labelFont = scaleFont(axis.labelFont, s);
   if (labelFont) out.labelFont = labelFont;
   if (axis.ticks) out.ticks = { ...axis.ticks, size: Math.round((axis.ticks.size ?? UPLOT_TICK) * s) };
+  if (measured && !(drop & DROP_TICKS)) out.size = measuredBand(font ?? "12px sans-serif", out.ticks?.size ?? UPLOT_TICK, out.gap);
   // a bottom or top band keeps the room its own tick numbers take (tick, gap, text height) and `titleClear` px of the title under them: the band shrinks by a ratio, the text by another
   if (horizontal && out.size !== undefined && !(drop & DROP_TICKS)) out.size = Math.max(out.size as number, Math.ceil((out.ticks?.size ?? UPLOT_TICK) + (out.gap ?? 0) + (px(out.font) ?? 12) + titleClear(px(out.labelFont) ?? 14)));
   if (drop & DROP_TICKS) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");

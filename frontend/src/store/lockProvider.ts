@@ -35,6 +35,10 @@ export interface LockCasResult {
    *  `unverifiable: true` refusal instead — it is not a separate outcome.)
    *  Optional — unset for any provider/backend that predates this field. */
   contended?: boolean;
+  /** With `unverifiable`: no lock file is there and none could be made (the
+   *  folder takes no new files). Read-only all the same; only the message
+   *  differs (store/saveFailureText.ts). */
+  cannotCreate?: boolean;
 }
 
 /** The I2 fix's actual seam (P0-3/P1-1): every mutation is ONE atomic call —

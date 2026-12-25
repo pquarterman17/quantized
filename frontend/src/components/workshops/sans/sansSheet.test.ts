@@ -82,6 +82,17 @@ describe("the power-law worksheet", () => {
   });
 });
 
+describe("a smeared power-law worksheet", () => {
+  // The slit-smeared curve the route returned, far from P·Q^-n + B of the same parameters.
+  const res = { ...P, curve: [9, 8, 7, 6], smearing: "slit" as const };
+  const sheet = sansSheet({ mode: "power", res, data: { ...data, slit: 0.117 } }, "usans", "1/A", "1/cm");
+  it("draws the route's curve, not the unsmeared law rebuilt from the parameters", () => {
+    expect(sheet.data.values.map((r) => r[2]!).filter((v) => Number.isFinite(v))).toEqual([9, 8, 7, 6]);
+    expect(sheet.data.labels[2]).toBe("P·Q^-n + B, smeared");
+    expect(sheet.look.seriesLabels[2]).toBe("smeared power-law fit");
+  });
+});
+
 describe("a derived sheet", () => {
   it("binds the error column, not drawn as a curve of its own", () => {
     const run: SansRun = { mode: "derived", data, res: { kind: "kratky", name: "Kratky", x: [1, 2], y: [3, 4], y_err: [0.1, 0.2], x_label: "Q (Å⁻¹)", y_label: "Q²·I (1/cm·Å⁻²)", used_indices: [0, 1], slit_smeared: false } };
@@ -90,6 +101,16 @@ describe("a derived sheet", () => {
     expect(s.look.yKeys).toEqual([0]);
     expect(s.data.metadata).toMatchObject({ x_column_name: "Q", x_column_unit: "Å⁻¹" });
     expect(s.data.units[0]).toBe("1/cm·Å⁻²");
+  });
+});
+
+describe("the dimensionless Kratky sheet", () => {
+  it("has no unit: the parenthesis of I/I(0) is part of the name", () => {
+    const run: SansRun = { mode: "derived", data, res: { kind: "kratky_dimensionless", name: "dimensionless Kratky", x: [1, 2], y: [3, 4], y_err: null, x_label: "Q·Rg", y_label: "(Q·Rg)²·I/I(0)", used_indices: [0, 1], slit_smeared: false } };
+    const s = sansSheet(run, "s", "1/A", "1/cm");
+    expect(s.data.units).toEqual([""]);
+    expect(s.data.labels).toEqual(["(Q·Rg)²·I/I(0)"]);
+    expect(s.data.metadata).toMatchObject({ x_column_name: "Q·Rg", x_column_unit: "" });
   });
 });
 

@@ -46,6 +46,7 @@ import {
   secondaryAxisWire,
 } from "./axisspec";
 import { inheritedAxisFormat } from "./axisFormat";
+import { frameLegendWire } from "./legendHandWire";
 import { withMeasuredRows } from "./figureMeasuredRows";
 import { readNoteLook } from "./objectLookRead";
 import { refLineLookWire } from "./refLineLookWire";
@@ -171,8 +172,7 @@ function panelOverrides(
     legend: hasLegend
       ? {
           show: true,
-          loc: panel.legendFrameXY ? "axes" : "upper right",
-          ...(panel.legendFrameXY ? { anchor: panel.legendFrameXY } : {}),
+          ...(panel.legendFrameXY ? frameLegendWire(panel.legendFrameXY) : { loc: "upper right" }),
           ...(panel.legendTitle ? { title: panel.legendTitle } : {}),
         }
       : { show: false },
@@ -317,7 +317,7 @@ function spatialPanelFigure(
         legends,
       ) ?? undefined,
     // a panel's legend sits on a background, so a row over a curve of its own colour stays readable (`legendFace`)
-    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: { ...legendFace(appearance?.legendLook), ...(panel.legendOrder ? { rows: legendRowOrder({ order: panel.legendOrder }, plotted, plotted.map((_, i) => i)) } : {}) } } } : {}),
+    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: { ...legendFace(appearance?.legendLook), ...(panel.legendOrder ? { rows: legendRowOrder({ order: panel.legendOrder }, plotted, plotted.map((_, i) => i)) } : {}), ...(panel.legendColumns ? { columns: panel.legendColumns, by_row: true } : {}) } } } : {}),
     // The bars the cell canvas draws (`spatialPanelFetch`): Origin's
     // asymmetric / X spans and the symmetric `errKeys` whiskers.
     ...(errors.length ? { error_spans: exportErrorSpans(dataset, plotted, errors) } : {}),

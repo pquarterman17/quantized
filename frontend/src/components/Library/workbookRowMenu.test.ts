@@ -42,8 +42,8 @@ describe("buildWorkbookRowMenu — dynamic Move-to-folder list", () => {
   it("offers every folder, disabling the one it's already in", () => {
     const wb: WorkbookNode = { id: "w1", name: "W", folderId: "f1" };
     const items = buildWorkbookRowMenu(node(wb), () => {});
-    expect(label(items, 'Move to "Alpha"')?.disabled).toBe(true);
-    expect(label(items, 'Move to "Beta"')?.disabled).toBe(false);
+    expect(label(items, "Alpha")?.disabled).toBe(true);
+    expect(label(items, "Beta")?.disabled).toBe(false);
   });
 
   it("moves the workbook and syncs member datasets on click", () => {
@@ -56,18 +56,18 @@ describe("buildWorkbookRowMenu — dynamic Move-to-folder list", () => {
     });
     const wb = useApp.getState().workbooks[0];
     const items = buildWorkbookRowMenu(node(wb), () => {});
-    label(items, 'Move to "Beta"')!.run();
+    label(items, "Beta")!.run();
     const s = useApp.getState();
     expect(s.workbooks[0].folderId).toBe("f2");
     expect(s.datasets[0].folderId).toBe("f2");
   });
 
-  it("offers 'Move to top level' only when currently in a folder", () => {
+  it("offers 'Top level' only when currently in a folder", () => {
     const rooted: WorkbookNode = { id: "w1", name: "W" };
-    expect(label(buildWorkbookRowMenu(node(rooted), () => {}), "Move to top level")).toBeUndefined();
+    expect(label(buildWorkbookRowMenu(node(rooted), () => {}), "Top level")).toBeUndefined();
 
     const foldered: WorkbookNode = { id: "w1", name: "W", folderId: "f1" };
-    expect(label(buildWorkbookRowMenu(node(foldered), () => {}), "Move to top level")).toBeDefined();
+    expect(label(buildWorkbookRowMenu(node(foldered), () => {}), "Top level")).toBeDefined();
   });
 
   it("with no folders at all, the Move-to block is entirely absent", () => {

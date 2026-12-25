@@ -71,15 +71,15 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
   const estimate = useDreamEstimate({ enabled: optionsOpen && run.dreamAfter, plan: s.plan, weighting: s.weighting, datasets: s.datasets, resolve: s.resolveDataset, settings: run.dream.settings });
   const onKey = (e: KeyboardEvent): void => {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !editsText(e.target) && !run.busy) {
-      e.preventDefault();
-      undo();
-    }
+    const k = e.key.toLowerCase();
+    if (!(e.ctrlKey || e.metaKey) || (k !== "z" && k !== "y") || editsText(e.target)) return;
+    e.preventDefault(); // the undo and redo keys stop here: they never reach the plot behind (store/undoRoute.ts)
+    if (k === "z" && !e.shiftKey && !run.busy) undo();
   };
 
   return (
     <LayerCheckContext.Provider value={{ plan: s.plan, reduced: run.result && !run.stale ? (run.result.reduced_chi2 ?? null) : s.startingChi2, fitReduced: run.result && !run.stale ? (run.result.reduced_chi2 ?? null) : null }}>
-    <section className="qzk-wsw" aria-labelledby="refl-ws-title" onKeyDown={onKey}>
+    <section className="qzk-wsw" tabIndex={-1} aria-labelledby="refl-ws-title" onKeyDown={onKey}>
       <ReflWsHeader
         hosted={hosted}
         onClose={onClose}

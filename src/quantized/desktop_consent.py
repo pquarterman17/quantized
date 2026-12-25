@@ -115,7 +115,7 @@ from __future__ import annotations
 
 import os
 from collections import OrderedDict
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 from quantized import desktop_file_identity
@@ -150,6 +150,7 @@ __all__ = [
     "is_write_consented",
     "is_write_dir_consented",
     "normalize_path",
+    "on_clear",
     "record_page_project",
     "revoke_paths",
     "set_declared_sources",
@@ -256,6 +257,14 @@ def revoke_paths(paths: Iterable[str]) -> int:
         if resolved is not None and _granted.pop(resolved, None) is not None:
             removed += 1
     return removed
+
+
+# Cleared with the consent: state kept by modules that build on this one.
+_on_clear: list[Callable[[], None]] = []
+
+
+def on_clear(forget: Callable[[], None]) -> None:
+    _on_clear.append(forget)
 
 
 # -- write consent (P1.1: native Save / Save As project dialogs) ------------
@@ -395,6 +404,8 @@ def clear_consent() -> None:
     "forget picked files" action."""
     _granted.clear()
     desktop_file_identity.clear()
+    for forget in _on_clear:
+        forget()
     _write_granted.clear()
     clear_source_state()
     _dir_granted.clear()

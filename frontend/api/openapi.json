@@ -4705,6 +4705,7 @@
               "overlap": "join",
               "profile": "tophat",
               "sampleLength": 0.0,
+              "sharedScale": false,
               "xMode": "theta"
             }
           },
@@ -10124,6 +10125,11 @@
       },
       "ExtractRequest": {
         "properties": {
+          "allow_mismatch": {
+            "default": false,
+            "title": "Allow Mismatch",
+            "type": "boolean"
+          },
           "maps": {
             "items": {
               "$ref": "#/components/schemas/NamedMap"
@@ -13065,7 +13071,14 @@
           },
           "residuals": {
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "Residuals",
             "type": "array"
@@ -21387,6 +21400,18 @@
             "description": "`bg` is the app's default face, not the user's: the export may fit it.",
             "title": "Bg Auto"
           },
+          "by_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Columns read row by row, as an imported Origin legend's.",
+            "title": "By Row"
+          },
           "color": {
             "anyOf": [
               {
@@ -22086,6 +22111,23 @@
         "title": "OnsetRequest",
         "type": "object"
       },
+      "OpenProjectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "append": {
+            "default": false,
+            "title": "Append",
+            "type": "boolean"
+          },
+          "directory": {
+            "default": "",
+            "title": "Directory",
+            "type": "string"
+          }
+        },
+        "title": "OpenProjectBody",
+        "type": "object"
+      },
       "OpjItem": {
         "properties": {
           "book": {
@@ -22377,6 +22419,11 @@
             "default": 0.0,
             "title": "Samplelength",
             "type": "number"
+          },
+          "sharedScale": {
+            "default": false,
+            "title": "Sharedscale",
+            "type": "boolean"
           },
           "wavelength": {
             "anyOf": [
@@ -26815,9 +26862,21 @@
             ],
             "title": "Anchor"
           },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dragged: the columns on screen.",
+            "title": "Columns"
+          },
           "loc": {
             "default": "auto",
-            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.",
+            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left; with `pin`, a dragged one: the pinned point), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle (with anchor = [align, -1]: above the frame).",
             "enum": [
               "auto",
               "upper right",
@@ -26829,6 +26888,50 @@
             ],
             "title": "Loc",
             "type": "string"
+          },
+          "pin": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dragged: the pinned edges.",
+            "title": "Pin"
+          },
+          "point": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dragged: the pinned point (`anchor` is then the top left).",
+            "title": "Point"
           },
           "show": {
             "default": true,
@@ -26847,6 +26950,18 @@
             ],
             "description": "A bold heading above the rows.",
             "title": "Title"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dragged, names wrapped: the box's width, a share of the frame's.",
+            "title": "Width"
           }
         },
         "title": "PolarLegendSpec",
@@ -31739,6 +31854,11 @@
           "scanned": {
             "title": "Scanned",
             "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -32258,6 +32378,17 @@
               }
             ],
             "title": "Scale"
+          },
+          "scan": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan"
           },
           "x": {
             "items": {
@@ -39146,6 +39277,18 @@
             ],
             "title": "Bold"
           },
+          "by_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Columns read row by row, as an imported Origin legend's.",
+            "title": "By Row"
+          },
           "color": {
             "anyOf": [
               {
@@ -45523,7 +45666,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DirectoryBody"
+                "$ref": "#/components/schemas/OpenProjectBody"
               }
             }
           },

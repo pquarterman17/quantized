@@ -10,6 +10,7 @@
 // architecture.test.ts ("re-exported lazy half") keeps eager modules off it.
 
 import { api, bool, CANCELLED, str, type Cancelled, type OpenProjectResult, type SaveProjectResult } from "./desktopBridge";
+import { trackProjectWrite } from "./desktopLockBridge";
 
 /** I2 (P0-3/P1-1): `saveProjectTo`'s distinct outcome when a supplied lock
  *  token was refused by `desktop_bridge.py`'s `write_project_file` (the
@@ -20,6 +21,13 @@ import { api, bool, CANCELLED, str, type Cancelled, type OpenProjectResult, type
  *  would silently create a SECOND copy of the user's edits". */
 export const LOCK_LOST = "qz/desktop-bridge/lock-lost" as const;
 export type LockLost = typeof LOCK_LOST;
+
+/** `pickSaveDestination`'s outcome when the Save dialog could not be asked for
+ *  at all: the call itself failed (the server refused it or did not answer).
+ *  Not a cancel, not a refusal, and not "no bridge": the window is a desktop
+ *  one, so the caller must say the dialog did not open and must not report a
+ *  save. */
+export const DIALOG_FAILED = "qz/desktop-bridge/dialog-failed" as const;
 
 /** Re-read a project path already covered by an earlier open/save grant this
  *  session (quantized/desktop_bridge.py's `read_project_file`) — no dialog.
@@ -50,7 +58,7 @@ export async function readProject(path: string): Promise<OpenProjectResult | nul
  *  overwriting a path another LIVE instance holds the project lock for,
  *  before ever calling `saveProjectTo`). Same null/`CANCELLED` semantics as
  *  every other dialog method here: `null` = no usable bridge, `CANCELLED` =
- *  the user backed out. Requires BOTH `save_file_dialog` AND
+ *  the user backed out; `DIALOG_FAILED` = the call itself failed. Requires BOTH `save_file_dialog` AND
  *  `write_project_file` to exist — the latter is what the caller will use
  *  next — so a caller is never handed a destination it then has no bridge
  *  method to write to. */
@@ -63,6 +71,8 @@ export async function readProject(path: string): Promise<OpenProjectResult | nul
  *  message. The caller shows `refused` as the save's status. */
 export interface SaveRefused {
   readonly refused: string;
+  /** The pick itself is the fault: say why and open the dialog again. */
+  readonly again?: boolean;
 }
 
 /** Narrow a save-path outcome to the refusal object (the only object shape
@@ -88,7 +98,19 @@ export function saveErrorStatus(error: string): string {
 
 /** The write's own "ask first" refusals (desktop_file_identity.py). */
 export function isNotOurs(error: string): boolean {
-  return error === "changed on disk" || error === "not saved here";
+  return error === "changed on disk" || error === "not saved here" || error === "cannot be read";
+}
+
+/** A write that failed for a cause the bridge could name
+ *  (desktop_save_errors.py: "read only", "no access", "in use", "disk full",
+ *  "path too long", "folder missing"). A failure with no known cause stays
+ *  `null`, as before. */
+export interface SaveFailed {
+  readonly failed: string;
+}
+
+export function isSaveFailed(v: unknown): v is SaveFailed {
+  return typeof v === "object" && v !== null && "failed" in v;
 }
 
 function isRefusal(error: string): boolean {
@@ -115,9 +137,10 @@ export async function pickSaveDestination(
     const path = str(dialogOut.path);
     if (path !== null) return path;
     const error = str(dialogOut.error);
-    return error === null ? CANCELLED : { refused: error };
+    if (error === null) return CANCELLED;
+    return dialogOut.choose_again === true ? { refused: error, again: true } : { refused: error };
   } catch {
-    return null;
+    return DIALOG_FAILED;
   }
 }
 
@@ -140,9 +163,10 @@ export async function saveProjectAs(
   directory?: string,
 ): Promise<SaveProjectResult | Cancelled | SaveRefused | null> {
   const destination = await pickSaveDestination(suggestedName, directory);
+  if (destination === DIALOG_FAILED) return null;
   if (destination === null || destination === CANCELLED || isSaveRefused(destination)) return destination;
   const written = await saveProjectTo(destination, contents);
-  return written === LOCK_LOST ? null : written; // no token was supplied, so LOCK_LOST cannot occur
+  return written === LOCK_LOST || isSaveFailed(written) ? null : written; // no token was supplied, so LOCK_LOST cannot occur
 }
 
 /** Write `contents` directly to an already-known project `path` — no dialog.
@@ -165,11 +189,12 @@ export async function saveProjectTo(
   contents: string,
   lockToken?: string,
   quick = false,
-): Promise<SaveProjectResult | LockLost | SaveRefused | null> {
+): Promise<SaveProjectResult | LockLost | SaveRefused | SaveFailed | null> {
   const bridge = api();
   if (!bridge?.write_project_file) return null;
   try {
-    const out = await bridge.write_project_file(path, contents, lockToken ?? "", quick);
+    // Counted as running: this project's lock is not released under it (lib/desktopLockBridge.ts).
+    const out = await trackProjectWrite(path, bridge.write_project_file(path, contents, lockToken ?? "", quick));
     const error = str(out.error);
     if (error === "lock lost") return LOCK_LOST;
     // P1.2 box 4, self-review on #291: the WRITE can refuse too — the
@@ -178,7 +203,10 @@ export async function saveProjectTo(
     // A refusal must reach the caller as one, never as a generic `null`
     // that Save As would turn into a browser download with an OK toast.
     if (error !== null && (isRefusal(error) || isNotOurs(error))) return { refused: error };
-    if (!bool(out.ok)) return null;
+    if (!bool(out.ok)) {
+      const cause = str(out.cause);
+      return cause === null ? null : { failed: cause };
+    }
     return { path: str(out.path) ?? path };
   } catch {
     return null;

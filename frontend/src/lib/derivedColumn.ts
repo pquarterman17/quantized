@@ -23,7 +23,7 @@ import { PropagationError, propagateSigma, type SigmaInput } from "./derivedProp
 import { deriveUnit } from "./derivedUnits";
 import { inferErrorBindings } from "./errorRoles";
 import { channelLetter, compileFormula, referencedColumns } from "./formula";
-import { resolveColumnNames } from "./formulaRefs";
+import { resolveColumnNames } from "./formulaColumnNames";
 import { resolveFits } from "./derivedFitRefs";
 import { channelIndexOf } from "./formulaRename";
 import type { DerivedSpec } from "./formulaTypes";

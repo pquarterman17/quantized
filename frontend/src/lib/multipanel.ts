@@ -82,6 +82,8 @@ export interface SpatialPanel {
   legendFrameXY?: [number, number];
   /** The channels in the order Origin's legend text lists them (F-872); a curve it does not name follows. Absent = drawing order. */
   legendOrder?: number[];
+  /** Entries on one line of Origin's legend text (`legend_columns`): the legend's columns, filled row by row. */
+  legendColumns?: number;
   /** This panel's Origin Y-error pairings (value channel -> error channel),
    *  from `originFigures.figureChannelSelection`'s dataset-level
    *  `errorbars.originErrKeys` — draws whiskers via `buildErrorColumns`

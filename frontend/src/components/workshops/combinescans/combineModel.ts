@@ -1,8 +1,10 @@
 // Combine scans window: the pure model (rows the user edits -> the recorded
 // params, and what to show for each row). No React, no network.
 
+import { inverseLength } from "../../../lib/inverseLength";
 import type { CombineInput, CombineOptions, CombineParams, CombineScanSpec } from "../../../lib/transformCombine";
 import { DEFAULT_COMBINE_OPTIONS, fileExposure } from "../../../lib/transformCombine";
+import { declaredSpin } from "../../../lib/declaredSpin";
 import { measuredAnalysisData } from "../../../lib/measuredCut";
 import type { Dataset } from "../../../lib/types";
 
@@ -43,6 +45,20 @@ export function defaultChannels(picked: readonly Dataset[], columns: readonly st
     }),
   );
   return usable.length ? usable : [...columns];
+}
+
+/** Whether the joined columns are cross sections of ONE measurement (R++ and R--): each says its spin, by its label or the
+ *  file's `polarization`, and not all the same one. Then one scale per scan serves them all. */
+export function crossSections(d: Dataset | undefined, channels: readonly string[]): boolean {
+  const spins = channels.map((c) => declaredSpin(d?.data.metadata, c));
+  return spins.every((s) => s !== null) && new Set(spins).size > 1;
+}
+
+/** The options with "One scale for all cross sections" settled: the user's choice, else on for cross sections; absent
+ *  with one column, where there is nothing to share. */
+export function withSharedScale(o: CombineOptions, d: Dataset | undefined, channels: readonly string[]): CombineOptions {
+  const { sharedScale, ...rest } = o;
+  return channels.length > 1 ? { ...rest, sharedScale: sharedScale ?? crossSections(d, channels) } : rest;
 }
 
 /** Rows for the picked datasets, sorted by where their x range starts. */
@@ -116,7 +132,7 @@ export function buildParams(rows: readonly Row[], options: CombineOptions, chann
 export function geometryDefaults(d: Dataset | undefined): Pick<CombineOptions, "xMode" | "wavelength"> & { angular: boolean } {
   const unit = String(d?.data.metadata["x_column_unit"] ?? "");
   const name = String(d?.data.metadata["x_column_name"] ?? "");
-  const q = /å|a\^?-1|1\/a|nm\^?-1|nm⁻/i.test(unit) && !/deg/i.test(unit);
+  const q = inverseLength(unit) !== null;
   const angular = q || /deg|°/i.test(unit);
   const wl = d?.data.metadata["wavelength_a"];
   return {

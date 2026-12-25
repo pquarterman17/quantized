@@ -1,6 +1,7 @@
 // Wave 53: right-click a data point > "Format this point…" opens the popup on that SOURCE row; OK writes colour, shape and size with the
 // row states as one undo step; the point is still on its row after a sort; the entry is not offered where the plot draws no row states.
 
+import { allMenuLabels, clickMenuItem } from "../../test/contextMenuNav";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
@@ -68,7 +69,7 @@ beforeAll(async () => { await warmCellEdit(); });
 describe("PlotContextMenu: Format this point", () => {
   it("the popup writes colour, shape and size of that row as one undo step, and the point stays on its row through a sort", () => {
     open(300 + 3, 250 - 2); // 3 px off the point at data (200, 150) = row 3 (index 2)
-    fireEvent.click(screen.getByText("Format this point… (row 3)"));
+    clickMenuItem("Format this point…");
     expect(useFigureDialog.getState().open).toEqual({ kind: "pointFormat", datasetId: "d", channel: 0, row: 2 });
     render(<FigureDialogs />);
     fireEvent.click(screen.getByLabelText("Own color"));
@@ -93,8 +94,8 @@ describe("PlotContextMenu: Format this point", () => {
   it("is not offered on a grouped plot, which draws no row states", () => {
     useApp.setState({ groupKey: 0 });
     open(303, 248);
-    expect(screen.getByText("Mask this point (row 3)")).toBeInTheDocument();
-    expect(screen.queryByText(/Format this point/)).toBeNull();
+    expect(allMenuLabels()).toContain("Mask this point (row 3)");
+    expect(allMenuLabels().filter((l) => /Format this point/.test(l))).toEqual([]);
   });
 
   it("Reset this point gives the row back to its curve", () => {

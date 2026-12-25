@@ -16,6 +16,7 @@ import uPlot from "uplot";
 
 import { framedRects, type Outsets } from "../../lib/framedLayout";
 import { labelOutsets } from "../../lib/framedLabelOutsets";
+import { withAboveLegends } from "../../lib/legendAboveRoom";
 import { pageCutPx, suppressedXIndices } from "../../lib/panelLayout";
 import { rectsOverlap } from "../../lib/panelOverlap";
 import { stackingOrder } from "../../lib/panelPlace";
@@ -105,14 +106,15 @@ export function placeFramedPanels(
 ): PixelRect[] | null {
   const inset = panels.map((p) => !!p.inset);
   const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? statOutsets(plan, i) : { l: 0, t: 0, r: 0, b: 0 }));
-  let placed = framedRects(w, h, panels, fit, pageSetup, out);
+  const own = withAboveLegends(out, divs); // the layout's bands: the panels' own plus a legend above the frame
+  let placed = framedRects(w, h, panels, fit, pageSetup, own);
   if (!placed) return null;
   // a page label hanging outside its plot area needs a margin of the host, or the host's edge hides it (two passes: the
   // frames shrink a little when the margin is taken, and a label's distance is a share of its frame)
   for (let pass = 0; pass < 2; pass++) {
     const { rects: r0, ml: l0, mt: t0 } = placed;
-    const room = labelOutsets(panels, r0.map((r) => ({ left: r.left + l0, top: r.top + t0, width: r.width, height: r.height })), out);
-    const grown = room === out ? null : framedRects(w, h, panels, fit, pageSetup, room);
+    const room = labelOutsets(panels, r0.map((r) => ({ left: r.left + l0, top: r.top + t0, width: r.width, height: r.height })), own);
+    const grown = room === own ? null : framedRects(w, h, panels, fit, pageSetup, room);
     if (!grown) break;
     placed = grown;
   }
@@ -140,7 +142,7 @@ export function placeFramedPanels(
     placeSpatialPanel(div, outer, over[i], bg);
     // a panel standing past the page edge is cut there, axis bands and all (lib/panelLayout)
     const cut = page ? pageCutPx(outer, { left: page.left + ml, top: page.top + mt, width: page.width, height: page.height }) : null;
-    div.style.clipPath = cut && (cut.r > 0 || cut.b > 0) ? `inset(0px ${cut.r}px ${cut.b}px 0px)` : "";
+    div.style.clipPath = cut && (cut.r > 0 || cut.b > 0) ? `inset(-9999px ${cut.r}px ${cut.b}px -9999px)` : ""; // only right and bottom cut: a legend stands above
     if (rank) div.style.zIndex = String(rank[i]);
     if (over[i]) {
       // An inset hides its parent only behind its OWN plot area: its axis bands are transparent, or the opaque

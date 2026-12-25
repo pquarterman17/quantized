@@ -2,6 +2,7 @@
 // PlotView, moved verbatim out of lib/plotview.ts (module-size ratchet) and
 // re-exported from there, so no importer changed. Pure; never throws.
 
+import type { LegendXY } from "./legendHand";
 import type { LegendPos } from "./plotview";
 import { isMeasureKind, MEASURE_KINDS, measureFields } from "./shapeMeasureFields";
 import type { Annotation, AxisLabelStyle, ReferenceStick, RefLine, Shape } from "./types";
@@ -34,14 +35,24 @@ export function isRange(v: unknown): v is [number, number] {
  *  rather than redeclaring it. */
 export const LEGEND_POS: readonly LegendPos[] = ["auto", "ne", "nw", "se", "sw"];
 
+/** `PlotView.legendXY`: a fraction pair, or a hand placement (`lib/legendHand`: the point may stand
+ *  outside the frame; the two pins are 0 or 1). */
+export function legendPlaceOrNull(v: unknown): LegendXY | null {
+  if (!Array.isArray(v) || v.length < 4 || v.length > 5) return legendXYOrNull(v);
+  const [x, y, px, py, wide] = v as number[];
+  if (!isRange([x, y]) || (px !== 0 && px !== 1) || (py !== 0 && py !== 1)) return null;
+  return wide !== undefined && Number.isFinite(wide) && wide > 0 ? [x, y, px, py, wide] : [x, y, px, py];
+}
+
 /** A `legendXY` fraction pair: a finite 2-tuple, each component clamped to
  *  [0, 1] — a hand-edited or stale `.dwk` can't smuggle in an off-canvas
  *  position. Exported so `lib/plotspec2.ts`'s `decor.legend.xy` validator
  *  reuses this exact clamp instead of a second copy. */
-export function legendXYOrNull(v: unknown): [number, number] | null {
-  if (!isRange(v)) return null;
+export function legendXYOrNull(v: unknown, above?: boolean): [number, number] | null {
+  const xy: unknown = above && Array.isArray(v) && v.length === 3 && (v[1] as number) <= -1 ? v.slice(0, 2) : v; // the saved form
+  if (!isRange(xy)) return null;
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
-  return [clamp(v[0]), clamp(v[1])];
+  return [clamp(xy[0]), above && xy[1] <= -1 ? xy[1] : clamp(xy[1])]; // above: `legendFrameXY`'s [align, -1]
 }
 
 /** One text font from a persisted view: the same subset (size clamped 6..96 px, italic, bold), undefined when nothing valid
@@ -268,3 +279,6 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
   }
   return lines;
 }
+
+/** THE reader of a saved `legendFrameXY`: its "above the frame" form `[align, -columns]` passes. */
+export const legendFrameXYOrNull = (v: unknown): [number, number] | null => legendXYOrNull(v, true);

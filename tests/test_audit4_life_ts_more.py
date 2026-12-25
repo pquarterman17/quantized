@@ -262,6 +262,16 @@ def test_arima_likelihood_is_not_frozen_by_the_filter_shortcut() -> None:
     assert res["loglik"] > -90.0
 
 
+def test_arima_fit_does_not_depend_on_the_last_bit_of_the_data() -> None:
+    """The same series with its last bits changed: in about 1 of 12 the good fit's
+    filter broke down and a likelihood 37 units worse was reported instead."""
+    y = np.cumsum(1000.0 + np.random.default_rng(2021).standard_normal(50))
+    rng = np.random.default_rng(1)
+    for _ in range(12):
+        nudged = y * (1.0 + np.finfo(float).eps * rng.integers(-2, 3, y.size))
+        assert fit_arima(nudged, (2, 1, 2), steps=0)["loglik"] > -90.0
+
+
 @pytest.mark.parametrize(("span", "dist"), [(1e5, "weibull"), (1e5, "exponential")])
 def test_fit_life_by_x_with_a_widely_spread_regressor(span: float, dist: str) -> None:
     """Rescaling a linear regressor rescales the slope and nothing else."""

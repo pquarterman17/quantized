@@ -75,8 +75,11 @@ test("a long model fit can be cancelled from the footer", async ({ page }) => {
 
 test("a reload restores the docked tools, their order and the front tab", async ({ page }) => {
   await load(page, "two-peaks.csv");
+  // Each tool loads on its own time, then takes the front: wait for it before the next step.
   await runPaletteCommand(page, "Curve fit…");
+  await expect(tab(page, "Curve fit")).toHaveAttribute("aria-selected", "true");
   await runPaletteCommand(page, "Find peaks…");
+  await expect(tab(page, "Peaks")).toHaveAttribute("aria-selected", "true");
   await tab(page, "Curve fit").click();
   const names = () => page.locator(".qzk-wl-tab-name").allTextContents();
   await expect.poll(names).toEqual(["Format", "Curve fit", "Peaks"]);

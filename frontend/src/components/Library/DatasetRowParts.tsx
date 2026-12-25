@@ -4,10 +4,8 @@
 // overhead down (MAIN_PLAN #29's eager-bundle budget: Library.tsx imports
 // DatasetRow.tsx eagerly, so everything it imports ships eager too).
 //
-// `DatasetRowControls` — drag handle, "⋯" resting-cue menu button, stale
-// dot, RecomputedMark, DerivedWorksheetMark, sheet chip. Markup and behavior
-// are UNCHANGED from the pre-UX-001 `qzk-ds-top` — same classes, same
-// titles, same drag-source contract for the plot-window rebind drop target.
+// `DatasetRowControls` — grip mark, "⋯" resting-cue menu button, stale
+// dot, RecomputedMark, DerivedWorksheetMark, sheet chip.
 //
 // `DatasetRowName` — the name: a static span (double-click to rename) or the
 // inline rename `<input>` when active. Both variants keep the exact same
@@ -22,14 +20,14 @@
 // Extracted out of DatasetRow.tsx so the compact layout doesn't duplicate
 // any of them (DatasetRow.tsx sits near the 400-line component ceiling).
 
-import { DATASET_DND, WORKBOOK_DND } from "./dnd";
 import DerivedWorksheetMark from "./DerivedWorksheetMark";
 import RecomputedMark from "./RecomputedMark";
 import { isOriginBookDataset } from "../../lib/grouping";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import type { Dataset } from "../../lib/types";
 import { originSheetName } from "../../lib/grouping";
-import { splitNameTail, EXTENSION } from "../../lib/nameTail";
+import { splitNameTail } from "../../lib/nameSplit";
+import { EXTENSION } from "../../lib/nameTail";
 import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 import { useApp } from "../../store/useApp";
 
@@ -44,39 +42,16 @@ interface ControlsProps {
    *  whether opening also selects the row first (DatasetRow.tsx: selects
    *  when not already selected, matching the pre-extraction behavior). */
   onOpenMenu: (el: HTMLElement) => void;
-  /** Set inside LibraryTree (U5): the grip leaves the Tab sequence, and the
-   *  menu button stays in it only on the roving row. */
+  /** Set inside LibraryTree (U5): the menu button stays in the Tab sequence
+   *  only on the roving row. */
   treeItem?: TreeItemProps;
-  /** Set when this row IS its single-sheet workbook (collapsedSheetOf): the
-   *  grip also carries WORKBOOK_DND so a folder accepts the drop (a lone
-   *  sheet's own placement follows its workbook, so DATASET_DND alone no-ops). */
-  workbookId?: string;
 }
 
-export function DatasetRowControls({ dataset: d, stale, onRecalc, sheetNumber, onOpenMenu, treeItem, workbookId }: ControlsProps) {
-  const setActiveDrag = useApp((s) => s.setActiveDrag);
+export function DatasetRowControls({ dataset: d, stale, onRecalc, sheetNumber, onOpenMenu, treeItem }: ControlsProps) {
   return (
     <>
-      {/* Dedicated drag handle (plan #13 sub-item 1): the ONLY
-       *  draggable="true" element in the row, so a drag can only start
-       *  here; the rest of the row keeps its plain select/open click. */}
-      <span
-        className="qzk-drag-handle"
-        draggable
-        tabIndex={treeItem ? -1 : 0}
-        role="button"
-        aria-label="Drag to move"
-        title="Drag to move"
-        onDragStart={(e) => {
-          e.stopPropagation();
-          e.dataTransfer.setData(DATASET_DND, d.id);
-          if (workbookId) e.dataTransfer.setData(WORKBOOK_DND, workbookId);
-          e.dataTransfer.effectAllowed = "move";
-          setActiveDrag(workbookId ? { kind: "workbook", id: workbookId, datasetId: d.id } : { kind: "dataset", id: d.id });
-        }}
-        onDragEnd={() => setActiveDrag(null)}
-        onClick={(e) => e.stopPropagation()}
-      >
+      {/* A mark only: the whole row is the drag handle (useRowDrag.tsx). */}
+      <span className="qzk-drag-handle" aria-hidden="true">
         ⠿
       </span>
       {/* Resting cue (GUI_INTERACTION #8): opens the identical menu a

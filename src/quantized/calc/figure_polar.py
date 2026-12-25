@@ -50,6 +50,7 @@ from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_axis_titles import apply_axis_titles
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_hand import usable_legend
 from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_legend_outside import (
@@ -57,8 +58,16 @@ from quantized.calc.figure_legend_outside import (
     fit_outside_legend,
     keep_on_page,
 )
+from quantized.calc.figure_legend_placed import by_rule
+from quantized.calc.figure_legend_seat import lay_with_legends
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_polar_room import (
+    beside_with_title,
+    circle_layout,
+    clear_radial_title,
+    seat_beside,
+)
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_ring_fit import RIM_GID
 from quantized.calc.figure_skip_rows import drop_skipped_rows
@@ -184,13 +193,14 @@ def _draw_legend(
             plain_legend(ax, frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
                          bbox_to_anchor=(1.05, 1.0))
         return
+    legend = usable_legend(legend)
     spec = {**legend, "loc": "best" if legend.get("loc", "auto") == "auto" else legend["loc"]}
     kw = legend_kwargs(fig, ax, st, spec, n_series=len(lines))
     if kw is None:
         return
     if legend.get("loc", "auto") == "auto":
         kw.update(loc="upper left", bbox_to_anchor=(1.05, 1.0))
-    draw_legend(ax, {"text_fonts": text_fonts}, kw)
+    draw_legend(ax, {"text_fonts": text_fonts, "legend": legend}, kw)
     apply_text_fonts(ax, text_fonts)
 
 
@@ -316,15 +326,25 @@ def render_polar_figure(
         apply_text_fonts(ax, text_fonts)  # the plot title's look, also with no legend
         # the caption's (X) and the radial title's (Y) look
         apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
-        leg = ax.get_legend()
-        beside = getattr(leg, "_bbox_to_anchor", None) is not None  # right of the circle
-        if beside:
+        clear_radial_title(fig, ax)  # off the angle labels, before anything is laid out
+        lay = circle_layout(fig, ax)
+        leg: Any = ax.get_legend()
+        # right of the circle: any legend with an anchor but one above the frame, a dragged one and
+        # an imported row of columns, which keep places of their own
+        beside = getattr(leg, "_bbox_to_anchor", None) is not None and not (
+            getattr(leg, "_qz_above", None) is not None or by_rule(leg)
+        )
+        if not beside:
+            lay_with_legends(fig, lay, follows=True)
+        elif not r_label:
             fit_outside_legend(fig, leg)
-        fig.tight_layout()
-        if beside:
+            fig.tight_layout()
             if clear_tick_labels(fig, leg):
                 fig.tight_layout()
             keep_on_page(fig, leg)
+        elif not beside_with_title(fig, ax, lay):  # the title needs the room: the legend gives way
+            seat_beside(leg, legend)
+            lay_with_legends(fig, lay, follows=True)
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths
         )

@@ -319,15 +319,28 @@ class TestAxisOneRoutesToTheSecondaryAxes:
         )
         return fig, ax, fig.axes[1]
 
-    def test_axis_1_shade_draws_on_ax2_not_ax(self):
+    @staticmethod
+    def _reads(patch, scale) -> bool:
+        """Whether ``patch`` (data y 10 to 20) stands where ``scale``'s y axis puts those values.
+        A right axis' shade is a child of the host, so that it lies under every curve."""
+        patch.figure.canvas.draw()
+        box = patch.get_window_extent()
+        want = [scale.transData.transform((1, y))[1] for y in (10, 20)]
+        return [box.y0, box.y1] == pytest.approx(want)
+
+    # Axis-1 shades are PAINTED on the host (under every curve, as on screen)
+    # and positioned by the secondary axes' data transform.
+    def test_axis_1_shade_takes_ax2s_scale_and_paints_on_the_host(self):
         shade = {"x1": 1, "x2": 2, "y1": 10, "y2": 20, "fill": "#ff00ff", "axis": 1}
         fig, ax, ax2 = self._render({"region_shades": [shade]})
         try:
-            assert _shade_rects(ax) == []
-            secondary = _shade_rects(ax2)
+            assert _shade_rects(ax2) == []
+            secondary = _shade_rects(ax)
             assert len(secondary) == 1
+            assert secondary[0].get_data_transform() is ax2.transData
             assert secondary[0].get_y() == pytest.approx(10.0)
             assert secondary[0].get_height() == pytest.approx(10.0)
+            assert self._reads(secondary[0], ax2)
         finally:
             plt.close(fig)
 
@@ -352,8 +365,11 @@ class TestAxisOneRoutesToTheSecondaryAxes:
             }
         )
         try:
-            assert len(_shade_rects(ax)) == 2
-            assert len(_shade_rects(ax2)) == 1
+            on_y2 = [r.get_data_transform() is ax2.transData for r in _shade_rects(ax)]
+            assert sorted(on_y2) == [False, False, True]
+            assert len(_shade_rects(ax)) == 3
+            (second,) = [p for p in _shade_rects(ax) if p.get_y() == pytest.approx(10.0)]
+            assert self._reads(second, ax2)
         finally:
             plt.close(fig)
 

@@ -79,6 +79,7 @@ from quantized.calc.figure_interleave import seat_curves_under_notes
 from quantized.calc.figure_legend_face import see_through_legends
 from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
+from quantized.calc.figure_legend_seat import settle_legends
 from quantized.calc.figure_note_face import face_notes
 from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_peak_labels import place_marked_peak_labels
@@ -146,6 +147,9 @@ BASE_RC: Mapping[str, Any] = {
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "text.hinting": "none",
+    # Layout is measured at the figure's own dpi: a host matplotlibrc must not move it.
+    # 100 is matplotlib's default (tests/test_export_host_rc).
+    "figure.dpi": 100.0,
 }
 
 
@@ -336,6 +340,7 @@ def savefig_bytes(
     if callable(settle):
         settle()
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
+    settle_legends(fig)  # a legend above its frame or in a place of its own, on the final frame
     seat_curves_under_notes(fig)  # last: a right axis' curve does not strike a note through
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":

@@ -222,12 +222,14 @@ body {
 /* ── library ── */
 /* position:relative anchors the panel-width resizer (below) to this panel's
    own box rather than the nearest positioned ancestor further up the tree. */
-.qzk-library { position: relative; container-type: inline-size; background: var(--surface-1); border-right: 1px solid var(--border-soft); overflow-y: auto; padding: var(--pad); display: flex; flex-direction: column; gap: var(--pad); }
+.qzk-library { position: relative; container: library / inline-size; background: var(--surface-1); border-right: 1px solid var(--border-soft); overflow-y: auto; padding: var(--pad); display: flex; flex-direction: column; gap: var(--pad); }
 .qzk-library.dragover { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--accent-soft); }
 /* Sticky inside the scrolling .qzk-library: opaque, and it absorbs the panel's top
    padding (sticky offsets are measured from the padding-inset edge, hence the
    negative top) so scrolled rows never show above it and the title is never clipped. */
-.qzk-lib-head { display: flex; flex: none; flex-wrap: nowrap; gap: 2px; align-items: center; justify-content: space-between; padding: 2px; position: sticky; top: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); margin-top: calc(-1 * var(--pad)); padding-top: calc(var(--pad) + 2px); }
+.qzk-lib-head { display: flex; flex: none; flex-wrap: wrap; gap: 2px; align-items: center; justify-content: space-between; padding: 2px; position: sticky; top: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); margin-top: calc(-1 * var(--pad)); padding-top: calc(var(--pad) + 2px); }
+/* Its own row, with its height held while the buttons' chunk loads. */
+.qzk-lib-actions { display: flex; flex-basis: 100%; gap: 6px; min-height: 26px; padding-top: 4px; }
 .qzk-lib-title { font-size: var(--type-label); font-weight: var(--weight-semibold); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-faint); }
 .qzk-library-focus { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: 6px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 5px 7px; background: var(--surface-2); color: var(--text-dim); font-size: var(--type-nano); }
 .qzk-library-focus-path { display: flex; min-width: 0; align-items: center; gap: 3px; overflow: hidden; }
@@ -597,19 +599,23 @@ body {
 /* The box must not make the header taller: a press elsewhere blurs and commits it, and rows that move up under
    the pointer cancel the drag that press was starting (density-chrome.spec.ts). The margins eat the row padding. */
 .qzk-folder-rename { flex: 1; min-width: 0; height: 22px; margin-block: -3px; padding-block: 0; }
+/* The same for a sheet row's box (the list must not jump). */
+input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-block: 0; }
 
 /* Drop-between reorder indicators (project-organization plan item 3b): a thin
    accent line at the row's top/bottom edge shows where a dragged dataset (any
    row) or folder (folder headers only) would land. Shared between .qzk-ds and
    .qzk-folder-head so both row kinds read identically mid-drag. */
-.qzk-ds.drop-above,
-.qzk-folder-head.drop-above { box-shadow: inset 0 2px 0 0 var(--accent); }
-.qzk-ds.drop-below,
-.qzk-folder-head.drop-below { box-shadow: inset 0 -2px 0 0 var(--accent); }
+/* Thicker than a row's own accent border, with an end knob, so it reads over a selected row too. */
+.qzk-insert-line { position: fixed; z-index: 60; height: 3px; margin-top: -1px; pointer-events: none; background: var(--text); border-radius: 2px; }
+.qzk-insert-line::before { content: ""; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--text); background: var(--surface-1); box-sizing: border-box; }
+/* "Out to the top level": no room at rest. */
+.qzk-lib-root-drop { flex: none; margin-top: calc(-1 * var(--pad)); height: 0; overflow: hidden; }
+.qzk-lib-root-drop.active { margin-top: 0; height: auto; padding: 6px; border: 1px dashed var(--accent); border-radius: var(--radius-sm); color: var(--text-dim); font-size: var(--font-size-sm); text-align: center; }
+.qzk-lib-root-drop.dropinto { background: var(--surface-2); border-style: solid; }
 
-/* Dedicated drag handle (GUI_INTERACTION_PLAN #13 sub-item 1) — the ONLY
-   draggable="true" element in a dataset/folder row, so a drag can only start
-   here; the rest of the row keeps its normal select/open click. Hidden at
+/* The grip mark: in the Tree the whole row drags and this only says so; in
+   Details and Tiles it is still the handle. Hidden at
    rest to keep resting density, revealed on row hover AND on the handle's
    own keyboard focus (so it's discoverable without a mouse). grab/grabbing
    matches the existing drag-handle convention (.qzk-panel-cell-hd). */
@@ -619,14 +625,15 @@ body {
 .qzk-drag-handle:focus { opacity: 1; outline: none; }
 .qzk-drag-handle:focus { box-shadow: 0 0 0 2px var(--focus-ring); }
 .qzk-drag-handle:active { cursor: grabbing; }
+/* A narrow Library (210 px by default) gives the Tree's grip mark to the name: the whole row drags without it. */
+@container library (max-width: 280px) { :is(.qzk-ds, .qzk-folder-head) .qzk-drag-handle { display: none; } }
 
 /* GUI_INTERACTION #3 sub-item 2b: the resting "this is a legal drop target"
    tint — every OTHER folder row lights up the instant a dataset/folder drag
    starts (store/libraryPanel.ts's `activeDrag`), not only the one under the
    pointer. Deliberately outline-only (no background) so it never fights the
    stronger `.dropinto`/`.drop-above`/`.drop-below` box-shadow the specific
-   hovered row shows instead (FolderRow drops the class there — see its
-   `!dropZone` guard). */
+   hovered row shows instead (FolderRow drops the class there). */
 .qzk-folder-head.drop-candidate { outline: 1px dashed var(--accent); outline-offset: -2px; }
 
 /* L1.4 review round — the Details renderer's share of both cues above. Its
@@ -699,6 +706,18 @@ body {
 .qzk-menu-btn:focus-visible { opacity: 1; }
 .qzk-menu-btn:hover { background-color: var(--surface-3); color: var(--text); }
 .qzk-menu-btn:focus-visible { --focus-ring-offset: -4px; }
+/* The row's "add to current graph" takes the type glyph's place on hover or
+   focus, so nothing moves and nothing else is covered. Always in the
+   accessibility tree; no hit area at rest (a first tap selects the row). */
+/* 24px targets that touch neither the "⋯" button nor a workbook's caret before them, nor the name after. */
+.qzk-add-slot { position: relative; flex-shrink: 0; display: inline-flex; justify-content: center; min-width: 18px; }
+.qzk-group-caret + .qzk-add-slot { min-width: 20px; }
+.qzk-group-caret + .qzk-add-slot > .qzk-add-btn { left: 1px; }
+.qzk-add-btn { position: absolute; top: 50%; left: -1px; width: 24px; height: 24px; transform: translateY(-50%); padding: 0; opacity: 0; pointer-events: none; border: none; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text); font-size: 14px; line-height: 1; cursor: default; }
+:is(.qzk-ds, .qzk-folder-head):is(:hover, :focus, :focus-within) .qzk-add-btn { opacity: 1; pointer-events: auto; }
+.qzk-add-btn[aria-disabled="true"] { color: var(--text-faint); }
+.qzk-plotted-mark { flex-shrink: 0; color: var(--accent); font-size: 11px; line-height: 1; }
+.qzk-ds-actions .qzk-add-btn { position: static; transform: none; opacity: 1; pointer-events: auto; background: transparent; }
 
 /* UX-021: 24x24 CSS px click targets for the Library's small controls, as
    invisible ::after boxes, so nothing looks or lays out differently. The
@@ -1223,13 +1242,13 @@ body {
 /* A tiny frame (placeLegend, under TINY_FRAME px: a docked tile with a second axis): a compact legend, text at a floor size,
    wide enough to keep a few letters beside the swatch even when that spills a little past the frame. */
 :is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend { padding: 3px 6px; --lg-sw: 12px; }
-:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .it { font-size: calc(min(var(--lg-fs, var(--qz-legend-px, 15px)), 11px) * var(--qz-lg-k, 1)); gap: 4px; }
+:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .it { font-size: calc(min(var(--lg-fs, var(--qz-legend-px, 15px)), 11px) * var(--qz-lg-k, 1) * var(--qz-lg-fit, 1)); gap: 4px; }
 :is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend.auto { max-width: max(calc(var(--qz-frame-width, 100%) - 16px), 84px); }
 .qzk-legend.out { top: var(--qz-frame-top, 72px); right: calc(8px + var(--qz-table-room, 0px)); max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); } /* the plot keeps 60% of a narrow stage */
 :is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend.out) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
 /* An auto legend that every corner would put on a curve (lib/legendAutoPlace `moveAside`) stands in a column beside the frame, like "out". */
 :is(.qzk-stage, .qzk-bg-stage)[data-lg-out][data-lg-out] > .qzk-legend.auto { top: var(--qz-frame-top, 72px); right: calc(8px + var(--qz-table-room, 0px)); left: auto; bottom: auto; transform: none; max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); }
-:is(.qzk-stage, .qzk-bg-stage)[data-lg-out] { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-out]:has(> .qzk-legend.auto) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
 .qzk-legend.out .qzk-legend-content { gap: var(--lg-gap, 1px); }
 .qzk-legend.out .it { font-size: var(--lg-fs, var(--font-size-sm)); }
 .qzk-legend.out .it .qz-icon-btn { display: none; }
@@ -1239,12 +1258,12 @@ body {
    (was 11px @ regular) to --font-size (13px @ regular / 12 compact / 14
    comfy) — still density-aware, no new preference. */
 .qzk-legend { font-family: var(--font-figure); } /* the legend is figure text: the export's own face */
-.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: calc(var(--lg-fs, var(--qz-legend-px, 15px)) * var(--qz-lg-k, 1)); color: var(--lg-color, var(--text-dim)); }
+.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: calc(var(--lg-fs, var(--qz-legend-px, 15px)) * var(--qz-lg-k, 1) * var(--qz-lg-fit, 1)); color: var(--lg-color, var(--text-dim)); }
 .qzk-legend.fb .it { font-weight: 700; } /* PlotView.legendFont: --lg-fs is its size, fb / fi its bold and italic */
 .qzk-legend.fi .it { font-style: italic; }
 /* UX8-I: the reorder arrows are chrome inside the figure -- invisible at rest,
    shown while the row is hovered or holds focus (opacity keeps box + tab stop). */
-.qzk-legend-reorder { opacity: 0; transition: opacity 100ms ease; }
+.qzk-legend-reorder { display: inline-flex; gap: 2px; margin-left: 6px; opacity: 0; transition: opacity 100ms ease; }
 .qzk-legend .it:hover .qzk-legend-reorder,
 .qzk-legend .it:focus-within .qzk-legend-reorder { opacity: 1; }
 .qzk-legend-toggle { display: inline-flex; align-items: center; gap: 7px; min-width: 0; border-radius: var(--radius-sm); }
@@ -1260,12 +1279,49 @@ body {
    positions stay faithful through resize/zoom instead of drifting against
    the full multi-panel page. */
 .qzk-spatial-panel { overflow: visible; }
+/* An imported legend's rows read row by row (`PlotView.legendLook.byRow`): a grid keeps their order whatever the column count. */
+.qzk-legend-grid { display: grid; grid-template-columns: repeat(var(--qz-lg-n, var(--lg-n)), max-content); gap: var(--lg-gap, 4px) 1em; }
+.qzk-legend:has(.qzk-legend-grid) { width: max-content; }
+/* How a legend that keeps a place was fitted (lib/legendSettle): its columns, its share of its text size and a shift, said on the element
+   that holds it and never saved. A plot's further legends keep their own. */
+.qzk-more-legend { --qz-lg-fit: 1; --qz-lg-n: initial; }
+[data-lg-fit] > .qzk-legend:not(.qzk-more-legend) { translate: var(--qz-lg-dx, 0px) var(--qz-lg-dy, 0px); }
+.qzk-legend[style*="--lg-k"][style*=" height:"] { max-height: 100%; } /* a size the user set, on a stage that got smaller: its rows scroll */
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)), [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-cols { display: block; column-count: var(--qz-lg-n); column-gap: 1.2em; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-col { display: contents; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content .it { break-inside: avoid; margin-block: calc(var(--lg-gap, 4px) / 2); }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-title { column-span: all; }
+/* A box put there by hand wraps its names at the width it was picked up with, unless that would cut one or it is in other columns. */
+.qzk-legend[style*="--lg-k"] { max-width: min(var(--qz-lg-w, var(--lg-w, 100%)), calc(100% - 24px)); }
+:is([data-lg-wide], [data-lg-n]) > .qzk-legend[style*="--lg-k"] { max-width: calc(100% - 24px); }
+/* Its hidden reorder buttons, and those of any fitted box, take no room: they show beside the row that is hovered or focused. */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it { position: relative; }
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .qzk-legend-reorder { position: absolute; left: 100%; top: 50%; z-index: 3; margin-left: 0; translate: 0 -50%; padding-left: 18px; pointer-events: none; } /* from the row's edge: a gap would drop the hover */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+/* In columns, beside a row is the neighbour's text: there the buttons keep their own room in the row. */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) :is(.qzk-legend-cols, .qzk-legend-grid) .qzk-legend-reorder { position: static; margin-left: 6px; translate: none; padding-left: 0; pointer-events: auto; }
+/* Columns the app chose (a long list fitted anew) take no room for them, or the fit would choose other columns: they stand stacked
+   in the gap after their row, which holds no text. No taller than the row: more would break over into the next column. */
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .it { position: relative; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .qzk-legend-reorder { position: absolute; left: 100%; top: 0; z-index: 3; width: min(0.9em, 13px); height: 100%; margin-left: 0; padding-left: 0; translate: none; flex-direction: column; gap: 0; pointer-events: none; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .qzk-legend-reorder .qz-icon-btn { flex: 1; width: 100%; height: auto; min-height: 0; padding: 0; font-size: 0.55em; line-height: 1; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+:is(.qzk-legend[style*="--lg-k"]:not([style*=" height:"]), [data-lg-tight] > .qzk-legend) .qzk-legend-content { overflow: visible; }
+[data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .it { gap: 0.45em; }
+[data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-sample { width: 1.6em; height: 0.8em; flex-basis: 1.6em; }
+/* A legend above the frame (`--lg-a`, `frameAnchorStyle`): a single plot's host makes room for it (`--qz-lg-room`, Stage/PlotViewport), under its title (lib/legendAbove). */
+.qzk-legend[style*="--lg-a"] { width: max-content; max-width: none; margin-top: calc(-1 * var(--qz-lg-lift, 0px)); transform: translate(calc(var(--lg-a) * -100%), -100%); }
+.qzk-legend[style*="--lg-a"] .it { white-space: nowrap; }
+.qzk-legend.qzk-spatial-legend[style*="--lg-a"] { margin-top: calc(-1 * var(--qz-frame-top, 0px)); padding-block: 0; row-gap: 0; line-height: 1.1; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+:is(.qzk-stage, .qzk-bg-stage)[style*="--qz-lg-room"] .u-title { transform: translateY(calc(-1 * var(--qz-lg-room))); }
+/* No room above: inside the frame's top. */
+[data-lg-in] > .qzk-legend[style*="--lg-a"], [data-lg-in] > .qzk-legend.qzk-spatial-legend[style*="--lg-a"] { margin-top: 4px; transform: translateX(calc(var(--lg-a) * -100%)); }
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
 .qzk-panel-cell-body .qzk-spatial-legend { background: color-mix(in srgb, var(--glass) 78%, transparent); } /* a panel window's cell legend sits over its own curves and error bars: a see-through face let them cross the text */
 /* The legend of a panel of an imported page: padding, row gap, swatch and the gap after it follow its text size (--lg-fs, set per panel), as the export's legend box does (matplotlib: borderpad and spacings in font-size units); at 15px they are the 6px 10px, 4px, 24px and 7px of any legend. */
 .qzk-legend.qzk-spatial-legend { padding: calc(var(--lg-fs, 15px) * 0.4) calc(var(--lg-fs, 15px) * 0.6667); gap: calc(var(--lg-fs, 15px) * 0.2667); }
-.qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }
+.qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col, .qzk-spatial-legend .qzk-legend-grid { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }
 .qzk-spatial-legend .it, .qzk-spatial-legend .qzk-legend-toggle { gap: calc(var(--lg-fs, 15px) * 0.4667); }
 .qzk-spatial-legend .qzk-legend-sample { width: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); height: var(--lg-sh, calc(var(--lg-fs, 15px) * 0.8)); flex-basis: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); }
 /* Colorbar chip (MAIN #14, color-mapped scatter): a minimal inline legend
@@ -1963,7 +2019,7 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 
 /* An auto legend that could not clear a results table in its first size (lib/tableLegendFit, set by Stage/tableLegendLive): two columns.
    `--qz-lg-k` (its text share) is read by `.it` above; derived on the stage, never saved. */
-:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols)) { display: block; column-count: 2; column-gap: 1.2em; }
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) { display: block; column-count: 2; column-gap: 1.2em; }
 :is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content .it { break-inside: avoid; }
 
 /* A tool frame in a desktop window of its own (components/overlays/usePopOutFrame): it fills the window and has no
@@ -1977,6 +2033,11 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 .qzk-win-popped .qzk-wl-plot-out { flex: 1 1 0; min-height: 0; }
 
 /* The Library's Trash row: pinned to the bottom of the scrolling panel. */
-.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
+/* The pinned foot: selection bar over the Trash row. */
+.qzk-lib-foot { display: flex; flex: none; flex-direction: column; gap: 4px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); }
+.qzk-lib-foot:empty { display: none; }
+.qzk-library { scroll-padding-block: 64px 36px; }
+.qzk-library:has(.qzk-multiselect-bar) { scroll-padding-bottom: 150px; }
+.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
 .qzk-lib-trash:hover, .qzk-lib-trash:focus-visible { background: var(--surface-2); color: var(--text); }
 .qzk-lib-trash-count { margin-left: auto; font-family: var(--font-mono); }

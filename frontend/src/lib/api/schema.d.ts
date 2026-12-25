@@ -11237,6 +11237,7 @@ export interface components {
              *       "overlap": "join",
              *       "profile": "tophat",
              *       "sampleLength": 0,
+             *       "sharedScale": false,
              *       "xMode": "theta"
              *     }
              */
@@ -13102,6 +13103,11 @@ export interface components {
         };
         /** ExtractRequest */
         ExtractRequest: {
+            /**
+             * Allow Mismatch
+             * @default false
+             */
+            allow_mismatch?: boolean;
             /** Maps */
             maps: components["schemas"]["NamedMap"][];
             /** X */
@@ -14211,7 +14217,7 @@ export interface components {
             /** Params */
             params: number[];
             /** Residuals */
-            residuals: number[];
+            residuals: (number | null)[];
             /** Weights */
             weights?: number[] | null;
             /** Y */
@@ -17250,6 +17256,11 @@ export interface components {
              * @description `bg` is the app's default face, not the user's: the export may fit it.
              */
             bg_auto?: boolean | null;
+            /**
+             * By Row
+             * @description Columns read row by row, as an imported Origin legend's.
+             */
+            by_row?: boolean | null;
             /** Color */
             color?: string | null;
             /** Columns */
@@ -17485,6 +17496,19 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** OpenProjectBody */
+        OpenProjectBody: {
+            /**
+             * Append
+             * @default false
+             */
+            append?: boolean;
+            /**
+             * Directory
+             * @default
+             */
+            directory?: string;
+        };
         /** OpjItem */
         OpjItem: {
             /**
@@ -17638,6 +17662,11 @@ export interface components {
              * @default 0
              */
             sampleLength?: number;
+            /**
+             * Sharedscale
+             * @default false
+             */
+            sharedScale?: boolean;
             /** Wavelength */
             wavelength?: number | null;
             /**
@@ -19354,12 +19383,33 @@ export interface components {
                 number
             ] | null;
             /**
+             * Columns
+             * @description Dragged: the columns on screen.
+             */
+            columns?: number | null;
+            /**
              * Loc
-             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.
+             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left; with `pin`, a dragged one: the pinned point), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle (with anchor = [align, -1]: above the frame).
              * @default auto
              * @enum {string}
              */
             loc?: "auto" | "upper right" | "upper left" | "lower right" | "lower left" | "axes" | "custom";
+            /**
+             * Pin
+             * @description Dragged: the pinned edges.
+             */
+            pin?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Point
+             * @description Dragged: the pinned point (`anchor` is then the top left).
+             */
+            point?: [
+                number,
+                number
+            ] | null;
             /**
              * Show
              * @description The plot's legend switch.
@@ -19371,6 +19421,11 @@ export interface components {
              * @description A bold heading above the rows.
              */
             title?: string | null;
+            /**
+             * Width
+             * @description Dragged, names wrapped: the box's width, a share of the frame's.
+             */
+            width?: number | null;
         };
         /**
          * PolarMapSpec
@@ -21188,6 +21243,11 @@ export interface components {
             roots: number[];
             /** Scanned */
             scanned: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated?: boolean;
         };
         /** RosnerRequest */
         RosnerRequest: {
@@ -21390,6 +21450,8 @@ export interface components {
             quantity?: string;
             /** Scale */
             scale?: number | null;
+            /** Scan */
+            scan?: number | null;
             /** X */
             x: number[];
             /**
@@ -23911,6 +23973,11 @@ export interface components {
             bg_auto?: boolean | null;
             /** Bold */
             bold?: boolean | null;
+            /**
+             * By Row
+             * @description Columns read row by row, as an imported Origin legend's.
+             */
+            by_row?: boolean | null;
             /**
              * Color
              * @description Title colour `#rrggbb`; absent keeps the axis ink.
@@ -26902,7 +26969,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DirectoryBody"];
+                "application/json": components["schemas"]["OpenProjectBody"];
             };
         };
         responses: {
