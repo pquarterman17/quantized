@@ -75,6 +75,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
 - Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
 - Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
+- Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
+- Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again. A Q axis in any unit other than Å⁻¹ or nm⁻¹ is now refused rather than read as Å⁻¹.
+- DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°. The parameter table, whose numbers are unchanged, now warns when an angle's draws wrap past ±180°.
 
 ### Changed
 
@@ -109,6 +112,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
+- **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
 - Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
 - Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)
@@ -204,6 +209,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - F2 renames the focused Library folder or item, and New folder opens ready to rename.
 - The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
 - Delete pressed on a button or dialog outside the Library no longer deletes data.
+- The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error. A roughness drift larger than its layers can take is refused there, as in the fit.
+- The fit just run in the reflectivity workspace, if it uses sample broadening, is now marked out of date when the beam divergence changes.
+- Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
+- The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
+- The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
+- Pausing in the middle of a drag on a reflectometry plot, layer strip or slider no longer splits it into two Undo steps.
+- The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example). Plots in the tool windows, such as the reflectometry workspace, keep their crosshair too.
 - Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
 - Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
 - A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.

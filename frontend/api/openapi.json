@@ -32126,7 +32126,7 @@
             "type": "array"
           },
           "xUnit": {
-            "default": "deg",
+            "default": "",
             "title": "Xunit",
             "type": "string"
           },

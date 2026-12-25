@@ -20,10 +20,12 @@ from quantized.datastruct import DataStruct
 from quantized.io import origin_dates as od
 from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+from quantized.io.origin_project.opju_second_axis import split_second_axis
 from quantized.io.origin_project.writer import opj_bytes
 from quantized.io.origin_project.writer_dates import dated_columns, origin_numbers
 from quantized.routes import _bookcache
 
+FRAME = {"left": 0, "top": 0, "right": 100, "bottom": 100}
 client = TestClient(app)
 DAY0 = 2461041.0  # 2026-01-01 00:00 as an Origin day number
 
@@ -411,3 +413,26 @@ def test_a_converted_date_x_is_marked_so_its_ticks_start_at_the_axis_start() -> 
     assert out["x_is_date"] is True
     assert out["x_from"] == (2459730.5 - 2440587) * 86400 and out["x_step"] == 864000.0
     assert "x_is_date" not in convert_figure(fig, {})  # nothing converted: nothing marked
+
+
+@pytest.mark.parametrize("state", ["split", "linked scale", "unread"])
+def test_a_second_y_axis_does_not_stop_a_date_column_converting(state: str) -> None:
+    """F-1600: the date X converts, with the Y date column on either scale."""
+    second = {"from": 0.0, "to": 9.0, "step": 1.0, "log": False}
+    fig = _fig(curves=[
+        {"book": "B1", "x": "A", "y": "B"}, {"book": "B1", "x": "A", "y": "B", "secondY": True},
+    ])  # fmt: skip
+    plain = _run(_book(), [_fig()])
+    if state == "split":
+        fig["curves"][1]["y"] = "C"  # the second scale is the date axis
+        second = {"from": DAY0, "to": DAY0 + 3, "step": 1.0, "log": False}
+        figs = split_second_axis([{**fig, "second_y": second, "frame": FRAME}])
+        assert len(figs) == 2
+    else:
+        figs = [{**fig, **({"second_y_unread": True} if state == "unread" else {})}]
+    done = _run(_book(), figs)
+    assert done.books[0].time[0] == plain.books[0].time[0] == 1767225600.0
+    assert done.figures[0]["x_from"] == plain.figures[0]["x_from"]
+    if state == "split":
+        assert done.figures[0]["y_to"] == 4.0
+        assert done.figures[1]["y_from"] == 1767225600.0  # the date scale, in seconds
