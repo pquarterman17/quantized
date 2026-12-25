@@ -73,13 +73,15 @@ function unitsOf(s: MoveState, h: LibraryHierarchy, subject: DragSubject): Units
   if (subject.kind !== "dataset") keys.add(`${subject.kind}:${subject.id}`);
   else {
     const ids = new Set(subject.ids ?? [subject.id]);
+    const unselected = new Set<string>(); // workbooks with a sheet that is not being dragged
+    for (const d of s.datasets) if (d.workbookId && !ids.has(d.id)) unselected.add(d.workbookId);
     for (const id of ids) {
       const node = h.byKey.get(`worksheet:${id}`);
       if (!node) continue;
       sheets.push(id);
       const parent = node.parentKey ? h.byKey.get(node.parentKey) : undefined;
       if (parent?.kind !== "workbook") keys.add(node.key);
-      else if (s.datasets.every((d) => d.workbookId !== parent.entityId || ids.has(d.id))) keys.add(parent.key);
+      else if (!unselected.has(parent.entityId)) keys.add(parent.key);
       else stays += 1;
     }
   }
@@ -108,7 +110,8 @@ const sameSequence = <T,>(a: readonly T[], b: readonly T[]): boolean =>
 
 /** `list` with `moved` taken out and put back before/after `at`. */
 function spliced(list: readonly LibraryNode[], moved: readonly LibraryNode[], at: LibraryNode | null, below: boolean): LibraryNode[] {
-  const rest = list.filter((n) => !moved.includes(n));
+  const out = new Set(moved);
+  const rest = list.filter((n) => !out.has(n));
   const i = at ? rest.indexOf(at) + (below ? 1 : 0) : rest.length;
   return [...rest.slice(0, i), ...moved, ...rest.slice(i)];
 }
@@ -156,15 +159,17 @@ export function planMove(
   const t = target.key === null ? null : h.byKey.get(target.key);
   if (target.key !== null && !t) return null;
   const parent = t?.parentKey ? h.byKey.get(t.parentKey) : undefined;
+  const movedSet = new Set(moved);
   const unchanged = (next: readonly LibraryNode[], now: readonly LibraryNode[]): boolean => {
-    const seen = (n: LibraryNode) => !shown || shown.has(n.key) || moved.includes(n);
+    const seen = (n: LibraryNode) => !shown || shown.has(n.key) || movedSet.has(n);
     return sameSequence(next.filter(seen), now.filter(seen));
   };
 
   // Sheets reorder among their own workbook's sheets.
   if (target.key !== null && t!.kind === "worksheet" && parent?.kind === "workbook") {
     const siblings = parent.children.filter((n) => n.kind === "worksheet");
-    const dragged = siblings.filter((n) => sheets.includes(n.entityId));
+    const picked = new Set(sheets);
+    const dragged = siblings.filter((n) => picked.has(n.entityId));
     if (dragged.length === 0 || dragged.length !== sheets.length || dragged.includes(t!) || target.zone === "into") return null;
     const next = spliced(siblings, dragged, t!, target.zone === "below");
     if (sameSequence(next, siblings)) return null;
@@ -197,7 +202,7 @@ export function planMove(
 
   // Before or after a row (or at the end of the top level).
   const below = target.key !== null && target.zone === "below";
-  if (t && (moved.includes(t) || (t.kind !== "folder" && t.kind !== "workbook" && t.kind !== "worksheet"))) return null;
+  if (t && (movedSet.has(t) || (t.kind !== "folder" && t.kind !== "workbook" && t.kind !== "worksheet"))) return null;
   if (parent && parent.kind !== "folder") return null; // a group or a workbook holds no folders or workbooks
   if (moved.some((n) => n.parentKey && h.byKey.get(n.parentKey)?.kind === "origin-group")) return null;
   const folderId = parent?.entityId ?? null;

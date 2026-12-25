@@ -145,4 +145,26 @@ describe("planMove: defects found in review", () => {
   it("says a row is leaving its folder", () => {
     expect(plan({ kind: "workbook", id: "W1" }, { key: "workbook:W2", zone: "below" })!.label).toBe("Move to the top level: after W2");
   });
+
+  it("says why an empty item cannot sit among the data", () => {
+    expect(plan({ kind: "folder", id: "E1" }, { key: "workbook:W2", zone: "above" })).toEqual({ patch: null, label: "An empty folder or workbook has no place among the data" });
+  });
+
+  it("reads each dataset a fixed number of times, however many rows are dragged", () => {
+    // A drag asks for a plan on every pointer step: the work must not grow with rows x dragged rows.
+    const readsFor = (n: number): number => {
+      let reads = 0;
+      const datasets = Array.from({ length: n }, (_, i) => {
+        const d = ds(`d${i}`);
+        return Object.defineProperty(d, "workbookId", { enumerable: true, get: () => ((reads += 1), `w${i}`) });
+      });
+      const big: MoveState = { folders: [], workbooks: datasets.map((_, i) => ({ id: `w${i}`, name: `w${i}` })), datasets };
+      const h = hierarchyOf(big);
+      const ids = datasets.filter((_, i) => i % 2 === 0).map((d) => d.id);
+      reads = 0;
+      expect(planMove(big, h, { kind: "dataset", id: "d0", ids }, { key: "workbook:w1", zone: "above" })!.patch).not.toBeNull();
+      return reads / n;
+    };
+    expect(readsFor(400)).toBeLessThanOrEqual(readsFor(50) + 1);
+  });
 });
