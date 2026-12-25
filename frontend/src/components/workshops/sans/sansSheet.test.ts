@@ -104,6 +104,16 @@ describe("a derived sheet", () => {
   });
 });
 
+describe("the dimensionless Kratky sheet", () => {
+  it("has no unit: the parenthesis of I/I(0) is part of the name", () => {
+    const run: SansRun = { mode: "derived", data, res: { kind: "kratky_dimensionless", name: "dimensionless Kratky", x: [1, 2], y: [3, 4], y_err: null, x_label: "Q·Rg", y_label: "(Q·Rg)²·I/I(0)", used_indices: [0, 1], slit_smeared: false } };
+    const s = sansSheet(run, "s", "1/A", "1/cm");
+    expect(s.data.units).toEqual([""]);
+    expect(s.data.labels).toEqual(["(Q·Rg)²·I/I(0)"]);
+    expect(s.data.metadata).toMatchObject({ x_column_name: "Q·Rg", x_column_unit: "" });
+  });
+});
+
 describe("number formats and units", () => {
   it("shows a value to the precision its error supports", () => {
     expect(fmtPm(38.67411, 1.34484)).toBe("38.7 ± 1.3");

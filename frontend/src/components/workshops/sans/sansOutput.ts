@@ -198,9 +198,10 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
   const r = run.res;
   const withErr = r.y_err !== null && r.y_err !== undefined;
   const xName = r.x_label.replace(/ \(.*\)$/, "");
-  const xUnit = (/\((.*)\)$/.exec(r.x_label)?.[1]) ?? "";
+  // A unit is the parenthesis AFTER A SPACE: "I/I(0)" ends in one that is part of the name.
+  const xUnit = (/ \((.*)\)$/.exec(r.x_label)?.[1]) ?? "";
   const yName = r.y_label.replace(/ \(.*\)$/, "");
-  const yUnit = (/\((.*)\)$/.exec(r.y_label)?.[1]) ?? "";
+  const yUnit = (/ \((.*)\)$/.exec(r.y_label)?.[1]) ?? "";
   return {
     name: `${sourceName} (${r.name})`,
     errorRoles: withErr ? [{ channel: 1, target: 0, axis: "y", side: "both" }] : [],
