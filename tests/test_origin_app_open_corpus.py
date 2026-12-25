@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from origin_corpus import origin_corpus_dir
+from quantized.io.origin_project.container import OriginProjectError
 from quantized.routes._originimport import origin_import_payload
 
 _FRONTEND = Path(__file__).parents[1] / "frontend"
@@ -62,7 +63,7 @@ def write_dumps(target: Path) -> int:
             continue
         try:
             dump = _dump(path)
-        except Exception:  # noqa: BLE001 - a corpus file the reader refuses has no page to open
+        except OriginProjectError:  # a corpus file the reader refuses has no page to open
             continue
         if dump:
             name = f"{i:04d}-{path.stem[:40]}.json"
@@ -88,3 +89,6 @@ def test_every_layer_of_a_stacked_page_opens_the_same_curves(tmp_path: Path) -> 
         errors="replace",
     )
     assert run.returncode == 0, run.stdout[-6000:] + run.stderr[-3000:]
+    # a skipped vitest run also exits 0: the counts file says the rules really ran
+    counts = json.loads((tmp_path / "counts.json").read_text(encoding="utf-8"))
+    assert min(counts["pages"], counts["splitHalves"], counts["curves"]) > 0, counts

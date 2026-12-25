@@ -1,15 +1,16 @@
 // Every page of the local Origin corpus, opened from each of its layers through the real store (realdata: runs only under
 // `tests/test_origin_app_open_corpus.py`, which dumps the imports into QZ_ORIGIN_DUMP). Layers on one frame are one plot
-// or one panel to Origin: they show the same series whichever is opened, and a layer split over two Y scales
-// (`second_y_pair`) keeps every curve from either half.
+// or one panel to Origin: they show the same series whichever is opened. A layer split over two Y scales
+// (`second_y_pair`) is held curve by curve, from either half: the curve is drawn, and the axis the STORE draws it on
+// has the limits of the half that holds it.
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { buildOriginFigureEntries } from "../lib/originFigureEntries";
-import { otherHalf, type OriginFigureEntry } from "../lib/originFigures";
-import { overlayYnColumns } from "../lib/originMultiYLayers";
+import type { OriginFigureEntry } from "../lib/originFigures";
+import { otherHalf } from "../lib/originPanelPairs";
 import { framesCoincide } from "../lib/originPanels";
 import { defaultPlotView } from "../lib/plotview";
 import type { Dataset, DataStruct, OriginFigure } from "../lib/types";
@@ -20,40 +21,66 @@ vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }))
 
 const DUMPS = process.env.QZ_ORIGIN_DUMP;
 
-/** One drawn series: which side it is on, and its points. */
-function series(d: Dataset, xKey: number | null, ch: number, side: string, range?: { from: number; to: number }): string {
+/** One drawn series: which side it is on, its points, and the limits of its axis (lowest first). */
+interface Series { text: string; ys: number[]; lim: string }
+const ends = (lim: unknown): string => (Array.isArray(lim) ? [...(lim as number[])].sort((a, b) => a - b).join("..") : "auto");
+
+function series(d: Dataset, xKey: number | null, ch: number, side: string, lim: unknown, range?: { from: number; to: number }): Series | null {
   const points = d.data.time.map((t, i) => [xKey == null ? t : d.data.values[i][xKey], d.data.values[i][ch], i] as const)
     .filter(([x, y, i]) => Number.isFinite(x) && Number.isFinite(y) && (!range || (i >= range.from && i <= range.to)));
-  return points.length ? `${side}:${JSON.stringify(points.map(([x, y]) => [x, y]))}` : "";
-}
-
-/** The curves of a layer that have something to draw: an empty worksheet column is not a lost curve. */
-function withData(e: OriginFigureEntry, books: Dataset[]): number {
-  return (e.figure.curves ?? []).filter((c) => {
-    const data = books.find((d) => d.data.metadata?.origin_book === c.book)?.data;
-    const at = (data?.metadata?.origin_column_names as string[] | undefined)?.indexOf(c.y) ?? -1;
-    return at < 0 || data!.values.some((row) => Number.isFinite(row[at]));
-  }).length;
+  return points.length ? { text: `${side}:${JSON.stringify(points.map(([x, y]) => [x, y]))}`, ys: points.map((p) => p[1] as number), lim: ends(lim) } : null;
 }
 
 /** The series the app draws after opening `id`, sorted; `panels` when it composed a page. */
-function opened(datasets: Dataset[], figures: OriginFigureEntry[], id: string): { panels: boolean; drawn: string[] } {
+function opened(datasets: Dataset[], figures: OriginFigureEntry[], id: string): { panels: boolean; drawn: string[]; all: Series[] } {
   useApp.setState({ ...defaultPlotView(), datasets, originFigures: figures, activeId: null, composition: null, history: [], future: [], macroSteps: [] });
   useApp.getState().applyOriginFigure(id);
   const s = useApp.getState();
   const of = (dsId: string | null) => s.datasets.find((d) => d.id === dsId);
+  const result = (panels: boolean, found: (Series | null)[]) => {
+    const all = found.filter((x): x is Series => !!x);
+    return { panels, all, drawn: all.map((x) => x.text).sort() };
+  };
   if (s.composition?.kind === "spatial") {
-    const drawn = s.composition.panels.flatMap((p) => {
+    return result(true, s.composition.panels.flatMap((p) => {
       const d = of(p.datasetId);
-      return d ? p.yKeys.map((k) => series(d, p.xKey, k, p.y2Keys?.includes(k) ? "right" : "left")) : [];
-    });
-    return { panels: true, drawn: drawn.filter(Boolean).sort() };
+      return d ? p.yKeys.map((k) => (p.y2Keys?.includes(k) ? series(d, p.xKey, k, "right", p.y2Lim) : series(d, p.xKey, k, "left", p.yLim))) : [];
+    }));
   }
   const d = of(s.activeId);
-  if (!d) return { panels: false, drawn: [] };
-  const yn = new Map(overlayYnColumns(d.data).flatMap(([n, cols]) => cols.map((c) => [c, `y${n}`] as const)));
-  const drawn = (s.yKeys ?? []).map((k) => series(d, s.xKey, k, yn.get(k) ?? (s.y2Keys?.includes(k) ? "right" : "left"), s.rowRange));
-  return { panels: false, drawn: drawn.filter(Boolean).sort() };
+  if (!d) return result(false, []);
+  return result(false, (s.yKeys ?? []).map((k) => {
+    const n = s.yAxisOf?.[k];
+    const [side, lim] = n ? [`y${n}`, s.yAxes?.[n - 3]?.lim] : s.y2Keys?.includes(k) ? ["right", s.y2Lim] : ["left", s.yLim];
+    return series(d, s.xKey, k, side, lim, s.rowRange);
+  }));
+}
+
+/** The curves of a layer that have something to draw (an empty worksheet column is not a lost curve), each with the stamp of
+ *  its Y column: the dump numbers a cell `book * 1e6 + (column + 1) * 1e3 + row`. */
+function curvesOf(e: OriginFigureEntry, books: Dataset[]): { name: string; from: number }[] {
+  return (e.figure.curves ?? []).flatMap((c) => {
+    const i = books.findIndex((d) => d.data.metadata?.origin_book === c.book);
+    const at = (books[i]?.data.metadata?.origin_column_names as string[] | undefined)?.indexOf(c.y) ?? -1;
+    if (at < 0 || !books[i].data.values.some((row) => Number.isFinite(row[at]))) return [];
+    return [{ name: `${c.book}.${c.y}`, from: i * 1_000_000 + (at + 1) * 1_000 }];
+  });
+}
+
+/** Every curve of the split layer (`e` and `half`) that the view opened from `e` lacks or draws on another scale. */
+function splitFaults(e: OriginFigureEntry, half: OriginFigureEntry, books: Dataset[], all: Series[]): { checked: number; faults: string[] } {
+  const faults: string[] = [];
+  let checked = 0;
+  for (const holder of [e, half]) {
+    const want = ends([holder.figure.y_from, holder.figure.y_to]);
+    for (const curve of curvesOf(holder, books)) {
+      checked += 1;
+      const found = all.filter((s) => s.ys.every((y) => y >= curve.from && y < curve.from + 1_000));
+      if (!found.length) faults.push(`opened from layer ${e.figure.layer}: ${curve.name} is not drawn`);
+      else if (!found.some((s) => s.lim === want)) faults.push(`opened from layer ${e.figure.layer}: ${curve.name} is on ${found[0].lim}, its scale is ${want}`);
+    }
+  }
+  return { checked, faults };
 }
 
 describe.skipIf(!DUMPS)("the corpus, opened layer by layer", () => {
@@ -64,7 +91,8 @@ describe.skipIf(!DUMPS)("the corpus, opened layer by layer", () => {
   it("stacked layers open alike, and a split layer keeps every curve", () => {
     const faults: string[] = [];
     const census: Record<string, string[]> = {};
-    for (const file of readdirSync(DUMPS!).filter((f) => f.endsWith(".json") && f !== "census.json").sort()) {
+    const counts = { pages: 0, splitHalves: 0, curves: 0 };
+    for (const file of readdirSync(DUMPS!).filter((f) => f.endsWith(".json") && f !== "census.json" && f !== "counts.json").sort()) {
       const dump = JSON.parse(readFileSync(join(DUMPS!, file), "utf8")) as { figures: OriginFigure[]; books: DataStruct[] };
       const datasets: Dataset[] = dump.books.map((data, i) => ({ id: `b${i}`, name: `S:${String(data.metadata?.origin_book ?? i)}`, data }));
       const figures = buildOriginFigureEntries("S", dump.figures, datasets);
@@ -72,13 +100,19 @@ describe.skipIf(!DUMPS)("the corpus, opened layer by layer", () => {
       for (const f of figures) pages.set(f.figure.name ?? "", [...(pages.get(f.figure.name ?? "") ?? []), f]);
       for (const [name, layers] of pages) {
         if (layers.length < 2) continue;
+        counts.pages += 1;
         const got = new Map(layers.map((e) => [e.id, opened(datasets, figures, e.id)] as const));
         for (const e of layers) census[`${file}|${name}|${e.figure.layer ?? 1}`] = got.get(e.id)!.drawn;
         const same = (a: OriginFigureEntry, b: OriginFigureEntry) => JSON.stringify(got.get(a.id)!.drawn) === JSON.stringify(got.get(b.id)!.drawn);
         for (const [i, a] of layers.entries()) {
           const half = otherHalf(a, figures);
           if (half && !same(a, half)) faults.push(`${file} ${name}: halves ${a.figure.layer} and ${half.figure.layer} draw ${got.get(a.id)!.drawn.length} and ${got.get(half.id)!.drawn.length}`);
-          if (half && got.get(a.id)!.drawn.length < withData(a, datasets) + withData(half, datasets)) faults.push(`${file} ${name}: layer ${a.figure.layer} draws ${got.get(a.id)!.drawn.length}, the split layer has ${withData(a, datasets) + withData(half, datasets)}`);
+          if (half) {
+            const held = splitFaults(a, half, datasets, got.get(a.id)!.all);
+            counts.splitHalves += 1;
+            counts.curves += held.checked;
+            faults.push(...held.faults.map((f) => `${file} ${name}: ${f}`));
+          }
           for (const b of layers.slice(i + 1)) {
             // a layer with no curves of its own has nothing to open
             if (!a.figure.curves?.length || !b.figure.curves?.length || !a.figure.frame || !b.figure.frame || !framesCoincide(a.figure.frame, b.figure.frame)) continue;
@@ -88,7 +122,9 @@ describe.skipIf(!DUMPS)("the corpus, opened layer by layer", () => {
       }
     }
     writeFileSync(join(DUMPS!, "census.json"), JSON.stringify(census), "utf8");
+    writeFileSync(join(DUMPS!, "counts.json"), JSON.stringify(counts), "utf8");
     writeFileSync(join(DUMPS!, "faults.txt"), faults.join("\n"), "utf8");
     expect(faults).toEqual([]);
+    for (const n of Object.values(counts)) expect(n).toBeGreaterThan(0); // an empty or split-free dump proves nothing
   }, 600_000);
 });
