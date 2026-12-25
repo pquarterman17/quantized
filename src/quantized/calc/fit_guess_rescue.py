@@ -322,7 +322,23 @@ def _sawtooth(x: FloatArray, y: FloatArray) -> list[float] | None:
             ssr = float(np.sum((design @ coef - y) ** 2))
             if ssr < best:
                 best, found = ssr, [float(x0), float(coef[0]), float(coef[1]), float(t)]
-    return found
+    return None if found is None else _sawtooth_polish(x, y, found)
+
+
+def _sawtooth_polish(x: FloatArray, y: FloatArray, p: list[float]) -> list[float]:
+    """The least-squares sawtooth with every point on the ramp ``p`` puts it on: then
+    ``y = c + s x - A k`` (``k`` = the ramp's number, ``T = A/s``) is linear, so no fraction
+    of the scan's step is left in the period. ``p`` itself where that has no such curve."""
+    k = np.floor((x - p[0]) / p[3])
+    c, s, a = np.linalg.lstsq(np.column_stack([np.ones_like(x), x, -k]), y, rcond=None)[0]
+    t = float(a / s) if s else 0.0
+    if not t > 0:
+        return p
+    lo, hi = float(np.max(x - (k + 1) * t)), float(np.min(x - k * t))  # resets between samples
+    if not lo < hi:
+        return p
+    x0 = 0.5 * (lo + hi)
+    return [x0, float(c + s * x0), float(a), t]
 
 
 _RESCUES: dict[str, _Guess] = {

@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from quantized.api import fit_model
 from quantized.app import app
 from quantized.calc.fit_autoguess import auto_guess
+from quantized.calc.fit_guess_tools import merge_repeated_x
 
 _H = np.linspace(1000.0, 70000.0, 139)
 _M = np.linspace(-1.0, 1.0, 201)
@@ -111,3 +112,67 @@ def test_a_converged_fit_is_not_traded_for_a_runaway_one() -> None:
     r = fit_model("Exponential Decay", x, y)
     assert r["exitFlag"] != 0
     assert max(abs(v) for v in r["params"]) < 100
+
+
+def _two_sweeps(n: int, start: float, stop: float, wobble: float) -> Any:
+    """x of a down sweep and the up sweep back, each reading a little off its set point."""
+    g = np.linspace(start, stop, n)
+    return np.r_[g, g[::-1]] + wobble * np.sin(1.7 * np.arange(2 * n))
+
+
+@pytest.mark.parametrize(
+    ("model", "formula", "slope"),
+    [("Tanh", np.tanh, 0.187), ("Logistic", lambda u: 1.0 / (1.0 + np.exp(-u)), 0.247)],
+)
+def test_two_sweeps_with_hysteresis_are_not_fitted_as_a_step(
+    model: str, formula: Any, slope: float
+) -> None:
+    """Cooling and warming 6 K apart: sorted by x the branches interleave, and the
+    steepest pair of neighbours (one from each) started the fit on a step, where it stayed.
+    ``slope`` is scipy's least-squares answer."""
+    x = _two_sweeps(81, 300.0, 50.0, 0.03)
+    y = 2.0 + formula(0.28 * (x - np.repeat([172.0, 178.0], 81)))
+    r = fit_model(model, x, y)
+    assert r["exitFlag"] == 1
+    assert r["params"][1] == pytest.approx(slope, rel=0.01)
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_langevin_on_a_whole_field_loop_is_not_a_step(seed: int) -> None:
+    """Both branches at the same fields: the first two sorted rows share one x."""
+    n = 41
+    h = _two_sweeps(n, 7e4, -7e4, 0.0)
+    t = (h - np.repeat([-6.9e3, 6.9e3], n)) / 3350.0
+    noise = np.random.default_rng(seed).normal(size=2 * n)
+    m = 1e-3 * (1.0 / np.tanh(t) - 1.0 / t + 0.005 * noise)
+    r = fit_model("Langevin", h, m)
+    assert r["exitFlag"] == 1 and r["R2"] > 0.95  # a step reaches 0.90
+    assert 4500 < r["params"][1] < 5700
+
+
+def test_only_repeated_readings_are_merged_for_a_start() -> None:
+    for x in (_U, np.geomspace(1.0, 1000.0, 31), np.linspace(0.0, 1.0, 3)):
+        got = merge_repeated_x(x, x**2)
+        assert got[0] is x  # evenly or logarithmically spaced: untouched
+    x = np.sort(_two_sweeps(21, 10.0, 0.0, 0.01))
+    mx, my = merge_repeated_x(x, 3.0 * x)
+    np.testing.assert_allclose(mx, np.linspace(0.0, 10.0, 21), atol=0.02)
+    np.testing.assert_allclose(my, 3.0 * mx, atol=1e-12)
+
+
+@pytest.mark.parametrize("seed", [1, 14, 22])
+def test_sawtooth_on_uneven_x_finds_its_period(seed: int) -> None:
+    """A reset hidden in a gap between readings was not counted, and the period came out
+    1.0 to 1.2 instead of 1.43 (R² below 0.1, converged)."""
+    x = np.sort(np.random.default_rng(seed).uniform(0.0, 10.0, 80))
+    y = np.mod(x - 0.3, 1.43)
+    r = fit_model("SawtoothWave", x, y)
+    assert r["params"][3] == pytest.approx(1.43, rel=1e-6)
+    assert np.max(np.abs(r["yFit"] - y)) <= 1e-6
+
+
+def test_sawtooth_start_has_no_step_of_its_scan_left() -> None:
+    x = np.linspace(0.0, 10.0, 80)
+    y = 2.0 + 0.5 * np.mod(x - 0.3, 1.43)
+    guess = auto_guess("SawtoothWave", x, y)
+    assert guess[3] == pytest.approx(1.43, rel=1e-9)

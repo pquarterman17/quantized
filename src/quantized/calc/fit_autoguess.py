@@ -22,8 +22,8 @@ from .fit_guess_origin_generic import build_generic_guesses
 from .fit_guess_origin_peak import PEAK_GUESSES
 from .fit_guess_rescue import DIRECT_MODELS, rescue_start
 from .fit_guess_sans import SANS_MODELS, sans_guess
-from .fit_guess_tools import prepare
-from .fit_models import FIT_MODELS
+from .fit_guess_tools import merge_repeated_x, prepare
+from .fit_models import FIT_MODELS, evaluate
 
 __all__ = ["auto_guess"]
 
@@ -64,6 +64,28 @@ def _origin_guess(model_name: str, x: ArrayLike, y: ArrayLike, p0: list[float]) 
                                                             strict=True)]
 
 
+# A sawtooth start that leaves more than this share of the scatter has the wrong period (5 %
+# noise leaves about 3 %). Provisional.
+_SAWTOOTH_MISS = 0.05
+
+
+def _sawtooth_start(start: list[float], x: ArrayLike, y: ArrayLike) -> list[float]:
+    """``start`` (the period read off the resets), or the slower period scan where that misses:
+    on uneven x a reset can go uncounted."""
+    xs, ys = prepare(np.asarray(x, dtype=float), np.asarray(y, dtype=float))
+
+    def missed(p: list[float]) -> float:
+        rest = ys - np.asarray(evaluate("SawtoothWave", xs, p), dtype=float)
+        ssr = float(np.sum(rest**2))
+        return ssr if math.isfinite(ssr) else math.inf
+
+    own = missed(start)
+    if own <= _SAWTOOTH_MISS * float(np.sum((ys - ys.mean()) ** 2)):
+        return start
+    scanned = _origin_guess("SawtoothWave", x, y, start)
+    return scanned if missed(scanned) < own else start
+
+
 def auto_guess(model_name: str, x: ArrayLike, y: ArrayLike) -> list[float]:
     """Estimate starting parameters for ``model_name`` from data. Port of autoGuess."""
     if model_name not in FIT_MODELS:
@@ -73,6 +95,8 @@ def auto_guess(model_name: str, x: ArrayLike, y: ArrayLike) -> list[float]:
         return sans_guess(model_name, x, y, p0)
     if model_name in DIRECT_MODELS:
         start = rescue_start(model_name, x, y)
+        if start is not None and model_name == "SawtoothWave":
+            return _sawtooth_start(start, x, y)
         if start is not None:
             return start
     if model_name in _ORIGIN_GUESSES:
@@ -87,6 +111,8 @@ def auto_guess(model_name: str, x: ArrayLike, y: ArrayLike) -> list[float]:
         xv, yv = xv[ok][order], yv[ok][order]
     if xv.size == 0:
         return p0
+    if model_name in ("Logistic", "Tanh", "Langevin"):  # their starts read a neighbour slope
+        xv, yv = merge_repeated_x(xv, yv)
     x_range = float(np.ptp(xv))
     y_range = float(np.ptp(yv))
     y_mean = float(np.mean(yv))
