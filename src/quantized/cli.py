@@ -2,7 +2,9 @@
 
     qz                  serve http://127.0.0.1:8000, open a browser tab, and
                         exit when the last tab closes (app-like run model;
-                        pre-set QZ_AUTO_SHUTDOWN=0 to opt out)
+                        pre-set QZ_AUTO_SHUTDOWN=0 to opt out). A tab that
+                        drops without closing is waited for 24 h
+                        (QZ_AUTO_SHUTDOWN_IDLE_HOURS; quantized.presence)
     qz --port 9000      use a different port
     qz --no-browser     don't open a browser (headless / CI; never auto-exits);
                         open the printed launch URL yourself
@@ -213,7 +215,11 @@ def _serve(argv: list[str]) -> None:
 
     # The launch URL carries the token once; the index trades it for the
     # HttpOnly cookie and redirects it out of the address bar.
-    url = launch_url(f"http://{args.host}:{port}", token, calc_path)
+    path = calc_path
+    if not explicit_port and port != 8000:
+        # Browser storage is per port: the page says why it starts empty.
+        path += ("&" if path else "/?") + "port_busy=8000"
+    url = launch_url(f"http://{args.host}:{port}", token, path)
     if not _WEB_DIR.is_dir():
         print(
             f"[qz] UI not built ({_WEB_DIR} missing). "

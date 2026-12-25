@@ -554,9 +554,10 @@ From the reviews around PRs #2023 to #2040. "Checked" means confirmed in the cod
   | Worksheet of 1,000,000 rows: heap after 5 edits | 1034, 1034 MB | 345, 345 MB |
   | 100 open and close cycles of a window: heap, DOM nodes | 406 MB, 11,484; 440 MB, 13,204 | 153 MB, 1,034 (flat from cycle 20) |
 
-  Slower: the second cold start (about 0.15 s), zoom on a mid-size plot (one frame), the log-Y toggle on a very
-  large plot, and about 8 MB more heap on a mid-size plot. Pan, Library selection and scroll, save and autosave
-  are unchanged within the spread of the two runs.
+  Four rows looked slower in these two runs: the second cold start (about 0.15 s), zoom on a mid-size plot (one
+  frame), the log-Y toggle on a very large plot, and about 8 MB more heap on a mid-size plot. Of these only the
+  cold start is a real slowdown (about 50 ms on a quiet machine); see below. Pan, Library selection and scroll,
+  save and autosave are unchanged within the spread of the two runs.
 
   Looked into the same day (both builds again, alternating, same machine; load from other work moved between 1 and
   10, so only runs made side by side are compared):
