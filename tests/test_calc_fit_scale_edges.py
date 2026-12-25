@@ -15,7 +15,11 @@ from _frozen_fit_engine import fit_stats as frozen_stats
 from _frozen_fit_engine.fitting import curve_fit as old_curve_fit
 from quantized.calc import global_curve_fit
 from quantized.calc.fit_autoguess import auto_guess
-from quantized.calc.fit_difference import careful_jacobian, step_rules
+from quantized.calc.fit_difference import (
+    careful_jacobian,
+    step_rules,
+    whitened_hessian_covariance,
+)
 from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fit_scaling import Units, solver_units
 from quantized.calc.fit_stats import fit_bands
@@ -621,3 +625,44 @@ def test_a_bounded_peak_on_a_large_baseline_in_other_units(
         out = curve_fit(sx * x, y, peak, list(start * unit), lower=[0, 0, 0, floor])
         assert ref["R2"] > 0.9
         assert_allclose(out["params"] / unit, ref["params"], rtol=1e-3)
+
+
+@pytest.mark.parametrize(("shift", "span"), [(1e4, 1.0), (1e5, 1.0), (3e5, 1.0), (1e6, 1.0),
+                                             (3e6, 1.0), (1.7e9, 7200.0), (1.7e9, 3600.0)])
+def test_a_wave_far_from_zero_has_the_right_error_or_none(shift: float, span: float) -> None:
+    u = np.linspace(0, span, 120)
+    freq = 2.3 / span
+
+    def wave(x: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * np.sin(2 * np.pi * p[1] * x + p[2]) + p[3], dtype=float)
+
+    for seed in range(6):
+        y = wave(u, np.array([2, freq, 1, 5])) + 0.06 * _noise(120, seed)
+        ref = curve_fit(u, y, wave, [2, freq, 1, 5])
+        a, f, phase, c = ref["params"]
+        start = [a, f, np.mod(phase - 2 * np.pi * f * shift, 2 * np.pi), c]
+        out = curve_fit(u + shift, y, wave, start)
+        if out["R2"] < ref["R2"] - 1e-3:
+            continue
+        ratio = out["errors"][1] / ref["errors"][1]
+        assert np.isnan(ratio) or 0.9 < ratio < 1.2
+        assert np.isfinite(ratio) or shift / span >= 1e5
+
+
+@pytest.mark.parametrize("offset", [1e4, 1e6, 1.7e9])
+def test_errors_of_a_slope_that_ends_on_its_bound_far_from_zero(offset: float) -> None:
+    u = np.linspace(0, 1, 60)
+    y = 1 - 0.05 * u + 0.02 * _noise(60)
+    out = curve_fit(offset + u, y, _line, [0.1, 1 - 0.1 * offset], lower=[0, -np.inf])
+    scale = np.sqrt(out["chiSqRed"] / np.sum((u - u.mean()) ** 2))
+    if out["params"][0] < 1e-3:  # on the bound
+        assert_allclose(out["errorsJtj"][0], scale, rtol=0.02)
+
+
+def test_a_singular_hessian_is_no_hessian() -> None:
+    for angle in np.linspace(0, 3, 40):
+        axis = np.array([np.cos(angle), np.sin(angle)])
+        got = whitened_hessian_covariance(
+            lambda p, axis=axis: 1 + float(axis @ p) ** 2, np.zeros(2), np.eye(2), 1.0,
+            [False, False])
+        assert got is None or np.max(got) > 1e6

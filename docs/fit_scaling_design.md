@@ -155,8 +155,10 @@ Parameters and flag are never affected; only errors, covariance and bands.
   parameter, which can be near 0 by chance.
 * **Rank.** On a large offset the columns are brought to unit length before the
   singular-value test (elsewhere the units `S` see to that), with the threshold still
-  `eps max(shape)`; and columns from non-linear differences (good to about 1e-7) must keep
-  more than 1e-6 of their length after the linear ones are projected out. On a large
+  `eps max(shape)`; and what the linear columns leave of the
+  non-linear ones must exceed five times their error, which is measured there with a
+  second step: the round-off of the model itself (a phase of 1e6 radians) does not show in
+  the data. On a large
   baseline without an offset, the errors are undefined also when the least determined
   combination of parameters is no larger than the round-off of the columns in it.
 * **Hessian** (`errorsHessian`): on a large offset, or when a Jacobian step was
@@ -336,3 +338,11 @@ Round 9: on x far from zero the errors of a line whose intercept ended near 0 we
 because the wide step was a fraction of the intercept.
 And a position and width bounded at 0 got no unit when the peak stood on a baseline of 1e3
 amplitudes or more, because the curve they were measured against included the baseline.
+
+Round 10: that error had been assumed (1e-7), and a frequency beside a phase at 1e6 spans
+got an error 50 times too small.
+A sweep after it (nine shapes, 2900 fits at 1e2 to 2e9 spans, against the same data moved
+to x = 0) found no determined parameter with a wrong error, where the previous engine had
+wrong or missing ones in 60 %; and one exception, a singular matrix in the Hessian along
+the covariance axes, now caught. One effect split over two positions can still look
+determined between 128 and 8192 spans, less often than before.
