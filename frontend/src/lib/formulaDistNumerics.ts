@@ -75,16 +75,31 @@ export function normInv(p: number): number {
 
 // ── incomplete gamma ────────────────────────────────────────────────────
 
+/** u − ln(1+u), without cancellation near 0. */
+function logGap(u: number): number {
+  if (Math.abs(u) > 1e-2) return u - Math.log1p(u);
+  let s = 0;
+  for (let k = 14; k > 1; k--) s = s * u + (k % 2 ? -1 : 1) / k;
+  return s * u * u;
+}
+
+/** Temme's uniform expansion (DLMF 8.12): relative error about 1e-13 for a > 1e6, in constant time. */
+function gammaLarge(a: number, x: number): Pair {
+  const mu = (x - a) / a;
+  const half = logGap(mu); // η²/2
+  const eta = Math.sign(mu) * Math.sqrt(2 * half);
+  const z = eta * Math.sqrt(a / 2);
+  const c0 = Math.abs(eta) > 1e-3 ? 1 / mu - 1 / eta : -1 / 3 + eta * (1 / 12 - eta * (2 / 135 - eta / 864));
+  const r = (Math.exp(-a * half) / Math.sqrt(2 * Math.PI * a)) * (c0 + (-1 / 540 - eta / 288) / a);
+  return [0.5 * erfc(-z) - r, 0.5 * erfc(z) + r];
+}
+
 /** [P(a, x), Q(a, x)], the regularized incomplete gamma functions. */
 export function gammaPQ(a: number, x: number): Pair {
   if (Number.isNaN(a) || Number.isNaN(x) || !(a > 0)) return [NaN, NaN];
   if (x <= 0) return [0, 1];
   if (x === Infinity) return [1, 0];
-  // Past this size the exponent below keeps too few digits: only the far tails are certain.
-  if (a > 1e10) {
-    const z = (x - a) / Math.sqrt(a);
-    return z < -40 ? [0, 1] : z > 40 ? [1, 0] : [NaN, NaN];
-  }
+  if (a > 1e6) return gammaLarge(a, x);
   const pre = Math.exp(-x + a * Math.log(x) - lgamma(a));
   // An underflowed prefactor decides the answer, converged or not.
   if (pre === 0) return x < a + 1 ? [0, 1] : [1, 0];

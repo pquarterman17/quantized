@@ -92,7 +92,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Torr and psi conversion factors now match the NIST definitions (101325/760 Pa and 6894.757293 Pa).
 - Savitzky-Golay smoothing with wide windows or high orders returned wrong values.
 - A histogram bin width that divides the range exactly could drop the maximum, add an empty bin or refuse the histogram.
-- Formulas: `between()` with infinite bounds returns 1/0; a long name no longer replaces a `let()` name or fit parameter; `str(v, "%d")` rounds negative ties away from zero; a distribution that does not converge is blank instead of wrong, as are gamma, chi-square and Poisson CDFs (and gamma/chi-square inverses) with a shape above about 1e10; an edit that makes a column complex blanks all of it; Recalculate follows cell formulas that read other worksheets; exported scripts compute `gcd`/`lcm` correctly for huge numbers.
+- Formulas: `between()` with infinite bounds returns 1/0; a long name no longer replaces a `let()` name or fit parameter; `str(v, "%d")` rounds negative ties away from zero; a distribution that does not converge is blank instead of wrong; gamma, chi-square and Poisson CDFs and the gamma/chi-square inverses stay accurate at huge shapes; an edit that makes a column complex blanks all of it; Recalculate follows cell formulas that read other worksheets; exported scripts compute `gcd`/`lcm` correctly for huge numbers.
 - Export: Excel keeps full precision and date columns with blanks, CSV/TSV keep microseconds, and consolidated CSV no longer merges close timestamps.
 
 ### Changed

@@ -72,19 +72,25 @@ describe('str(v, "%d") ties', () => {
 
 describe("distributions that do not converge are blank, not a number", () => {
   it("blanks what was silently wrong", () => {
-    // scipy: chi2.cdf(1e10, 1e10) = 0.50000188 (was 0.4213)
-    expect(DIST_FUNCS.chi2cdf(1e10, 1e10)).toBeNaN();
-    // scipy: chi2.ppf(0.125, 1e12) = 999998373160.5 (was 1000000000002)
-    expect(DIST_FUNCS.chi2inv(0.125, 1e12)).toBeNaN();
     // scipy: norm.ppf(0.3) = -0.524 for t at infinite df (was 9e307)
     expect(DIST_FUNCS.tinv(0.3, Infinity)).toBeNaN();
+  });
+  // References: scipy quad of the gamma density written in (x - a) / sqrt(a), and a root of it for the inverses.
+  it("computes gamma-family values at huge shapes", () => {
+    expect(DIST_FUNCS.chi2cdf(1e10, 1e10)).toBeCloseTo(0.5000018806319, 8);
+    expect(DIST_FUNCS.chi2cdf(1e9, 1e9)).toBeCloseTo(0.500005947080, 8);
+    expect(DIST_FUNCS.chi2cdf(2000100000, 2e9)).toBeCloseTo(0.943075043833, 8);
+    expect(DIST_FUNCS.chi2cdf(599970000, 6e8)).toBeCloseTo(0.193239434486, 8);
+    expect(DIST_FUNCS.chi2inv(0.1, 1e9) / 999942687.69992).toBeCloseTo(1, 11);
+    expect(DIST_FUNCS.chi2inv(0.5, 2e9) / 1999999999.33333).toBeCloseTo(1, 11);
+    expect(DIST_FUNCS.chi2inv(0.125, 1e12) / 999998373160.52).toBeCloseTo(1, 11);
   });
   it("leaves large but convergent parameters as scipy has them", () => {
     expect(DIST_FUNCS.chi2cdf(1e6, 1e6)).toBeCloseTo(0.5001880631955, 8);
     // An underflowed tail is exact (scipy 0) however large the parameter.
     expect(DIST_FUNCS.chi2cdf(9.999e11, 1e12)).toBe(0);
-    // Near the centre the exponent has too few digits left at this size: blank (scipy 0.54; this gave 0).
-    expect(DIST_FUNCS.chi2cdf(1e15 + 0.1 * Math.sqrt(2e15), 1e15)).toBeNaN();
+    // Near the centre at this size (quad 0.5398278; this once gave 0).
+    expect(DIST_FUNCS.chi2cdf(1e15 + 0.1 * Math.sqrt(2e15), 1e15)).toBeCloseTo(0.5398278, 6);
     expect(DIST_FUNCS.fcdf(1.2, 3, 1e6)).toBeCloseTo(0.6919772428742, 8);
   });
 });
