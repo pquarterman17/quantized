@@ -114,7 +114,7 @@ def _units_row(grid: list[list[Any]], scores: list[float], first_data: int, n_co
     if _row_width(head) < _row_width(units):
         return False
     tokens = ["" if v is None else str(v) for v in units[: _row_width(units)]]
-    return _looks_like_units_row(tokens, n_cols)
+    return _looks_like_units_row(tokens * (2 if n_cols == 1 else 1), n_cols)  # it wants two cells
 
 
 def _text_cell(value: Any) -> str:
@@ -391,7 +391,7 @@ def import_grid(
     time_vec = np.arange(1, n_rows + 1, dtype=float) if time_idx < 0 else data[:, time_idx]
     time_is_datetime = time_idx >= 0 and date_like[time_idx]
     single = sc.is_single_column(time_idx, n_cols, time_column, data_columns)
-    single = single and bool(np.isfinite(time_vec).any())  # one column: X is the row number
+    single = single and int(np.isfinite(time_vec).sum()) >= 3  # fewer: a note, not a data column
     if single:
         time_idx, time_vec = -1, np.arange(1, n_rows + 1, dtype=float)
         time_is_datetime = False

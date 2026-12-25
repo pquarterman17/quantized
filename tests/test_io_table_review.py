@@ -1,4 +1,4 @@
-"""Import of tables with sparse date columns and one column; export headers that look like comments."""
+"""Import of sparse date columns and one column; export headers that look like comments."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from quantized.csv_safe import with_excel_bom
 from quantized.datastruct import DataStruct
 from quantized.io.delimited import import_csv
 from quantized.io.excel import import_excel
+from quantized.io.excel_sheets import import_workbook_sheets
 from quantized.io.table_export import ExportColumn, ExportSheet, format_delimited
 
 
@@ -86,6 +87,6 @@ def test_a_note_sheet_is_not_a_one_point_dataset(tmp_path: Path) -> None:
         tmp_path,
         {"Data": [["x", "y"], [1, 2], [2, 3], [3, 4]], "Notes": [["checked by AB"], [2024]]},
     )
-    data = import_excel(path)
-    assert data.labels == ("y",)
-    assert any("'Notes' has no numeric data" in n for n in data.metadata["notes"])
+    sheets = import_workbook_sheets(path, import_excel)
+    assert [d.labels for d in sheets] == [("y",)]
+    assert any("'Notes' has no numeric data" in n for n in sheets[0].metadata["notes"])
