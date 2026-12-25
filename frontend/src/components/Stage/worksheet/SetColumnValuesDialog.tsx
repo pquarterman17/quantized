@@ -15,6 +15,7 @@ import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, u
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { canonicalFunctions } from "../../../lib/formulaCanonical";
+import { typedFormulaProblem } from "../../../lib/formulaExcel";
 import { blankNote, evaluationProblem } from "../../../lib/evaluationProblem";
 import type { Dataset } from "../../../lib/types";
 import { mirrorEditWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
@@ -144,12 +145,15 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
   const preview = "error" in range || evaluation.error !== undefined ? [] : previewRows(ds, target, evaluation.values, range);
   const partial = !("error" in range) && (range.from > 1 || range.to < rows) ? "A row range writes values once; a kept formula covers every row." : target.kind === "column" && target.col >= 0 ? keptFormulaBlock(canonicalFunctions(expr), target.col) : null;
   const canWrite = writable(kind);
+  const typed = expr === (seed?.expr ?? "") ? null : typedFormulaProblem(expr); // a formula as saved is not asked again
   const problem = !canWrite
     ? targetNote(kind, ds)
     : "error" in range
         ? range.error
         : expr !== deferredExpr || expr.trim() === ""
           ? null // still evaluating what was just typed, or nothing typed yet
+          : typed !== null
+          ? typed
           : evaluationProblem(evaluation, target);
   // A computed column's σ partner follows a range change, not a new formula.
   const current = target.kind === "column" && kind === "computed" ? ds.formulas?.[target.col - baseCountOf(ds)] : undefined;

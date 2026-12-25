@@ -33,6 +33,7 @@ import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type Lines
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
 import { canonicalFunctions } from "./formulaCanonical";
+import { typedFormulaProblem } from "./formulaExcel";
 import { topRangeFit } from "./axisTopDraft";
 import { drawableOn, inProbDomain } from "./axisScales";
 import { hasSpans, RICH_MAX, richFor, stripSpans } from "./richSpans";
@@ -338,7 +339,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if (typeof fit === "string") out.push(fit);
   else if (fit && d.topKind !== "linear") out.push("A typed top range needs the Linear top axis.");
   const top = topOf(d);
-  const why = top && topAxisProblem(top);
+  const why = top && ((top.kind === "expr" ? typedFormulaProblem(d.topExpr) : null) ?? topAxisProblem(top));
   if (why) out.push(why);
   else if (top && axis === "x") {
     const range = topRangeProblem(top, lo, hi);

@@ -6,6 +6,7 @@
 // itself. Per-step success/skip/failure markers land in `runLog`.
 
 import { canonicalFunctions } from "../../../lib/formulaCanonical";
+import { typedFormulaProblem } from "../../../lib/formulaExcel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { executeSteps, type ExecuteResult, type StepLogEntry, type StepStatus } from "./executeSteps";
@@ -97,7 +98,7 @@ export function usePipeline(): PipelineState {
   }, [active?.id]);
 
   const validate = useCallback(
-    (expr: string) => validateExpression(canonicalFunctions(expr), active?.data.labels.length ?? 0),
+    (expr: string) => typedFormulaProblem(expr) ?? validateExpression(canonicalFunctions(expr), active?.data.labels.length ?? 0),
     [active],
   );
 

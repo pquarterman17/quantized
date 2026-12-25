@@ -2,7 +2,8 @@
 
 The Python twin of ``frontend/src/lib/formulaCanonical.ts``: only a name
 written as a call is touched, and only when no function has exactly that
-spelling. Column letters, constants and quoted text keep their case.
+spelling, and only when the app's function answers as Excel's does. Column
+letters, constants and quoted text keep their case.
 """
 
 from __future__ import annotations
@@ -10,7 +11,31 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-__all__ = ["canonical_calls"]
+__all__ = ["canonical_calls", "excel_line", "extra_arguments", "unknown_call"]
+
+#: ``formulaExcel.ts``'s EXCEL_DIFFERS, for the functions the server evaluates.
+_EXCEL_DIFFERS = {
+    "log": "LOG(x) is base 10 in Excel: type log10(x), or log(x) for the natural logarithm",
+    "atan2": "ATAN2 takes x first in Excel: here it is atan2(y, x)",
+    "floor": "FLOOR(x, step) rounds to a multiple in Excel: type floor(x / step) * step, "
+    "or floor(x) for a whole number",
+    "round": "ROUND takes halves away from zero in Excel: round(x, n) here takes them to the "
+    "even digit",
+    "tinv": "TINV is two-tailed in Excel: for TINV(p, df) type tinv(1 - p / 2, df)",
+    "finv": "FINV takes the upper tail in Excel: for FINV(p, d1, d2) type finv(1 - p, d1, d2)",
+    "norminv": "NORMINV takes a mean and a standard deviation in Excel: "
+    "type mean + sd * norminv(p)",
+    "besselj": "BESSELJ takes x first in Excel: here it is besselj(n, x)",
+    "bessely": "BESSELY takes x first in Excel: here it is bessely(n, x)",
+}
+
+#: ``formulaExcel.ts``'s MAX_ARGS, for the functions a map formula is likely to use.
+_MAX_ARGS = {
+    **dict.fromkeys(
+        "sin cos tan asin acos atan arcsin arccos arctan sinh cosh tanh exp log ln log10 log2 "
+        "sqrt abs sign erf erfc gamma lgamma".split(), 1),
+    **dict.fromkeys("atan2 floor ceil pow round".split(), 2),
+}
 
 _QUOTED_OR_CALL = re.compile(
     r"""("[^"]*"?|'[^']*'?)|\b([A-Za-z_]\w*)(?=[ \t]*\()""", re.ASCII
@@ -25,7 +50,36 @@ def canonical_calls(expr: str, names: Sequence[str]) -> str:
         name = m.group(2)
         if m.group(1) is not None or name in names:
             return m.group(0)
+        if name.lower() in _EXCEL_DIFFERS:
+            return name
         hits = [n for n in names if n.lower() == name.lower()]
         return hits[0] if len(hits) == 1 else name
 
     return _QUOTED_OR_CALL.sub(swap, expr)
+
+
+def excel_line(name: str) -> str | None:
+    """Why a mis-cased ``name`` was not respelled, or ``None``."""
+    return _EXCEL_DIFFERS.get(name.lower()) if name != name.lower() else None
+
+
+def extra_arguments(expr: str) -> str | None:
+    """A call of ``expr`` with more arguments than its function takes, in words.
+    Only for a formula being typed: saved ones evaluate as they always did."""
+    open_: list[list[object]] = []  # [name or "", commas]
+    for m in re.finditer(r"([A-Za-z_]\w*)[ \t]*\(|(\()|(\))|(,)", expr, re.ASCII):
+        name, bracket, close, comma = m.groups()
+        if name or bracket:
+            open_.append([(name or "").lower(), 1])
+        elif comma and open_:
+            open_[-1][1] += 1  # type: ignore[operator]
+        elif close and open_:
+            fn, args = str(open_[-1][0]), int(str(open_.pop()[1]))
+            if args > _MAX_ARGS.get(fn, args):
+                return f"{fn}() takes at most {_MAX_ARGS[fn]} argument(s), not {args}"
+    return None
+
+
+def unknown_call(name: str) -> str:
+    """Why the server does not evaluate a call of ``name``."""
+    return excel_line(name) or f'the function "{name}" is evaluated only in the app'

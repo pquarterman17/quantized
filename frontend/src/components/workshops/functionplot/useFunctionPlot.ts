@@ -13,6 +13,7 @@
 // editing session of a curve, not one per keystroke; Undo ends the session.
 
 import { canonicalFunctions } from "../../../lib/formulaCanonical";
+import { typedFormulaProblem } from "../../../lib/formulaExcel";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { functionParams, functionPlotProblem, readFunctionDef, type FunctionPlotDef } from "../../../lib/functionPlot";
@@ -84,7 +85,7 @@ export function useFunctionPlot(): FunctionPlotState {
     n: form.n,
   };
   const empty = paramNames.find((p) => params[p] === undefined);
-  const problem = parsed.error ?? (empty ? `enter a value for ${empty}` : functionPlotProblem(def));
+  const problem = typedFormulaProblem(form.expr) ?? parsed.error ?? (empty ? `enter a value for ${empty}` : functionPlotProblem(def));
   const defKey = JSON.stringify(def);
 
   // The selected curve's stored definition, as a key (null when absent).

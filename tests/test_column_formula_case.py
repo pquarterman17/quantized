@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from quantized.calc.column_formula import evaluate_formula
 from quantized.calc.map_formula import map_formula
@@ -18,3 +19,16 @@ def test_function_names_ignore_case_but_columns_do_not() -> None:
     out, info = map_formula(grid, "Sqrt(z)")
     assert out.z.tolist() == [[2.0, 3.0]]
     assert info["expr"] == "sqrt(z)"
+
+
+def test_a_name_excel_reads_otherwise_is_refused_not_respelled() -> None:
+    data = DataStruct.create([0.0], np.array([[100.0]]), labels=["m"], units=[""])
+    with pytest.raises(ValueError, match="base 10 in Excel"):
+        evaluate_formula(data, "LOG(A)")
+    assert evaluate_formula(data, "log(A)")[0] == pytest.approx(np.log(100.0))
+    z = np.array([[100.0]])
+    grid = MapGrid(np.array([0.0]), np.array([0.0]), z, "x", "", "y", "", "", {})
+    cases = (("LOG(z)", "base 10"), ("ATAN2(z, 1)", "x first"), ("log(z, 10)", "at most 1"))
+    for typed, line in cases:
+        with pytest.raises(ValueError, match=line):
+            map_formula(grid, typed)
