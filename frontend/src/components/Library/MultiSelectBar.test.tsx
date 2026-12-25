@@ -80,6 +80,34 @@ describe("MultiSelectBar actions dispatch the existing bulk operations", () => {
   it("Move to top level clears folderId", async () => {
     useApp.setState({ datasets: [{ ...ds("a"), folderId: "grp" }, { ...ds("b"), folderId: "grp" }, ds("c")] });
     vi.mocked(askParams).mockResolvedValue({ folder: "(top level)" });
+  it("Move takes the workbooks along, so the rows really move, as one undo step", async () => {
+    const book = (id: string, workbookId: string): Dataset => ({ ...ds(id), workbookId });
+    useApp.setState({
+      datasets: [book("a", "wa"), book("b", "wb"), book("c", "wc"), book("c2", "wc")],
+      workbooks: [{ id: "wa", name: "a" }, { id: "wb", name: "b" }, { id: "wc", name: "c" }],
+      selectedIds: ["a", "b", "c"], history: [],
+    });
+    useToasts.setState({ toasts: [] });
+    vi.mocked(askParams).mockResolvedValue({ folder: "Grp" });
+    render(<MultiSelectBar />);
+    fireEvent.click(screen.getByText("Move"));
+    await waitFor(() => expect(useApp.getState().workbooks.map((w) => w.folderId)).toEqual(["grp", "grp", undefined]));
+    expect(useApp.getState().datasets.map((d) => d.folderId)).toEqual(["grp", "grp", undefined, undefined]);
+    expect(useToasts.getState().toasts.map((t) => t.msg)).toEqual(["1 sheet stays with its workbook", 'moved 2 dataset(s) to "Grp"']);
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(useApp.getState().workbooks.map((w) => w.folderId)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("Move lists every folder by its path, two of one name apart", async () => {
+    useApp.setState({ folders: [fld("grp", "Grp"), { ...fld("in", "Runs"), parentId: "grp" }, fld("twin", "Grp")] });
+    vi.mocked(askParams).mockResolvedValue({ folder: "Grp (2)" });
+    render(<MultiSelectBar />);
+    fireEvent.click(screen.getByText("Move"));
+    await waitFor(() => expect(useApp.getState().datasets.find((d) => d.id === "a")!.folderId).toBe("twin"));
+    expect(vi.mocked(askParams).mock.calls[0]![1]).toEqual([expect.objectContaining({ options: ["(top level)", "Grp", "Grp › Runs", "Grp (2)"] })]);
+  });
+
     render(<MultiSelectBar />);
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => {
