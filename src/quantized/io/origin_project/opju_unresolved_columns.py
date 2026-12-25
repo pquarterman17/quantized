@@ -69,30 +69,40 @@ def extract_curves_noting_unresolved(
     gates: SheetGates | None,
     window: list[tuple[int, int]] | None,
     page: str = "",
+    plots: list[tuple[str, str, str]] | None = None,
 ) -> list[dict[str, str | float]]:
     """``extract_curves_by_id``, plus one ``column_id_unresolved`` note per unresolved plot id
-    when the layer has no curve at all (module docstring)."""
+    when the layer has no curve at all (module docstring). ``plots`` receives the key of every
+    plot of the layer in plot order, a repeated column too, when the curves returned are the
+    stored layer's own; it is left empty where they come from another reading."""
     kept = len(omitted)
-    curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window)
+    seen: list[tuple[str, str, str]] = []
+    curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window, seen)
     if curves:
         # a layer inside a fit page's attachment whose raw search drew curves read them from
         # half-copied bytes (a missing fit curve, a wrong column, F-940): its own page replaces them
         packed_notes: list[tuple[int, dict[str, str]]] = []
-        packed = packed_layer_curves(b, start, page, table, off_sheet, packed_notes, gates)
+        theirs: list[tuple[str, str, str]] = []
+        packed = packed_layer_curves(b, start, page, table, off_sheet, packed_notes, gates, theirs)
         if packed:
+            if plots is not None:
+                plots.extend(theirs)
             del omitted[kept:]
             omitted.extend(packed_notes)
             return packed
     if curves or omitted:
+        if plots is not None:
+            plots.extend(seen)
         return curves
-    curves = packed_layer_curves(b, start, page, table, off_sheet, omitted, gates)  # F-916
+    curves = packed_layer_curves(b, start, page, table, off_sheet, omitted, gates, plots)  # F-916
     if curves or omitted:
         return curves
     left = unresolved_ids(b, start, end, table)
     ordinal = ordinal_columns(b, table) if left else None
     found = {c: ordinal.ids[c] for c in left if ordinal and c in ordinal.ids}
     if ordinal and found:
-        curves = _by_place(b, start, end, table, off_sheet, omitted, gates, window, ordinal.ids)
+        where = (b, start, end, table, off_sheet, omitted, gates, window)
+        curves = _by_place(*where, ordinal.ids, plots)
         left = [c for c in left if c not in found]
     notes = [_note(None) for c in left]
     if curves:  # a layer that draws names only what it proved (F-910 stays for empty layers)
@@ -116,6 +126,7 @@ def _by_place(
     gates: SheetGates | None,
     window: list[tuple[int, int]] | None,
     placed: Mapping[int, OrdinalId],
+    plots: list[tuple[str, str, str]] | None = None,
 ) -> list[dict[str, str | float]]:
     """The layer's curves with the ids read from their header's place added to the table. A
     dataset no window owns binds to its data-only book (``opju_data_only``, F-914); the importer
@@ -126,7 +137,7 @@ def _by_place(
     sheets = {**(off_sheet or {}), **{c: placed[c].key for c in bound}}
     rows: list[tuple[int, int]] | None = [] if window is not None else None
     curves = extract_curves_by_id(
-        b, start, end, table._replace(ids=ids), sheets, omitted, gates, rows
+        b, start, end, table._replace(ids=ids), sheets, omitted, gates, rows, plots
     )
     if window is not None and rows:
         window.extend(rows)

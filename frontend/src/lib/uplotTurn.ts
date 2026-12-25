@@ -13,6 +13,23 @@ export { turnedFrame, uprightView };
 
 const DRAW_HOOKS = new Set(["draw", "drawClear", "drawAxes", "drawSeries"]);
 
+// A SERIES path builder is not a draw hook: uPlot calls it with the plot itself and strokes what it returns. One written
+// for an upright plot puts a point at (position of x, position of y); on a turned plot uPlot's position of x runs down
+// the canvas and the position of y across it, so the point belongs at (position of y, position of x). Every coordinate
+// of the path swaps: a mirror about the diagonal, one matrix for the stroke, the fill and the clip.
+const MIRROR = { a: 0, b: 1, c: 1, d: 0, e: 0, f: 0 };
+const mirrored = <P,>(p: P): P => {
+  if (!(p instanceof Path2D)) return p; // null, or uPlot's per-colour map (no builder of ours returns one)
+  const out = new Path2D();
+  out.addPath(p, MIRROR);
+  return out as P;
+};
+
+/** `paths`, built for an upright plot, as the turned plot draws them (`orientPaths` in lib/uplotOrient.ts). */
+export function turnedPaths(paths: uPlot.Series.Paths | null): uPlot.Series.Paths | null {
+  return paths && { ...paths, stroke: mirrored(paths.stroke), fill: mirrored(paths.fill), clip: mirrored(paths.clip), band: mirrored(paths.band) };
+}
+
 
 /** `plugins` with their draw hooks given the upright view of a turned plot
  *  (lib/uplotOrient.ts's notes); `orientPlugins` there calls this only when

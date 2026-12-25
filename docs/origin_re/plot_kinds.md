@@ -100,9 +100,9 @@ Each was drawn as lines before. Each preview shows a different figure:
 | floating column (207), three or more plots | `Degree of impact` Graph26 | Lane V draws the two-plot pairs (below); Graph26's preview has group gaps its X does not carry and no width column: left out |
 
 Kinds still left as before: several 203 series on several X columns (one
-`(book, X)` per curve: `optimal_MOI` x6, `sm_X5` x3, `fig03_bar_sem_tips`),
-on an uneven X (`SOP_meas`), in mixed layers or on multi-layer pages draw by
-their line style, as on `main`; stacked / probability
+`(book, X)` per curve: `optimal_MOI` x6, `sm_X5` x3, `fig03_bar_sem_tips`, `PALS` x2)
+draw by their line style, as on `main` (several on ONE numeric X are bars since
+"Lane origin-marks" below); stacked / probability
 several-column histograms (`histogram_of_several_columns`, `SOP_meas`
 Graph7/8/9/16/21, `HistStack` pages; a plain `Hist` page of several columns
 now opens the Stat Stage histogram, F-127); box layers on multi-layer pages (`stat_layer_in_multi_layer_page`);
@@ -509,3 +509,46 @@ have shown 0, 1, 2 for Origin's 0, 28, 56).
 
 Not decoded: Origin's bar colours, fill patterns, widths and gaps (the stage's own), a significance mark beside a bar
 (page text), and the gap / overlap of a group (the record states none the corpus read-back shows).
+
+## Lane origin-marks (2026-12-24): columns beside other plots, a histogram under a line
+
+**Several column plots of one layer (F-1803).** `opju_stat_plots._single_column_only` took the
+kind away from every column plot of a layer that held two or more, so they drew as lines through
+the bar tops (`SOP_meas` Graph51: a group of three columns, three line + symbol plots and one more
+column; 25 layers of 9 projects). `opju_column_layers.numeric_columns_xy` keeps them as XY bars
+when the layer proves, every part required:
+
+* the layer is upright (`axes_exchanged` read and clear) and no other stage took it;
+* every plot of the layer, the lines too, is drawn against ONE column of one book, not a Text
+  column (the bar width is a share of the smallest step of the plot's X grid, which is the bars'
+  own X only then);
+* the column plots are at most one plot group (record byte 6: a head and the members after it) and
+  any number of plots of their own.
+
+The group's plots carry `barSide` (side by side, the first on the left); plots of their own stand
+at one place. Origin's pictures (COM export, `SOP_meas`): Graph51 and Graph14 L1 (the group of three
+side by side, thin bars where X steps by 1/3), `SOCvsC_rate` (three bars side by side at a cluster
+of 30 %: its role bytes say head, member, member although the format tree has no `Groups` node),
+Graph75 (four bars side by side at ONE X: the cluster is 0.8 of an X unit wide, which the export
+drew and the canvas did not: a group at a lone X is now one X unit on the canvas too).
+13 layers of 3 projects draw bars now; 12 layers of 6 projects do not prove (two X columns) and
+stay lines.
+
+Not done: Graph51's bars belong to the layer's SECOND Y scale (`layer.y2` 0 to 6, `layer.y` 0 to
+130 over COM), so they are drawn a twentieth as tall as Origin's until the layer's second scale is
+split (lane origin-axis2).
+
+**A histogram under a line on a one-layer page (F-1804).** `SOP_meas` Graph43 / Graph44: stacked
+histograms of several columns and a step line of a bin table. Every histogram was left out
+(`x_not_a_column`) and the page drew the line alone. The Stat Stage cannot hold an XY curve, so the
+layer keeps its histograms when the page's own bin record proves with a count height
+(`opju_layer_hist_bins`) AND the histograms pass every other gate of a histogram page (else the
+layer stays as it was, its line drawn), and each other curve is left out with a reason: `histogram_cumulative_line_not_drawn` where it is proven to
+be the cumulative percent of those bins, else `curve_over_histogram_not_drawn` (Graph43's line is
+the bin table of ANOTHER binning: bins of 20 from -30 against the page's 10 from -14). Origin's
+picture of Graph43: three stacked bars over -14 to 16 and the step line at 100; the app draws the
+bars (its own colours) and says the line is left out.
+
+Still `plot_type_not_drawn`: an exchanged-axes layer on a page of several layers (`SOP_meas`
+Graph14 L6, Graph40 L9, Graph55 L5, Graph65 L5), stacks and pies on pages of several layers.
+`TEA_ExcelGraphs` Graph9 / 13 / 19 draw (sideways bars, F-895).
