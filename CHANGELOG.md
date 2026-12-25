@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Compare models, the model scan, the standard curve and the Bumps fit ignored the panel's Fit range** (and picked rows) and used every row. They now use the same rows as the Fit button.
 - **Errors of tied fit parameters** were wrong when a tie divides by a very small fitted value (rate = 1/tau with tau below about 1 ns in seconds: 100 times too small at 100 ps).
 
 - **Confidence and prediction bands** were wrong when a fitted parameter was very small in its units, such as a lifetime of nanoseconds in seconds (up to 36 % off).

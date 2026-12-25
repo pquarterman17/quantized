@@ -8,12 +8,11 @@ import { useState } from "react";
 
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { fitStandardCurve, type StandardCurveModel, type StandardCurveResult } from "../../../lib/api/standardCurve";
-import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
-import { useLatestRef } from "../../../lib/previewKey";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { Refusal, failureOf, type Failure } from "../workbench/refusal";
 import { useRunStamp } from "../workbench/useRunStamp";
+import { useAdvancedFitRows } from "./advancedFitInputs";
 import { parseResponses } from "./standardCurveTable";
 
 export interface StandardCurveState {
@@ -39,8 +38,7 @@ export function useStandardCurve(): StandardCurveState {
   const yKeys = useApp((s) => s.yKeys);
   const seriesOrder = useApp((s) => s.seriesOrder);
   const resolveDataset = useApp((s) => s.resolveDataset);
-  // The plotted channels as of NOW, read after the dataset resolves (they may move meanwhile).
-  const plotted = useLatestRef({ xKey, yKeys, seriesOrder });
+  const rows = useAdvancedFitRows(active?.id);
   const [model, setModel] = useState<StandardCurveModel>("linear");
   const [responses, setResponses] = useState("");
   const [replicates, setReplicates] = useState(1);
@@ -48,7 +46,7 @@ export function useStandardCurve(): StandardCurveState {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const stamp = useRunStamp(
-    active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, model, responses, replicates]) : "",
+    active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, model, responses, replicates, rows.key]) : "",
   );
 
   async function run(): Promise<void> {
@@ -62,12 +60,8 @@ export function useStandardCurve(): StandardCurveState {
       const ds = await resolveDataset(active.id);
       if (!ds) return;
       const launchKey = stamp.launchKey();
-      const st = plotted.current;
-      const d = selectedFitData(ds, st.xKey, st.yKeys, st.seriesOrder);
-      if (!d) {
-        const why = fitSelectionRefusal(ds, st.xKey, st.yKeys, st.seriesOrder);
-        throw new Refusal(why ?? "no standards are selected");
-      }
+      const { fit: d, refusal } = rows.read(ds);
+      if (!d) throw new Refusal(refusal ?? "no standards are selected");
       const pairs = dropGapRows(d.x, d.y);
       if (pairs.x.length === 0) throw new Refusal("no finite X/Y pairs are available as standards");
       const r = await fitStandardCurve({
