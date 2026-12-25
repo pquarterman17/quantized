@@ -88,10 +88,18 @@ test("a file dropped on the empty stage and then on the plot is imported with no
 test("a drop on the Library column is imported once, not twice", async ({ page }) => {
   await gotoApp(page);
   await windowDropReady(page); // without the window handler there is nothing that could import twice
+  // The store refuses a second import while one runs, so a drop taken twice shows only as that refusal's toast:
+  // one upload and one row either way. Record every toast from before the drop, so a short-lived one is not missed.
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    (window as unknown as { __toasts: Set<string> }).__toasts = seen;
+    new MutationObserver(() => {
+      for (const t of document.querySelectorAll(".qzk-toast")) seen.add(t.textContent ?? "");
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("linear-ramp.csv"));
   await waitForDatasetCount(page, 1);
-  // A second import of the first drop would have started before this later one, so it has landed once this has.
-  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
-  await expect(page.locator("[data-ds-id]").filter({ hasText: "dataset-a" })).toHaveCount(1);
-  await waitForDatasetCount(page, 2);
+  const toasts = () => page.evaluate(() => [...(window as unknown as { __toasts: Set<string> }).__toasts].join(" | "));
+  await expect.poll(toasts).toContain("imported 1 file"); // the import has finished, and the watch sees toasts
+  expect(await toasts()).not.toContain("already running");
 });
