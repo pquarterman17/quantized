@@ -358,7 +358,7 @@ export function usePawley(): PawleyState {
     // Imported phase-pattern sticks are comparison data, not manually
     // accepted Pawley peaks. Treating them as `saved` would silently suppress
     // calculated reflections at matching positions.
-    const saved = app.refLines.filter((line) => line.axis === "x" && !line.stick).map((line) => line.value);
+    const saved = app.refLines.filter((line) => line.axis === "x" && !line.stick && !line.edge).map((line) => line.value);
     const tolerance = reflectionTolerance(fitInput.x, fitInput.profileFwhm);
     const grouped: { value: number; labels: string[] }[] = [];
     for (const peak of result.peaks) {

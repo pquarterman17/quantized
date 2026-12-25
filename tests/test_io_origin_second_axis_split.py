@@ -154,6 +154,51 @@ def test_the_second_half_keeps_only_its_own_number_formats() -> None:
     assert second["tick_number_format"] == {"x": "percent"}
 
 
+_LINES = [{"axis": "x", "value": 0.5}, {"axis": "y", "value": 30.0, "color": "#FF0000"}]
+
+
+@pytest.mark.parametrize("left", [False, True], ids=["second-right", "second-left"])
+def test_reference_lines_stand_on_the_first_scale(left: bool) -> None:
+    """Origin lists the second scale's own lines apart (``RefLines2``), F-1560: the layer's go
+    with the first scale's half, whichever side it is on, and each is drawn once."""
+    fig = _attached_pair(ref_lines=_LINES, ref_lines_not_drawn=["label"])
+    fig["second_y"] = {**fig["second_y"], "left": left}
+    halves = split_second_axis([fig])
+    assert len(halves) == 2
+    first, second = sorted(halves, key=lambda f: f["y_to"])
+    assert first["ref_lines"] == _LINES
+    assert "ref_lines" not in second
+    assert [("ref_lines_not_drawn" in f) for f in (halves[0], halves[1])] == [True, False]
+
+
+def test_the_lines_of_a_layer_on_its_second_scale_alone_stay_where_origin_draws_them() -> None:
+    fig = _layer(curves=[{"y": "B", "secondY": True}], ref_lines=_LINES)
+    (only,) = split_second_axis([fig])
+    assert only["y_to"] == 150.0
+    assert only["ref_lines"][0] == _LINES[0]
+    assert only["ref_lines"][1] == {"axis": "y", "value": pytest.approx(75.0), "color": "#FF0000"}
+    assert _LINES[1]["value"] == 30.0  # the decoded figure is not changed
+
+
+def test_column_plots_on_the_second_scale_are_bars_of_their_own_half() -> None:
+    """F-1803 bars beside lines: the group goes to the second scale whole, the line stays."""
+    bars = [{"y": y, "plotType": "column", "barSide": True, "secondY": True} for y in "CD"]
+    fig = _layer(curves=[{"y": "B"}, *bars], xy_column_bars=True, bar_marks_not_decoded=True)
+    first, second = split_second_axis([fig])
+    assert [c["y"] for c in first["curves"]] == ["B"]
+    assert [(c["y"], c["plotType"], c["barSide"]) for c in second["curves"]] == [
+        ("C", "column", True),
+        ("D", "column", True),
+    ]
+    assert (second["y_from"], second["y_to"]) == (-150.0, 150.0)
+
+
+def test_a_symbols_edge_thickness_does_not_keep_the_layer_whole() -> None:
+    fig = _attached_pair()
+    fig["curves"][0]["markerEdgeWidth"] = 1.5
+    assert len(split_second_axis([fig])) == 2
+
+
 def test_what_the_app_draws_from_the_whole_layer_keeps_it_whole() -> None:
     cases: list[dict[str, Any]] = [
         {"bar_layout": "stacked"},

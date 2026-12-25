@@ -64,6 +64,17 @@ export function markerSubpaths(
   }
 }
 
+/** Where a point's glyph is centred on the canvas, in device px. On a turned plot (horizontal bars, X and Y exchanged:
+ *  lib/uplotOrient.ts) uPlot's position of x runs DOWN the canvas and the position of y across it, so the two swap; the
+ *  glyph itself stays upright, as the export draws it. Every glyph builder uPlot calls reads its centre here: one that
+ *  took (position of x, position of y) drew a turned plot's symbols mirrored about the diagonal, most of them outside
+ *  a plot that is not square. */
+export function glyphCentre(u: uPlot, xv: number, yv: number, yScale: string): [number, number] {
+  const a = u.valToPos(xv, "x", true);
+  const b = u.valToPos(yv, yScale, true);
+  return u.scales?.x?.ori === 1 ? [b, a] : [a, b];
+}
+
 /** A uPlot `points.paths` builder for a glyph, or undefined for the default
  *  circle (let uPlot draw it). Builds one Path2D over all visible points. */
 export function markerPaths(
@@ -83,8 +94,7 @@ export function markerPaths(
       const xv = xd[i];
       const yv = yd[i];
       if (xv == null || yv == null) continue;
-      const cx = u.valToPos(xv, "x", true);
-      const cy = u.valToPos(yv, yScale, true);
+      const [cx, cy] = glyphCentre(u, xv, yv, yScale);
       for (const sub of markerSubpaths(shape, cx, cy, r)) {
         sub.forEach(([px, py], k) => (k === 0 ? path.moveTo(px, py) : path.lineTo(px, py)));
         if (closed) path.closePath();

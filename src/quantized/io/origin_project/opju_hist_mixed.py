@@ -17,6 +17,16 @@ reason (F-305), but ONLY when the line is PROVEN to be that cumulative percent:
   counts ``calc.hist_bins`` gives the bars.
 
 Any other mixed layer keeps the page's reason and draws as before (the line alone).
+
+**A page of ONE layer** (``SOP_meas`` Graph43 / Graph44: stacked histograms and a step line,
+F-1804) had no such rule: every histogram was left out as ``x_not_a_column`` and the page drew the
+line alone, a step from 0 to 100 with no bars. The Stat Stage draws a histogram page and cannot
+hold an XY curve, so of such a layer :func:`one_layer_mixed` keeps the HISTOGRAMS, when the page's
+own bin record proves with a COUNT height (``opju_layer_hist_bins``; the page then gets those bins
+from ``opju_hist_page_bins``, so the bars are Origin's), and leaves every
+other curve out with a stated reason: the cumulative percent where it is proven to be that, else
+``curve_over_histogram_not_drawn`` (Graph43's line is the bin table of another binning: Origin
+draws it over the bars, the app says it is left out).
 """
 
 from __future__ import annotations
@@ -29,10 +39,17 @@ import numpy as np
 from quantized.calc.hist_bins import HistRefusal, hist_counts, hist_edges, hist_spec
 from quantized.io.origin_project.opju_bar_kinds import book_column
 from quantized.io.origin_project.opju_curve_sheets import without_captions
+from quantized.io.origin_project.opju_layer_hist_bins import layer_hist_bins
 
-__all__ = ["HISTOGRAM_CUMULATIVE_LINE_NOT_DRAWN", "split_mixed_layer"]
+__all__ = [
+    "CURVE_OVER_HISTOGRAM_NOT_DRAWN",
+    "HISTOGRAM_CUMULATIVE_LINE_NOT_DRAWN",
+    "one_layer_mixed",
+    "split_mixed_layer",
+]
 
 HISTOGRAM_CUMULATIVE_LINE_NOT_DRAWN = "histogram_cumulative_line_not_drawn"
+CURVE_OVER_HISTOGRAM_NOT_DRAWN = "curve_over_histogram_not_drawn"
 
 
 def _is_cumulative_percent(
@@ -96,6 +113,46 @@ def split_mixed_layer(
     return {
         **fig,
         "curves": drawn,
+        "legend_labels": without_captions(fig.get("legend_labels") or [], set(other)),
+        "curve_sheet_omitted": notes,
+    }
+
+
+def one_layer_mixed(
+    b: bytes,
+    fig: Mapping[str, Any],
+    curves: Sequence[Mapping[str, Any]],
+    hist_at: Sequence[int],
+    books: Sequence[Any],
+) -> dict[str, Any] | None:
+    """The layer of a ONE-layer page that mixes histograms with XY curves, as its histogram curves
+    alone (unchanged, row-less) and every other curve noted as left out; ``None`` when the page's
+    bins do not prove (module docstring)."""
+    name = str(fig.get("name") or "")
+    cache: dict[str, Any] = {"layers": {name: [(int(fig.get("layer") or 0), len(hist_at))]}}
+    hists = [curves[i] for i in hist_at]
+    bins, _why = layer_hist_bins(b, name, [fig], fig, hists, books, cache)
+    if bins is None or bins.get("norm") != "count":
+        return None  # ``opju_hist_page_bins`` gives a page its bins only for a count height (F-805)
+    other = [i for i in range(len(curves)) if i not in set(hist_at)]
+    notes = list(fig.get("curve_sheet_omitted") or [])
+    for i in other:
+        sheet = str(curves[i].get("book", ""))
+        proven = _is_cumulative_percent(curves[i], hists, bins, books)
+        notes.append(
+            {
+                "book": sheet.rpartition("@")[0] or sheet,
+                "x": str(curves[i].get("x", "")),
+                "y": str(curves[i].get("y", "")),
+                "recorded": sheet,
+                "reason": HISTOGRAM_CUMULATIVE_LINE_NOT_DRAWN
+                if proven
+                else CURVE_OVER_HISTOGRAM_NOT_DRAWN,
+            }
+        )
+    return {
+        **fig,
+        "curves": [dict(c) for c in hists],
         "legend_labels": without_captions(fig.get("legend_labels") or [], set(other)),
         "curve_sheet_omitted": notes,
     }
