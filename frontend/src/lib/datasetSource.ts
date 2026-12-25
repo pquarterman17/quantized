@@ -67,6 +67,13 @@ export interface DatasetSource {
   packedFrom?: string;
 }
 
+/** A bundle-relative entry this open could not resolve (no project folder:
+ *  browser picker, drag-and-drop, autosave recovery). Never used as a path;
+ *  a save writes it back as it was, so the link is not lost by re-saving. */
+export interface HeldBundleSource extends Omit<DatasetSource, "kind"> {
+  kind: "bundle";
+}
+
 /** Validate a persisted `Dataset.source` (MAIN_PLAN #10) for
  *  `lib/workspace.ts`'s `parseWorkspace` — a stale/hand-edited value
  *  degrades to "no source" (the dataset falls back to "Re-import from

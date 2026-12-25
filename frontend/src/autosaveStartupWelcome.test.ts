@@ -8,7 +8,8 @@ import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startAutosaveRestore } from "./autosaveStartupRestore";
-import { autosaveHealth, autosaveRestoreSettled, saveAutosave, setAutosaveBackend } from "./lib/autosave";
+import { autosaveHealth, saveAutosave, setAutosaveBackend } from "./lib/autosave";
+import { autosaveRestoreSettled } from "./lib/autosavePins";
 import { memoryBackend } from "./lib/autosaveBackend";
 import { replaceRecovered, resetLateRestore } from "./lib/lateRestore";
 import { markSessionActive } from "./lib/sessionMarker";

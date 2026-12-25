@@ -312,9 +312,11 @@ export function sanitizeReports(
   if (!Array.isArray(v)) return [];
   const out: ReportEntry[] = [];
   for (const e of v) {
-    if (typeof e !== "object" || e === null) continue;
-    const o = e as Record<string, unknown>;
-    if (typeof o.id !== "string" || typeof o.name !== "string") continue;
+    const o = (e ?? {}) as Record<string, unknown>;
+    if (typeof o.id !== "string" || typeof o.name !== "string") {
+      warnings?.push("a saved report entry could not be read and was dropped");
+      continue;
+    }
     // Strip warnings are held until the report is known to SURVIVE: a report
     // dropped below gets one "dropped" warning instead, never a claim that
     // one of its figures "is now a reference only" in a report that is gone.
