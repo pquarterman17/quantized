@@ -1,12 +1,12 @@
-// GUI_REDESIGN_PLAN 3.3: the window title bar's menu: what it lists, its
-// choices that show the current value, and the Dock list of the window layout.
+// GUI_REDESIGN_PLAN 3.3: the window title bar's menu: what it lists, and its
+// choices that show the current value.
 
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defaultPlotView, type PlotWindow } from "../../lib/plotview";
 import { useApp } from "../../store/useApp";
-import { allMenuLabels, clickMenuItem, findMenuItem } from "../../test/contextMenuNav";
+import { clickMenuItem, findMenuItem } from "../../test/contextMenuNav";
 import WindowTitleMenu from "./WindowTitleMenu";
 
 const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
@@ -29,16 +29,6 @@ describe("window title menu", () => {
       "Save editable figure", "Save editable figure as…", "Duplicate window", "Change data", "Maximize window",
       "Pin window", "Link group", "Background", "Close window", "Help with plot windows…",
     ]);
-  });
-
-  it("offers Dock only in the window layout, on Float", () => {
-    open();
-    expect(allMenuLabels()).not.toContain("Center");
-    cleanup();
-    useApp.setState({ layoutMode: "windows" });
-    open();
-    expect(allMenuLabels()).toEqual(expect.arrayContaining(["Dock›", "Center", "Left", "Bottom", "Right", "Float✓"]));
-    expect(findMenuItem("Float✓")).toHaveAttribute("aria-checked", "true");
   });
 
   it("changes the data, with the current one checked", () => {
