@@ -49,7 +49,7 @@ export type MarkerShape =
  *  `markerShape` that holds the nearest older glyph for a release that does not know them. */
 /** What a closed symbol shows inside (item 55, Origin's Symbol > Interior): a dot, a plus, an X, a line across it or half of it in the
  *  FILL colour (the other half in the edge colour). Plain (unset) is `markerFill`'s solid or open. */
-export type MarkerInterior = "dot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
+export type MarkerInterior = "dot" | "smalldot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
 export type MarkerKind = "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
 
 /** A per-channel styling override for the plot. Keyed in the store by the
@@ -322,7 +322,7 @@ export interface SeriesStyle {
    *  export can tell them from a size the user set afterwards: a field is Origin's while it still equals this one, and
    *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and
    *  that size is the user's, drawn as typed. Absent = the sizes are the user's (every plot that is not from Origin). */
-  originPt?: { width?: number; markerSize?: number; symbolSize?: number; page?: OriginPageInfo };
+  originPt?: { width?: number; markerSize?: number; symbolSize?: number; markerEdgeWidth?: number; page?: OriginPageInfo };
   // `symbolSize` is the number Origin's own dialog shows for the symbol (before the shape's size ratio);
   // the curve popup shows and edits it while `markerSize` still equals `originPt.markerSize`. Absent in a file saved before.
   /** The rows this curve draws and analyses (plan item 55, audit row C61): worksheet rows by POSITION, 0-based inclusive, shown 1-based
@@ -372,6 +372,9 @@ export interface OriginPageInfo {
   text?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number; tick_y?: number; tick_y2?: number };
   /** The layer's frame as fractions of the page: left, top, right, bottom. Absent = not decoded. */
   frame?: [number, number, number, number];
+  /** The plot is one layer of a page of several, drawn on its own (`lib/originLayerAlone.ts`, F-1650): it is exported as the
+   *  screen shows it (filling the figure, Origin's sizes as stated), not as the page. Absent = the whole page, as before. */
+  part?: true;
 }
 
 /** The bin spec of a histogram series, as Origin's histogram layer stores it (begin, end, width) plus what its file

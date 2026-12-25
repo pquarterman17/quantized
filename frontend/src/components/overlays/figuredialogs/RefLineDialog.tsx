@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 
 import { SHAPE_DASHES } from "../../../lib/shapeStyle";
+import { edgeName } from "../../../lib/refLineEdge";
 import { useApplySession } from "../../../lib/useApplySession";
 import { formatRefLine } from "../../../store/objectFormat";
 import { useApp } from "../../../store/useApp";
@@ -37,7 +38,7 @@ export default function RefLineDialog({ id, onClose }: { id: string; onClose: ()
   const noLabel = draft.label.trim() === "" && !draft.showValue;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 380 }}>
-      <DialogSubject name={`${line.axis.toUpperCase()} = ${line.value}`} />
+      <DialogSubject name={edgeName(line) || `${line.axis.toUpperCase()} = ${line.value}`} />
       <PopupTabs tabs={TABS} tab={tab} onTab={setTab} label="Reference line settings" idPrefix="refline" />
       <div role="tabpanel" id="refline-panel" aria-labelledby={`refline-tab-${tab}`} style={{ minHeight: 170 }}>
         {tab === "Line" && (

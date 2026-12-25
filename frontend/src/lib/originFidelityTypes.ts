@@ -22,6 +22,8 @@ export interface OriginCurveSheetNote {
   x: string;
   y: string;
   recorded: string;
+  /** "x": it is the X column that is on `recorded`; absent: the curve's Y is. */
+  axis?: "x";
 }
 
 /** A `.opju` curve LEFT OUT of its graph because the sheet it plots is not
