@@ -87,3 +87,27 @@ def test_decimal_comma_semicolon_profile(tmp_path: Path, banner: str) -> None:
     assert ds.time.tolist() == pytest.approx([0.5, 1.0, 1.5])
     assert ds.values[:, 0].tolist() == pytest.approx([1.2e21, 1.3e21, 1.4e21])
     assert ds.values[:, 1].tolist() == pytest.approx([3.4e22, 3.5e22, 3.6e22])
+
+
+@pytest.mark.parametrize(
+    ("banner", "depth_header", "unit"),
+    [
+        ("Raster size: 250 um x 250 um", "Depth", "nm"),
+        ("Analysis area 100 µm", "Depth", "nm"),
+        ("Spot diameter,30,um", "Depth", "nm"),
+        ("Sputtered 250x250 um", "Depth", "nm"),
+        ("Raster 250 um\nDepth units: nm", "Depth", "nm"),
+        ("Raster 250 um\nDepth in um", "Depth", "um"),
+        ("SIMS", "Depth (m)", "m"),
+        ("SIMS", "Depth (pm)", "pm"),
+    ],
+)
+def test_the_size_of_the_raster_is_not_the_depth_unit(
+    tmp_path: Path, banner: str, depth_header: str, unit: str
+) -> None:
+    path = tmp_path / "profile.csv"
+    rows = "".join(f"{i * 10},1e18,1e22\n" for i in range(1, 6))
+    path.write_text(
+        f"SIMS\n{banner}\n{depth_header},B (atoms/cc),Si (atoms/cc)\n{rows}", encoding="utf-8"
+    )
+    assert import_sims(path).metadata["x_column_unit"] == unit

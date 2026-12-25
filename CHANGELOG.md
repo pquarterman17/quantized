@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **SIMS depth unit from a file banner:** with a depth header that named no unit, a banner line such as "Raster size: 250 um" made the depth axis µm (1000× on every depth and dose); a "Depth (m)" or "(pm)" header read as nm. Re-import such files.
 - **Force curves from a WSxM file whose two directions keep different Z arrays:** the force-curve window read both lines against one Z. Each line is now read against its own.
 - **Force-curve units:** a deflection in newtons (or pN-to-N spellings the pickers do not list) was analysed as volts, and a Z in pm or mm as nm; choosing another Z or deflection column also kept the previous column's unit. The column's own unit is now used, and one the tool cannot read is refused.
 - **Force-curve modulus with a deepest indentation set:** the limit was judged from the first guess of the contact point and allowed 20 % over, so points far beyond it could be fitted (on a soft sample that stiffens past the limit, 42 MPa where the answer is 20 MPa). The limit now applies to the indentation past the fitted contact point.

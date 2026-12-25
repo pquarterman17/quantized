@@ -58,6 +58,13 @@ def _length_unit_in(text: str) -> str | None:
 # Units only trusted inside the depth column's own "( )" / "[ ]": a bare "A"
 # elsewhere in a header is not a length.
 _DEPTH_HEADER_UNITS = {"a": "A", "ang": "A", "angs": "A", "å": "A", "mm": "mm", "cm": "cm"}
+_DEPTH_HEADER_UNITS |= {"m": "m", "pm": "pm"}
+#: A banner line about the size of something (raster, spot, crater, "250x250 um"):
+#: its length unit says nothing about the depth column.
+_SIZE_LINE_RE = re.compile(
+    r"raster|area|spot|beam|aperture|diameter|field|crater|size|\d\s*(?:um|µm|μm|nm)?\s*[x×]\s*\d",
+    re.IGNORECASE,
+)
 
 
 def _depth_header_unit(x_header: str) -> str | None:
@@ -72,7 +79,8 @@ def _detect_depth_unit(col_headers: Sequence[str], header_meta: Sequence[str]) -
     own = _depth_header_unit(col_headers[0]) if col_headers else None
     if own is not None:
         return own
-    for text in (" ".join(col_headers), " ".join(header_meta)):
+    banner = " ".join(line for line in header_meta if not _SIZE_LINE_RE.search(line))
+    for text in (" ".join(col_headers), banner):
         unit = _length_unit_in(text)
         if unit is not None:
             return unit
