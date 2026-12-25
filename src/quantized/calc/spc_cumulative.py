@@ -147,10 +147,15 @@ def cusum_chart(
     kk, hh = k * sg, h * sg
     n = len(x)
     cp, cm = np.zeros(n), np.zeros(n)
+    # A sum that is 0 in exact arithmetic can be left at 1e-15 by binary rounding,
+    # which would move the estimated shift start (the point after the last zero).
+    noise = 16 * np.finfo(float).eps * (max(float(np.abs(x).max()), abs(tgt)) + kk)
     p = m = 0.0
     for i, v in enumerate(x):
-        p = max(0.0, p + v - tgt - kk)
-        m = max(0.0, m + tgt - kk - v)
+        p = p + v - tgt - kk
+        m = m + tgt - kk - v
+        p = p if p > noise else 0.0
+        m = m if m > noise else 0.0
         cp[i], cm[i] = p, m
     zeros = np.zeros(n)
     limit = np.full(n, hh)

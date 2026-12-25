@@ -241,3 +241,15 @@ def test_new_rules_through_the_chart() -> None:
     r = control_chart("imr", values=x, rules=["nel5"])
     assert r["panels"][0]["violations"][0]["indices"] == [5, 6]
     assert "nel5" not in [v["rule"] for v in r["panels"][1]["violations"]]  # MR panel: rule 1 only
+
+
+def test_cusum_returns_to_zero_exactly_so_the_shift_start_is_right() -> None:
+    # target 10, sigma 0.1, k 0.5 (K = 0.05). In exact decimals C+ is
+    # 0.25, 0, 0.25, 0.50: it returns to 0 at point 2, so the upward shift that
+    # signals (H = 0.4) at point 4 started at point 3. Binary rounding leaves
+    # 7e-16 at point 2, which gave a start at point 1.
+    r = control_chart("cusum", values=[10.3, 9.8, 10.3, 10.3], target=10.0, sigma=0.1, cusum_h=4)
+    up = r["panels"][0]["values"]
+    assert up[1] == 0.0
+    assert up == pytest.approx([0.25, 0.0, 0.25, 0.5])
+    assert r["signals"] == [{"side": "upper", "first_signal": 3, "estimated_shift_start": 2}]
