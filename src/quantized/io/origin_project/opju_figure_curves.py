@@ -358,7 +358,7 @@ def extract_curves_by_id(
     for m in tokens:
         cid = token_id(b, m)
         if cid is None or in_style_holder(b, m.start() - 1):
-            continue  # not a plot (a plot-style template's column reference)
+            continue  # not a plot (one data point with its own look, F-1677)
         z_col = cid not in table.ids and cid in table.z_ids
         info = table.z_ids[cid] if z_col else table.ids.get(cid)
         if info is None or (not is_shipped_form(m) and cid in shipped):

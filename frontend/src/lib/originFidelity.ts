@@ -11,6 +11,7 @@ const LABELS: Record<string, string> = {
   advanced_axis_types: "advanced axis types",
   axis_scale_not_drawn: "an axis scale type the app cannot draw (drawn linear / log)",
   scale_marks_not_drawn: "text, legend and shapes placed on a probability, probit, reciprocal or logit axis",
+  point_looks_not_drawn: "single points with a symbol, size or color of their own (they keep the look of their curve)",
   ref_lines_not_drawn: "reference lines: labels, lines placed by a formula, filled bands and layers the graph cannot carry",
   curve_sheet_mismatch: "curves to check: recorded on another sheet",
   curve_sheet_unresolved: "curves left out (their sheet not proven): see Recover",

@@ -1,7 +1,7 @@
 """``.opju`` style-holder objects are not plots (lane M, 2026-11-20).
 
-Origin saves plot-style templates as objects named ``Style``, ``Style1``, ...
-whose first field is a curve-token-shaped column reference. Read as plots,
+Origin saves a data point with its own look (F-1677) as an object named ``Style``,
+``Style1``, ... whose first field, the plot's number, has the shape of a curve token. Read as plots,
 they added phantom bindings and, being first in the file, won the per-layer
 dedup against the layer's real plot tokens, which carry the curve's own X and
 style (SerialCore Bqqbar Graph2: a D-vs-A segment where Origin draws D

@@ -313,6 +313,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin graphs: curves that were missing are drawn (#@@PR@@).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.
 - **Origin graphs: what is not drawn is named (#@@PR@@).** A message names each layer that could not be read, has more Y axes than the view can show, or holds only text labels, and each color map that could not be read. A color map on a page of panels no longer stops the other panels from opening; its panel says how to open it.
 - Origin graphs: tiny symbols that only carry text labels are no longer drawn as dots. (#@@PR@@)
+- Origin graphs: a single point that has its own symbol on a line is drawn. On other plots such a point keeps the look of its curve, and the import report says so. (#@@PR@@)
+- Opening a large Origin graph keeps the "Opening page" sign until its own curves are drawn; for a few seconds the previous graph's curve stood in the new axes. (#@@PR@@)
 - Origin graphs: grouped bars drawn with wide lines have their own color, not the black of their end marks. (#@@PR@@)
 - Origin graphs: error bars that pass through open symbols are drawn; they were listed as left out. (#@@PR@@)
 - Figure export: error bars no longer fade out on a curve that shares its graph with curves of many more points. (#@@PR@@)

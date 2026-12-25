@@ -178,6 +178,7 @@ from quantized.io.origin_project.opju_scale_type import LOG_TYPES
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.opju_second_axis import second_axis_fields
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
+from quantized.io.origin_project.opju_special_points import note_special_points
 from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
@@ -480,6 +481,9 @@ def extract_figures_opju(
                 **({"curve_sheet_omitted": dropped_notes} if dropped_notes else {}),
                 **second_axis_fields(b, anchor, window_end, curves),  # F-1600
                 **row_range_field(win),
+                **note_special_points(
+                    b, anchor, window_end, num.numbers, {i for i, _ in omitted}, curves
+                ),
             }
         )
         with_scale_types(figures[-1], types)

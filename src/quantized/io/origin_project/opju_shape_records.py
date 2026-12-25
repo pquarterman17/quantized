@@ -203,19 +203,26 @@ def box_body(body: bytes) -> BoxBody | None:
 
 
 def object_blocks(
-    b: bytes, start: int, end: int, types: tuple[int, ...], body_sizes: tuple[int, ...]
+    b: bytes,
+    start: int,
+    end: int,
+    types: tuple[int, ...],
+    body_sizes: tuple[int, ...],
+    stop: int | None = None,
 ) -> Iterator[tuple[int, bytes, bytes, int]]:
     """``(offset, header, body, body_end)`` of every object of header type ``types`` whose body
     block expands to one of ``body_sizes``: the block walk ``shape_objects`` does, for any kind.
 
-    The header block starts in ``b[start:end)`` and the body follows within ``_BODY_REACH`` bytes.
+    The header block starts in ``b[start:end)`` and the body follows within ``_BODY_REACH`` bytes;
+    both end before ``stop`` (default ``end``).
     """
     p = start
+    stop = end if stop is None else stop
     while True:
         p = b.find(b"\x80", p, end)
         if p < 0:
             return
-        got = _block(b, p, end, min(HEADER_LENGTHS), max(HEADER_LENGTHS))
+        got = _block(b, p, stop, min(HEADER_LENGTHS), max(HEADER_LENGTHS))
         if got is None or len(got[0]) not in HEADER_LENGTHS:
             p += 1
             continue
@@ -225,7 +232,7 @@ def object_blocks(
             p += 1
             continue
         for d in range(_BODY_REACH):
-            body = _block(b, got[1] + d, end, min(body_sizes), max(body_sizes))
+            body = _block(b, got[1] + d, stop, min(body_sizes), max(body_sizes))
             if body is not None and len(body[0]) in body_sizes:
                 yield p, e, body[0], body[1]
                 p = body[1]

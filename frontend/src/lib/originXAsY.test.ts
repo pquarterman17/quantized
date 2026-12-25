@@ -54,6 +54,16 @@ describe("the overlay of such a layer", () => {
     expect(Object.values(d.metadata!.column_designations as Record<string, string>)).toEqual(["Y", "Y"]);
   });
 
+  it("draws a single point of a line as a mark on its own row, the line whole (F-1677)", () => {
+    const f = fig(curve("H", "I", { style: "line", color: "#0000FF" }), curve("H", "I", { style: "scatter", symbol: "triangle", symbolSize: 18, rows: { from: 1, to: 1 } }));
+    expect(needsOwnColumns([book], f)).toBe(true);
+    const d = buildOverlayDataset(f, [book])!;
+    expect(d.values.map((r) => r[0])).toEqual([4, 5, 6]);
+    const styles = overlayCurveStyles(d);
+    expect(styles[0].rows).toBeUndefined();
+    expect(styles[1].rows).toMatchObject({ from: 1, to: 1 });
+  });
+
   it("draws one column against each of its two X columns", () => {
     const d = buildOverlayDataset(fig(curve("H", "I"), curve("G", "I", { color: "#FF0000" })), [book])!;
     const cells = [0, 1].map((ch) => d.values.map((r) => r[ch]).filter((v) => v != null && Number.isFinite(v)));

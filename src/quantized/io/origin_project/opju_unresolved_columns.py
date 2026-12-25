@@ -49,7 +49,7 @@ LOOSE_DATASET = "loose_dataset"
 
 def unresolved_ids(b: bytes, start: int, end: int, table: ColumnIdTable) -> list[int]:
     """Every plot-token column id of ``b[start:end)`` that names no column of the table, in token
-    order, once each (a plot-style template's reference is not a plot)."""
+    order, once each (a point's own look is not a plot)."""
     seen: dict[int, None] = {}
     for m in CURVE_TOKEN.finditer(b, start, end):
         cid = token_id(b, m)

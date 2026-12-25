@@ -127,6 +127,7 @@ class Numbered(NamedTuple):
     labels: list[str]  # the captions of the kept curves
     notes: list[dict[str, str]]  # plots Origin hides that the curve list does not mention
     fields: dict[str, Any]  # ``{UNMATCHED: True}``, ``legend_unlisted``, or nothing
+    numbers: Sequence[int] = ()  # the 0-based plot number of each curve of the reader's list
 
 
 def number_plots(
@@ -174,4 +175,4 @@ def number_plots(
     fields: dict[str, Any] = {}
     if drawn and any(dense) and not any(kept[:drawn]):  # it names only plots not drawn
         fields = {"legend_unlisted": list(range(drawn))}
-    return Numbered(gone, by_curve, kept, notes, fields)
+    return Numbered(gone, by_curve, kept, notes, fields, numbers)
