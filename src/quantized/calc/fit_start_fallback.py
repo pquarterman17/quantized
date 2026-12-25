@@ -101,6 +101,27 @@ def fit_is_poor(
     return floor is not None and _ssr(result) > NOISE_FACTOR * floor
 
 
+def _trustworthy(
+    alt: dict[str, Any], best: dict[str, Any], p0_catalogue: Sequence[float]
+) -> bool:
+    """Whether a fit from the second data-derived start may replace ``best``.
+
+    It searches widely, and on data the model does not describe it can lower the
+    residual a little by running to parameters of 1e9. So it must fit
+    :data:`STALL_FACTOR` times better, and converge if ``best`` did (or fit a
+    hundred times better). A smaller
+    gain only replaces an unconverged fit, with parameters in range.
+    """
+    much_better = _ssr(alt) * STALL_FACTOR <= _ssr(best)
+    if best["exitFlag"] != 0:
+        # The solver can leave an exact fit unflagged, so a hundredfold gain counts too.
+        converged = alt["exitFlag"] != 0 or _ssr(alt) * 100.0 <= _ssr(best)
+        return bool(much_better and converged)
+    scale = np.maximum(1.0, np.abs(np.asarray(p0_catalogue, dtype=float)))
+    in_range = np.all(np.abs(np.asarray(alt["params"], dtype=float)) <= RUNAWAY * scale)
+    return bool(much_better or in_range)
+
+
 def pooled_fit_is_poor(
     result: dict[str, Any],
     p0_catalogue: Sequence[float],
@@ -177,6 +198,8 @@ def fit_with_start_fallback(
             continue
         alt_ssr, best_ssr = _ssr(alt), _ssr(best)
         if not math.isfinite(alt_ssr) or (math.isfinite(best_ssr) and alt_ssr >= best_ssr):
+            continue
+        if label == "data" and not _trustworthy(alt, best, p0_catalogue):
             continue
         alt["start"] = label
         alt["warnings"] = [

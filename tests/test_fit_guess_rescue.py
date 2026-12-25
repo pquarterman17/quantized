@@ -88,3 +88,17 @@ def test_direct_start_reaches_a_kinked_or_unguessed_curve(model: str) -> None:
     y = formula(x, *truth)
     guess = auto_guess(model, x, y)
     assert np.max(np.abs(formula(x, *guess) - y)) <= 0.01 * np.ptp(y)
+
+
+def test_a_converged_fit_is_not_traded_for_a_runaway_one() -> None:
+    """Data the model does not describe (a sloping baseline under one
+    exponential): the second start lowered the residual by running A and C to
+    +-1e9."""
+    rng = np.random.default_rng(42)
+    n = int(rng.integers(30, 200))
+    x = np.linspace(0, 10, n)
+    noise = rng.choice([0.005, 0.03, 0.1])
+    y = np.exp(-x / 2) + rng.uniform(0, 0.1) * x + rng.normal(0, noise, n)
+    r = fit_model("Exponential Decay", x, y)
+    assert r["exitFlag"] != 0
+    assert max(abs(v) for v in r["params"]) < 100
