@@ -57,7 +57,7 @@ export function techniqueRows(ds: Dataset): TechniqueRow[] {
     run: () => {
       chooseTechnique(ds.id, technique);
       // The menu row is gone: keep focus off <body>, where Delete removes the dataset.
-      document.querySelector<HTMLElement>("[data-technique-chip]")?.focus();
+      document.querySelector<HTMLElement>("[data-technique-chip]")?.focus(); // own-document: main-only (the chip is in the main window's status bar)
     },
   });
   return [

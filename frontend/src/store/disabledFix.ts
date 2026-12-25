@@ -24,7 +24,7 @@ function pickInLibrary(): void {
   const s = useApp.getState();
   if (s.leftCollapsed) s.toggleLeft();
   s.setStatus("Select a dataset in the Library");
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(".qzk-library [data-ds-id], .qzk-library [role=treeitem]")?.focus());
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(".qzk-library [data-ds-id], .qzk-library [role=treeitem]")?.focus()); // own-document: main-only (the Library is the main window's column)
 }
 
 export function fixFor(reason: string | undefined): DisabledFix | null {
