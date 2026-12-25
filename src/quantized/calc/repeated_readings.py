@@ -12,7 +12,8 @@ no more than 2% of x (log-spaced data, or a short run plus one distant point); e
 equality. A grouping is taken only if every group is at least five times tighter than the
 gap to the next one and, where its x values differ at all, at least three x values were
 read repeatedly, they are most of the groups, and most agree within 2% of x. Distinct x
-values are therefore not merged just because one far point makes them look close.
+values are therefore not merged just because one far point makes them look close. Groups
+that step evenly in one direction are narrow scan windows, not repeats, and are left alone.
 """
 
 from __future__ import annotations
@@ -25,6 +26,19 @@ __all__ = ["group_means", "reading_groups"]
 _TIGHT = 0.25
 _SEPARATION = 5.0
 _SAME = 0.02  # readings of one x agree within 2% of that x
+_EVEN = 0.2  # steps of a scan window agree within 20% of their mean
+
+
+def _are_scan_windows(x: NDArray[np.float64], starts: NDArray[np.intp]) -> bool:
+    """Whether most groups of three or more rows step evenly in one direction."""
+    even = total = 0
+    for part in np.split(x, starts[1:]):
+        step = np.diff(part)
+        if step.size < 2 or not bool(np.any(step)):
+            continue
+        total += 1
+        even += bool(np.ptp(step) <= _EVEN * abs(float(step.mean())))
+    return 2 * even > total
 
 
 def reading_groups(x: NDArray[np.float64]) -> NDArray[np.intp] | None:
@@ -58,6 +72,7 @@ def reading_groups(x: NDArray[np.float64]) -> NDArray[np.intp] | None:
             np.count_nonzero(repeated) >= 3
             and np.count_nonzero(repeated) * 2 > starts.size
             and np.count_nonzero(same) * 2 > same.size
+            and not _are_scan_windows(x, starts)
         ):
             continue
         return np.asarray(gid, dtype=np.intp)

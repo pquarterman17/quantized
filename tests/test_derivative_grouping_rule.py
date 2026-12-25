@@ -61,3 +61,27 @@ def test_a_sweep_turning_on_a_repeated_x_stays_finite() -> None:
     # one-sided at the turn: (100 - 81) / (10 - 9)
     assert d[9] == d[10] == pytest.approx(19.0)
     assert log_derivative(x, x**2)[9:11] == pytest.approx([1.9, 1.9])
+
+
+@pytest.mark.parametrize("points", [3, 5, 10, 21])
+@pytest.mark.parametrize("decimals", [None, 3])
+def test_narrow_scan_windows_are_not_repeated_readings(points: int, decimals: int | None) -> None:
+    """A scan made of a few narrow windows was averaged window by window (slope 60 for 40)."""
+    x = np.concatenate([np.linspace(c, c + 0.2, points) for c in (20.0, 40.0, 60.0)])
+    if decimals is not None:
+        x = np.round(x, decimals)
+    slope = derivative(x, x**2)
+    inner = np.arange(x.size) % points
+    inside = (inner > 0) & (inner < points - 1)
+    np.testing.assert_allclose(slope[inside], 2 * x[inside], rtol=1e-3)
+
+
+def test_repeated_readings_with_scatter_are_still_averaged() -> None:
+    """Noisy repeats, also rounded to the instrument's resolution, keep the mean-per-x slope."""
+    rng = np.random.default_rng(7)
+    for decimals in (6, 2):
+        for _ in range(50):
+            nominal = np.repeat(np.arange(10.0, 60.0, 5.0), 4)
+            x = np.round(nominal + rng.normal(0, 0.03, nominal.size), decimals)
+            slope = derivative(x, 3 * nominal)
+            np.testing.assert_allclose(slope, 3.0, rtol=0.02)
