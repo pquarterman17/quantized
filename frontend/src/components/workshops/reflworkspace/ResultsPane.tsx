@@ -14,6 +14,7 @@ import { TONE_COLOUR } from "../reflectivity/reflFitStatus";
 import HelpButton from "../../primitives/HelpButton";
 import MultistartList from "./MultistartList";
 import StatusChip from "./StatusChip";
+import type { WsTableValues } from "./reflWsTableState";
 import { BADGE_TEXT, resultGroups, type ResultsContext, type WsParamResult } from "./reflWsResults";
 import { wsMessages, wsStatusChip } from "./reflWsStatus";
 import "./reflWsPanes.css";
@@ -35,6 +36,7 @@ export default function ResultsPane({
   result,
   running,
   stale,
+  table = null,
   error,
   blocked = null,
   context,
@@ -47,6 +49,8 @@ export default function ResultsPane({
   result: Omit<ReflFitResult, "curves" | "sld_profiles"> | null;
   running: boolean;
   stale: boolean;
+  /** A saved fit is on show whose result the table does not hold. */
+  table?: WsTableValues | null;
   error: string | null;
   /** Why the model cannot run now (compile problem). */
   blocked?: string | null;
@@ -61,7 +65,7 @@ export default function ResultsPane({
 }) {
   const [open, setOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
-  const input = { running, result, stale, error, blocked, names: context };
+  const input = { running, result, stale, table, error, blocked, names: context };
   const chip = wsStatusChip(input);
   const messages = wsMessages(input);
   const params = result?.parameters as WsParamResult[] | undefined;

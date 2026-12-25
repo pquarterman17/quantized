@@ -100,7 +100,9 @@ export function contextPaletteActions(): Action[] {
     // entry (the palette convention: no greyed rows), so an unrecognized
     // active dataset's Quick Plot is naturally absent, no extra filtering.
     for (const a of withQuickPlot(datasetActions)) {
-      const entry = actionPaletteEntry(a, target, group, "ctx.dataset");
+      // These two act on the whole selection, so they are offered for one even when the active dataset is not in it.
+      const bulk = a.id === "dataset.separate" || a.id === "dataset.applyCorrectionsSelected";
+      const entry = actionPaletteEntry(a, bulk && s.selectedIds.length > 1 ? { ...target, selected: true } : target, group, "ctx.dataset");
       if (entry) out.push(entry);
     }
   }

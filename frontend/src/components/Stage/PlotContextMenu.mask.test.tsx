@@ -3,7 +3,8 @@
 // exclusion, so the change is one undo step and every consumer follows.
 // Gap audit 2 #8: a curve's menu has Plot Details.
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { allMenuLabels, clickMenuItem } from "../../test/contextMenuNav";
+import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
@@ -54,7 +55,7 @@ beforeEach(() => {
 describe("PlotContextMenu: masking brushed points (#7)", () => {
   it("Exclude selected points excludes the brushed rows as one undo step", () => {
     open(380); // empty plot area: no curve header
-    fireEvent.click(screen.getByText("Exclude selected points (2)"));
+    clickMenuItem("Exclude selected points (2)");
     expect(useApp.getState().datasets[0].excludedRows).toEqual([2, 3]);
     expect(useApp.getState().selection).toBeNull();
     expect(useApp.getState().history).toHaveLength(1);
@@ -65,23 +66,23 @@ describe("PlotContextMenu: masking brushed points (#7)", () => {
   it("Include selected points re-includes only the brushed rows", () => {
     useApp.setState({ datasets: [{ ...ds, excludedRows: [1, 2, 3] }] });
     open(380);
-    fireEvent.click(screen.getByText("Include selected points"));
+    clickMenuItem("Include selected points");
     expect(useApp.getState().datasets[0].excludedRows).toEqual([1]);
   });
 
   it("Include all points clears every exclusion", () => {
     useApp.setState({ datasets: [{ ...ds, excludedRows: [1, 4] }], selection: null });
     open(380);
-    expect(screen.queryByText(/Exclude selected points/)).toBeNull();
-    fireEvent.click(screen.getByText("Include all points (2)"));
+    expect(allMenuLabels().filter((l) => /Exclude selected points/.test(l))).toEqual([]);
+    clickMenuItem("Include all points (2)");
     expect(useApp.getState().datasets[0].excludedRows).toBeUndefined();
   });
 });
 
-describe("PlotContextMenu: Format curve (#8)", () => {
+describe("PlotContextMenu: Plot Details (#8)", () => {
   it("the curve's Format curve… opens the dialog on its channel", () => {
     open(250); // on the curve
-    fireEvent.click(screen.getByText("Format curve…"));
+    clickMenuItem("Format curve…");
     expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel: 0 });
   });
 });

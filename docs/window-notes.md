@@ -74,7 +74,7 @@ A constraint sets one parameter from others with an expression, such as L2.thick
 
 ### Fit status
 
-Good or poor says whether the model matches the data; not converged means the optimiser gave up; click the chip for details.
+Good or poor says whether the model matches the data; not converged means the optimiser gave up. Starting values or not fitted: the table does not hold the saved fit's values. Click the chip for details.
 
 ### DREAM uncertainty
 
@@ -739,6 +739,10 @@ Each scan becomes a rate (counts over count time), then its own background scans
 - **Send to Reflectometry** saves the result and opens Reflectometry on it (x in 2theta or Q, wavelength from the file). Save and Send stay off while the curve on show is older than the inputs.
 
 Grids that differ in step on a steep slope are not matched: a pair is left out when slope times its x difference would bias the ratio by more than 1%.
+
+### One scale for all cross sections
+
+Beam, slits, attenuator and monitor of a scan are the same for all its cross sections (++ and --), so one factor per scan is fitted on all of them together: separate factors differ only by noise and put a false step into the spin asymmetry. It is on for cross sections of one measurement; untick it to fit each column on its own.
 
 ## Detector map to reflectivity
 

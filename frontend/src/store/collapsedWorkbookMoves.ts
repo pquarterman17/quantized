@@ -2,6 +2,7 @@
 // slice 32), re-exported from it with `export *` so no importer changed. Only
 // the lazy Library row, the workshops and the Library menus call them.
 
+import { moveDatasetToFolder } from "../lib/foldertree";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
@@ -28,7 +29,8 @@ export function renameCollapsedWorkbook(datasetId: string, workbookId: string, n
  *  that sheet) into `folderId`; a dataset with no workbook falls back to the
  *  plain dataset move. A sheet of a MULTI-sheet workbook cannot move alone (its
  *  placement follows its workbook) and moving the workbook would drag its
- *  unselected siblings along, so it is left out. Returns how many were left. */
+ *  unselected siblings along, so it is left out. The whole move is ONE undo
+ *  step, and none when everything is there already. Returns how many were left. */
 export function moveToFolderViaWorkbooks(ids: readonly string[], folderId: string | null): number {
   const s = useApp.getState();
   const workbookIds = new Set<string>();
@@ -41,8 +43,20 @@ export function moveToFolderViaWorkbooks(ids: readonly string[], folderId: strin
       else workbookIds.add(wb);
     } else loose.push(id);
   }
-  workbookIds.forEach((id) => s.moveWorkbookToFolder(id, folderId));
-  if (loose.length > 0) s.moveDatasetsToFolder(loose, folderId);
+  const target = folderId ?? undefined;
+  const books = new Set(s.workbooks.filter((w) => workbookIds.has(w.id) && w.folderId !== target).map((w) => w.id));
+  const sheets = loose.filter((id) => s.datasets.some((d) => d.id === id && d.folderId !== target));
+  if (books.size + sheets.length > 0) {
+    const what = books.size > 0 ? "workbook" : "dataset";
+    s.recordHistory(`move ${what}${books.size + sheets.length > 1 ? "s" : ""}`);
+    useApp.setState((st) => ({
+      workbooks: st.workbooks.map((w) => (books.has(w.id) ? { ...w, folderId: target } : w)),
+      datasets: sheets.reduce(
+        (list, id) => moveDatasetToFolder(list, id, folderId),
+        st.datasets.map((d) => (d.workbookId && books.has(d.workbookId) ? { ...d, folderId: target } : d)),
+      ),
+    }));
+  }
   if (stays > 0) toast(`${stays} sheet${stays > 1 ? "s" : ""} stay${stays > 1 ? "" : "s"} with ${stays > 1 ? "their workbooks" : "its workbook"}`, "info");
   return stays;
 }

@@ -158,9 +158,10 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Fixed** 2026-12-24 (owner 2026-12-25: land it) for `quantized.api.apply_corrections` and `POST /api/corrections/apply`: only moment columns by default (`momentColumns`), a missing mass or volume is refused. The app and `qz run` recipes replay the old every-column rule unless `momentColumns` is given. Input field unit is still assumed to be Oe |
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct (confirmed by removing the app's guard under a held first search: the spec then fails) |
-| BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Open: a fix chain was written, failed three independent reviews and was backed out of PR #2023 (2026-12-24); it is preserved at `b45748d15` for a redesign |
-| BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Open** 2026-12-25: reproduced with numbers; a narrower case (one chain stuck opposite the cluster) now warns |
+| BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | **Fixed** 2026-12-25 after an independent review that kept the core and removed most of the rules, except what is listed below; design in `docs/fit_scaling_design.md` |
+| BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Fixed** 2026-12-25: orientations are screened before sampling; a run that does not fit says so |
 | BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Fixed** 2026-12-25: an early guard cancels the default and hands the file to the handler |
+| BUG-050 | P3 | Curve fit models | Known limits left by the fit-model audit: bounded exponential fits can stop short and report converged, Approach to Saturation is often marked not converged at the right answer, a 4-parameter logistic without an upper plateau has no interval, and a piecewise segment with fewer than two X values is not found | — | **Open** 2026-12-25: measured, not fixed |
 
 ---
 
@@ -9494,7 +9495,7 @@ have the browser open the file instead of importing it.
 ## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
 
 **Priority:** P2 — a basic comparison task  
-**State:** Open. Checked 2026-12-24: a Plot > Create > "Overlay in one plot" entry exists (two or more datasets selected); a drop on the main stage is still not handled  
+**State:** Fixed on branch `claude/reviewed-gui-library-rows` (not on main). The plain plot already took a Library drop; the stacked, polar, statistics, map and frozen views of the main graph did not, and now add the data or say why not. Left: a drag started from the Details view, before any Tree drag, gets no message over those views  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** Library multi-select context menu; Plot menu; `components/windows/PlotWindowFrame.tsx`, `components/windows/WindowCanvas.tsx`.
@@ -9502,7 +9503,7 @@ have the browser open the file instead of importing it.
 **Repro:** Load two datasets and try to overlay them. The action sits near the bottom of a multi-select context menu of about 35 items and the Plot menu has no entry. Drag a Library row onto the MAIN plot: nothing happens and nothing is said (only plot windows accept the drop).
 
 - [x] Add a Plot menu entry — Plot > Create > "Overlay in one plot" (`appMenuPlacement.ts`)
-- [ ] Accept the drop on the main plot, or say why it is refused
+- [x] Accept the drop on the main plot, or say why it is refused (`stageDrop.ts`; `library-row-drag.spec.ts`)
 
 **In review (not on main):** branch `claude/reviewed-gui-library` adds "Add to current graph" on Library rows and the selection bar; no PR yet.
 
@@ -10142,9 +10143,23 @@ problem equals the unscaled one for ordinary data bit for bit; keep every existi
 replacement is shown to catch the same cases at every data scale; classify redundancy from the model's
 structure, never from thresholds on raw parameter magnitudes; count model evaluations in tests.
 
-- [ ] Design note first (what is scaled, where, and how it is undone in every returned quantity)
-- [ ] Land as its own PR with a base-versus-new sweep over every registered model at x and y scales 1e-9, 1, 1e9
-- [ ] Independent review before merge
+**Redesign:** units for the parameters and one gain for the cost, applied and undone once, and difference steps
+sized by their effect on the curve ([design](../docs/fit_scaling_design.md), with the measurements). The cases fixed each
+have a test in `tests/test_calc_fit_bug047.py`.
+
+- [x] Design note first (what is scaled, where, and how it is undone in every returned quantity)
+- [x] Sweep of every registered model against the previous engine, ordinary and at random x and y units
+- [x] Independent review before merge
+- [ ] The simplex's first step of a position is 5 % of its value: a peak seconds wide on epoch seconds, or 0.1 wide at
+  1e4 on a sloped background, can stop off the data and be called converged (as before)
+- [ ] Owner decision: measured units for ordinary data as well. An offset started at 0 succeeds in 86 of 120 fits there and in
+  840 of 840 in other units, but every ordinary fit would change in its last digits
+- [ ] The automatic start of Debye+Einstein ignores the size of y (amplitudes 0.5 and 1): on y near 1e-6 the fit stops at
+  R² 0.99 where 0.997 is possible, and on 1e6 at 0.84 (as before)
+- [ ] A parameter of 1e-23 bounded at 0 on ordinary axes is still moved to 1e-3 before the fit
+- [ ] Band of a position near 0 on a baseline above 1e4 spreads can be too wide
+- [ ] Warning for inseparable parameters: separate design
+- [ ] Surface fits without bounds at 1e-6 and 1e-9 x/y scale
 
 ## BUG-048 — DREAM can stay in the wrong orientation of a free magnetic angle and report converged
 
@@ -10175,6 +10190,40 @@ posterior of a fitting model); start part of the population at the mirrored and 
 antiparallel angle; refuse `converged=True` when the best chi-square is that far from the
 number of points. Each is a behaviour change and needs its own old-versus-new comparison.
 
+**Fixed 2026-12-25** (`claude/bug048-dream-angle`). Mechanism confirmed: chi-square against the
+angle is even about 0 and 180 (280 points: 282 at 180, 8e4 one degree away, 9e11 at 90), and a
+least-squares fit from 0 or 30 degrees also stops near 0. With a free magnetic angle each
+orientation now gets a short polish and chains are dealt out by exp(-chi2/2)
+(`calc.refl_dream_start`); a run whose best reduced chi-square is above 4 reports `misfit`.
+Without a free angle, or when the fit's own orientation is the only one that fits, the draws are
+identical to before.
+
+**Still possible:** when the screen finds nothing with a reduced chi-square of 10 or less,
+the start is left as before (moving every chain to the least bad peak was measured to be worse),
+so a start far from any solution, or a model far from the data, can still end in a wrong
+orientation. The run then carries `misfit`. The same can happen where the best start found
+has a reduced chi-square of about 2 to 10 and is a wrong peak; if one chain then reaches the
+right one, the `misfit` entry reports the share of draws far above the best. Suggested
+default: fit first (multistart).
+
+**Left as it was:** the two limits of the angle-wrap note above (three to five stuck chains in
+ten; a 16 to 25 % minority mode opposite the cluster). Suggested default: leave them until a
+real run shows one. The least-squares fit itself can still stop at the wrong orientation; it
+is already marked "poor", and multistart is the remedy.
+
+**Independent review 2026-12-25.** One free angle, truth at 180 and start at 0: wrong and
+converged for 12 of 12 seeds before, 0 of 12 after. Random truths and starts, one or two angles,
+with and without a structure to fit (24 seeds each): a wrong angle was reported as converged in
+9 of 96 runs before and in none after; 3 runs still ended wrong, each unconverged and with
+`misfit`. Right angles that got the note: 1 of 24 with two random angles (that run was not
+converged either), 0 otherwise; error bars 2.5 times too small give it every time, by design. Added by the
+review: the result names an antiparallel copy of the angles that predicts the same data
+(spin-flip data alone cannot tell 30 from 150 degrees); the orientation screen takes at most half
+the time limit; a run in which no draw has a finite chi-squared returns as before.
+
+**Known:** the size check counts the screen, so a request within about 5 % of the evaluation
+limit (only possible with a burn-in of thousands) is refused where it was accepted.
+
 ## BUG-049 — a file dropped before the drop handler has loaded opens in the browser
 
 **Found:** 2026-12-25, while forcing the races behind BUG-035.
@@ -10191,3 +10240,22 @@ bytes) cancels the default for file drags from first paint, keeps a file dropped
 drops it again once a handler answers (it gives up after a minute). It acts on trusted events
 only. `e2e/specs/early-file-drop.spec.ts` holds the handler's chunk and drops with Chromium's
 own drag.
+
+## BUG-050 — known limits of the fit models after the audit
+
+**Priority:** P3 — each needs unusual starts, bounds or data; two of the four fail closed  
+**State:** Open  
+**Found:** 2026-12-25, in the independent check before the fit-model branch was merged.
+
+- [ ] **Bounded exponential fits can stop short and report converged** on data of ordinary size (same on `main`). The
+  review counted 8 of 150 jittered starts. Measured again with typed starts up to 3 times off and narrow two-sided
+  bounds (tau 0.1 to 10): Exponential Decay 5 of 150, Exponential Growth 7, Saturation Growth 10, some of them started
+  on a bound. Starts within 1.3 times of the answer all converged. The automatic start is not affected. Check R² and
+  refit without the bounds.
+- [ ] **Approach to Saturation is marked not converged in about 9 % of right fits** (12 of 130): two of its terms are
+  nearly proportional over a usual field range, so the solver uses up its evaluations (2 to 3 seconds) at the answer.
+  Compare models then gives such a fit no ΔAICc.
+- [ ] **A 4-parameter logistic standard curve without an upper plateau gives no interval.** The upper asymptote runs to
+  the fit's limit; the concentration is given, with a warning. An interval would need a profile likelihood.
+- [ ] **A piecewise-linear segment that holds fewer than two X values is not found**, even in exact data: every segment
+  must hold two (its slope rests on no data otherwise). The neighbouring breakpoint is then placed off its true value.

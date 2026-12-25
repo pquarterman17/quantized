@@ -206,6 +206,19 @@ describe("a saved fit's actions", () => {
     expect(model().data.map((d) => d.channel)).toEqual([{ datasetId: "xrr", rCol: 0, drCol: 1, dqCol: 2, dqIsFwhm: false, spin: "none" }]);
   });
 
+  it("claims a verdict only while the table holds the fit's own values", async () => {
+    await fitOnce();
+    render(<Harness />);
+    const chip = () => screen.getByTestId("ws-status-chip");
+    fireEvent.click(await screen.findByRole("button", { name: "Restore setup" }));
+    await waitFor(() => expect(chip().textContent).toContain("Starting values"));
+    expect(film().thickness.value).toBe(200);
+    fireEvent.click(screen.getByRole("button", { name: "Apply to model" }));
+    await waitFor(() => expect(chip().textContent).toContain("Converged"));
+    act(() => useReflWorkspace.getState().updateLayerParam(film().id, "thickness", { value: 111 }));
+    await waitFor(() => expect(chip().textContent).toContain("Not fitted"));
+  });
+
   it("Add to report sends the saved result through the report emitter", async () => {
     await fitOnce();
     render(<Harness />);

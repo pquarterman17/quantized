@@ -9,7 +9,8 @@ import { fitStartArgs } from "./pipelineFitArgs";
 import { headlessFormulaProblem } from "./formulaHeadless";
 import { derivedExport, formulaAppends } from "./pipelineDerived";
 import { sheetStepEmit } from "./pipelineSheetSteps";
-import { resampleScriptParams, sigopScriptParams } from "./transformScriptParams";
+import type { RecipeExpectations } from "./recipeExpect";
+import { transformCall } from "./transformScriptCall";
 import { makeStep, type PipelineStep, type StepKind } from "./pipelineStep";
 
 // The step model (types, `makeStep`, `regenerateStep`, `moveStep`) lives in
@@ -186,7 +187,12 @@ function fitLines(n: number, p: Record<string, unknown>, label: string): Emit {
   // lib/fitStepDecode.ts keeps only two finite, ordered numbers.
   const r = p.range;
   const range = Array.isArray(r) && r.length === 2 && r.every((v) => typeof v === "number" && Number.isFinite(v)) && r[0] <= r[1] ? r : null;
-  if (range) lines.push(`${I}keep &= (x >= ${py(range[0])}) & (x <= ${py(range[1])})  # the recorded fit window`);
+  if (range) {
+    const inside = `(x >= ${py(range[0])}) & (x <= ${py(range[1])})`;
+    // The first file's X extent, not a range the user chose: say what it leaves out.
+    if (!p.fitRange) lines.push(`${I}if (keep & ~(${inside})).any():`, `${I}${I}print(f"fit window: step ${n} leaves out {int((keep & ~(${inside})).sum())} points outside the recorded fit window")`);
+    lines.push(`${I}keep &= ${inside}  # the recorded fit window`);
+  }
   if (!recorded) {
     lines.push(
       comment("WARNING: recorded before start values, bounds and held parameters were saved; this fit uses the automatic starts."),
@@ -250,28 +256,8 @@ function expressionLines(step: PipelineStep, g: Gen): Emit {
   return { lines, changesData: true };
 }
 
-/** The transform's call, from params validated by the app's OWN replay
- *  validators (what a replay would send), or why it is not reproduced. */
-function transformCall(p: Record<string, unknown>): string | { unmapped: string } {
-  try {
-    if (p.op === "sigop") {
-      const s = sigopScriptParams(p);
-      return `qz.run_signal_op(data, ${py(s.method)}, ${py(s.channels)}, ${py(s.args)}).data`;
-    }
-    if (p.op === "resample" && p.mode !== "match") {
-      const r = resampleScriptParams(p);
-      const grid = r.mode === "n_points" ? `, n_points=${py(r.nPoints)}` : r.mode === "step" ? `, step=${py(r.step)}` : `, start=${py(r.start)}, stop=${py(r.stop)}, step=${py(r.step)}`;
-      return `qz.resample(data, mode=${py(r.mode)}${grid}, method=${py(r.method)}, out_of_range=${py(r.outOfRange)}, unsorted=${py(r.sortUnsorted ? "sort" : "refuse")}).data`;
-    }
-  } catch (e) {
-    return { unmapped: `its recorded settings are invalid (${e instanceof Error ? e.message : "error"})` };
-  }
-  const what = p.op === "resample" ? "a resample onto another dataset's x" : `the ${String(p.op ?? "transform")} transform`;
-  return { unmapped: `${what} has no quantized.api equivalent` };
-}
-
 function transformLines(p: Record<string, unknown>, g: Gen): Emit {
-  const call = transformCall(p);
+  const call = transformCall(p, py);
   if (typeof call !== "string") return { lines: [], changesData: true, unmapped: call.unmapped };
   const reset = g.formulas.length ? [`${I}formulas = []  # the new dataset holds them as plain values`] : [];
   g.formulas = [];
@@ -280,6 +266,9 @@ function transformLines(p: Record<string, unknown>, g: Gen): Emit {
     changesData: true,
   };
 }
+
+/** A null correction setting is "not set", as the app's route reads it. */
+const setOnly = (params: unknown): object => Object.fromEntries(Object.entries((params ?? {}) as object).filter(([, v]) => v !== null));
 
 function correctionLines(p: Record<string, unknown>, g: Gen): Emit {
   const lines = [comment("Error-column roles changed by hand in the app are not recorded; this uses the roles seeded on import.")];
@@ -294,7 +283,7 @@ function correctionLines(p: Record<string, unknown>, g: Gen): Emit {
     g.backgrounds++;
   }
   const record = (p.params ?? {}) as { isMag?: boolean }; // replays as recorded (store/correctionsRun)
-  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(record.isMag ? { momentColumns: "recorded", ...record } : record)}${bg}, error_bindings=roles)`, g)], changesData: true };
+  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(setOnly(record.isMag ? { momentColumns: "recorded", ...record } : record))}${bg}, error_bindings=roles)`, g)], changesData: true };
 }
 
 function stepLines(step: PipelineStep, n: number, inputIndex: number, g: Gen): Emit {
@@ -335,7 +324,7 @@ function stepLines(step: PipelineStep, n: number, inputIndex: number, g: Gen): E
 }
 
 /** Render the pipeline as a runnable Python script (see the module doc). */
-export function pipelineToPython(steps: readonly PipelineStep[]): string {
+export function pipelineToPython(steps: readonly PipelineStep[], expects?: RecipeExpectations): string {
   const inputs: string[] = [];
   const body: string[] = [];
   let stoppedAt = 0;
@@ -381,6 +370,11 @@ export function pipelineToPython(steps: readonly PipelineStep[]): string {
   const usesFits = body.some((l) => l.includes("fits.append"));
   const usesFormulas = body.some((l) => l.includes("add_formula_columns"));
   const bgs = gen.backgrounds;
+  // The steps read columns by position: the input is checked against the recorded ones before any of them runs.
+  // Only with one input: a second file is another sheet, whose layout the record does not hold.
+  const at = body.indexOf(`${I}data = qz.load(args.inputs[0])`);
+  const checked = expects !== undefined && inputs.length === 1 && at >= 0;
+  if (checked) body.splice(at + 1, 0, `${I}data = qz.check_input(data, ${py(expects)}, match=args.match)  # the columns the steps read`);
   // Choosing a dataset in the Library is not recorded, so after a second
   // import (or an Origin project's many books) the app may have run later
   // steps on another dataset than the one this script holds.
@@ -410,6 +404,7 @@ export function pipelineToPython(steps: readonly PipelineStep[]): string {
     '"""',
     "",
     "import argparse",
+    ...(bgs ? ["import os"] : []),
     "import sys",
     "",
     ...(usesFits ? ["import numpy as np", ""] : []),
@@ -425,6 +420,7 @@ export function pipelineToPython(steps: readonly PipelineStep[]): string {
     ...(bgs
       ? [`${I}parser.add_argument("--background", action="append", default=[], help="background file, one per background-subtraction step")`]
       : []),
+    ...(checked ? [`${I}parser.add_argument("--match", choices=("name", "position"), default="name", help="match columns by name and unit, or by position")`] : []),
     `${I}args = parser.parse_args(argv)`,
     `${I}if hasattr(sys.stdout, "reconfigure"):  # labels may hold \u03bc etc.; a cp1252 console must not crash`,
     `${I}${I}sys.stdout.reconfigure(errors="backslashreplace")`,
@@ -433,7 +429,8 @@ export function pipelineToPython(steps: readonly PipelineStep[]): string {
     `${I}if len(args.inputs) != len(RECORDED_INPUTS):`,
     `${I}${I}parser.error(f"give {len(RECORDED_INPUTS)} input file(s)")`,
     ...(bgs
-      ? [`${I}if len(args.background) != ${bgs}:`, `${I}${I}parser.error("give ${bgs} --background file(s), one per background-subtraction step")`]
+      ? [`${I}if len(args.background) != ${bgs}:`, `${I}${I}parser.error("give ${bgs} --background file(s), one per background-subtraction step")`,
+        `${I}if any(os.path.realpath(b) == os.path.realpath(i) for b in args.background for i in args.inputs):`, `${I}${I}parser.error("an input is also its own --background: there is nothing to subtract from it")`]
       : []),
     `${I}data = None`,
     ...caveat,
@@ -465,6 +462,3 @@ export function pipelineToPython(steps: readonly PipelineStep[]): string {
     "",
   ].join("\n");
 }
-
-/** The exported script (Pipeline panel, Macro card): `pipelineToPython`. */
-export const pipelineToScript = pipelineToPython;

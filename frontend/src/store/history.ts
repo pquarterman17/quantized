@@ -12,7 +12,8 @@
 // What participates: scientific data edits, library/folder organization,
 // saved graph specifications, persistent PlotView styling/objects, and plot
 // window layout. Each user gesture records once at its boundary. Zoom/pan
-// limits use a separate back/forward view history so Ctrl+Z stays predictable.
+// limits use a separate view history (./viewHistory); `undo` / `redo` here are
+// edits only, and ./undoRoute decides which of the two Ctrl+Z steps through.
 // The original data-only call sites include every
 // call site in useApp.ts that opens with `get().recordHistory("label")` —
 // worksheet cell edits + formula add/remove, dataset add/remove/remove-all/
@@ -49,12 +50,12 @@
 // when its promise settles, exactly like any other external mutation racing
 // the store.
 
-import { fixedLim, type HalfLim } from "../lib/axisLim";
-import type { ExtraYAxis } from "../lib/multiYModel";
 import { WORKFLOW_DEFAULTS, workflowPrefsSlot } from "../lib/workflowPrefs";
 import type { AppState } from "./useApp";
 import { restoreTouching } from "./historyTouch";
+import { editSeq, endRun, nextSeq } from "./historyNav";
 import { mirrorNav, restorePatch, snapshotOf, viewPairing, type HistorySnapshot } from "./historySnapshot";
+import { createViewHistorySlice, type ViewHistorySlice } from "./viewHistory";
 
 /** Bounded stack depth, oldest evicted first. The default; the live cap is Preferences ▸ General "Undo steps". */
 export const HISTORY_DEPTH = WORKFLOW_DEFAULTS.undoDepth;
@@ -103,28 +104,7 @@ export interface HistoryEntry {
  *  an explicitly-threaded identity can. */
 export type HistoryBatchToken = symbol;
 
-export interface ViewSnapshot {
-  xLim: HalfLim | null;
-  yLim: HalfLim | null;
-  /** Only when the plot has a secondary y axis; absent leaves `y2Lim` alone. */
-  y2Lim?: [number, number] | null;
-  /** Y3+ ranges by axis number (lib/multiY.ts); absent leaves them alone. */
-  yN?: Record<number, [number, number] | null>;
-}
-
-const y2Patch = ({ y2Lim, yN }: ViewSnapshot, s: { yAxes: ExtraYAxis[] }) => ({
-  ...(y2Lim === undefined ? {} : { y2Lim, y2Step: null }),
-  ...(yN ? { yAxes: s.yAxes.map((a, i) => (i + 3 in yN ? { ...a, lim: yN[i + 3], step: null } : a)) } : {}),
-});
-
-export interface ViewHistoryEntry {
-  before: ViewSnapshot;
-  after: ViewSnapshot;
-  steps?: { xStep: number | null; yStep: number | null }; // the tick steps before the change: Back brings them back
-}
-
-
-export interface HistorySlice {
+export interface HistorySlice extends ViewHistorySlice {
   history: HistoryEntry[];
   future: HistoryEntry[];
   /** True while a `withHistoryBatch` batch is running. Despite the name,
@@ -238,22 +218,15 @@ export interface HistorySlice {
    *  check `history.length` themselves — see components/history). */
   undo: () => void;
   redo: () => void;
-  viewHistory: ViewHistoryEntry[];
-  viewFuture: ViewHistoryEntry[];
-  recordView: (before: ViewSnapshot, after: ViewSnapshot) => void;
-  backView: () => void;
-  forwardView: () => void;
 }
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-/** The same entry with its coalescing run closed, so nothing folds into it
- *  again. Shared by `endHistoryRun` and `undo` — both have to do this, and two
- *  copies of a destructuring rest-strip is one copy too many. */
-function closeRun(e: HistoryEntry): HistoryEntry {
-  const { coalesceKey: _closed, ...bare } = e;
-  return bare;
+/** The patch an undo or redo of `top` applies: its snapshot, then what the view steps ask of it (./historyPair). */
+function restored(s: AppState, top: HistoryEntry, dir: "undo" | "redo"): Partial<AppState> {
+  const patch = restorePatch(s, top.snapshot);
+  return { ...patch, ...viewPairing.current?.stacks(s, top.snapshot, dir), ...viewPairing.current?.keepExtraY(s, top, patch) };
 }
 
 export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
@@ -305,18 +278,10 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
   // of `withHistoryBatch` must keep this same invariant — zero real awaits
   // after its last fold — or this limitation is live again for it.
   let batchPreSnapshot: HistorySnapshot | null = null;
-  // Monotonic id source for `HistoryEntry.seq` (finding #2) — never reset,
-  // never reused; see that field's own doc for why identity can't do this
-  // job. A closure counter, not a store field: nothing renders it, and it
-  // must survive every rewrite of the entries around it.
-  let nextSeq = 0;
-  const seq = (): number => ++nextSeq;
-
   return {
     history: [],
     future: [],
-    viewHistory: [],
-    viewFuture: [],
+    ...createViewHistorySlice(set, get),
     historySuppressed: false,
     recordHistory: (label, batchToken, keepFuture) => {
       if (get().historySuppressed && batchToken !== undefined && batchToken === activeBatchToken) {
@@ -340,7 +305,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
       // while some other batch is suppressed: this is what stops that
       // batch from silently absorbing it (R6).
       set((s) => ({
-        history: [...s.history, { label, snapshot: snapshotOf(s), seq: seq() }].slice(-depth()),
+        history: [...s.history, { label, snapshot: snapshotOf(s), seq: keepFuture ? nextSeq() : editSeq() }].slice(-depth()),
         future: keepFuture ? s.future : [],
       }));
     },
@@ -356,16 +321,12 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
         // it and only invalidate redo.
         if (open) return { future: [] };
         return {
-          history: [...s.history, { label, snapshot: snapshotOf(s), coalesceKey: key, seq: seq() }].slice(-depth()),
+          history: [...s.history, { label, snapshot: snapshotOf(s), coalesceKey: key, seq: editSeq() }].slice(-depth()),
           future: [],
         };
       }),
     endHistoryRun: () =>
-      set((s) => {
-        const top = s.history[s.history.length - 1];
-        if (!top?.coalesceKey) return {};
-        return { history: [...s.history.slice(0, -1), closeRun(top)] };
-      }),
+      set(endRun),
     withHistoryBatch: async (label, fn) => {
       // Reentrant: run under the OUTER batch's own token so a nested call's
       // own folded recordHistory calls still land in the one entry the
@@ -392,7 +353,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
           // correlation across the two closures, so the null check reads
           // as a second guard rather than a real possibility.
           ...(had && preSnapshot
-            ? { history: [...s.history, { label, snapshot: preSnapshot, seq: seq() }].slice(-depth()), future: [] }
+            ? { history: [...s.history, { label, snapshot: preSnapshot, seq: editSeq() }].slice(-depth()), future: [] }
             : {}),
         }));
       }
@@ -405,7 +366,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
           k = -1;
         }
         if (k === s.history.length - 1) return {};
-        return { history: [...s.history.slice(0, k + 1), { label, snapshot, seq: seq() }].slice(-depth()), future: [] };
+        return { history: [...s.history.slice(0, k + 1), { label, snapshot, seq: editSeq() }].slice(-depth()), future: [] };
       }),
     undo: () =>
       restoreTouching(get, () => set((s) => {
@@ -417,14 +378,12 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
         // filter, exclude a row, undo the exclusion, nudge the filter, and one
         // Ctrl+Z discarded the whole filter rather than the nudge. A run that
         // has been buried is finished, so the key comes off as it surfaces.
-        const under = s.history[s.history.length - 2];
-        const rest = s.history.slice(0, -1);
-        if (under?.coalesceKey) rest[rest.length - 1] = closeRun(under);
         return {
-          history: rest,
-          future: [...s.future, { label: top.label, snapshot: mirrorNav(top.snapshot, snapshotOf(s)), seq: seq() }].slice(-depth()),
+          history: s.history.slice(0, -1),
+          ...endRun({ history: s.history.slice(0, -1) }),
+          future: [...s.future, { label: top.label, snapshot: mirrorNav(top.snapshot, snapshotOf(s)), seq: nextSeq() }].slice(-depth()),
           status: `Undid ${top.label}`,
-          ...restorePatch(s, top.snapshot), ...viewPairing.current?.stacks(s, top.snapshot, "undo"),
+          ...restored(s, top, "undo"),
         };
       }), set),
     redo: () =>
@@ -433,63 +392,11 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
         if (!top) return {};
         return {
           future: s.future.slice(0, -1),
-          history: [...s.history, { label: top.label, snapshot: mirrorNav(top.snapshot, snapshotOf(s)), seq: seq() }].slice(-depth()),
+          history: [...s.history, { label: top.label, snapshot: mirrorNav(top.snapshot, snapshotOf(s)), seq: nextSeq() }].slice(-depth()),
           status: `Redid ${top.label}`,
-          ...restorePatch(s, top.snapshot), ...viewPairing.current?.stacks(s, top.snapshot, "redo"),
+          ...restored(s, top, "redo"),
         };
       }), set),
-    recordView: (before, after) =>
-      set((s) => {
-        if (
-          before.xLim?.[0] === after.xLim?.[0] && before.xLim?.[1] === after.xLim?.[1] &&
-          before.yLim?.[0] === after.yLim?.[0] && before.yLim?.[1] === after.yLim?.[1] &&
-          (before.xLim === null) === (after.xLim === null) &&
-          (before.yLim === null) === (after.yLim === null) &&
-          String(before.y2Lim) === String(after.y2Lim) && JSON.stringify(before.yN) === JSON.stringify(after.yN)
-        ) return {};
-        // A committed half-open limit (a side on auto) is what Back restores, not the live numbers.
-        const open = (lim: HalfLim | null, live: HalfLim | null) => (lim && !fixedLim(lim) ? lim : live);
-        before = { ...before, xLim: open(s.xLim, before.xLim), yLim: open(s.yLim, before.yLim) };
-        return {
-          viewHistory: [...s.viewHistory, { before, after, steps: { xStep: s.xStep, yStep: s.yStep } }].slice(-depth()),
-          viewFuture: [],
-          xLim: after.xLim,
-          yLim: after.yLim,
-          xStep: null,
-          yStep: null,
-          ...y2Patch(after, s),
-          status: "Plot view changed",
-        };
-      }),
-    backView: () =>
-      viewPairing.current?.through(get, set, "back") || set((s) => {
-        const entry = s.viewHistory[s.viewHistory.length - 1];
-        if (!entry) return {};
-        return {
-          viewHistory: s.viewHistory.slice(0, -1),
-          viewFuture: [...s.viewFuture, entry].slice(-depth()),
-          xLim: entry.before.xLim,
-          yLim: entry.before.yLim,
-          xStep: entry.steps?.xStep ?? null, yStep: entry.steps?.yStep ?? null,
-          ...y2Patch(entry.before, s),
-          status: "Back to previous plot view",
-        };
-      }),
-    forwardView: () =>
-      viewPairing.current?.through(get, set, "forward") || set((s) => {
-        const entry = s.viewFuture[s.viewFuture.length - 1];
-        if (!entry) return {};
-        return {
-          viewFuture: s.viewFuture.slice(0, -1),
-          viewHistory: [...s.viewHistory, entry].slice(-depth()),
-          xLim: entry.after.xLim,
-          yLim: entry.after.yLim,
-          xStep: null,
-          yStep: null,
-          ...y2Patch(entry.after, s),
-          status: "Forward to next plot view",
-        };
-      }),
   };
 }
 
@@ -497,3 +404,4 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
 // entry type below names it), and moving the type should not move its import
 // site for every consumer.
 export type { HistorySnapshot } from "./historySnapshot";
+export type { ViewHistoryEntry, ViewSnapshot } from "./viewHistory";

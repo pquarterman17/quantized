@@ -10,7 +10,7 @@
 // by that evaluator (`calc.fit_models.evaluate`). A model NOT listed here
 // (Pseudo-Voigt, Origin's Voigt, the helper-based magnetic/thermal models,
 // plugins, and the Origin power-law sigmoids Hill/Hill1/Logistic (Origin)/
-// Logistic5, whose evaluator returns NaN for x <= 0 where `**` would not) can
+// Logistic5, whose evaluator returns NaN outside their x domain where `**` would not) can
 // still be referenced by parameter INDEX — `fit("Langevin", "p0")` — but
 // fitval() refuses it rather than approximating it.
 

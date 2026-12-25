@@ -6,7 +6,7 @@
 // field goes in `NEW_SINCE_V049` (v12, last in this file).
 
 import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_PINNED, PAGE_LINK_GROUP, PAGE_SHARED_AXES, PAGE_LEGEND, PANEL_CHANNEL_CELLS, STACK_SIGNED } from "./workspaceValueGates";
-import { RECIPE_GATED_FEATURES, V12_RECIPE_FEATURES } from "./workspaceRecipeCompat";
+import { RECIPE_GATED_FEATURES, V12_RECIPE_FEATURES, V14_RECIPE_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
 /** Every gated metadata feature name (`Dataset.metadata.<key>`), the metadata-key gate's entries in NEW_SINCE_V045. */
@@ -78,7 +78,7 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   // Curve Fit: a fit template carrying a row range (version 2; lib/fitTemplates.ts), measured in workspaceValueGates.
   FIT_TEMPLATE_ROW_RANGE,
   // Nested recipe fields (item 7, workspaceRecipeCompat.ts): psdScaling (the Distribution CI settings are safe-drop, not here).
-  ...RECIPE_GATED_FEATURES.filter((f) => !V12_RECIPE_FEATURES.includes(f)), // the v12 recipe features are NEW_SINCE_V049
+  ...RECIPE_GATED_FEATURES.filter((f) => !V12_RECIPE_FEATURES.includes(f) && !V14_RECIPE_FEATURES.includes(f)), // v12 / v14 recipe features have their own rungs
   // A saved ROI of kind "polygon": v0.34.0 and v0.45.0 skip an unknown kind on open (measured in workspaceValueGates).
   "RoiDef.kind=polygon",
   // Private dataset metadata sidecars (ROW_RANGE_CONTRACT 9.1): see GATED_METADATA_KEYS.
@@ -183,4 +183,16 @@ export const NEW_SINCE_V050: ReadonlySet<string> = new Set<string>([
   STACK_SIGNED,
   // A paired (before-after) plot of three or more columns (`StatPicks.pairedMore`): v0.50.0 drops the key and would reopen the first two columns only, a different picture.
   "StatPicks.pairedMore",
+]);
+
+/** The version a file holding one of NEW_SINCE_V061 is written as (the older rungs' constants live in workspace.ts, at its size ceiling). */
+export const WORKSPACE_VERSION_POST_061 = 14; // v14: a field v0.61.0 and earlier (they accept v13) drop, NEW_SINCE_V061
+
+/** Gated fields added AFTER v0.61.0. v0.51.0-v0.61.0 accept a version-13 file, so NEW_SINCE_V050 is FROZEN: a file holding one of
+ *  these is written as v14 (`WORKSPACE_VERSION_POST_061`), which they all refuse. OPEN until a release reads v14 (RELEASE.md,
+ *  "close the .dwk version ladder"). Reader: `featuresV061WouldDrop` (`workspaceForwardCompatV11.ts`); the backend's
+ *  `WORKSPACE_VERSIONS` carries 14. */
+export const NEW_SINCE_V061: ReadonlySet<string> = new Set<string>([
+  // Combine scans with one scale for all cross sections (see COMBINE_OPTIONS): v0.61.0 would recalculate with one scale each.
+  ...V14_RECIPE_FEATURES,
 ]);

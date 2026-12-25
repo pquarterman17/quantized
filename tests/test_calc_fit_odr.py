@@ -138,3 +138,17 @@ def test_odr_horizontal_and_vertical() -> None:
     # Vertical data has no finite slope: fail closed rather than return a number.
     with pytest.raises(ValueError, match="undefined"):
         odr_fit([2.0, 2.0, 2.0, 2.0], [1.0, 2.0, 3.0, 4.0])
+
+
+@pytest.mark.parametrize(
+    ("x", "kwargs"),
+    [
+        ([1.0, 2.0, float("nan"), 4.0], {}),
+        ([1.0, 2.0, 3.0, 4.0], {"lambda_": float("nan")}),
+        ([1.0, 2.0, 3.0, 4.0], {"x_error": [1.0] * 4, "y_error": [0.0] * 4}),
+        ([1.0, 2.0, 3.0, 4.0], {"x_error": [1.0] * 4, "y_error": [float("nan")] * 4}),
+    ],
+)
+def test_odr_refuses_inputs_that_gave_nan_or_lambda_zero(x, kwargs) -> None:
+    with pytest.raises(ValueError):
+        odr_fit(x, [1.0, 2.0, 4.0, 3.0], **kwargs)

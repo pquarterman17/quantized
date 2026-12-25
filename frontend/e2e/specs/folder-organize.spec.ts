@@ -9,15 +9,14 @@
 // renders under its WORKBOOK (lib/libraryHierarchy.ts), the workbook under a
 // folder, so the dataset→folder drag this journey originally drove was
 // retired (its Dataset.folderId write no longer changed what the tree shows)
-// and the payload drag here is now the workbook's own grip handle —
+// and the payload drag here is now the workbook's own row —
 // moveWorkbookToFolder cascades member datasets' folderId, which the store
 // assertions below still pin. Folder rows are addressed as
 // `.qzk-folder-head:not(.qzk-workbook-row)` because WorkbookRow shares the
 // folder-head styling class.
 //
-// `.qzk-drag-handle` (aria-label "Drag to move") is the ONE draggable
-// element on a row (GUI_INTERACTION_PLAN #13) — the rest of the row keeps
-// its plain click behaviour. Store reads go through the `?harness` seam
+// The whole row drags; the grip is only a mark, hidden in a narrow Library.
+// Store reads go through the `?harness` seam
 // (folders/datasets are plain data, not store actions, so they round-trip
 // through page.evaluate cleanly).
 
@@ -25,7 +24,7 @@ import { expect, test } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, waitForDatasetCount, newFolder } from "../utils/harness";
 
 interface FolderSnapshot {
   id: string;
@@ -86,16 +85,9 @@ test.describe("Library folder organization @core", () => {
     await waitForDatasetCount(page, 1);
 
     // ── Create two root folders (the "create" half of the journey) ────────
-    // The icon-only toolbar buttons here (Library.tsx) carry a `title` but no
-    // `aria-label` and DO have visible glyph text (the Folder mark from
-    // components/Library/nodeIcons.ts) — the glyph, not the title, is the
-    // computed accessible name, so `getByTitle` (a direct DOM
-    // `title`-attribute lookup, not accessible-name computation) is the
-    // right locator rather than `getByRole('button', {name})`.
-    const newFolderBtn = page.getByTitle("New folder", { exact: true });
     // A new folder opens in rename mode: type its name and commit.
     for (const name of ["Alpha", "Beta"]) {
-      await newFolderBtn.click();
+      await newFolder(page);
       await page.locator(".qzk-folder-rename").fill(name);
       await page.keyboard.press("Enter");
     }
@@ -108,11 +100,11 @@ test.describe("Library folder organization @core", () => {
     expect(beta).toBeTruthy();
     expect(alpha.order).toBeLessThan(beta.order); // Alpha created first
 
-    // ── Reorder: drag Beta's grip handle onto Alpha's TOP edge band ───────
+    // ── Reorder: drag Beta's row onto Alpha's TOP edge band ───────
     // (dropZoneAt: top ~25% of the row height = "above" -> Beta becomes a
     // sibling positioned before Alpha).
-    const betaHandle = page.locator(FOLDER_HEAD, { hasText: "Beta" }).locator(".qzk-drag-handle");
-    await betaHandle.dragTo(page.locator(FOLDER_HEAD, { hasText: "Alpha" }), {
+    const betaRow = page.locator(FOLDER_HEAD, { hasText: "Beta" });
+    await betaRow.dragTo(page.locator(FOLDER_HEAD, { hasText: "Alpha" }), {
       targetPosition: { x: 40, y: 2 },
     });
 
@@ -126,12 +118,12 @@ test.describe("Library folder organization @core", () => {
       .toBe(true);
     // ── Nest: create a third folder "Gamma", drag it into Alpha's MIDDLE
     //    band ("into" zone) so it becomes Alpha's child ────────────────────
-    await newFolderBtn.click();
+    await newFolder(page);
     await page.locator(".qzk-folder-rename").fill("Gamma");
     await page.keyboard.press("Enter");
 
-    const gammaHandle = page.locator(FOLDER_HEAD, { hasText: "Gamma" }).locator(".qzk-drag-handle");
-    await gammaHandle.dragTo(page.locator(FOLDER_HEAD, { hasText: "Alpha" }), {
+    const gammaRow = page.locator(FOLDER_HEAD, { hasText: "Gamma" });
+    await gammaRow.dragTo(page.locator(FOLDER_HEAD, { hasText: "Alpha" }), {
       targetPosition: { x: 40, y: 14 }, // vertical middle -> "into"
     });
 
@@ -146,15 +138,15 @@ test.describe("Library folder organization @core", () => {
 
     const gammaId = (await readFolders(page)).find((f) => f.name === "Gamma")!.id;
 
-    // ── Drag the WORKBOOK into Alpha via its own grip handle (whole-row
+    // ── Drag the WORKBOOK into Alpha by its own row (whole-row
     //    "into" target, no split — FolderRow.tsx's workbook branch;
     //    moveWorkbookToFolder cascades the member dataset's folderId, which
     //    the second poll pins so the workbook/dataset placement can't
     //    diverge — the exact drift the retired dataset→folder drag caused) ──
-    // (A one-sheet workbook is ONE row -- the sheet's -- whose grip carries the
+    // (A one-sheet workbook is ONE row -- the sheet's -- whose row carries the
     // workbook payload: UX8-I.)
-    const wbHandle = page.locator("[data-ds-id]", { hasText: "dataset-a" }).locator(".qzk-drag-handle");
-    await wbHandle.dragTo(page.locator(FOLDER_HEAD, { hasText: "Alpha" }));
+    const wbRow = page.locator("[data-ds-id]", { hasText: "dataset-a" });
+    await wbRow.dragTo(page.locator(FOLDER_HEAD, { hasText: "Alpha" }));
 
     await expect
       .poll(async () => {

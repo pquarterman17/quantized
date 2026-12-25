@@ -32,7 +32,7 @@ describe("the last edit", () => {
     fireEvent.click(undo);
     await waitFor(() => expect(useApp.getState().yScale).toBe("linear"));
     expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
-    expect(useToasts.getState().toasts.at(-1)?.msg).toBe("undid: change Y scale");
+    expect(useToasts.getState().toasts.at(-1)?.msg).toBe("Undid: change Y scale");
   });
 });
 

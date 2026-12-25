@@ -83,7 +83,7 @@ describe("useShapeEdit — object menu (right-click)", () => {
     expect(result.current.menu).toMatchObject({ x: 40, y: 60 });
     const labels = menuItems(result).map((i) => ("label" in i ? i.label : undefined));
     expect(labels).toEqual(
-      expect.arrayContaining(["Opacity", "Width", "Dashed", "Pin to page (stays on zoom)", "Delete"]),
+      expect.arrayContaining(["Opacity", "Width", "Dashed", "Pin to page", "Delete"]),
     );
   });
 
@@ -166,7 +166,7 @@ describe("useShapeEdit — page/data anchor toggle (MAIN #27)", () => {
       label: string;
       checked?: boolean;
     };
-    expect(pin.label).toBe("Pin to page (stays on zoom)");
+    expect(pin.label).toBe("Pin to page");
     expect(pin.checked).toBe(false);
   });
 
@@ -178,7 +178,7 @@ describe("useShapeEdit — page/data anchor toggle (MAIN #27)", () => {
     expect(useApp.getState().shapes[0]).toMatchObject({ anchor: "page", ...CONV.toPage });
   });
 
-  it("a page-anchored shape's menu offers 'Pin to data', checked, and toggles back via conv.toData", () => {
+  it("a page-anchored shape's menu offers 'Pin to page', checked, and toggles back via conv.toData", () => {
     useApp.setState({ shapes: [{ id: "s1", kind: "rect", x1: 0.1, y1: 0.2, x2: 0.3, y2: 0.4, anchor: "page" }] });
     const { result } = renderHook(() => useShapeEdit("pointer"));
     act(() => result.current.bridge?.onContextMenu?.("s1", 0, 0, CONV));
@@ -187,7 +187,7 @@ describe("useShapeEdit — page/data anchor toggle (MAIN #27)", () => {
       checked?: boolean;
       run: () => void;
     };
-    expect(pin.label).toBe("Pin to data (follows zoom)");
+    expect(pin.label).toBe("Pin to page");
     expect(pin.checked).toBe(true);
     act(() => pin.run());
     expect(useApp.getState().shapes[0]).toMatchObject({ anchor: "data", ...CONV.toData });

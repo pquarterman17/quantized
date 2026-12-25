@@ -12,7 +12,6 @@ import { lazyRegion } from "../../lib/lazyRegion";
 import LibrarySections from "./LibrarySections";
 import LibraryFocusBar from "./LibraryFocusBar";
 import LibraryExplorerControls from "./LibraryExplorerControls";
-import { LIBRARY_NODE_GLYPH } from "./nodeIcons";
 import LibraryViewSelector from "./LibraryViewSelector";
 import { useLibraryHierarchyModel } from "./useLibraryHierarchyRows";
 import { useLibraryFocus } from "./useLibraryFocus";
@@ -43,6 +42,7 @@ const MultiSelectBar = lazyRegion(() => import("./MultiSelectBar"), "Library");
 // eager-bundle budget; the pure hierarchy build itself stays eager via
 // useLibraryHierarchyRows since `rows.length` drives inTree/HomeScreen).
 const LibraryTree = lazyRegion(() => import("./LibraryTree"), "Library");
+const LibraryHeadActions = lazyRegion(() => import("./LibraryHeadActions"), "Library");
 const LibraryTrashRow = lazyRegion(() => import("./LibraryTrashRow"), "Library");
 const LibraryDetails = lazyRegion(() => import("./LibraryDetails"), "Library");
 // The resume/start surface exists only for a genuinely empty Library. Keep it
@@ -244,7 +244,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       focusActive={libraryFocus.focusActive || contentFilter !== "all"}
     />
   );
-  const background = useLibraryBackgroundMenu(newFolder, onImport);
+  const background = useLibraryBackgroundMenu(newFolder, onImport, libraryFocus, { hierarchy: searchActive ? libraryFocus.projectHierarchy : browseHierarchy, query });
   return (
     <aside
       ref={panelRef}
@@ -259,20 +259,9 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       <div className="qzk-lib-head">
         <span className="qzk-lib-title">Library</span>
         <LibraryViewSelector mode={viewMode} onChange={changeViewMode} />
-        <div style={{ display: "flex", gap: 4 }}>
-          <PanelPinButton panel="left" />
-          <IconButton
-            label="New folder"
-            onClick={newFolder}
-          >
-            {/* UX-004 (the ONLY change this file takes: this command names a
-             *  node kind, so it wears that kind's mark from `nodeIcons.ts`
-             *  instead of a literal ▦ that no longer means "folder"). */}
-            {LIBRARY_NODE_GLYPH.folder}
-          </IconButton>
-          <IconButton label="Import data" description="Import data…" onClick={onImport}>
-            ⊞
-          </IconButton>
+        <PanelPinButton panel="left" />
+        <div className="qzk-lib-actions">
+          <LibraryHeadActions onImport={onImport} onNewFolder={newFolder} />
         </div>
       </div>
 
@@ -354,8 +343,6 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
         />
       )}
 
-      {selectedIds.length > 1 && <MultiSelectBar />}
-
       {!inHierarchy && sections}
       {body}
       {inHierarchy && sections /* the tree's rows come first: LibrarySections.tsx (re-audit #9) */}
@@ -365,7 +352,11 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
        *  reach here with no active search, since any dataset always yields
        *  at least a root worksheet row. */}
       {query.trim() === "" && allRows.length === 0 && <HomeScreen onImport={onImport} />}
-      {(allRows.length > 0 || trashed) && <LibraryTrashRow />}
+      {/* Pinned: selecting rows never moves the list above (GUI_REDESIGN_PLAN). */}
+      <div className="qzk-lib-foot">
+        {selectedIds.length > 1 && <MultiSelectBar />}
+        {(allRows.length > 0 || trashed) && <LibraryTrashRow />}
+      </div>
       {/* Panel-width drag-resize (plan #13 sub-item 5) — a thin strip at the
        *  right edge; drag streams --lw live, release persists to qz.prefs. */}
       <div

@@ -50,7 +50,7 @@ beforeEach(() => {
     seriesOrder: null,
     macroRecording: false,
     macroSteps: [],
-    history: [],
+    analysisResults: [], history: [],
     future: [],
     status: "starting…",
     qfitRoi: null,
@@ -97,6 +97,7 @@ describe("ROI-gadget / quick-fit undo-history contract", () => {
   });
 
   it("commitQfit records a macro step but not an undo entry", async () => {
+    await useApp.getState().runGadgetStats(); // no region, so it computes nothing: it loads store/gadgetRun.ts, as any real result has
     vi.useFakeTimers();
     // Manufacture a committable qfit result without hitting the network —
     // commitQfit only reads qfitResult/qfitModel, never (re)computes them.

@@ -222,12 +222,14 @@ body {
 /* ── library ── */
 /* position:relative anchors the panel-width resizer (below) to this panel's
    own box rather than the nearest positioned ancestor further up the tree. */
-.qzk-library { position: relative; container-type: inline-size; background: var(--surface-1); border-right: 1px solid var(--border-soft); overflow-y: auto; padding: var(--pad); display: flex; flex-direction: column; gap: var(--pad); }
+.qzk-library { position: relative; container: library / inline-size; background: var(--surface-1); border-right: 1px solid var(--border-soft); overflow-y: auto; padding: var(--pad); display: flex; flex-direction: column; gap: var(--pad); }
 .qzk-library.dragover { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--accent-soft); }
 /* Sticky inside the scrolling .qzk-library: opaque, and it absorbs the panel's top
    padding (sticky offsets are measured from the padding-inset edge, hence the
    negative top) so scrolled rows never show above it and the title is never clipped. */
-.qzk-lib-head { display: flex; flex: none; flex-wrap: nowrap; gap: 2px; align-items: center; justify-content: space-between; padding: 2px; position: sticky; top: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); margin-top: calc(-1 * var(--pad)); padding-top: calc(var(--pad) + 2px); }
+.qzk-lib-head { display: flex; flex: none; flex-wrap: wrap; gap: 2px; align-items: center; justify-content: space-between; padding: 2px; position: sticky; top: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); margin-top: calc(-1 * var(--pad)); padding-top: calc(var(--pad) + 2px); }
+/* Its own row, with its height held while the buttons' chunk loads. */
+.qzk-lib-actions { display: flex; flex-basis: 100%; gap: 6px; min-height: 26px; padding-top: 4px; }
 .qzk-lib-title { font-size: var(--type-label); font-weight: var(--weight-semibold); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-faint); }
 .qzk-library-focus { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: 6px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 5px 7px; background: var(--surface-2); color: var(--text-dim); font-size: var(--type-nano); }
 .qzk-library-focus-path { display: flex; min-width: 0; align-items: center; gap: 3px; overflow: hidden; }
@@ -597,19 +599,23 @@ body {
 /* The box must not make the header taller: a press elsewhere blurs and commits it, and rows that move up under
    the pointer cancel the drag that press was starting (density-chrome.spec.ts). The margins eat the row padding. */
 .qzk-folder-rename { flex: 1; min-width: 0; height: 22px; margin-block: -3px; padding-block: 0; }
+/* The same for a sheet row's box (the list must not jump). */
+input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-block: 0; }
 
 /* Drop-between reorder indicators (project-organization plan item 3b): a thin
    accent line at the row's top/bottom edge shows where a dragged dataset (any
    row) or folder (folder headers only) would land. Shared between .qzk-ds and
    .qzk-folder-head so both row kinds read identically mid-drag. */
-.qzk-ds.drop-above,
-.qzk-folder-head.drop-above { box-shadow: inset 0 2px 0 0 var(--accent); }
-.qzk-ds.drop-below,
-.qzk-folder-head.drop-below { box-shadow: inset 0 -2px 0 0 var(--accent); }
+/* Thicker than a row's own accent border, with an end knob, so it reads over a selected row too. */
+.qzk-insert-line { position: fixed; z-index: 60; height: 3px; margin-top: -1px; pointer-events: none; background: var(--text); border-radius: 2px; }
+.qzk-insert-line::before { content: ""; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--text); background: var(--surface-1); box-sizing: border-box; }
+/* "Out to the top level": no room at rest. */
+.qzk-lib-root-drop { flex: none; margin-top: calc(-1 * var(--pad)); height: 0; overflow: hidden; }
+.qzk-lib-root-drop.active { margin-top: 0; height: auto; padding: 6px; border: 1px dashed var(--accent); border-radius: var(--radius-sm); color: var(--text-dim); font-size: var(--font-size-sm); text-align: center; }
+.qzk-lib-root-drop.dropinto { background: var(--surface-2); border-style: solid; }
 
-/* Dedicated drag handle (GUI_INTERACTION_PLAN #13 sub-item 1) — the ONLY
-   draggable="true" element in a dataset/folder row, so a drag can only start
-   here; the rest of the row keeps its normal select/open click. Hidden at
+/* The grip mark: in the Tree the whole row drags and this only says so; in
+   Details and Tiles it is still the handle. Hidden at
    rest to keep resting density, revealed on row hover AND on the handle's
    own keyboard focus (so it's discoverable without a mouse). grab/grabbing
    matches the existing drag-handle convention (.qzk-panel-cell-hd). */
@@ -619,14 +625,15 @@ body {
 .qzk-drag-handle:focus { opacity: 1; outline: none; }
 .qzk-drag-handle:focus { box-shadow: 0 0 0 2px var(--focus-ring); }
 .qzk-drag-handle:active { cursor: grabbing; }
+/* A narrow Library (210 px by default) gives the Tree's grip mark to the name: the whole row drags without it. */
+@container library (max-width: 280px) { :is(.qzk-ds, .qzk-folder-head) .qzk-drag-handle { display: none; } }
 
 /* GUI_INTERACTION #3 sub-item 2b: the resting "this is a legal drop target"
    tint — every OTHER folder row lights up the instant a dataset/folder drag
    starts (store/libraryPanel.ts's `activeDrag`), not only the one under the
    pointer. Deliberately outline-only (no background) so it never fights the
    stronger `.dropinto`/`.drop-above`/`.drop-below` box-shadow the specific
-   hovered row shows instead (FolderRow drops the class there — see its
-   `!dropZone` guard). */
+   hovered row shows instead (FolderRow drops the class there). */
 .qzk-folder-head.drop-candidate { outline: 1px dashed var(--accent); outline-offset: -2px; }
 
 /* L1.4 review round — the Details renderer's share of both cues above. Its
@@ -699,6 +706,18 @@ body {
 .qzk-menu-btn:focus-visible { opacity: 1; }
 .qzk-menu-btn:hover { background-color: var(--surface-3); color: var(--text); }
 .qzk-menu-btn:focus-visible { --focus-ring-offset: -4px; }
+/* The row's "add to current graph" takes the type glyph's place on hover or
+   focus, so nothing moves and nothing else is covered. Always in the
+   accessibility tree; no hit area at rest (a first tap selects the row). */
+/* 24px targets that touch neither the "⋯" button nor a workbook's caret before them, nor the name after. */
+.qzk-add-slot { position: relative; flex-shrink: 0; display: inline-flex; justify-content: center; min-width: 18px; }
+.qzk-group-caret + .qzk-add-slot { min-width: 20px; }
+.qzk-group-caret + .qzk-add-slot > .qzk-add-btn { left: 1px; }
+.qzk-add-btn { position: absolute; top: 50%; left: -1px; width: 24px; height: 24px; transform: translateY(-50%); padding: 0; opacity: 0; pointer-events: none; border: none; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text); font-size: 14px; line-height: 1; cursor: default; }
+:is(.qzk-ds, .qzk-folder-head):is(:hover, :focus, :focus-within) .qzk-add-btn { opacity: 1; pointer-events: auto; }
+.qzk-add-btn[aria-disabled="true"] { color: var(--text-faint); }
+.qzk-plotted-mark { flex-shrink: 0; color: var(--accent); font-size: 11px; line-height: 1; }
+.qzk-ds-actions .qzk-add-btn { position: static; transform: none; opacity: 1; pointer-events: auto; background: transparent; }
 
 /* UX-021: 24x24 CSS px click targets for the Library's small controls, as
    invisible ::after boxes, so nothing looks or lays out differently. The
@@ -2014,6 +2033,11 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 .qzk-win-popped .qzk-wl-plot-out { flex: 1 1 0; min-height: 0; }
 
 /* The Library's Trash row: pinned to the bottom of the scrolling panel. */
-.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
+/* The pinned foot: selection bar over the Trash row. */
+.qzk-lib-foot { display: flex; flex: none; flex-direction: column; gap: 4px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); }
+.qzk-lib-foot:empty { display: none; }
+.qzk-library { scroll-padding-block: 64px 36px; }
+.qzk-library:has(.qzk-multiselect-bar) { scroll-padding-bottom: 150px; }
+.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
 .qzk-lib-trash:hover, .qzk-lib-trash:focus-visible { background: var(--surface-2); color: var(--text); }
 .qzk-lib-trash-count { margin-left: auto; font-family: var(--font-mono); }

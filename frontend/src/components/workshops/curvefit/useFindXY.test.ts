@@ -70,6 +70,16 @@ describe("useFindXY", () => {
     expect(result.current.yResult).toBeNull();
   });
 
+  it("says so when the curve has no finite value at X, instead of showing nothing", async () => {
+    vi.mocked(findXY).mockResolvedValue({ y: null });
+    const target: FindXYTarget = { model: "Logarithmic", params: [1, 0], xMin: 1, xMax: 5 };
+    const { result } = renderHook(() => useFindXY(target));
+    act(() => result.current.setXInput("-1"));
+    await act(() => result.current.findY());
+    expect(result.current.error).toBe("the fitted curve has no finite value at X = -1");
+    expect(result.current.history).toEqual([]);
+  });
+
   it("an empty crossing list is a valid result, not an error", async () => {
     vi.mocked(findXY).mockResolvedValue({ x: [] });
     const { result } = renderHook(() => useFindXY(REGISTRY_TARGET));

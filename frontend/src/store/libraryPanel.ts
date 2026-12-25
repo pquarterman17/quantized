@@ -106,6 +106,8 @@ export interface ActiveDrag {
   /** A workbook drag from a collapsed single-sheet row (collapsedSheetOf) ALSO
    *  carries its sheet's DATASET_DND payload, so plot windows still light up. */
   datasetId?: string;
+  /** A multi-selection dragged together: every selected dataset id. */
+  ids?: string[];
 }
 
 export interface LibraryPanelSlice {

@@ -101,7 +101,9 @@ define("GaussMod", PEAK, "y0,A,xc,w,t0", _gauss_mod, lin="y0,A", kinds="xc=pkx w
 
 def _giddings(x, y0, xc, w, a):  # type: ignore[no-untyped-def]
     z = 2 * np.sqrt(xc * x) / w
-    return y0 + (a / w) * np.sqrt(xc / x) * i1e(z) * E(-((np.sqrt(x) - np.sqrt(xc)) ** 2) / w)
+    body = (a / w) * np.sqrt(xc / x) * i1e(z) * E(-((np.sqrt(x) - np.sqrt(xc)) ** 2) / w)
+    # x = 0 is a removable 0 * inf: I1(z) ~ z / 2 gives the limit A xc / w^2 exp(-xc / w).
+    return y0 + np.where(x == 0, a * xc / w**2 * E(-xc / w), body)
 
 
 define("Giddings", PEAK, "y0,xc,w,A", _giddings, lin="y0,A", kinds=_PK, lb=_W, positive_x=True)
@@ -175,13 +177,16 @@ _SUPPORT_NOTE = (
     "differ from Origin's when data lie outside the support."
 )
 define("Beta", PEAK, "y0,xc,A,w1,w2,w3", _beta, lin="y0,A", kinds="xc=pkx w1=pkw w2=b23 w3=b23",
-       lb={"w1": 0.0, "w2": 1.0, "w3": 1.0}, p0={"w2": 2.0, "w3": 2.0}, note=_SUPPORT_NOTE)
+       lb={"w1": 0.0, "w2": 1.0, "w3": 1.0}, p0={"w2": 2.0, "w3": 2.0},
+       note=_SUPPORT_NOTE, ui_note=_SUPPORT_NOTE)
 define("Extreme", PEAK, "y0,xc,w,A",
        lambda x, y0, xc, w, a: y0 + a * E(-E(-(x - xc) / w) - (x - xc) / w + 1),
        lin="y0,A", kinds=_PK, lb=_W)
 
 
 def _weibull3(x, y0, xc, a, w1, w2):  # type: ignore[no-untyped-def]
+    if w2 < 1:  # no mode: c ** (1 / w2) is not real, so the curve is undefined, not flat at y0
+        return np.full(x.shape, np.nan)
     c = (w2 - 1) / w2
     s = (x - xc) / w1 + c ** (1 / w2)
     sp = np.maximum(s, 0.0)
@@ -190,7 +195,8 @@ def _weibull3(x, y0, xc, a, w1, w2):  # type: ignore[no-untyped-def]
 
 
 define("Weibull3", PEAK, "y0,xc,A,w1,w2", _weibull3, lin="y0,A", kinds="xc=pkx w1=pkw w2=b23",
-       lb={"w1": 0.0, "w2": 0.0}, p0={"w2": 2.0}, note=_SUPPORT_NOTE)
+       lb={"w1": 0.0, "w2": 0.0}, p0={"w2": 2.0},
+       note=_SUPPORT_NOTE, ui_note=_SUPPORT_NOTE)
 
 
 def _ecs(x, y0, xc, a, w, a3, a4):  # type: ignore[no-untyped-def]
@@ -218,6 +224,8 @@ define("GCAS", PEAK, "y0,xc,A,w,a3,a4", _gcas, lin="y0,A", kinds=f"{_PK} a3=c3 a
 
 
 def _pearson7(x, y0, xc, a, w, m):  # type: ignore[no-untyped-def]
+    if m <= 0.5:  # no finite area; below, gammaln would drop the sign of Gamma(m - 1/2)
+        return np.full(x.shape, np.nan)
     k = 2 ** (1 / m) - 1
     norm = 2 * np.exp(gammaln(m) - gammaln(m - 0.5)) * np.sqrt(k) / (math.sqrt(math.pi) * w)
     return y0 + a * norm * (1 + 4 * k / w**2 * (x - xc) ** 2) ** (-m)

@@ -369,7 +369,6 @@ export default function PlotLegend(props: PlotLegendProps) {
           plotted={plotted}
           onClose={() => setMenu(null)}
           onRename={editRow}
-          move={move}
         />
       )}
     </div>

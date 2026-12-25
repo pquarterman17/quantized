@@ -328,13 +328,16 @@ class TestAxisOneRoutesToTheSecondaryAxes:
         want = [scale.transData.transform((1, y))[1] for y in (10, 20)]
         return [box.y0, box.y1] == pytest.approx(want)
 
-    def test_axis_1_shade_reads_the_scale_of_ax2(self):
+    # Axis-1 shades are PAINTED on the host (under every curve, as on screen)
+    # and positioned by the secondary axes' data transform.
+    def test_axis_1_shade_takes_ax2s_scale_and_paints_on_the_host(self):
         shade = {"x1": 1, "x2": 2, "y1": 10, "y2": 20, "fill": "#ff00ff", "axis": 1}
         fig, ax, ax2 = self._render({"region_shades": [shade]})
         try:
             assert _shade_rects(ax2) == []
             secondary = _shade_rects(ax)
             assert len(secondary) == 1
+            assert secondary[0].get_data_transform() is ax2.transData
             assert secondary[0].get_y() == pytest.approx(10.0)
             assert secondary[0].get_height() == pytest.approx(10.0)
             assert self._reads(secondary[0], ax2)
@@ -362,8 +365,9 @@ class TestAxisOneRoutesToTheSecondaryAxes:
             }
         )
         try:
+            on_y2 = [r.get_data_transform() is ax2.transData for r in _shade_rects(ax)]
+            assert sorted(on_y2) == [False, False, True]
             assert len(_shade_rects(ax)) == 3
-            assert _shade_rects(ax2) == []
             (second,) = [p for p in _shade_rects(ax) if p.get_y() == pytest.approx(10.0)]
             assert self._reads(second, ax2)
         finally:

@@ -55,7 +55,13 @@ the draws; the burn-in and thinning actually used and the draw counts; an R(Q)
 credible band per channel and an SLD(z) band per spin state — the
 2.5/16/50/84/97.5 percentiles over up to ``band_draws`` posterior draws, on
 the fitted points (R) and on one common z grid (SLD, each draw's
-``sld_profile`` interpolated onto it).
+``sld_profile`` interpolated onto it). ``misfit`` (else None) says that even the
+best draw is far from the data (``calc.refl_dream_check.misfit``), or that part of
+the draws are far from the best one (``stray``), and is the first warning.
+
+With a free magnetic angle, part of the population starts at the other
+orientations that fit (``calc.refl_dream_start``). Finding them may take half the deadline;
+a run that needs longer starts without them and says so.
 """
 
 from __future__ import annotations
@@ -72,14 +78,18 @@ from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_
 from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
 from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
-from quantized.calc.refl_dream_check import check_reproduces, finite, interval
+from quantized.calc.refl_dream_check import check_reproduces, finite, interval, misfit, stray
 from quantized.calc.refl_dream_magnetic import angle_table_notes
-from quantized.calc.refl_fit import channel_model, channel_residuals
+from quantized.calc.refl_dream_model import DreamStop, Posterior, start_ball
+from quantized.calc.refl_dream_start import (
+    equivalent_notes,
+    screening_cost,
+    seed_orientations,
+)
 from quantized.calc.refl_grad import exact_jacobian
-from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_graded import model_stack
 from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
-from quantized.calc.refl_spin_model import warm_sections
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
@@ -96,8 +106,6 @@ MIN_CHAINS = 10
 #: The fewest generations a run may keep after burn-in: one DREAM block (its
 #: DE step count), and enough for R-hat to be computed.
 MIN_KEPT_GENERATIONS = 10
-_JAC_STEP = 1e-6
-_BALL_SD = (1e-6, 0.1)
 # When do the bounds, not the data, limit a 95% interval? When it ends within
 # _NEAR of its own width of a bound (the posterior is cut off there; a Gaussian
 # one is when the bound is within ~2.35 sigma of the median), or spans over
@@ -115,67 +123,6 @@ _INSTALL_HINT = (
 
 ProgressFn = Callable[[float], None]
 AbortFn = Callable[[], bool]
-
-
-class _Stop(Exception):
-    """Raised before a model evaluation once the deadline passed or a cancel came."""
-
-
-class _Posterior:
-    """The bumps.dream model protocol: ``labels``, ``bounds`` and ``map``."""
-
-    def __init__(self, params: ReflParams, chans: list[ReflChannel],
-                 masks: list[NDArray[np.bool_]], stack: ReflStack) -> None:
-        self.params, self.chans, self.masks, self.stack = params, chans, masks, stack
-        n = len(params.free)
-        self.labels = [params.names[i] for i in params.free]
-        self.bounds = np.array([np.zeros(n), np.ones(n)])
-        self.n_evaluations = 0
-        #: Called before every evaluation; returns True to stop (raises _Stop).
-        self.should_stop: Callable[[], bool] | None = None
-
-    def residuals(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
-        if self.should_stop is not None and self.should_stop():
-            raise _Stop
-        self.n_evaluations += 1
-        v = self.params.full(x)
-        warm_sections(self.chans, self.masks, self.params, v, self.stack)
-        return np.concatenate([
-            channel_residuals(c, channel_model(c, self.params, v, self.stack, m), m, "dr")
-            for c, m in zip(self.chans, self.masks, strict=True)
-        ])
-
-    def map(self, pop: NDArray[np.float64]) -> NDArray[np.float64]:
-        out = np.empty(len(pop))
-        for k, x in enumerate(np.atleast_2d(pop)):
-            chi2 = float(np.sum(self.residuals(np.asarray(x, dtype=float)) ** 2))
-            out[k] = -0.5 * chi2 if math.isfinite(chi2) else -math.inf
-        return out
-
-
-def _start_ball(target: _Posterior, x0: NDArray[np.float64], n_chains: int,
-                stream: np.random.RandomState) -> NDArray[np.float64]:
-    """``n_chains`` starting points about ``x0``, shaped by the Jacobian there."""
-    if target.should_stop is not None and target.should_stop():
-        raise _Stop
-    jac = exact_jacobian(target.params, target.chans, target.masks, target.stack, x0)
-    if jac is None:  # a model the exact derivative cannot do: the finite differences of old
-        r0 = target.residuals(x0)
-        jac = np.empty((r0.size, x0.size))
-        for k in range(x0.size):
-            h = _JAC_STEP if x0[k] + _JAC_STEP <= 1.0 else -_JAC_STEP
-            x = x0.copy()
-            x[k] += h
-            jac[:, k] = (target.residuals(x) - r0) / h
-    _, s, vt = np.linalg.svd(jac, full_matrices=False)
-    with np.errstate(divide="ignore"):
-        sd = np.clip(1.0 / s, *_BALL_SD)
-    z = stream.standard_normal((n_chains, x0.size))
-    pop = np.asarray(x0 + (z * sd) @ vt, dtype=float)
-    pop = 1.0 - np.abs(1.0 - np.abs(pop))  # reflect once off each bound
-    pop = np.asarray(np.clip(pop, 0.0, 1.0), dtype=float)
-    pop[0] = x0
-    return pop
 
 
 class _Setup:
@@ -231,10 +178,11 @@ class _Setup:
                 f"{self.n_chains:,} chains, so that at least {MIN_KEPT_GENERATIONS} generations "
                 "are kept after burn-in; raise samples or lower chains per parameter"
             )
-        # The start ball's Jacobian, the start population, every generation
+        # The start ball's Jacobian, the orientation screen, the start population, every generation
         # (DREAM checks its budget once per 10-generation block, so it can
         # overrun by 9), and the band draws on every channel.
-        self.n_evaluations = (self.n_free + 1 + (burn + self.steps + 10) * self.n_chains
+        self.n_evaluations = (self.n_free + 1 + screening_cost(params)
+                              + (burn + self.steps + 10) * self.n_chains
                               + min(band_draws, self.steps * self.n_chains) * len(self.chans))
 
 
@@ -319,7 +267,7 @@ def sample_reflectivity(
     params, chans, masks, stack = s.params, s.chans, s.masks, s.stack
     n_free, n_points, x0, n_chains, steps = s.n_free, s.n_points, s.x0, s.n_chains, s.steps
     total_gens = burn + steps
-    target = _Posterior(params, chans, masks, stack)
+    target = Posterior(params, chans, masks, stack)
     start_chi2 = check_reproduces(target.residuals(x0), expect_chi2)
     stopped = {"why": "completed"}
     clock: dict[str, float | None] = {"end": None}
@@ -342,12 +290,31 @@ def sample_reflectivity(
         return True
 
     state: Any = None
+    unscreened = False
     with seeded_dream(seed, while_waiting=waiting) as stream:
         # The budget starts once this run holds the sampler, not while it waits.
         clock["end"] = None if deadline_s is None else time.monotonic() + deadline_s
         target.should_stop = stop
+
+        def jacobian(x: NDArray[np.float64]) -> NDArray[np.float64] | None:
+            if stop():  # the screen's derivatives are no model evaluation: checked here
+                raise DreamStop
+            return exact_jacobian(params, chans, masks, stack, x)
+
         try:
-            start = _start_ball(target, x0, n_chains, stream)
+            start = start_ball(target, x0, n_chains, stream)
+            if screening_cost(params):
+                # At most half the budget: a run always has time left to sample.
+                end = clock["end"]
+                if end is not None:
+                    clock["end"] = end - 0.5 * (end - time.monotonic())
+                try:
+                    start = seed_orientations(params, x0, start, target.residuals, jacobian)
+                except DreamStop:
+                    if stopped["why"] != "deadline":
+                        raise
+                    stopped["why"], unscreened = "completed", True
+                clock["end"] = end
             # bumps counts the start population as n_chains draws toward
             # `draws + burn`, so it goes in the burn-in: sized without it, a
             # run ends a generation short (and keeps burn-in draws).
@@ -358,14 +325,15 @@ def sample_reflectivity(
             )
             try:
                 state = sampler.sample(abort_test=stop)
-            except _Stop:
+            except DreamStop:
                 state = sampler.state  # the generations completed before the stop
-        except _Stop:
+        except DreamStop:
             pass  # stopped inside the start ball: nothing sampled
         finally:
             target.should_stop = None
-    cum, chains_all = (state.chains()[:2] if state is not None
-                       else (np.zeros(0, dtype=np.int64), np.zeros((0, n_chains, n_free))))
+    cum, chains_all, logp_all = (state.chains() if state is not None else
+                                 (np.zeros(0, dtype=np.int64), np.zeros((0, n_chains, n_free)),
+                                  np.zeros((0, n_chains))))
     chains_all = np.asarray(chains_all, dtype=float)
     gen = np.asarray(cum, dtype=np.int64) // n_chains - 1  # the start population is generation 0
     if stopped["why"] == "cancelled":
@@ -377,6 +345,10 @@ def sample_reflectivity(
             f"({n_chains:,} chains); lower the chains per parameter or the points"
         )
     warnings: list[str] = []
+    if unscreened:
+        warnings.append("the time limit left no time to try the other orientations of the free "
+                        "magnetic angles: every chain started near the given one, and a better "
+                        "one can have been missed")
     keep = gen > burn
     burn_incomplete = not keep.any()
     if burn_incomplete:
@@ -456,6 +428,25 @@ def sample_reflectivity(
                     or swap_notes(params, v_best, stack)[0])
     warnings.extend(moment_factor_sign_notes(params, v_best))
 
+    per_channel: list[tuple[str, float, int]] = []
+    # None when no draw had a finite chi-squared.
+    if np.isfinite(np.asarray(best_x, dtype=float)).all():
+        r_best = target.residuals(np.asarray(best_x, dtype=float))
+        warnings.extend(equivalent_notes(params, np.asarray(best_x, dtype=float), r_best,
+                                         target.residuals))
+        sizes = [int(m.sum()) for m in masks]
+        parts = np.split(r_best, np.cumsum(sizes)[:-1])
+        per_channel = [
+            (str(c.get("label") or c.get("spin") or f"channel {n + 1}"),
+             float(np.sum(part ** 2)), size)
+            for n, (c, part, size) in enumerate(zip(channels, parts, sizes, strict=True))
+        ]
+    best_chi2 = -2.0 * float(best_logp)
+    off = misfit(best_chi2, n_points, n_free, per_channel) or stray(
+        -2.0 * np.asarray(logp_all, dtype=float)[keep].ravel(), best_chi2, n_points, n_free)
+    if off is not None:
+        warnings.insert(0, str(off["message"]))
+
     completed = stopped["why"] == "completed"
     reproducible = seed is not None and seed_reproducible()
     if seed is not None and not reproducible:
@@ -468,6 +459,8 @@ def sample_reflectivity(
         "map_chi2": finite(-2.0 * float(best_logp)),
         "start_chi2": finite(start_chi2),
         "n_points": n_points,
+        # Separate from "converged", which only says the chains agree with each other.
+        "misfit": off,
         "convergence": {
             "converged": (completed and not short and not flagged and not unmeasured
                           and not burn_incomplete),

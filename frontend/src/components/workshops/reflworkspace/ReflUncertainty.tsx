@@ -13,7 +13,7 @@ import PosteriorTable from "./PosteriorTable";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import type { DreamSettings } from "../reflectivity/reflPosterior";
 import HelpButton from "../../primitives/HelpButton";
-import { scaleLine, shortCaveat, shortWarning } from "./reflWsUncertaintyText";
+import { misfitLine, scaleLine, shortCaveat, shortWarning } from "./reflWsUncertaintyText";
 import { DOMAIN_NOTE_TOPIC, domainNote } from "./reflWsDomainNotes";
 import type { ReflDreamState } from "../reflectivity/useReflDream";
 import type { ResultsContext } from "./reflWsResults";
@@ -74,6 +74,7 @@ export default function ReflUncertainty({
   const mine = dream.runningFor === record.id;
   const post = record.posterior;
   const caveat = post ? shortCaveat(post, names ?? {}) : null;
+  const off = post ? misfitLine(post) : null;
   const c = post?.convergence;
   return (
     <section aria-label="uncertainty" style={{ marginTop: 14, paddingTop: 10, borderTop: "1px solid var(--border-soft)" }}>
@@ -119,6 +120,11 @@ export default function ReflUncertainty({
 
       {post && c && (
         <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+          {off && (
+            <div className="qzk-ds-meta qzk-msg" role="alert" style={{ color: "var(--danger)" }} title={post.misfit?.message} data-testid="refl-dream-misfit">
+              {off}
+            </div>
+          )}
           {caveat && (
             <div className="qzk-ds-meta qzk-msg" role="alert" style={{ color: "var(--warn)" }}>
               {caveat}
@@ -133,6 +139,7 @@ export default function ReflUncertainty({
             <span style={MONO}>{c.n_draws}</span> draws · <span style={MONO}>{c.n_chains}</span> chains · burn-in{" "}
             <span style={MONO}>{c.burn}</span> · thin <span style={MONO}>{c.thin}</span> · R-hat max{" "}
             <span style={MONO}>{c.rhat_max == null ? "—" : c.rhat_max.toFixed(3)}</span>
+            {off && (post.misfit?.stray != null ? " · draws far from the best" : " · best fit far from the data")}
             {post.settings.seed != null && (
               <>
                 {" "}
@@ -142,7 +149,7 @@ export default function ReflUncertainty({
             )}
           </div>
           {post.warnings
-            .filter((w) => !w.startsWith("R-hat"))
+            .filter((w) => !w.startsWith("R-hat") && w !== post.misfit?.message)
             .map((w) => [w, shortWarning(w, names ?? {})] as const)
             .filter((x): x is readonly [string, string] => x[1] !== null)
             .map(([w, short]) => (

@@ -88,8 +88,8 @@ ExpDec3.
 | [Hill](https://www.originlab.com/doc/Origin-Help/Hill-FitFunc) | Vmax·xⁿ/(kⁿ+xⁿ) | Vmax, k, n | Vmax, k, n > 0 |
 | [Hill1](https://www.originlab.com/doc/Origin-Help/Hill1-FitFunc) | START + (END−START)·xⁿ/(kⁿ+xⁿ) | START, END, k, n | k, n > 0 |
 | [MichaelisMenten](https://www.originlab.com/doc/Origin-Help/MichaelisMenten-FitFunc) | Vmax·x/(Km+x) | Vmax, Km | Vmax, Km > 0 |
-| [Logistic (Origin)](https://www.originlab.com/doc/Origin-Help/Logistic-FitFunc) | A2 + (A1−A2)/(1+(x/x0)^p), for x > 0 | A1, A2, x0, p | p > 0 |
-| [Logistic5](https://www.originlab.com/doc/Origin-Help/Logistic5-FitFunc) | Amin + (Amax−Amin)/(1+(x/x0)^(−h))^s, for x > 0 | Amin, Amax, x0, h, s | s > 0 |
+| [Logistic (Origin)](https://www.originlab.com/doc/Origin-Help/Logistic-FitFunc) | A2 + (A1−A2)/(1+(x/x0)^p), for x ≥ 0 | A1, A2, x0, p | p > 0 |
+| [Logistic5](https://www.originlab.com/doc/Origin-Help/Logistic5-FitFunc) | Amin + (Amax−Amin)/(1+(x/x0)^(−h))^s, for x ≥ 0 | Amin, Amax, x0, h, s | s > 0 |
 | [SLogistic1](https://www.originlab.com/doc/Origin-Help/SLogistic1-FitFunc) | a/(1+exp(−k(x−xc))) | a, xc, k | xc > 0 |
 | [SGompertz](https://www.originlab.com/doc/Origin-Help/SGompertz-FitFunc) | a·exp(−exp(−k(x−xc))) | a, xc, k | a > 0, k > 0 |
 | [SWeibull1](https://www.originlab.com/doc/Origin-Help/SWeibull1-FitFunc) | A·(1−exp(−(k(x−xc))^d)) | A, xc, d, k | A > 0, k > 0 |
