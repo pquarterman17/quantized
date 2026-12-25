@@ -28,7 +28,6 @@ DROP_LINES = 4  # a wrapped title keeps ONE line (cut to its panel) before it is
 GLYPH_EM = 0.58
 MIN_TITLE_CHARS = 6
 FIT_STEP = 0.15  # the steps a crowded title shrinks by
-NO_TITLE_TIGHT = 0.99  # the fit of a crowded X axis without a title (close numbers)
 _UNKNOWN_FLOOR = 0.65  # the floor of a title whose tick numbers' size is not known
 
 
@@ -69,8 +68,6 @@ def drop_until_clear(
                 d[i] |= DROP_LINES
             elif titled or d[i] & DROP_TICKS:
                 d[i] |= DROP_TITLE
-            elif x and size[i] >= 1:  # no title: the screen tightens the numbers first
-                size[i] = NO_TITLE_TIGHT
             else:
                 d[i] = DROP_TICKS
                 size[i] = 1.0

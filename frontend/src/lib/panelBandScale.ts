@@ -267,7 +267,7 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
       if (titled && size[b.i] > floor) size[b.i] = Math.max(floor, round2(size[b.i] - FIT_STEP));
       else if (titled && (x ? f.xLines : f.yLines) > 1 && !(d[b.i] & DROP_LINES)) d[b.i] |= DROP_LINES;
       else if (titled || d[b.i] & DROP_TICKS) d[b.i] |= DROP_TITLE;
-      else if (x && size[b.i] >= 1) size[b.i] = NO_TITLE_TIGHT; // no title: the numbers still move up to their ticks first
+      else if (k === SCREEN_K && x && size[b.i] >= 1) size[b.i] = NO_TITLE_TIGHT; // screen, no title: the numbers move up to their ticks first
       else {
         d[b.i] = DROP_TICKS;
         size[b.i] = 1;
