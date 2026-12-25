@@ -423,6 +423,8 @@ def import_grid(
             for c in candidates
             if (np.count_nonzero(~np.isnan(data[:, c])) / n_rows) > 0.1
         ]
+        # Sparse date columns (once text) go last: channel numbers do not move.
+        data_idx.sort(key=lambda c: c in date_cols and dates[keep, c].mean() < 0.8)
     else:
         data_idx = [resolve_column(s, col_headers) for s in data_columns]
     if not data_idx:

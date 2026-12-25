@@ -249,7 +249,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
 - Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
-- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets import.
+- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets import. Excel import now reads a date column with blank cells as a date channel, listed after the other channels so their positions do not change.
 - Excel import names the sparse columns it leaves out; file conversion keeps text columns.
 - Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit (pipelines recorded earlier replay as before, also across the new spelling of derived units).
 - Unknown interpolation method names are refused instead of silently running another method.

@@ -94,8 +94,10 @@ def test_date_columns_with_blank_cells_keep_their_dates(tmp_path: Path, fmt: str
         fmt,
         [_num("Position", [1, 2, 3, 4, 5]), _date("t", stamps), _num("Value", [1, 2, 3, 4, 5])],
     )
-    assert as_channel.labels == ("t", "Value")
-    np.testing.assert_array_equal(as_channel.values[:, 0], want)
+    # Excel import puts a date column with many blanks after the other channels.
+    order = ("Value", "t") if fmt == "xlsx" else ("t", "Value")
+    assert as_channel.labels == order
+    np.testing.assert_array_equal(as_channel.values[:, order.index("t")], want)
 
 
 @pytest.mark.parametrize("fmt", FORMATS)
