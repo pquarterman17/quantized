@@ -117,7 +117,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
 - Enclosed area did not warn for a curve crossing itself at a sampled point.
 - B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing. A smoothing below the scatter among repeated X alone, which no curve can reach, is now refused.
-- Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and ternary figures warn when rows are rescaled from a sum other than 1 or 100.
+- Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and the ternary window and its export say when rows were rescaled from a sum other than 1 or 100.
 - Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
 - On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
 - The Q-Q statistics box on a log axis tested the raw values for normality instead of ln(value). Recheck A-D and p read from those plots.
