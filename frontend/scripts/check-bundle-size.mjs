@@ -46,9 +46,10 @@ import { fileURLToPath } from "node:url";
 /** Eager JS budget in bytes: entry + modulepreloads.
  *
  *  2026-12-24 (bundle diet slice 44, `plans/BUNDLE_HEADROOM.md`) - pin
- *  LOWERED 818,692 -> 816,042. Six modules that nothing at startup reads were
+ *  LOWERED 820,862 -> 816,042. Six modules that nothing at startup reads were
  *  written into the startup chunk; `vite.config.ts` now says they are
- *  side-effect free. Measured 818,580 -> 811,087 B (`npm ci`-fresh). The pin
+ *  side-effect free. Measured 818,580 -> 811,087 B (`npm ci`-fresh), and
+ *  812,401 B with the Action bar merged (its raise is taken back). The pin
  *  is the earlier value, not `measured + 1,024`: the room is for the branches
  *  waiting to merge.
  *

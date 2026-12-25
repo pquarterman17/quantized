@@ -4394,7 +4394,7 @@ Found with a per-import-edge reachability scan over a `--sourcemap` build (bytes
 | + `apiFitModel` (takes `fitSolverBody`) | 815,469 | -306 |
 | + `plotviewDecor` (takes `shapeMeasureFields`) | 811,087 | -4,382 |
 
-Pin 818,692 -> 816,042. First use: each module now arrives in the chunk of whatever first needs it, fetched with that chunk, so there is no extra request on a path that did not already load one. To find more: a module in the startup set that no startup module imports by name, only re-exports.
+With the Action bar (#2052) merged: 812,401 B. Pin 820,862 -> 816,042. First use: each module now arrives in the chunk of whatever first needs it, fetched with that chunk, so there is no extra request on a path that did not already load one. To find more: a module in the startup set that no startup module imports by name, only re-exports.
 
 ## What this does NOT change
 
