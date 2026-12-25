@@ -18,6 +18,14 @@ import type { HistorySnapshot } from "./historySnapshot";
 import type { AppState } from "./useApp";
 
 const expected = new WeakMap<HistorySnapshot, NavigationView>();
+/** A gesture recorded in BOTH stacks (Ctrl+Z and Previous view) is one step. The pairing lives in the lazy
+ *  ./historyPair (eager-bundle budget), which puts itself here when the first such gesture loads it. */
+export interface ViewPairing {
+  mirror: (from: HistorySnapshot, to: HistorySnapshot) => void;
+  stacks: (s: AppState, snap: HistorySnapshot, dir: "undo" | "redo") => Partial<AppState>;
+  through: (get: () => AppState, set: (p: Partial<AppState>) => void, dir: "back" | "forward") => boolean;
+}
+export const viewPairing: { current?: ViewPairing } = {};
 
 /** Mark `snap` (the snapshot a gesture just recorded): restoring it also
  *  restores its limits while the live navigation still equals `after`. */
@@ -29,6 +37,7 @@ export function markNavUndoable(snap: HistorySnapshot, after: NavigationView): v
  *  counterpart (`to`, the snapshot of the state being left). Returns `to`. */
 export function mirrorNav(from: HistorySnapshot, to: HistorySnapshot): HistorySnapshot {
   if (expected.has(from)) expected.set(to, navigationView(from.view));
+  viewPairing.current?.mirror(from, to);
   return to;
 }
 
