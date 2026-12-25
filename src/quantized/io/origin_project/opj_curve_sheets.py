@@ -14,7 +14,9 @@ names the recorded sheet in 25 of 25 such curves,
 the sheet's own preceding X column) and everything read from the columns. Only
 where the import holds every column on that sheet: otherwise nothing is
 guessed, the curve keeps the workbook binding and the figure carries a
-``curve_sheet_notes`` entry.
+``curve_sheet_notes`` entry. So it does where only the X is on another sheet
+than the curve's Y (a binding names one sheet), marked ``axis: "x"``, and where
+the column's sheet is one no dataset could be bound to (named by its place).
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ from quantized.io.origin_project.opju_plot_kinds import rowless_kind
 
 __all__ = [
     "RECORDED",
+    "RECORDED_AXIS",
     "SheetColumns",
     "bind_curve",
     "curve_sheet_columns",
@@ -48,6 +51,8 @@ __all__ = [
 
 # a curve's private key: the sheet the file records, when it could not be drawn from it
 RECORDED = "_recorded"
+# beside it, ``"x"``: it is the X column that is on that sheet, the Y is where the curve is
+RECORDED_AXIS = "_recorded_axis"
 
 _IdMap = Mapping[int, tuple[str, str]]
 # windows.py's plot-designation enum (0=Y, 3=X, ...) -- see its `_DESIGNATION`.
@@ -118,6 +123,14 @@ def curve_sheet_columns(blocks: Sequence[tuple[int, bytes]]) -> SheetColumns:
         ]
         for object_id in sheet.object_ids:
             keys[object_id] = name
+    # A later window sheet no dataset sheet was bound to: its columns are still not on sheet 1,
+    # which a curve on them would silently be drawn from. Named by its place; never `held`.
+    placed = {id(sheet) for sheet in bound.values()}
+    for window, found in sheets.items():
+        for position, sheet in enumerate(found[1:], start=2):
+            if id(sheet) not in placed:
+                for object_id in sheet.object_ids:
+                    keys.setdefault(object_id, f"sheet {position} of {window}")
     held = frozenset(
         (renamed.get(parsed[1], parsed[1]), h.name.partition("@")[0].rpartition("_")[2])
         for h in good
@@ -137,6 +150,8 @@ def layer_sheet_notes(curves: Sequence[dict[str, object]]) -> list[dict[str, str
         if recorded is None:
             continue
         note = {k: str(curve.get(k)) for k in ("book", "x", "y")} | {"recorded": str(recorded)}
+        if axis := curve.pop(RECORDED_AXIS, None):
+            note["axis"] = str(axis)
         if note not in notes:
             notes.append(note)
     return notes
@@ -210,16 +225,23 @@ def bind_curve(
     x_columns: Mapping[str, str],
     col_order: Mapping[str, list[tuple[str, int]]] | None,
     sheets: SheetColumns | None = None,
-) -> tuple[str, str, str | None, str, bool, Mapping[str, list[tuple[str, int]]] | None, str]:
+) -> tuple[
+    str, str, str | None, str, bool, Mapping[str, list[tuple[str, int]]] | None, dict[str, str]
+]:
     """``(book, column, x, why the record's X is unusable, x recorded, the column order used,
-    the recorded sheet the curve could NOT be drawn from)`` of one curve anchor."""
+    the private marks of a curve that could NOT be drawn from a recorded sheet)`` of one anchor."""
     bound = _bind(record, cid, id_map, x_columns, col_order)
     book = bound[0]
-    elsewhere = sheets.keys.get(cid, book) if sheets is not None and book else book
-    if sheets is None or elsewhere == book:
-        return (*bound, col_order, "")
+    if sheets is None or not book:
+        return (*bound, col_order, {})
+    elsewhere = sheets.keys.get(cid, book)
+    if elsewhere == book:  # the Y is where the binding says; is the record's X?
+        xid = field_x_id(record_field(record)) if bound[4] else None
+        x_sheet = sheets.keys.get(xid, book) if xid is not None else book
+        marks = {RECORDED: x_sheet, RECORDED_AXIS: "x"} if x_sheet != book else {}
+        return (*bound, col_order, marks)
     if view := sheets.view(cid, id_map):
         moved = _bind(record, cid, view[0], {}, view[1])
         if moved[2] is not None and not moved[3] and (elsewhere, moved[2]) in sheets.held:
-            return (*moved, view[1], "")
-    return (*bound, col_order, elsewhere)
+            return (*moved, view[1], {})
+    return (*bound, col_order, {RECORDED: elsewhere})

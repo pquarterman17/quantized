@@ -141,6 +141,11 @@ sheet, not only a workbook (`opj_curve_sheets`). The rule (`bind_curve`):
   nothing is guessed: the workbook binding stays and the figure keeps a
   `curve_sheet_notes` entry. So does a record X that lies on another sheet.
 
+A curve also keeps its binding with a note where only the record's X is on
+another sheet than its Y (`axis: "x"`: a binding names one sheet), and where
+its column's sheet has no dataset bound to it (`sheet N of Book`, by its place
+in the window). Neither case occurs in the corpus.
+
 **Oracle.** Origin over COM, every data plot of 72 corpus `.opj` (dataset name,
 `range -wx` / `range -w` of each plot), 1,658 drawn curves:
 

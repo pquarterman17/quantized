@@ -3,71 +3,71 @@
     {
       "kind": "curve_gained",
       "contains": "@",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "curve_lost",
       "contains": "X=A Y=B",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "fidelity_omissions_changed",
       "contains": "curve_sheet_mismatch",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "project_omissions_changed",
       "contains": "curve_sheet_mismatch",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     }
   ],
   "public:gh_KDE_labplot/tests/import_export/Project/data/strings_testing.opj": [
     {
       "kind": "curve_gained",
       "contains": "NLFit1@2",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "curve_lost",
       "contains": "NLFit1",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "fidelity_omissions_changed",
       "contains": "curve_sheet_mismatch",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "project_omissions_changed",
       "contains": "curve_sheet_mismatch",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     }
   ],
   "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/DO.opj": [
     {
       "kind": "curve_gained",
       "contains": "Book1@6",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "curve_lost",
       "contains": "Book1 X=A",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "fidelity_omissions_changed",
       "contains": "curve_sheet_mismatch",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "project_omissions_changed",
       "contains": "curve_sheet_mismatch",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     },
     {
       "kind": "omission_removed",
       "contains": "error_bar_plot",
-      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Origin over COM plots the new book for every curve here (25 of 25); screen and export pictures of the 9 graphs match Origin's."
+      "reason": "Owner decision 2026-12-24 (F-1550): an .opj curve is drawn from the sheet the file records. Checked over COM: the bound columns are the ones Origin plots, equal to Origin's cells over every row (25 of 25 curves)."
     }
   ]
 }

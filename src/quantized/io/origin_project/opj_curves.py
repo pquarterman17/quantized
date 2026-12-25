@@ -133,7 +133,7 @@ from collections.abc import Sequence
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
 from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
-from quantized.io.origin_project.opj_curve_sheets import RECORDED, SheetColumns, bind_curve
+from quantized.io.origin_project.opj_curve_sheets import SheetColumns, bind_curve
 from quantized.io.origin_project.opj_plot3d import plot_3d_reason
 from quantized.io.origin_project.opj_row_numbered import (
     X_NOT_RESOLVED,
@@ -396,7 +396,7 @@ def extract_curves(
         if npayload[:8] != _DATAPLOT_MAGIC:
             continue
         cid = struct.unpack_from("<H", payload, 4)[0]
-        book, col, x, x_reason, recorded, order, elsewhere = bind_curve(
+        book, col, x, x_reason, recorded, order, marks = bind_curve(
             payload, cid, id_map, x_columns, col_order, sheets
         )
         # A real plot (anchor + DataPlot) whose binding does not resolve stays
@@ -416,8 +416,7 @@ def extract_curves(
         if recorded:
             curve["xRecorded"] = True  # the record names the X: it wins (A2)
         drawn = {**curve, **style_fields(payload), **_plot_type(payload)}
-        if elsewhere:
-            drawn[RECORDED] = elsewhere
+        drawn.update(marks)  # opj_curve_sheets.layer_sheet_notes takes them off
         out.append(with_drop_lines(drawn, payload))
         records.append(payload)
         cids.append(cid)

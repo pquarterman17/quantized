@@ -136,6 +136,25 @@ def test_nothing_is_guessed_where_the_sheet_cannot_be_drawn(
     assert "notes" not in assessed["fidelity"]
 
 
+def test_a_record_x_on_another_sheet_than_the_y_is_noted() -> None:
+    # Y is B on sheet 1 (id 2), the record's X is A of sheet 2 (id 11): a binding names one sheet
+    (fig,) = extract_figures(_project(2, record_x=11))
+    assert _bound(fig) == [("Book1", "A", "B")]
+    assert "_recorded" not in fig["curves"][0] and "_recorded_axis" not in fig["curves"][0]
+    note = {"book": "Book1", "x": "A", "y": "B", "recorded": "Book1@2", "axis": "x"}
+    assert fig["curve_sheet_notes"] == [note]
+
+
+def test_a_curve_on_a_sheet_that_cannot_be_placed_is_noted() -> None:
+    # Sheet 2 is in the window but no dataset is on it, so it has no sheet id
+    windows = window_header("Book1") + _sheet("Sheet1", 1) + _sheet("Sheet2", 11)
+    graph = window_header("Graph1") + _layer() + _curve(12)
+    (fig,) = extract_figures(project(_xy("", 1), windows + graph))
+    assert _bound(fig) == [("Book1", "A", "B")]
+    note = {"book": "Book1", "x": "A", "y": "B", "recorded": "sheet 2 of Book1"}
+    assert fig["curve_sheet_notes"] == [note]
+
+
 def test_curves_on_the_first_sheet_are_untouched() -> None:
     (fig,) = extract_figures(_project(2))
     assert _bound(fig) == [("Book1", "A", "B")] and "curve_sheet_notes" not in fig
