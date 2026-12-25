@@ -1,4 +1,4 @@
-// Math extras — view. A draggable ToolWindow with eight jobs: the area a curve
+// Area, interpolation and solver — view. A draggable ToolWindow with eight jobs: the area a curve
 // encloses, the surface area of a map, resampling a curve by arc length,
 // B-spline resampling, interpolating 2-D / 3-D data onto chosen points, 2-D
 // correlation of two maps, solving f(x) = 0 in a bracket and minimising over a
@@ -21,7 +21,7 @@ function MathExtrasBody() {
   const needsData = m.input !== "none";
   const makes = m.mode !== "polygon-area" && m.mode !== "surface-area" && m.input !== "none";
   return (
-    <ToolWindow id="math-extras" title="Math extras" width={360} onClose={() => hide("math-extras")}>
+    <ToolWindow id="math-extras" title="Area, interpolation and solver" width={360} onClose={() => hide("math-extras")}>
       <ReopenBanner tool="math-extras" />
       {m.seedNote && <div className="qzk-helptext" role="alert" style={{ marginBottom: 8, color: "var(--warn)" }}>{m.seedNote}</div>}
       <label className="qzk-field-lbl">Job</label>
@@ -63,7 +63,7 @@ function MathExtrasBody() {
   );
 }
 
-/** Remounts the body for each "Open in Math extras" session (it seeds once, at mount). */
+/** Remounts the body for each "Open in Area, interpolation and solver" session (it seeds once, at mount). */
 export default function MathExtrasPanel() {
   return <MathExtrasBody key={useReopenScope("math-extras")} />;
 }

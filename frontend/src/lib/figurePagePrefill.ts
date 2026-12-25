@@ -1,4 +1,4 @@
-// Plot > Multi-panel export… used to open on an empty grid even with a plot window in front, so a
+// Plot > Multi-panel figure… used to open on an empty grid even with a plot window in front, so a
 // one-file two-panel figure took a source click first (acceptance pass 6 usability 3, pass 7 usability 5).
 // A panel is a whole plot WINDOW and one window fills one slot (`assignSlot` moves, never copies), so a
 // second panel from the same file needs a second window: `duplicateWindow` makes it ("Add this plot

@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node node_modules/@typescript/native/bin/tsc -b && vite build && node scripts/check-bundle-size.mjs",
+    "build": "node node_modules/@typescript/native/bin/tsc -b && node node_modules/@typescript/native/bin/tsc -p e2e/tsconfig.json && vite build && node scripts/check-bundle-size.mjs",
     "preview": "vite preview",
     "typecheck": "node node_modules/@typescript/native/bin/tsc -b --noEmit",
     "api:types": "openapi-typescript api/openapi.json -o src/lib/api/schema.d.ts --default-non-nullable false",
-    "lint": "node --max-old-space-size=10240 node_modules/eslint/bin/eslint.js --max-warnings=0 src public/loading.js public/theme-boot.js",
+    "lint": "node --max-old-space-size=10240 node_modules/eslint/bin/eslint.js --max-warnings=0 src e2e public/loading.js public/theme-boot.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --config=e2e/playwright.config.ts"

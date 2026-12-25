@@ -35,7 +35,7 @@ diraculator      # just the materials calculators
 | [[Analysis Tools|Analysis-Tools]] | Peaks, baselines, XRD/RSM, reflectivity, magnetometry, signal processing, statistics |
 | [[Figures & Publication|Figures-and-Publication]] | Figure documents, Publication Preview, Figure Page, vector export, rich-text labels |
 | [[Origin Interop|Origin-Interop]] | Reading/writing `.opj`/`.opju`, `qz convert`, `.ogs`, templates, COM bridge |
-| [[Workspaces & Reproducibility|Workspaces-and-Reproducibility]] | `.dwk` files, pipelines, recalculation, macros, templates, batch |
+| [[Projects & Reproducibility|Workspaces-and-Reproducibility]] | `.dwk` files, pipelines, recalculation, macros, templates, batch |
 | [[DiraCulator]] | The materials calculators, in-app and standalone |
 | [[Keyboard Shortcuts|Keyboard-Shortcuts]] | Every key, by area |
 | [[Tutorials]] | Worked end-to-end workflows |

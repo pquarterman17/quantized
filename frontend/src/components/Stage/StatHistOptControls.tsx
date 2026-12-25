@@ -52,7 +52,7 @@ export default function StatHistOptControls({ st }: { st: StatStageState }) {
           refusal={countRefusal} onValue={size("count")}
         />
       </Picker>
-      <Picker label="begin" title="The left edge of the first bin (blank: the smallest value); values outside begin and end are left out and counted under the plot">
+      <Picker label="begin" title="The left edge of the first bin (blank: the smallest value); values outside begin and end are left out and counted under the graph">
         <StatOptionField
           value={f?.begin} disabled={!f} label="histogram bin begin" placeholder={first === undefined ? undefined : short(first)}
           refusal={(n) => beginRefusal(n, f?.end)} onValue={edge("begin")}

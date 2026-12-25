@@ -112,7 +112,7 @@ test("Alt+double-click, right-click > Properties… and More… open the popup",
   await expect(dialog).toBeHidden();
 
   await page.mouse.click(yTitle.x, yTitle.y, { button: "right" });
-  await page.getByRole("menuitem", { name: "Properties…" }).click();
+  await page.getByRole("menuitem", { name: "Format axis…" }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -242,7 +242,7 @@ test("a multi-panel Origin page: a page label is typed in place", async ({ page 
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-page-label]").filter({ hasText: "(c) RMSE" })).toHaveCount(1);
   await shot(page, "page-label-committed");
-  // "Export page…" refuses THIS page (its (a) panel is a pie the export cannot draw), so the export is checked on the X-Y plot above.
-  await runPaletteCommand(page, "Export page…");
+  // "Export imported Origin page…" refuses THIS page (its (a) panel is a pie the export cannot draw), so the export is checked on the X-Y plot above.
+  await runPaletteCommand(page, "Export imported Origin page…");
   await expect(page.locator(".qzk-toast", { hasText: "export page" })).toBeVisible();
 });

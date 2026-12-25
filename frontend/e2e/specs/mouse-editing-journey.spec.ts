@@ -11,7 +11,7 @@
 //     SHAPE through the canvas right-click context menu (direct
 //     manipulation on `.u-over`). This spec still touches color and width —
 //     the plan's checklist requires them — but through the OTHER surface
-//     the plan names, "properties": the curve's Plot details popup (item 50:
+//     the plan names, "properties": the curve's Format curves popup (item 50:
 //     the popup is the only curve editor), not a second click on the same
 //     swatch button.
 //   - `axis-title-limits.spec.ts` already exercises the X axis label
@@ -130,7 +130,7 @@ test("line/scatter, color, width, errors, scale, limits, legend, and label edits
   });
   await expect(page.locator(".qzk-stage .u-over")).toBeVisible();
 
-  // ── Line/scatter mode, width, color — the curve's Plot details popup
+  // ── Line/scatter mode, width, color — the curve's Format curves popup
   //    (plan item 50: the popup is the only curve editor; the panel's
   //    Selection section offers Edit…). curve-restyle.spec.ts covers the
   //    right-click route to the same store fields. Apply commits the draft. ──
@@ -190,7 +190,7 @@ test("line/scatter, color, width, errors, scale, limits, legend, and label edits
   const legendRow0 = page.locator(".qzk-stage .qzk-legend .it").first();
   await expect(legendRow0).toContainText("Signal (V)");
   const hiddenBefore = await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { hiddenChannels: number[] } } } }).__qz.useApp.getState().hiddenChannels);
-  await legendRow0.locator(".qzk-legend-label").dblclick(); // the label renames; the swatch opens Plot details
+  await legendRow0.locator(".qzk-legend-label").dblclick(); // the label renames; the swatch opens Format curves
   const legendInput = page.getByTestId("inplace-text-input"); // the in-place box (Origin model)
   await expect(legendInput).toBeVisible();
   await legendInput.fill("Renamed Signal");
@@ -205,9 +205,9 @@ test("line/scatter, color, width, errors, scale, limits, legend, and label edits
   expect(await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { hiddenChannels: number[] } } } }).__qz.useApp.getState().hiddenChannels)).toEqual(hiddenBefore);
 
   // ── Save through the real File menu (same path A3/A4 use) ──────────────
-  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
-  await page.getByText("Save editable figure", { exact: true }).click();
+  await page.locator(".qzk-menubar").getByText("Plot", { exact: true }).click();
+  await page.getByRole("menuitem", { name: "Templates", exact: true }).hover();
+  await page.getByText("Save figure", { exact: true }).click();
 
   const saved = await page.evaluate(() =>
     JSON.stringify(

@@ -1,4 +1,4 @@
-// Quick Convert: the line under the list once a run has finished (or failed), and
+// Convert files: the line under the list once a run has finished (or failed), and
 // the progress line while it runs. Announced politely; failures are alerts.
 
 import type { JobView } from "./useConvertJob";

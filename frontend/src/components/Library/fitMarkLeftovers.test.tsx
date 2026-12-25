@@ -164,7 +164,7 @@ describe("a fit that recorded no rows", () => {
     expect(s().staleFits).toEqual(["d"]);
   });
 
-  it("a recipe with no channels (it reads the live plot selection) cannot be proven: every edit keeps the mark", async () => {
+  it("a recipe with no channels (it reads the live graph selection) cannot be proven: every edit keeps the mark", async () => {
     const legacy: FitSpec = { model: "linear", params: PARAMS_ALL, fittedAt: "2026-12-02T00:00:00Z" };
     load([base(legacy)]);
     act(() => s().setCellValue("d", 19, 1, 99));

@@ -45,7 +45,7 @@ export function outputLayoutVerdict(
     windows: windows.map((w) => ({ title: w.title, view: plotWindowView(w) })),
     layerHolders: [
       ...s.plotWindows.map((w) => ({ name: w.title, layers: plotWindowView(w).layers })),
-      { name: "the active plot", layers: s.layers },
+      { name: "the active graph", layers: s.layers },
       ...s.editableFigures.map((d) => ({ name: d.name, layers: d.plot.view.layers })),
     ],
     live: active ? { name: active.name, view: s } : null,

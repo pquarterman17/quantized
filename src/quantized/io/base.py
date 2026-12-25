@@ -5,7 +5,6 @@ Ports of the MATLAB helpers parseColHeader + resolveColumnShorthand.
 
 from __future__ import annotations
 
-import re
 import zipfile
 import zlib
 from collections.abc import Mapping, Sequence
@@ -22,6 +21,7 @@ __all__ = [
     "read_head",
     "read_text",
     "resolve_column",
+    "split_trailing_unit",
 ]
 
 NO_COLUMN = -1
@@ -40,8 +40,6 @@ CORRUPT_ARCHIVE_ERRORS: tuple[type[Exception], ...] = (
     NotImplementedError,
     SyntaxError,
 )
-
-_HEADER_UNIT_RE = re.compile(r"^(.+?)\s*\(([^)]+)\)\s*$")
 
 _UTF8_BOM = b"\xef\xbb\xbf"
 _UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
@@ -166,6 +164,26 @@ def read_head(path: str | Path, nbytes: int = 65536, *, encoding: str = "latin-1
     return raw.decode(encoding, errors="replace")
 
 
+def split_trailing_unit(text: str, opener: str = "(", closer: str = ")") -> tuple[str, str] | None:
+    r"""``(name, unit)`` of a trailing ``name (unit)``, both unstripped, else ``None``.
+
+    Matches exactly what ``^(.+?)\s*\(([^)]+)\)\s*$`` matched (square brackets
+    likewise), in one pass: that pattern backtracks quadratically on a long cell.
+    """
+    body = text.rstrip()
+    if not body.endswith(closer):
+        return None
+    last = len(body) - 1
+    start = body.find(opener, max(body.rfind(closer, 0, last) + 1, 1), last - 1)
+    if start < 0:
+        return None
+    end = start
+    while end > 1 and body[end - 1].isspace():
+        end -= 1
+    name = body[:end]
+    return None if "\n" in name else (name, body[start + 1 : last])
+
+
 def parse_col_header(raw: str) -> tuple[str, str]:
     """Split ``'Magnetic Field (Oe)'`` -> ``('Magnetic Field', 'Oe')``.
 
@@ -174,9 +192,9 @@ def parse_col_header(raw: str) -> tuple[str, str]:
     name = raw.strip()
     if not name:
         return "", ""
-    match = _HEADER_UNIT_RE.match(name)
-    if match:
-        return match.group(1).strip(), match.group(2).strip()
+    split = split_trailing_unit(name)
+    if split:
+        return split[0].strip(), split[1].strip()
     return name, ""
 
 

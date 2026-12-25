@@ -93,8 +93,8 @@ export default function WindowTitleButtons({ win }: { win: PlotWindow }) {
         <button
           type="button"
           className="qzk-plotwin-save"
-          title={figureDirty ? "Save editable figure (unsaved changes)" : "Editable figure is saved"}
-          aria-label={figureDirty ? "Save editable figure (unsaved changes)" : "Save editable figure"}
+          title={figureDirty ? "Save figure (unsaved changes)" : "Editable figure is saved"}
+          aria-label={figureDirty ? "Save figure (unsaved changes)" : "Save figure"}
           data-state={figureDirty ? "dirty" : "saved"}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => saveFigure(win.id)}
@@ -106,7 +106,7 @@ export default function WindowTitleButtons({ win }: { win: PlotWindow }) {
         <ContextMenu
           x={rebindMenu.x}
           y={rebindMenu.y}
-          help={{ label: "window data", query: "plot window" }}
+          help={{ label: "window data", query: "graph window" }}
           onClose={() => setRebindMenu(null)}
           items={datasets.map((d) => ({
             label: d.name,

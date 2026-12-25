@@ -189,7 +189,7 @@ describe("outside the window: both actions stay enabled and replay on exactly th
     delete parameters[X_RANGE_ROWS_PARAM];
     useApp.getState().toggleRowExcluded("d1", 2); // outside the window
     render(<Dialog result={{ ...result, parameters }} />);
-    expectBothRefused("exclusions, Data Filter");
+    expectBothRefused("exclusions, filter");
   });
 });
 

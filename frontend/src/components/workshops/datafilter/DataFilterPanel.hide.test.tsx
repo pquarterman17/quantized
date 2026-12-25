@@ -20,19 +20,19 @@ beforeEach(() => {
   useApp.setState({ datasets: [{ id: "d1", name: "run.dat", data: DATA }], activeId: "d1", dataFilterOpen: true, history: [], future: [] });
 });
 
-describe("hide filtered rows on the plot", () => {
+describe("hide filtered rows on the graph", () => {
   it("is disabled, with the reason, until a filter is set; off by default", () => {
     render(<DataFilterPanel />);
-    const box = screen.getByLabelText("Hide filtered rows on the plot") as HTMLInputElement;
+    const box = screen.getByLabelText("Hide filtered rows on the graph") as HTMLInputElement;
     expect(box.disabled).toBe(true);
     expect(box.checked).toBe(false);
     expect(ds().filterHide).toBeUndefined();
   });
 
-  it("ticking it hides the filtered rows from the plot only, in one undo step; clearing the filter resets it", () => {
+  it("ticking it hides the filtered rows from the graph only, in one undo step; clearing the filter resets it", () => {
     useApp.getState().setDatasetFilter("d1", [{ col: 0, kind: "range", min: 15, max: 35 }]);
     render(<DataFilterPanel />);
-    const box = screen.getByLabelText("Hide filtered rows on the plot") as HTMLInputElement;
+    const box = screen.getByLabelText("Hide filtered rows on the graph") as HTMLInputElement;
     expect(box.disabled).toBe(false);
     expect([...hiddenOnPlot(ds())]).toEqual([]);
     fireEvent.click(box);

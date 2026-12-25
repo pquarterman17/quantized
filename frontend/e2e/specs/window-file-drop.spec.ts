@@ -40,7 +40,7 @@ test("the empty-project card is vertically centred in the stage", async ({ page 
   expect(gaps.top).toBeGreaterThan(40);
 });
 
-test("a file dropped on the empty stage and then on the plot is imported with no navigation @core", async ({ page }) => {
+test("a file dropped on the empty stage and then on the graph is imported with no navigation @core", async ({ page }) => {
   // Forced order (BUG-035): the drop handler's chunk arrives only after the empty stage has painted.
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));

@@ -201,7 +201,7 @@ describe("through the real entry points", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("a curve: Edit… opens Plot details; Apply recolours it, Cancel does not", async () => {
+  it("a curve: Edit… opens Format curves; Apply recolours it, Cancel does not", async () => {
     render(
       <>
         <Inspector />
@@ -210,12 +210,12 @@ describe("through the real entry points", () => {
     );
     fireEvent.change(screen.getByLabelText("Select plot object"), { target: { value: "series:1" } });
     fireEvent.click(edit());
-    let dlg = await screen.findByRole("dialog", { name: "Plot details" });
+    let dlg = await screen.findByRole("dialog", { name: "Format curves" });
     fireEvent.click(within(dlg).getByRole("button", { name: "Black" }));
     fireEvent.click(within(dlg).getByRole("button", { name: "Cancel" }));
     expect(st().seriesStyles[1]?.color).toBeUndefined();
     fireEvent.click(edit());
-    dlg = await screen.findByRole("dialog", { name: "Plot details" });
+    dlg = await screen.findByRole("dialog", { name: "Format curves" });
     fireEvent.click(within(dlg).getByRole("button", { name: "Black" }));
     fireEvent.click(within(dlg).getByRole("button", { name: "Apply" }));
     expect(st().seriesStyles[1]?.color).toBeDefined();

@@ -37,7 +37,7 @@ beforeEach(() => {
   });
 });
 
-describe("Analysis Center search spans every tool and saved result", () => {
+describe("All analyses search spans every tool and saved result", () => {
   it("keeps Recommended as the empty-query landing view", () => {
     mount();
     expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Recommended");

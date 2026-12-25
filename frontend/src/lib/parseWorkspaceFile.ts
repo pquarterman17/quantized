@@ -67,7 +67,7 @@ export function parseWorkspaceFile(file: File, viewport: ViewportSize, signal?: 
     };
     worker.onerror = (e: ErrorEvent) => {
       worker.terminate();
-      reject(new Error(e.message || "workspace parse failed"));
+      reject(new Error(e.message || "project parse failed"));
     };
     // Cancel (lib/openWorkspaceRun.ts): stop the parse itself, not just the wait.
     signal?.addEventListener("abort", () => {

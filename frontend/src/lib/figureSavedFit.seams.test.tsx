@@ -47,7 +47,7 @@ beforeEach(() => {
 
 async function sendSaved(): Promise<FigureSpec | null> {
   const run = runSendEditableFigureToReport(useApp.getState, "fig-1");
-  await vi.waitFor(() => expect(useParamDialog.getState().title).toBe("Send figure to report"));
+  await vi.waitFor(() => expect(useParamDialog.getState().title).toBe("Add figure to report"));
   const { resolve, fields, close } = useParamDialog.getState();
   close();
   resolve!({ ...Object.fromEntries(fields.map((f) => [f.key, f.default])), target: NEW_REPORT });

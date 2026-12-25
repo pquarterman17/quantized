@@ -61,11 +61,11 @@ beforeEach(() => {
 });
 
 describe("side panels", () => {
-  it("1280 px: the Inspector is a strip, the Library a column; 1000 px: both strips; 1600 px: both columns", async () => {
+  it("1280 px: the Format panel is a strip, the Library a column; 1000 px: both strips; 1600 px: both columns", async () => {
     setWidth(1280);
     render(<App />);
     expect(classes()).toEqual(["rc"]);
-    expect(await screen.findByRole("navigation", { name: "Inspector strip" })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: "Format panel strip" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Library strip" })).toBeNull();
     setWidth(1000);
     expect(classes()).toEqual(["lc", "rc"]);
@@ -77,7 +77,7 @@ describe("side panels", () => {
     expect(screen.queryByRole("navigation", { name: /strip/ })).toBeNull();
   });
 
-  it("a strip icon drops the Inspector over the plot; Esc closes it; the grid classes other than .ro never change", async () => {
+  it("a strip icon drops the Format panel over the graph; Esc closes it; the grid classes other than .ro never change", async () => {
     setWidth(1280);
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Axes" }));
@@ -88,7 +88,7 @@ describe("side panels", () => {
     await waitFor(() => expect(classes()).toEqual(["rc"]));
   });
 
-  it("a press on the plot closes the drop-over; a press inside it, or the strip, does not", async () => {
+  it("a press on the graph closes the drop-over; a press inside it, or the strip, does not", async () => {
     setWidth(1280);
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Axes" }));
@@ -114,7 +114,7 @@ describe("side panels", () => {
     setWidth(1280);
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Axes" }));
-    fireEvent.click(screen.getByRole("button", { name: "Dock the Inspector" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dock the Format panel" }));
     expect(classes()).toEqual([]);
     expect(panelPrefsSlot.load().right).toBe("docked");
     setWidth(1000);
@@ -131,7 +131,7 @@ describe("side panels", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Filter library")));
   });
 
-  it("Ctrl+B toggles the Library and Ctrl+Alt+B the Inspector", () => {
+  it("Ctrl+B toggles the Library and Ctrl+Alt+B the Format panel", () => {
     setWidth(1600);
     usePlotSelection.setState({ sel: { kind: "legend" } });
     render(<App />);
@@ -143,11 +143,11 @@ describe("side panels", () => {
     expect(classes()).toEqual(["rc"]);
   });
 
-  it("a docked analysis window or the window layout leaves no Inspector strip", () => {
+  it("a docked analysis window or the window layout leaves no Format panel strip", () => {
     setWidth(1280);
     useApp.setState({ layoutMode: "windows" });
     render(<App />);
-    expect(screen.queryByRole("navigation", { name: "Inspector strip" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Format panel strip" })).toBeNull();
     expect(main().className).toContain("wl");
   });
 });

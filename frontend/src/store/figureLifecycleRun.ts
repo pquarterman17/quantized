@@ -135,7 +135,7 @@ export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLi
         const document = session.draft;
         const problem = figurePublicationSourceUnavailable(document, state.datasets);
         if (problem) {
-          const msg = `cannot save editable figure "${document.name}": ${problem}`;
+          const msg = `cannot save figure "${document.name}": ${problem}`;
           toast(msg, "danger");
           set({ status: msg });
           return false;
@@ -201,7 +201,7 @@ export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLi
           // reopen) instead of leaving only a status line to explain why
           // Apply keeps silently failing.
           toast(
-            "the plot changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+            "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
             "danger",
           );
           set({

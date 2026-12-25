@@ -71,6 +71,8 @@ export interface BaselineState {
   baseline: (number | null)[] | null;
   busy: boolean;
   error: string | null;
+  /** The shown estimate's own warning (a reduced-rank region fit). */
+  warning: string | null;
   /** Anchor method (#2): the picked (x, y) anchors, in click order. */
   anchors: [number, number][];
   /** Plotted channels the next estimate will use. */
@@ -217,7 +219,7 @@ export function useBaseline(): BaselineState {
   async function compute(): Promise<void> {
     if (!active) return;
     if (method === "anchor" && anchors.length < 2) {
-      setHint("place at least 2 anchors on the plot");
+      setHint("place at least 2 anchors on the graph");
       return;
     }
     setError(null);
@@ -470,6 +472,7 @@ export function useBaseline(): BaselineState {
     busy,
     fromResult: seeded !== null,
     estimating: preview.running,
+    warning: shown?.warnings?.[0] ?? null,
     error: error ?? range.replayBlock ?? (fresh ? null : hint) ?? (preview.error || null),
     anchors,
     binding,

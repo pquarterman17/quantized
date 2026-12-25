@@ -67,7 +67,7 @@ test("Average multiple curves: two datasets -> one linked mean/SD/SEM/N dataset,
   await dropFileOnto(page, library, fixturePath("dataset-b.csv"));
   await waitForDatasetCount(page, 2);
 
-  await runPaletteCommand(page, "Average multiple curves…");
+  await runPaletteCommand(page, "Average curves…");
   await expect(page.getByRole("radio", { name: "Average N" })).toBeChecked();
 
   // Pick both datasets (the panel seeds from the Library selection, which a

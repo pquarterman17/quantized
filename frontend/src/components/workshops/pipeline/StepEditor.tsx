@@ -40,7 +40,7 @@ export default function StepEditor({
             <div className="qzk-ds-meta" style={faint}>
               {typeof step.params.op === "string" && IN_PLACE_OPS.has(step.params.op)
                 ? "Edits the current dataset in place (a metadata factor column, or its metadata); later steps continue on it."
-                : "Derives a new dataset from the current one; later steps continue on it, and a second input must still be in this workspace."}
+                : "Derives a new dataset from the current one; later steps continue on it, and a second input must still be in this project."}
             </div>
             <Suspense fallback={null}>
               <TransformStepEditor step={step} onApply={onParams} />

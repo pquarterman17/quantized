@@ -25,7 +25,7 @@ import { inspectorShown, toggleInspector } from "../store/inspectorToggle";
 
 function signal(id: string, op: string, label: string, description: string, keywords: string, s: StoreGet): Action {
   // The Normalize rows have a menu home (Analyze > Normalize); the rest stay search-only.
-  const normalize = id.startsWith("normalize-");
+  const normalize = id.startsWith("normalize");
   return {
     id: `signal-${id}`,
     group: "Analyze",
@@ -33,7 +33,7 @@ function signal(id: string, op: string, label: string, description: string, keyw
     label,
     description,
     keywords,
-    paletteOnly: !normalize,
+    paletteOnly: true,
     run: () => {
       useSignalOperationSeed.getState().request(op);
       s().setSignalProcessingOpen(true);
@@ -49,6 +49,7 @@ function exportAs(id: string, fmt: string, label: string, description: string, k
     label,
     description,
     keywords,
+    paletteOnly: true,
     // M1: the menu disables this while a Plots2 / polar-map view is shown (menuAvailability.ts); a
     // shortcut or the palette still arrives, and runExportFigureCommand refuses before its dialog.
     run: () =>
@@ -64,6 +65,7 @@ function axisScale(id: string, axis: "x" | "y", scale: "linear" | "log", s: Stor
   const log = scale === "log";
   return {
     id: `scale-${id}`,
+    paletteOnly: true, // the Axes radio groups stand for these in the menu
     group: "Plot",
     section: "Axes",
     label: `${log ? "Log" : "Linear"} ${A} scale`,
@@ -88,25 +90,37 @@ function axisScale(id: string, axis: "x" | "y", scale: "linear" | "log", s: Stor
 /** The palette-only deep-link commands, built against the live store handle. */
 export function buildDiscoveryCommands(s: StoreGet): Action[] {
   return [
-    signal("normalize-peak", "normalize-peak", "Normalize · peak = 1", "Divide the selected signal by its maximum so the tallest point is 1, with a live preview.", "normalise scale unit height maximum", s),
-    signal("normalize-range", "normalize-range", "Normalize · 0–1", "Rescale the selected signal so its minimum is 0 and its maximum is 1, with a live preview.", "normalise min max rescale unit range", s),
-    signal("normalize-zscore", "normalize-zscore", "Normalize · Z-score", "Subtract the mean and divide by the standard deviation, with a live preview.", "normalise standardize standard score mean sd", s),
-    signal("normalize-area", "normalize-area", "Normalize · area = 1", "Scale the selected signal so the area under it is 1, with a live preview.", "normalise integral unit area", s),
-    signal("normalize-reference", "normalize-reference", "Normalize · reference", "Divide the selected signal by a reference value or X range, with a live preview.", "normalise divide reference level", s),
-    signal("derivative", "derivative-first", "Derivative · dY/dX", "Differentiate the selected signal with respect to X, with a live preview.", "differentiate slope gradient rate of change dydx", s),
-    signal("derivative-2", "derivative-second", "Derivative · d²Y/dX²", "Take the second derivative of the selected signal with respect to X, with a live preview.", "differentiate second curvature d2y", s),
-    signal("derivative-log", "log-derivative", "Derivative · dlog(Y)/dlog(X)", "Take the logarithmic derivative, the local power-law exponent, with a live preview.", "differentiate log slope exponent power law", s),
-    signal("integrate", "integral", "Integrate · cumulative ∫Y dx", "Integrate the selected signal cumulatively over X, with a live preview.", "integral area under curve cumulative trapezoid antiderivative", s),
+    signal("normalize", "normalize-peak", "Normalize…", "Normalize the selected signal: to its peak, its range, its Z-score, its area or a reference.", "normalize normalise scale", s),
+    signal("normalize-peak", "normalize-peak", "Normalize · peak = 1…", "Divide the selected signal by its maximum so the tallest point is 1, with a live preview.", "normalise scale unit height maximum", s),
+    signal("normalize-range", "normalize-range", "Normalize · 0–1…", "Rescale the selected signal so its minimum is 0 and its maximum is 1, with a live preview.", "normalise min max rescale unit range", s),
+    signal("normalize-zscore", "normalize-zscore", "Normalize · Z-score…", "Subtract the mean and divide by the standard deviation, with a live preview.", "normalise standardize standard score mean sd", s),
+    signal("normalize-area", "normalize-area", "Normalize · area = 1…", "Scale the selected signal so the area under it is 1, with a live preview.", "normalise integral unit area", s),
+    signal("normalize-reference", "normalize-reference", "Normalize · reference…", "Divide the selected signal by a reference value or X range, with a live preview.", "normalise divide reference level", s),
+    signal("derivative", "derivative-first", "Derivative · dY/dX…", "Differentiate the selected signal with respect to X, with a live preview.", "differentiate slope gradient rate of change dydx", s),
+    signal("derivative-2", "derivative-second", "Derivative · d²Y/dX²…", "Take the second derivative of the selected signal with respect to X, with a live preview.", "differentiate second curvature d2y", s),
+    signal("derivative-log", "log-derivative", "Derivative · dlog(Y)/dlog(X)…", "Take the logarithmic derivative, the local power-law exponent, with a live preview.", "differentiate log slope exponent power law", s),
+    signal("integrate", "integral", "Integrate · cumulative ∫Y dx…", "Integrate the selected signal cumulatively over X, with a live preview.", "integral area under curve cumulative trapezoid antiderivative", s),
     signal("smooth", "smooth", "Smooth…", "Smooth noise with a Savitzky–Golay, moving-average or Gaussian window, with a live preview.", "savitzky golay moving average gaussian denoise noise filter", s),
     signal("detrend", "detrend", "Detrend…", "Remove a polynomial trend from the selected signal, with a live preview.", "polynomial linear drift remove trend", s),
-    signal("fft", "fft", "FFT · spectrum / PSD / phase", "Compute the Fourier spectrum, power spectral density or phase of the selected signal.", "fourier frequency power spectral density spectrum", s),
-    signal("filter", "filter", "Filter · frequency domain", "Apply a low-pass, high-pass, band-pass or notch filter in the frequency domain.", "lowpass highpass bandpass notch fourier", s),
+    signal("fft", "fft", "FFT · spectrum / PSD / phase…", "Compute the Fourier spectrum, power spectral density or phase of the selected signal.", "fourier frequency power spectral density spectrum", s),
+    signal("filter", "filter", "Filter · frequency domain…", "Apply a low-pass, high-pass, band-pass or notch filter in the frequency domain.", "lowpass highpass bandpass notch fourier", s),
     signal("correlation", "correlation", "Cross-correlation…", "Correlate the selected signal with itself or with a column of another worksheet.", "autocorrelation lag correlate", s),
-    signal("despike", "despike", "Despike · median / MAD", "Replace isolated spikes such as cosmic rays with a robust local median.", "cosmic ray spike remove outlier glitch", s),
+    signal("despike", "despike", "Despike · median / MAD…", "Replace isolated spikes such as cosmic rays with a robust local median.", "cosmic ray spike remove outlier glitch", s),
+    {
+      id: "macro-recorder",
+      group: "Analyze",
+      label: "Macro recorder",
+      description: "Record the steps you take and replay or export them, from the Format panel.",
+      keywords: "record replay script macro steps",
+      run: () => {
+        if (!inspectorShown()) toggleInspector();
+        void runLazy("Opening the macro recorder…", () => import("../lib/revealInspectorCard")).then((mod) => void mod.revealInspectorCard("Macro recorder"), onLoadFailure);
+      },
+    },
     signal("median", "median", "Median filter…", "Smooth with a running median that preserves sharp edges.", "running median window edge preserving", s),
-    exportAs("pdf", "pdf", "Export PDF…", "Export the current plot as a vector PDF, choosing style, size and labels first.", "vector publication figure save print", s),
-    exportAs("svg", "svg", "Export SVG…", "Export the current plot as an editable vector SVG, choosing style, size and labels first.", "vector publication figure save inkscape illustrator", s),
-    exportAs("png", "png", "Export PNG…", "Export the current plot as a raster PNG at the chosen resolution.", "raster image picture figure save slide", s),
+    exportAs("pdf", "pdf", "Export PDF…", "Export the current graph as a vector PDF, choosing style, size and labels first.", "vector publication figure save print", s),
+    exportAs("svg", "svg", "Export SVG…", "Export the current graph as an editable vector SVG, choosing style, size and labels first.", "vector publication figure save inkscape illustrator", s),
+    exportAs("png", "png", "Export PNG…", "Export the current graph as a raster PNG at the chosen resolution.", "raster image picture figure save slide", s),
     axisScale("y-log", "y", "log", s),
     axisScale("y-linear", "y", "linear", s),
     axisScale("x-log", "x", "log", s),

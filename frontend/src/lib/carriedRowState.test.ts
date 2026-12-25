@@ -20,7 +20,7 @@ describe("carriedRowState", () => {
     const filter: DataFilter = [{ col: -1, kind: "range", max: 1 }]; // keeps x <= 1: rows 2.. are filtered out
     const { patch, note } = carriedRowState(sheet(4, { filter, excludedRows: [0] }), 4);
     expect(patch).toEqual({ excludedRows: [0, 2, 3] });
-    expect(note).toBe("3 excluded rows carried to the output (2 filtered-out as excluded; the Data filter itself is not copied)");
+    expect(note).toBe("3 excluded rows carried to the output (2 filtered-out as excluded; the filter itself is not copied)");
   });
   it("adds nothing for a sheet with no row state, and ignores rows past the output", () => {
     expect(carriedRowState(sheet(10), 10)).toEqual({ patch: {}, note: "" });

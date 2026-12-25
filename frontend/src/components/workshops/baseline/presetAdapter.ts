@@ -139,7 +139,7 @@ export function createBaselineAdapter(panel: BaselinePanelHandle): PresetAdapter
         regionXMin: nullToNan(regionXMin), regionXMax: nullToNan(regionXMax),
         regionYMin: nullToNan(regionYMin), regionYMax: nullToNan(regionYMax),
       });
-      const notes = method === "anchor" ? ["anchor points are placed on the plot and are not stored in a preset"] : [];
+      const notes = method === "anchor" ? ["anchor points are placed on the graph and are not stored in a preset"] : [];
       return { ok: true, applied: Object.keys(settings), skipped: [], notes };
     },
     describe: (s) => {

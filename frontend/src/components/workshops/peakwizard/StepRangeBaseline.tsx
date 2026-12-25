@@ -93,7 +93,7 @@ export function StepRangeBaseline({ w }: { w: PeakWizardState }) {
       )}
       {b.method !== "none" && !w.baselineBusy && !w.baselineError && (
         <div className="qzk-helptext" style={{ ...faint, marginTop: 6 }}>
-          Baseline previewed on the plot; later steps fit the subtracted signal.
+          Baseline previewed on the graph; later steps fit the subtracted signal.
         </div>
       )}
     </>

@@ -60,7 +60,7 @@ describe("CalculatorsContent tab inventory", () => {
 
   it("includes every domain group Home through Electrochemistry, in order", () => {
     expect(TAB_GROUPS.map((g) => g.group)).toEqual([
-      "Session",
+      "History",
       "Conversion",
       "Structure",
       "Transport",

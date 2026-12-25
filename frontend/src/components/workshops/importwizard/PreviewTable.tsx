@@ -1,4 +1,4 @@
-// Import wizard preview — pure renderer. A numbered raw-lines strip (RawLines:
+// Import with options preview — pure renderer. A numbered raw-lines strip (RawLines:
 // header / units / first-data-row rows highlighted) above the resolved-columns grid:
 // per-column name + unit text fields and a role select (x/y/error/label/
 // ignore, matching `ImportSettings.roles` exactly) -- and, on a time-only

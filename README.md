@@ -52,7 +52,7 @@ interactive anchor points; Parratt reflectivity; RSM strain analysis;
 Williamson-Hall, FFT film thickness, and reflectivity-FFT reductions;
 hysteresis, relaxation, and a full statistics suite.
 
-**Publish** — every plot window is a durable **figure document**: save,
+**Publish** — every graph window is a durable **figure document**: save,
 reopen, rename, and duplicate figures without losing errors, secondary
 axes, styles, or annotations. **Publication Preview** edits that same
 document at output size — tweak fonts, ticks, margins, axis breaks, and
@@ -65,7 +65,7 @@ and a multi-panel figure composer for Fig. 1(a)–(d)-style pages.
 
 **Stay reproducible** — every correction is a replayable pipeline step
 with a recalculation DAG, the recorded pipeline exports as a runnable Python
-script, workspaces save to a single `.dwk` file, and everything is
+script, projects save to a single `.dwk` file, and everything is
 scriptable through the public Python API (`import quantized.api as qz`:
 load, fit, convert Origin projects, save tables), the HTTP API and a plugin
 system.
@@ -95,8 +95,8 @@ Requires **Python 3.11+** (`requires-python` in `pyproject.toml`; CI tests 3.11 
 
 Once installed, `qz` serves the app at `http://127.0.0.1:8000` and opens a
 browser tab. An empty library shows a **"Try an example"** list — pick one to
-load a first-run example, or use **File ▸ Import ▸ Add demo dataset**
-(also in the **⌘K** palette) for an instant synthetic dataset, so a fresh
+load a first-run example, or use **File ▸ Import ▸ Sample data…** (or **Add
+demo dataset** in the **⌘K** palette) for an instant synthetic dataset, so a fresh
 install has something to plot within seconds.
 
 **From source — double-click a launcher** (builds the UI + installs deps on

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { gotoApp } from "../utils/harness";
 
-test("a legend resizes from its corner, stays inside the plot, and can fit contents again @core", async ({ page }) => {
+test("a legend resizes from its corner, stays inside the graph, and can fit contents again @core", async ({ page }) => {
   await gotoApp(page);
   await page.evaluate(() => {
     const useApp = (window as unknown as { __qz: { useApp: { setState: (state: object) => void } } }).__qz.useApp;

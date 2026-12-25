@@ -147,7 +147,7 @@ describe("StatStage — facet grid (GUI_INTERACTION #11)", () => {
     expect(screen.getByRole("combobox", { name: "facet by" })).toBeInTheDocument();
   });
 
-  it('"color by" offers the plot\'s own factors (bar: the group only) and sets the pick', () => {
+  it('"color by" offers the graph\'s own factors (bar: the group only) and sets the pick', () => {
     const setColorCol = vi.fn();
     stateRef.current = makeState({ mode: "box", groupCol: 0, group2Col: 2, colorCol: 2, setColorCol });
     const { rerender } = render(<StatStage />);
@@ -527,7 +527,7 @@ describe("StatStage — the app's figure commands route to its export", () => {
     expect(activeStatExporter({ statMode: true, polarMode: false })).toBeNull();
   });
 
-  it("the focused stage hands the plot's Y-axis breaks to the hook (item 51)", () => {
+  it("the focused stage hands the graph's Y-axis breaks to the hook (item 51)", () => {
     const yFmt = useApp.getState().yFmt;
     useApp.setState({ yFmt: { ...yFmt, breaks: [[5, 18]] } });
     stateRef.current = makeState({ mode: "lollipop" });

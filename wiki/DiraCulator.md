@@ -21,7 +21,7 @@ Cross-links move results between tabs (crystal d to X-ray 2θ, formula to SLD to
 
 ## In the app
 
-**Tools ▸ Calculators…** (or Ctrl+K and type "dira"; the command palette matches "diraculator").
+**Analyze ▸ Utilities ▸ Calculators…** (or Ctrl+K and type "dira"; the command palette matches "diraculator").
 
 ## Standalone
 

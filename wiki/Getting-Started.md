@@ -5,10 +5,10 @@ Import → explore → analyze → publish, in about five minutes. Install first
 
 ## 0. The welcome screen
 
-Quantized opens on a **welcome screen**. Pick **Restore last session** to
+Quantized opens on a **welcome screen**. Pick **Restore last project** to
 carry on, open a file, or choose one of the **Try an example** datasets to
 have something to plot immediately. (Prefer to skip it? **Preferences ▸
-On startup ▸ Reopen last session**.)
+On startup ▸ Reopen last project**.)
 
 The app uses the **window layout** by default: plots, the Data window, the
 Style inspector and analysis tools are windows you can dock to an edge or
@@ -18,7 +18,7 @@ float. Prefer the older single-stage view? Toolbar **Classic layout**, or
 ## 1. Get data in
 
 - **Drag files** onto the Library, or **Ctrl/⌘+O** to browse.
-- **File ▸ Import ▸ Add demo dataset** for an instant synthetic dataset.
+- **Add demo dataset** on the welcome screen for an instant synthetic dataset.
 - **Import wizard** for a guided preview with column roles and saved filters.
 - **Paste data** to ingest a clipboard table (from Excel, a paper, …).
 
@@ -66,12 +66,12 @@ More: [[Curve Fitting|Curve-Fitting]], [[Analysis Tools|Analysis-Tools]],
 
 - Your plot **is** a figure document — **Save** it and it reopens later
   exactly as you left it, under the Library's **Editable figures**.
-- **File ▸ Export ▸ Publication preview…** edits that figure at output size (fonts,
+- **Publication preview…** (from **Ctrl+K**) edits that figure at output size (fonts,
   ticks, margins, breaks, annotations), then **Apply** as one undoable
   change.
 - Export vector **PDF/SVG** (PNG/TIFF on request) with journal presets and
   rich-text labels (**Help ▸ Text formatting**). Compose several plots into
-  one Fig. 1(a)–(d) page with **File ▸ Export ▸ Multi-panel export…**.
+  one Fig. 1(a)–(d) page with **File ▸ Export ▸ Multi-panel figure…**.
 - Data out: CSV/Excel, Origin `.opj` or Origin-ASCII + `.ogs`, HDF5, and
   Word/PowerPoint reports.
 
@@ -81,6 +81,6 @@ More: [[Figures & Publication|Figures-and-Publication]],
 ## 5. Save your work
 
 Save everything — datasets, corrections, figures, notes, window layout —
-to a single `.dwk` workspace. Autosave keeps a safety copy; **File ▸
-Append workspace (.dwk)…** merges another one in. See
-[[Workspaces & Reproducibility|Workspaces-and-Reproducibility]].
+to a single `.dwk` project. Autosave keeps a safety copy; **File ▸
+Project ▸ Append project…** merges another one in. See
+[[Projects & Reproducibility|Workspaces-and-Reproducibility]].
