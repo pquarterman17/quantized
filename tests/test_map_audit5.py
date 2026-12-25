@@ -9,7 +9,9 @@ import pytest
 
 from quantized.calc.map import map_from_datastruct
 from quantized.calc.map_ops import read_grid
+from quantized.calc._map_points import MapPoints
 from quantized.calc.map_stack_fit import fit_map_stack
+from quantized.calc.map_volume import roi_volume
 from quantized.io._array_books import grid_map_datastruct
 
 
@@ -40,3 +42,28 @@ def test_stack_fit_does_not_depend_on_layer_order(order: np.ndarray) -> None:
         grids.append(read_grid(_map(z, np.arange(2.0), np.arange(2.0))))
     res = fit_map_stack(grids, x[order].tolist(), "Exponential Decay")
     np.testing.assert_allclose(res.params[:, 0, 0], [5.0, 2.0, 1.0], rtol=1e-6)
+
+
+def _pts(z: np.ndarray, x: np.ndarray, y: np.ndarray) -> MapPoints:
+    gx, gy = np.meshgrid(x, y)
+    return MapPoints(gx.ravel(), gy.ravel(), z.ravel(), "x", "um", "y", "um", "z", "V", x, y, z)
+
+
+@pytest.mark.parametrize("kind", ["constant", "plane"])
+def test_volume_background_is_not_read_around_an_empty_hole(kind: str) -> None:
+    u = np.arange(-20.0, 21.0)
+    gx, gy = np.meshgrid(u, u)
+    z = 5.0 + 100.0 * np.exp(-(gx**2 + gy**2) / 8.0)
+    z[19:22, 19:22] = np.nan
+    region = {"kind": "rect", "x0": -20, "x1": 20, "y0": -20, "y1": 20}
+    res = roi_volume(_pts(z, u, u), region, {"kind": kind}, on_nan="skip")
+    assert res["volume"] == pytest.approx(float(np.nansum(z - 5.0)), rel=1e-6)
+
+
+def test_volume_pixel_rule_on_an_uneven_grid() -> None:
+    x, y = np.array([0.0, 1.0, 2.0, 10.0]), np.array([0.0, 1.0])
+    region = {"kind": "rect", "x0": -1, "x1": 11, "y0": -1, "y1": 2}
+    res = roi_volume(_pts(np.ones((2, 4)), x, y), region)
+    # pixel widths, by hand: 1, 1, 4.5, 8 in x and 1, 1 in y
+    assert res["area"] == pytest.approx(29.0)
+    assert res["volume"] == pytest.approx(29.0)

@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Map volume, pixel rule, on an unevenly spaced grid (for example log-spaced X): every pixel was given the median step's area. Each pixel now has its own width.
+- Map volume with "skip empty cells" and an automatic background: cells around a hole inside the region counted as its border, so the background was read off the peak and the volume could come out negative.
 - Fits stacked across a map: with the layers listed in any order but ascending X (a cooling series, or files named 10, 100, 20) the automatic start values were wrong and the pixel fits could end far from the data while reading as converged. Layers are now sorted by their X value first.
 - The FFT on a plot region (and the `/api/spectral/fft` route) read unevenly spaced X (random sampling, a gap, a sweep loop sorted by X) as evenly spaced, so peaks came out at the wrong frequency and amplitude with no warning. It now refuses such data; the Signal Processing window can resample it.
 - A 2-D map (image, RSM or gridded data) whose worksheet had been sorted was redrawn from the row order: the axes and the pixels were scrambled with no error. The grid is now rebuilt from the X and Y values.
