@@ -17,8 +17,8 @@ Origin's ``interp1trace``, ``interp3`` and ``bspline``. The long-standing
   spline, smooth, extrapolates). Duplicate points are merged by their mean.
 * **B-spline resampling** fits a degree-k B-spline to y(x) (an interpolating
   spline, or a smoothing one with ``smoothing > 0``: the largest allowed sum of
-  squared residuals) and samples it at ``n`` points or every ``spacing`` along
-  the x range.
+  squared residuals, counted over every input point, repeated X included) and
+  samples it at ``n`` points or every ``spacing`` along the x range.
 
 Fail closed: non-finite input, too few points, a degenerate (collinear /
 coplanar) cloud, a position outside the trace, or more than a million output
@@ -251,14 +251,22 @@ def bspline_resample(
     order = np.argsort(xv, kind="stable")
     xs, ys = xv[order], yv[order]
     uniq, inv = np.unique(xs, return_inverse=True)
-    if uniq.size != xs.size:  # repeated X: average, a B-spline needs distinct knots
-        inv = inv.ravel()
-        ys = np.bincount(inv, weights=ys) / np.bincount(inv)
-        xs = uniq
-    if xs.size <= degree:
+    inv = inv.ravel()
+    counts = np.bincount(inv)
+    # Repeated X: a B-spline needs distinct knots, so fit each X's mean weighted by
+    # sqrt(count). That is the least-squares problem on the original points.
+    means = np.bincount(inv, weights=ys) / counts
+    if uniq.size <= degree:
         raise ValueError(f"a degree-{degree} spline needs at least {degree + 1} distinct X values")
-    grid = _count_or_step(float(xs[0]), float(xs[-1]), n, spacing)
-    tck = splrep(xs, ys, k=degree, s=float(smoothing))
+    within = float(np.sum((ys - means[inv]) ** 2))  # no curve y(x) can remove this
+    if 0 < smoothing <= within:
+        raise ValueError(
+            f"repeated X values alone leave a sum of squared residuals of {within:g}; "
+            "use a smoothing above that, or 0 to pass through their means"
+        )
+    grid = _count_or_step(float(uniq[0]), float(uniq[-1]), n, spacing)
+    target = float(smoothing) - within if smoothing > 0 else 0.0
+    tck = splrep(uniq, means, w=np.sqrt(counts), k=degree, s=target)
     out = np.asarray(splev(grid, tck), dtype=float)
     residual = float(np.sum((np.asarray(splev(xs, tck)) - ys) ** 2))
     return BSplineResult(grid, out, degree, int(len(tck[0])), float(smoothing), residual)

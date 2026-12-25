@@ -64,8 +64,8 @@ const axis: Driver = {
 };
 
 const plotDetails: Driver = {
-  name: "Plot details",
-  dialog: "Plot details",
+  name: "Format curves",
+  dialog: "Format curves",
   async open() {
     const over = document.createElement("div");
     over.getBoundingClientRect = () => rect(100, 100, 500, 400);

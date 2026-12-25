@@ -1,4 +1,4 @@
-// Smart auto-scale stays reachable (menu and palette) now that the window layout has no plot toolbar.
+// Smart autoscale stays reachable (menu and palette) now that the window layout has no plot toolbar.
 import { describe, expect, it, vi } from "vitest";
 
 import { publishStageActions } from "../components/Stage/stageActionsBridge";
@@ -8,7 +8,7 @@ import { buildPlotCommands } from "./plotCommands";
 
 const cmd = () => buildPlotCommands(useApp.getState).find((a) => a.id === "smart-autoscale")!;
 
-describe("the Smart auto-scale command", () => {
+describe("the Smart autoscale command", () => {
   it("runs the mounted stage's own auto-scale", () => {
     const smartScale = vi.fn();
     const withdraw = publishStageActions({ smartScale } as unknown as PlotStageActions);
@@ -19,6 +19,6 @@ describe("the Smart auto-scale command", () => {
 
   it("says why when no graph is mounted", () => {
     cmd().run();
-    expect(useApp.getState().statusWarn).toBe("No graph is ready for Smart auto-scale");
+    expect(useApp.getState().statusWarn).toBe("No graph is ready for Smart autoscale");
   });
 });

@@ -105,6 +105,8 @@ def pick_feature(
                     "i": float(i),
                     "sign": float(sign),
                     "prom": score,
+                    "height": max(float(c[i] - np.median(c)), 0.0),
+                    "dip": float(prom),
                     "snr": score / max(float(sg[i]), 1e-300),
                     "t": _parabola(g, c, int(i)),
                     "fwhm": float(widths[k]) * step,
@@ -132,8 +134,22 @@ def pick_feature(
     inner.sort(key=lambda c: -c["prom"])
     top = inner[0]
     rivals = [c for c in sig if c is not top and c["prom"] >= SECOND_RATIO * top["prom"]]
+
+    def twin(c: dict[str, float]) -> bool:
+        """A second peak of nearly the same size close by: its own prominence is only the dip
+        between the two, so it was passed over and either one was reported at random. Two
+        peaks closer than the smoothing window are one feature: the window leaves ripple."""
+        dip_noise = float(sg[int(c["i"])])
+        return (
+            c["sign"] == top["sign"]
+            and abs(c["t"] - top["t"]) > margin
+            and c["height"] >= SECOND_RATIO * top["height"]
+            and c["dip"] >= SNR_MIN * dip_noise
+        )
+
+    rivals += [c for c in cands if c is not top and c not in rivals and twin(c)]
     if rivals:
-        near = [(c["t"], c["prom"] / top["prom"]) for c in rivals]
+        near = [(c["t"], c["height"] / top["height"]) for c in rivals]
         opposite = any(c["sign"] != top["sign"] for c in rivals)
         hint = (
             " Features of opposite sign this close in size are a peak, not a step: use the peak of the susceptibility."  # noqa: E501

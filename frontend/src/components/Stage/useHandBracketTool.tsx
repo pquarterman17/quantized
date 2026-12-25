@@ -125,7 +125,7 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
         const id = hit.hand;
         const rec = handList(mode).find((r) => r.id === id);
         items.push(
-          { label: "Edit bracket…", run: () => openFigureDialog({ kind: "statSigHand", mode, id }) },
+          { label: "Format bracket…", run: () => openFigureDialog({ kind: "statSigHand", mode, id }) },
           { label: "Reset height", run: () => moveHandBracket(mode, id, undefined), disabled: rec?.y === undefined, title: "Back to the automatic height, clear of the data and the other brackets" },
           { separator: true },
           { label: "Delete bracket", run: () => removeHandBracket(mode, id) },
@@ -135,9 +135,9 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
         const ends = detachedEnds(d, b.a, b.b);
         items.push({
           label: "Detach to a hand bracket", disabled: !ends,
-          title: ends ? "Keeps its text and height, and stops following the test: you can edit and move it" : "Its two groups are not on the plot",
+          title: ends ? "Keeps its text and height, and stops following the test: you can edit and move it" : "Its two groups are not on the graph",
           run: () => {
-            const r = ends ? addHandBracket(mode, ends[0], ends[1], b.label, b.y) : { error: "Its two groups are not on the plot" };
+            const r = ends ? addHandBracket(mode, ends[0], ends[1], b.label, b.y) : { error: "Its two groups are not on the graph" };
             if ("error" in r) live.current.setStatus(r.error);
           },
         });

@@ -33,7 +33,7 @@ beforeEach(() => {
   app().setSeriesStyle(0, { rows: ROWS });
 });
 
-describe("entries that carry a plot carry the curve's rows, and draw the same", () => {
+describe("entries that carry a graph carry the curve's rows, and draw the same", () => {
   it("a saved Library figure holds them, builds its request with them, and survives save and reopen of the project", () => {
     const docId = app().saveFigure(app().focusedWindowId!)!;
     const doc = app().editableFigures.find((d) => d.id === docId)!;

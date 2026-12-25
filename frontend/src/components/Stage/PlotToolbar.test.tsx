@@ -130,7 +130,7 @@ describe("PlotToolbar — accessibility (GUI_INTERACTION_PLAN #7)", () => {
 
   it("does NOT set aria-pressed on plain action buttons (they aren't toggles)", () => {
     render(<PlotToolbar {...props} />);
-    expect(screen.getByRole("button", { name: "Save PNG" })).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByRole("button", { name: "Export PNG" })).not.toHaveAttribute("aria-pressed");
     expect(screen.getByRole("button", { name: "Copy data" })).not.toHaveAttribute("aria-pressed");
   });
 
@@ -156,17 +156,17 @@ describe("PlotToolbar — accessibility (GUI_INTERACTION_PLAN #7)", () => {
 });
 
 describe("PlotToolbar — disabled-with-reason (GUI_INTERACTION_PLAN #7)", () => {
-  it("disables Reset view when there is nothing to reset (no xLim/yLim set)", () => {
+  it("disables Autoscale when there is nothing to reset (no xLim/yLim set)", () => {
     render(<PlotToolbar {...props} />);
-    const btn = screen.getByRole("button", { name: "Reset view" });
+    const btn = screen.getByRole("button", { name: "Autoscale" });
     expect(btn).toBeDisabled();
     expect(btn).toHaveAttribute("data-tip-desc", "Nothing to reset — the view is already at its default extents");
   });
 
-  it("enables Reset view once a manual x or y limit is set", () => {
+  it("enables Autoscale once a manual x or y limit is set", () => {
     useApp.setState({ xLim: [0, 10] });
     render(<PlotToolbar {...props} />);
-    const btn = screen.getByRole("button", { name: "Reset view" });
+    const btn = screen.getByRole("button", { name: "Autoscale" });
     expect(btn).not.toBeDisabled();
     expect(btn).toHaveAttribute("data-tip-desc", "Restore the default zoom and pan");
     expect(btn).not.toHaveAttribute("aria-describedby");
@@ -176,7 +176,7 @@ describe("PlotToolbar — disabled-with-reason (GUI_INTERACTION_PLAN #7)", () =>
     // A disabled button is not a Tab stop: a reason only in the tooltip is
     // out of a keyboard or screen-reader user's reach.
     render(<PlotToolbar {...props} />);
-    expect(screen.getByRole("button", { name: "Reset view" })).toHaveAccessibleDescription(
+    expect(screen.getByRole("button", { name: "Autoscale" })).toHaveAccessibleDescription(
       "Nothing to reset — the view is already at its default extents",
     );
     expect(screen.getByRole("button", { name: "Copy figure" })).toHaveAccessibleDescription(
@@ -209,7 +209,7 @@ describe("PlotToolbar — toolbar options flyout + persisted group-label prefs",
 
   it("toggling 'Group labels' from the ... flyout hides the captions and persists the choice", () => {
     render(<PlotToolbar {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Toolbar Options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
     fireEvent.click(screen.getByText(/group labels/i));
     expect(screen.queryByText("Navigate")).toBeNull();
     expect(loadToolbarPrefs().showGroupLabels).toBe(false);

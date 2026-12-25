@@ -11,6 +11,7 @@
 
 import { useEffect } from "react";
 
+import { figureWarningsFromHeaders } from "../../../lib/api/figureRenderInfo";
 import { postBlob } from "../../../lib/api/http";
 import { tokenOf } from "../../../lib/previewKey";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
@@ -24,6 +25,8 @@ export interface FigurePreview {
   preview: string | null;
   error: string | null;
   busy: boolean;
+  /** What the render reported about the picture (rows rescaled or left out, ...). */
+  notes?: string[];
 }
 
 /** The export body restated for the screen: PNG at preview resolution. */
@@ -46,13 +49,15 @@ function blobToDataUrl(blob: Blob): Promise<string> {
  *  Rides the shared workbench shell: the previous image stays on screen
  *  (`busy`) while the next one renders, and a superseded render is aborted. */
 export function useFigurePreview(path: string, body: object | null): FigurePreview {
-  const shell = useWorkbenchPreview<string>({
+  const shell = useWorkbenchPreview<{ url: string; notes: string[] }>({
     key: body ? `${path}#${tokenOf(body)}` : "",
     delayMs: DEBOUNCE_MS,
     fallbackError: "preview failed",
     run: async (signal) => {
       if (!body) throw new Error("nothing to preview");
-      return blobToDataUrl(await postBlob(path, previewBody(body), signal));
+      let notes: string[] = [];
+      const blob = await postBlob(path, previewBody(body), signal, (h) => { notes = figureWarningsFromHeaders(h); });
+      return { url: await blobToDataUrl(blob), notes };
     },
   });
   const { discard } = shell;
@@ -62,7 +67,8 @@ export function useFigurePreview(path: string, body: object | null): FigurePrevi
   }, [body, discard]);
 
   return {
-    preview: body ? (shell.latest?.value ?? null) : null,
+    preview: body ? (shell.latest?.value.url ?? null) : null,
+    notes: body ? (shell.latest?.value.notes ?? []) : [],
     error: shell.error || null,
     busy: shell.loading,
   };

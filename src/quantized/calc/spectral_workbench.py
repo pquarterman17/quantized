@@ -185,7 +185,13 @@ def spectral_workbench(
         if secondary_channel is not None:
             raise ValueError("secondary_channel requires secondary_dataset")
         x, values = selected_arrays(ds, channels, x_min, x_max)
+        measured_x = np.sort(x)
         x, values, was_resampled = uniform_grid(x, values, resample=resample)
+        # Slightly uneven X is transformed on its even grid; a filter's rows keep the X they were
+        # measured at.
+        row_x = x if was_resampled else measured_x
+        if not np.array_equal(row_x, x):
+            common["evenGrid"] = True
 
     if operation == "fft":
         effective_window = "hanning" if window is None else window
@@ -296,7 +302,7 @@ def spectral_workbench(
         if response is not None:
             iir_metadata["iirResponse"] = {**response, "zeroPhase": iir_params["zeroPhase"]}
         return DataStruct.create(
-            x,
+            row_x,
             out_values,
             labels=[f"{ds.labels[c]} · Filtered" for c in channels],
             units=[ds.units[c] for c in channels],
@@ -381,7 +387,7 @@ def spectral_workbench(
         if filter_diagnostics is not None:
             metadata["filterDiagnostics"] = filter_diagnostics
         return DataStruct.create(
-            x,
+            row_x,
             np.column_stack(columns),
             labels=[f"{ds.labels[c]} · Filtered" for c in channels],
             units=[ds.units[c] for c in channels],

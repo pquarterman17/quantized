@@ -25,7 +25,7 @@ import { seFigures, seOutputs, type SeFigure } from "./spectroOutputs";
 import { DEFAULT_SE_OPTIONS, runSpectro, seOptionsOf, seProblem, seRunKey, type SeInput, type SeOptions, type SeResult, type SeTab } from "./spectroRun";
 import { EXTENSION } from "../../../lib/nameTail";
 
-const PRODUCER = { id: "spectro-extras", label: "Spectroscopy extras", version: 1 } as const;
+const PRODUCER = { id: "spectro-extras", label: "Band deconvolution and 2-D correlation", version: 1 } as const;
 
 interface Ran { key: string; result: SeResult; input: SeInput }
 

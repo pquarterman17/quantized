@@ -28,7 +28,7 @@ export async function recalcCombineOutput(get: () => AppState, result: AnalysisR
   if (!primary || !out) throw new Error("its source or output worksheet is missing");
   const ids = [primary, ...params.with.map((r) => r.id)];
   const gone = ids.find((id) => !get().datasets.some((d) => d.id === id));
-  if (gone) throw new Error("a source worksheet is no longer in this workspace");
+  if (gone) throw new Error("a source worksheet is no longer in this project");
   // The commit replaces the result a session of its producer points at.
   const tool = COMBINE_PRODUCER;
   useToolReopen.getState().start(tool, {

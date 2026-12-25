@@ -37,7 +37,7 @@ test("a 400-item Tiles view is windowed, scrolls live, and keyboard-navigates ac
   await seedLargeLibrary(page);
 
   await page.getByRole("button", { name: "Tiles" }).click();
-  const workspace = page.getByLabel("Library workspace");
+  const workspace = page.getByLabel("Library browser");
   await expect(workspace).toBeVisible();
   await expect(page.getByText(`${TILE_COUNT} items`)).toBeVisible();
 

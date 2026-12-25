@@ -32,7 +32,7 @@ UNSUPPORTED_HINTS[".opx"] = (
 )
 for _ext in (".otp", ".otpu"):
     UNSUPPORTED_HINTS[_ext] = (
-        "an Origin graph template holds no data; use File > Import Origin template "
+        "an Origin graph template holds no data; use File > Import > Origin template "
         "(.otp/.otpu) to apply it to a plot"
     )
 

@@ -57,6 +57,7 @@ describe("useFigurePreview", () => {
       "/api/export/ternary-figure",
       { data: [[1, 1, 1]], fmt: "png", dpi: PREVIEW_DPI },
       expect.any(AbortSignal),
+      expect.any(Function), // reads what the render reported off the headers
     );
 
     await act(async () => {

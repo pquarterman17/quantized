@@ -109,8 +109,8 @@ export async function engageBrowserAutosaveLock(opts?: { quiet?: boolean }): Pro
   if (!result.readOnly || opts?.quiet) return;
   const reason =
     result.status === "held-by-other-stale"
-      ? "another tab (unresponsive) has this browser session open — Take Over Editing is available"
-      : "another tab has this browser session open for editing — opened read-only";
+      ? "another tab (unresponsive) has this browser's project open — Take Over Editing is available"
+      : "another tab has this browser's project open for editing — opened read-only";
   toast(reason, "info");
 }
 
@@ -250,7 +250,7 @@ function autosavePausedCause(): { key: string; message: string } {
     return {
       key: "opened-as-copy",
       message:
-        "autosave is off — this session was opened as a copy and never writes the shared browser slot; export or Save to keep changes",
+        "autosave is off — this project was opened as a copy and never writes the shared browser slot; export or Save to keep changes",
     };
   }
   return { key: "other-tab", message: "autosave paused — open in another tab" };

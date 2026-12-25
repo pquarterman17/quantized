@@ -265,11 +265,11 @@ class TestCwt:
         r = run_signal_op(_ds(t, y), "cwt", [0], a)
         freqs = np.linspace(1.0, 20.0, 40)
         w = pywt.ContinuousWavelet("cmor2.0-0.8")
-        scales = pywt.central_frequency(w) / (freqs * 0.01)
-        coefs, f_direct = pywt.cwt(y, scales, w, sampling_period=0.01, method="fft")
+        scales = 0.8 / (freqs * 0.01)  # the wavelet's C; pywt.central_frequency rounds it
+        coefs = pywt.cwt(y, scales, w, sampling_period=0.01, method="fft")[0]
         z = r.data.values[:, 2].reshape(40, 512)
         np.testing.assert_allclose(z, np.abs(coefs), rtol=1e-12, atol=1e-12)
-        np.testing.assert_allclose(r.data.values[::512, 1], f_direct, rtol=1e-12)
+        np.testing.assert_allclose(r.data.values[::512, 1], freqs, rtol=1e-12)
 
     def test_scalogram_opens_in_the_existing_map_view_cell_for_cell(self):
         from quantized.calc.map import map_from_datastruct

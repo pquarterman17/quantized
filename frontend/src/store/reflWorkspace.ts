@@ -19,7 +19,7 @@ import {
   renameLayer,
   reorderLayer,
 } from "../lib/reflWsLayerOps";
-import { syncDomain } from "../lib/reflWsDomain";
+import { isDomain, syncDomain } from "../lib/reflWsDomain";
 
 export const MAX_SAMPLES = 8;
 
@@ -53,7 +53,18 @@ interface ReflWorkspaceState {
   selectSample: (id: SampleId) => void;
 }
 
-export const useReflWorkspace = create<ReflWorkspaceState>((set, get) => {
+/** A second stack that is a magnetic domain of the first is derived from it (lib/reflWsDomain.ts) INSIDE the write, whichever
+ *  path the write takes (an action, a loaded record, fitted values written back): the copy can never disagree with the first
+ *  stack, and every subscriber (Undo among them) sees one change, from the state before the edit to the derived one. */
+export const useReflWorkspace = create<ReflWorkspaceState>((raw, get, api) => {
+  const set: typeof raw = (partial) =>
+    raw((state) => {
+      const part = typeof partial === "function" ? partial(state) : partial;
+      const model = part.model;
+      return model && model !== state.model && isDomain(model) ? { ...part, model: syncDomain(model) } : part;
+    });
+  api.setState = set;
+
   /** Apply `edit` to the model; `edit` returns the same model for a no-op. */
   const change = (edit: (m: WsModel) => WsModel | null, extra?: (next: WsModel) => Partial<ReflWorkspaceState>): void => {
     const { model } = get();
@@ -149,13 +160,4 @@ export const useReflWorkspace = create<ReflWorkspaceState>((set, get) => {
       if (get().selectedSample !== id) set({ selectedSample: id });
     },
   };
-});
-
-// A second stack that is a magnetic domain of the first is derived from it (lib/reflWsDomain.ts). Every write of the
-// model, whichever path it takes (an action, a loaded record, fitted values written back), is followed by that
-// derivation, so the copy can never disagree with the first stack. `syncDomain` returns the same model when it already does.
-useReflWorkspace.subscribe((state, prev) => {
-  if (state.model === prev.model || !state.model?.mixture?.domain) return;
-  const next = syncDomain(state.model);
-  if (next !== state.model) useReflWorkspace.setState({ model: next });
 });

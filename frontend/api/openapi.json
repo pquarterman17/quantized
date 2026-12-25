@@ -10124,6 +10124,11 @@
       },
       "ExtractRequest": {
         "properties": {
+          "allow_mismatch": {
+            "default": false,
+            "title": "Allow Mismatch",
+            "type": "boolean"
+          },
           "maps": {
             "items": {
               "$ref": "#/components/schemas/NamedMap"
@@ -31741,6 +31746,11 @@
           "scanned": {
             "title": "Scanned",
             "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
           }
         },
         "required": [

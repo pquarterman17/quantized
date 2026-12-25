@@ -294,7 +294,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
       )}
       {hasOriginReportSheets(ds.data) && (
         <div className="qzk-helptext" style={{ padding: "4px 8px", color: "var(--text-faint)" }}>
-          This sheet has Origin report-sheet columns not shown here — see Inspector › Origin provenance.
+          This sheet has Origin report-sheet columns not shown here — see Format panel › Origin provenance.
         </div>
       )}
 

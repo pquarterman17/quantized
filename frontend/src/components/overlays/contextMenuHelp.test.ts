@@ -38,7 +38,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   "../workshops/recipelibrary/RecipeRowActions.tsx": "inside a workshop that has its own ? link",
   // The worksheet toolbar's own "⋯" is a TOOLBAR OVERFLOW menu (the buttons
   // that don't fit the window, verbatim) — same shape as PlotToolbar's own
-  // "Toolbar Options" flyout above, not an object context menu over data.
+  // "Toolbar options" flyout above, not an object context menu over data.
   "../Stage/worksheet/WorksheetToolbar.tsx": "toolbar overflow menu",
   // The Action bar's menus list toolbar controls and commands, like the toolbar flyouts above.
   "../ActionBar/BarControls.tsx": "toolbar menus",
@@ -62,12 +62,11 @@ const QUERY_TOP: Readonly<Record<string, string>> = {
   "library workbooks": "Library workbooks",
   "graph window": "Graph windows saved in the project",
   plot: "Show plot",
-  worksheet: "Sort worksheet", // UX menus audit N7: Data > Sort worksheet… is now the closest worksheet topic
-  "plot window": "Plot in new window",
+  worksheet: "Export worksheet", // UX menus audit N7: Data > Sort worksheet… is now the closest worksheet topic
   "text box": "Text box",
   "text formatting": "Text formatting",
   "draw a": "Arrow",
-  "multi-panel": "Multi-panel export",
+  "multi-panel": "Multi-panel figure",
   publication: "Publication preview",
   "map operations": "Map operations",
   "export figure": "Export figure",

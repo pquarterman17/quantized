@@ -156,7 +156,7 @@ function throwIfAborted(signal?: AbortSignal): void {
  *  post-cancel blob — closing the race up to this function's own return;
  *  the clipboard write itself happens later still and needs its own re-check
  *  (see clipboard.ts). */
-export async function postBlob(path: string, body: unknown, signal?: AbortSignal): Promise<Blob> {
+export async function postBlob(path: string, body: unknown, signal?: AbortSignal, onHeaders?: (headers: Headers) => void): Promise<Blob> {
   const res = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -165,6 +165,7 @@ export async function postBlob(path: string, body: unknown, signal?: AbortSignal
   });
   const blob = await (await ensureOk(res)).blob();
   throwIfAborted(signal);
+  onHeaders?.(res.headers);
   return blob;
 }
 

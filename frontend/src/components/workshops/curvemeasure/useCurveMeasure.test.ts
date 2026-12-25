@@ -1,4 +1,4 @@
-// Curve measurements — state hook: the result is keyed by every input and
+// Crossings and rise time — state hook: the result is keyed by every input and
 // withheld (never shown stale) when one moves; an answer for settings changed
 // in flight never lands; a lazy book still shows its result; the output
 // worksheet builders order rows by X.

@@ -220,7 +220,7 @@ describe("plot context menu — chunk-deferred renderer", () => {
     // DOM while the chunk is in flight.
     expect(screen.queryByText("X axis")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("X axis")).toBeInTheDocument());
-    expect(screen.getByText("Reset zoom (autoscale)")).toBeInTheDocument();
+    expect(screen.getByText("Autoscale")).toBeInTheDocument();
   });
 
   it("stays absent until a right-click sets the menu position", async () => {

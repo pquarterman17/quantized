@@ -11,7 +11,7 @@ import type { Dataset, FitSpec, OverlayBinding } from "./types";
 export function fitDrawRefusal(spec: Pick<FitSpec, "xKey">): string {
   return spec.xKey === undefined
     ? "the saved fit never recorded its X; use Edit / Re-fit first"
-    : "the saved fit does not match the plot's X/Y channels; use Edit / Re-fit first";
+    : "the saved fit does not match the graph's X/Y channels; use Edit / Re-fit first";
 }
 
 /** Where the fit is drawn on the resolved plot (`channels[0]` against

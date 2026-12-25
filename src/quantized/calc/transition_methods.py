@@ -75,6 +75,10 @@ def _row_norm(a: Any) -> NDArray[np.float64]:
     return np.asarray(np.sqrt(sums), dtype=float)
 
 
+#: a point this many noise sigmas off the line through its neighbours is isolated
+_SPIKE_SIGMAS = 8.0
+
+
 class Analyzer:
     def __init__(self, t: NDArray[np.float64], m: NDArray[np.float64], sigma: float) -> None:
         self.t, self.m, self.sigma = t, m, float(sigma)
@@ -164,10 +168,46 @@ class Analyzer:
         return float(cross[np.argmin(np.abs(cross - near))])
 
     # -- the methods -------------------------------------------------------------------------------------------  # noqa: E501
+    def _without_spikes(self, y: NDArray[np.float64]) -> NDArray[np.float64] | None:
+        """``y`` with isolated points put back on the line through their neighbours, or ``None``
+        when there are none. A point is isolated when it leaves that line by many times the
+        noise and by more than either neighbour does."""
+        if y.size < 5:
+            return None
+        frac = (self.t[1:-1] - self.t[:-2]) / (self.t[2:] - self.t[:-2])
+        line = y[:-2] + frac * (y[2:] - y[:-2])
+        res = np.abs(np.r_[0.0, y[1:-1] - line, 0.0])
+        near = np.r_[0.0, np.maximum(res[:-2], res[2:]), 0.0]
+        bad = (res > _SPIKE_SIGMAS * self.sigma) & (res > 1.5 * near)
+        if not bad.any():
+            return None
+        out = y.copy()
+        out[1:-1][bad[1:-1]] = line[bad[1:-1]]
+        return out
+
     def locate(
         self, method: str, y: NDArray[np.float64], h: float, near: Point | None = None
     ) -> Point | Fail:
-        """Run ``method`` on ``y``. With ``near`` (a bootstrap pass) only the neighbourhood of that result is searched."""  # noqa: E501
+        """Run ``method`` on ``y``. With ``near`` (a bootstrap pass) only the neighbourhood of
+        that result is searched. A susceptibility or Fisher peak must survive the removal of
+        isolated points: one bad reading otherwise gave a confident Neel temperature."""
+        found = self._locate(method, y, h, near)
+        if near is None and method in ("chi_peak", "fisher") and isinstance(found, Point):
+            cleaned = self._without_spikes(y)
+            if cleaned is not None:
+                other = self._locate(method, cleaned, h, None)
+                if isinstance(other, Fail) or abs(other.t - found.t) > max(found.fwhm, h):
+                    return Fail(
+                        "none",
+                        "The maximum comes from isolated points that depart from their "
+                        "neighbours, not from the curve. No peak is reported.",
+                    )
+        return found
+
+    def _locate(
+        self, method: str, y: NDArray[np.float64], h: float, near: Point | None = None
+    ) -> Point | Fail:
+        """``locate`` without the isolated-point check."""
         ops, noise = self.operators(h)
         grid = ops.grid
         if method == "chi_peak":

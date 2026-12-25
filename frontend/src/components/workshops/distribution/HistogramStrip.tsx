@@ -55,10 +55,14 @@ export default function HistogramStrip({ hist, fitCurve, brushedBins, onBrush, x
     return listenEachWindow("mouseup", finish); // the tool may be in a window of its own
   }, [dragAnchor, dragEnd, onBrush]);
 
-  const maxCount = Math.max(1, ...hist.counts);
+  const tallest = Math.max(1, ...hist.counts);
   const domain = { lo: hist.edges[0], hi: hist.edges[hist.edges.length - 1] };
   const n = hist.counts.reduce((s, c) => s + c, 0);
   const binWidth = hist.counts.length > 0 ? (domain.hi - domain.lo) / hist.counts.length : 0;
+  // The axis holds the fitted curve's peak too, or it would be cut flat at the tallest bar. A curve
+  // that diverges at an end (shape < 1) is held at twice the tallest bar.
+  const peak = fitCurve ? Math.max(0, ...fitCurve.y.filter(Number.isFinite)) * n * binWidth : 0;
+  const maxCount = Math.max(tallest, Math.min(peak, 2 * tallest));
   const points = fitCurve ? pdfOverlayPoints(fitCurve, domain, binWidth, n, maxCount) : "";
 
   const span = domain.hi - domain.lo;

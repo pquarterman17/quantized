@@ -1,4 +1,4 @@
-// UX9-J: Edit > Undo history lists the recent edits (newest first, current
+// UX9-J: Edit > History lists the recent edits (newest first, current
 // state marked) and a click jumps back N steps at once; Redo then returns.
 // Waits on STATE (the store's dataset count), not on the call.
 
@@ -32,14 +32,14 @@ async function addDatasets(page: Page, n: number): Promise<void> {
   }, n);
 }
 
-test("Edit > Undo history jumps back several steps; Redo returns", async ({ page }) => {
+test("Edit > History jumps back several steps; Redo returns", async ({ page }) => {
   test.setTimeout(60_000);
   await gotoApp(page);
   await addDatasets(page, 4);
   await waitForDatasetCount(page, 4);
 
   await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Undo history" }).click();
+  await page.getByRole("menuitem", { name: "History" }).click();
   // Newest first: the current state is checked; the third row is two steps back.
   const rows = page.getByRole("menuitemradio");
   await expect(rows.first()).toHaveAttribute("aria-checked", "true");

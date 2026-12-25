@@ -54,7 +54,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc import spc_constants as K
-from quantized.calc.spc_rules import check_rules
+from quantized.calc.spc_rules import beyond_limits, check_rules
 
 MIN_BASELINE = 2
 LIMIT_SET_VERSION = 1
@@ -166,8 +166,7 @@ def _panel(
             slot["indices"].extend(a + i for i in v["indices"])
     viol = [merged[r] for r in rule_ids if r in merged]
     flagged = sorted({i for v in viol for i in v["indices"]})
-    with np.errstate(invalid="ignore"):
-        beyond = [i for i in range(len(y)) if y[i] > ucl[i] or y[i] < lcl[i]]
+    beyond = beyond_limits(y, ucl, lcl)
     out: dict[str, Any] = {
         "name": name,
         "values": y.tolist(),
@@ -236,7 +235,8 @@ def xbar_varying(
     disp = np.full(k, np.nan)
     for i, g in enumerate(groups):
         if two[i]:
-            disp[i] = float(g.max() - g.min()) if chart == "xbar-r" else float(g.std(ddof=1))
+            ptp = float(g.max() - g.min())
+            disp[i] = ptp if chart == "xbar-r" else float(K.row_std(g[None, :])[0])
 
     start, stop = 0, k
     if frozen is not None:

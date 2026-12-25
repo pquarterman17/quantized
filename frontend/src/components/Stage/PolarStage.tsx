@@ -102,7 +102,7 @@ export default function PolarStage() {
         <button aria-label="Polar map" className={`qzk-tool-btn${mapMode ? " active" : ""}`} disabled={own} title={own ? "Not for a radar or Smith chart" : "Polar map / pole figure (heatmap of tilt x azimuth)"} onClick={() => setPolarMapMode(!mapMode)}>
           ◍
         </button>
-        <button aria-label={smith ? "Smith options" : radar ? "Radar options" : "Polar options"} className="qzk-tool-btn" disabled={mapMode && !own} title={smith ? "Input columns, Z0, grid and point labels (or double-click the chart)" : radar ? "Direction, first spoke, scale, rings and spoke names (or double-click the chart)" : mapMode ? "The polar map has no options here" : "Direction, zero, steps and radius range (or double-click the plot)"} onClick={() => openFigureDialog(smith ? { kind: "smith" } : radar ? { kind: "radar" } : { kind: "polar", part: "angle" })}>
+        <button aria-label={smith ? "Smith options" : radar ? "Radar options" : "Polar options"} className="qzk-tool-btn" disabled={mapMode && !own} title={smith ? "Input columns, Z0, grid and point labels (or double-click the chart)" : radar ? "Direction, first spoke, scale, rings and spoke names (or double-click the chart)" : mapMode ? "The polar map has no options here" : "Direction, zero, steps and radius range (or double-click the graph)"} onClick={() => openFigureDialog(smith ? { kind: "smith" } : radar ? { kind: "radar" } : { kind: "polar", part: "angle" })}>
           ⚙
         </button>
         {!inBar && <button aria-label="Cartesian plot" className="qzk-tool-btn active" title="Back to a cartesian plot" onClick={() => { setPolarMapMode(false); setPolarMode(false); }}>

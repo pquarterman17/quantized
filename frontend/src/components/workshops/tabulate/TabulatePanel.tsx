@@ -122,7 +122,7 @@ function TabulatePanelBody() {
               onClick={() => void t.toReport()}
               style={{ flex: 1 }}
             >
-              {t.reportBusy ? "Reporting…" : "→ Report"}
+              {t.reportBusy ? "Adding…" : "Add to report"}
             </Button>
           </div>
         </>

@@ -72,8 +72,14 @@ def _clean(x: ArrayLike, y: ArrayLike, nonfinite: str) -> tuple[_Arr, _Arr, int]
 
 
 def _crosses(px: _Arr, py: _Arr) -> bool:
-    """True when two non-adjacent edges of the closed polygon cross or touch."""
+    """True when the closed polygon passes through itself: two non-adjacent edges
+    cross, or it goes through one of its own vertices or edges to the other side.
+    A touch that stays on the same side is not a crossing."""
+    step = (px != np.roll(px, -1)) | (py != np.roll(py, -1))  # drop repeated points
+    px, py = px[step], py[step]
     n = px.size
+    if n < 4:
+        return False
     ax, ay = px, py
     bx, by = np.roll(px, -1), np.roll(py, -1)
 
@@ -84,11 +90,34 @@ def _crosses(px: _Arr, py: _Arr) -> bool:
     o2 = orient(ax[:, None], ay[:, None], bx[:, None], by[:, None], bx[None, :], by[None, :])
     o3 = orient(ax[None, :], ay[None, :], bx[None, :], by[None, :], ax[:, None], ay[:, None])
     o4 = orient(ax[None, :], ay[None, :], bx[None, :], by[None, :], bx[:, None], by[:, None])
-    hit = (o1 * o2 < 0) & (o3 * o4 < 0)  # proper crossings only
+    hit = (o1 * o2 < 0) & (o3 * o4 < 0)  # proper crossings
     idx = np.arange(n)
     gap = np.abs(idx[:, None] - idx[None, :])
     adjacent = (gap <= 1) | (gap == n - 1)
-    return bool(np.any(hit & ~adjacent))
+    if np.any(hit & ~adjacent):
+        return True
+
+    # Through an edge at a vertex: vertex j lies inside edge i, and the points
+    # before and after it are on opposite sides of that edge.
+    between = (
+        (px[None, :] - ax[:, None]) * (px[None, :] - bx[:, None])
+        + (py[None, :] - ay[:, None]) * (py[None, :] - by[:, None])
+    ) < 0
+    before = np.roll(o1, 1, axis=1)  # side of vertex j - 1 from edge i
+    after = np.roll(o1, -1, axis=1)
+    if np.any((o1 == 0) & between & (before * after < 0)):
+        return True
+
+    # Through a vertex visited twice: the two passes interleave around it.
+    same = np.triu((px[:, None] == px[None, :]) & (py[:, None] == py[None, :]), 2)
+    i, j = np.nonzero(same)  # all such pairs at once: a retraced curve has very many
+    if i.size == 0:
+        return False
+    ends = np.stack([(i - 1) % n, (i + 1) % n, (j - 1) % n, (j + 1) % n])
+    ang = np.arctan2(py[ends] - py[i], px[ends] - px[i])
+    out, c, d = np.mod(ang[1:] - ang[0], 2 * np.pi)
+    apart = (out != 0) & (c != 0) & (d != 0) & (out != c) & (out != d) & (c != d)
+    return bool(np.any(apart & ((c < out) != (d < out))))
 
 
 def polygon_area(

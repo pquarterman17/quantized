@@ -18,11 +18,19 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
   return [
     ...buildComplexPairCommands(s), // Plot ▸ Layout: Argand / Nyquist plot of a real / imaginary pair
     {
+      id: "new-folder",
+      group: "File",
+      label: "New folder",
+      description: "Add an empty folder to the Library.",
+      keywords: "folder group organise organize",
+      run: () => void s().createFolder(null),
+    },
+    {
       // Ctrl+S (useGlobalShortcuts): writes in place once a project file is known, else asks.
       id: "save-workspace-quick",
       group: "File",
-      label: "Save workspace",
-      description: "Save the workspace in place once a project file is chosen (otherwise ask where), like Ctrl+S.",
+      label: "Save",
+      description: "Save the project in place once a project file is chosen (otherwise ask where), like Ctrl+S.",
       keywords: "save project dwk write",
       shortcut: "⌘S",
       run: () => void s().saveWorkspace(),
@@ -119,7 +127,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
       id: "time-series-pivot",
       group: "Data",
       section: "Recalculation",
-      label: "Pivot by time and key (long to wide)…",
+      label: "Pivot long to wide…",
       description: "Reshape a time, key, value sheet into one column per key as a new worksheet, or stack columns back; repeated times are refused or combined by a rule you pick.",
       keywords: "pivot unpivot melt reshape long wide stack columns time series key value transpose",
       disabled: () => !(s().worksheetId ?? s().activeId),
@@ -181,6 +189,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     },
     {
       id: "repeat-last-reversed",
+      paletteOnly: true,
       group: "Edit",
       label: "Repeat last action, inputs reversed",
       description: "Repeat a multi-input step (dataset math, join, append) taking the selected datasets in the opposite order, so A-B becomes B-A.",
@@ -191,8 +200,9 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     },
     {
       id: "reopen-last-dialog",
+      paletteOnly: true,
       group: "Edit",
-      label: "Reopen last dialog",
+      label: "Reopen last dialog…",
       shortcut: "⌘⇧Backspace",
       description: "Reopen the last tool panel or dialog you opened from a command, showing the inputs it remembers.",
       keywords: "again last tool panel window reopen ctrl shift backspace origin",

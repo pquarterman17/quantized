@@ -7,8 +7,9 @@ until the owner confirms them against the owner's textbook):
   "Factors useful in the Construction of Control Charts" table
   (https://www.york.ac.uk/depts/maths/histstat/tables/controlfactors.pdf),
   which agrees with Montgomery, *Introduction to Statistical Quality Control*,
-  Appendix VI, and the NIST/SEMATECH e-Handbook of Statistical Methods
-  section 6.3.2.1 (https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc321.htm)
+  Appendix VI (except that some d3 entries are 0.001 lower than the exact value
+  rounds to, e.g. 0.852 for n=2 where Montgomery prints 0.853), and the NIST/SEMATECH
+  e-Handbook of Statistical Methods section 6.3.2.1 (https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc321.htm)
   for the columns NIST prints (A2, D3, D4 for n = 2..10) and d2 = 1.128 (6.3.2.2).
 * ``A2``, ``A3``, ``B3``, ``B4``, ``D3``, ``D4`` are the textbook formulas of
   those three (see ``a2`` ... ``d4`` below); ``tests/test_calc_spc.py`` checks
@@ -25,6 +26,8 @@ it the caller is refused (nothing is extrapolated).
 from __future__ import annotations
 
 import math
+
+import numpy as np
 
 # n: (d2, d3, c4)
 _TABLE: dict[int, tuple[float, float, float]] = {
@@ -77,6 +80,15 @@ def d3(n: int) -> float:
 
 def c4(n: int) -> float:
     return _row(n)[2]
+
+
+def row_std(g: np.ndarray) -> np.ndarray:
+    """Sample s of each row; exactly 0 for a constant row.
+
+    ``std`` of e.g. [0.1, 0.1, 0.1] is 1.7e-17 (the mean is rounded), which would
+    pass a "sigma > 0" test and give limits or indices made of rounding error.
+    """
+    return np.where(np.ptp(g, axis=1) == 0, 0.0, g.std(axis=1, ddof=1))
 
 
 def a2(n: int) -> float:

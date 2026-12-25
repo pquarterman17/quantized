@@ -132,6 +132,13 @@ def fit_cluster(
         res = least_squares(resid, q0a, bounds=(np.array(lo), np.array(hi)), x_scale="jac")
     except (ValueError, np.linalg.LinAlgError) as exc:
         raise ValueError(f"the peak fit failed: {exc}") from exc
+    if res.active_mask[0] != 0:
+        # The background stopped at its limit, so height and volume are set by that limit and
+        # not by the data: a peak wider than the window leaves no background to measure.
+        raise ValueError(
+            "the background reached its limit: the peak is too broad for the fit window "
+            "to show a background"
+        )
     dof = z.size - n_free
     rss = float(np.sum(res.fun**2))
     s2 = rss / dof if dof > 0 else float("nan")

@@ -1,7 +1,7 @@
 // Phase identification, end to end against the REAL backend, on fixtures/xrd-srtio3-gold.xy: a computed
 // powder pattern of SrTiO3 with a minority of gold (Kα1 + Kα2, sloping background, counting noise; no
 // wavelength or column names in the file). The peaks are found in the plotted pattern, both phases are named and nothing
-// is left over; a candidate's lines go on the plot; Accept labels the peaks and saves the result.
+// is left over; a candidate's lines go on the graph; Accept labels the peaks and saves the result.
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -34,7 +34,7 @@ test("names both phases of a mixture, draws one, and Accept labels and saves", a
   // Three gold peaks at ±0.2° also fit silver (0.2 % larger cell): the answer says both.
   await expect(panel.getByRole("region", { name: "Phase 2: Gold" })).toContainText("Could also be Silver");
 
-  const lines = panel.getByRole("table", { name: "candidate phases" }).getByRole("button", { name: "Show the lines of SrTiO3 on the plot" });
+  const lines = panel.getByRole("table", { name: "candidate phases" }).getByRole("button", { name: "Show the lines of SrTiO3 on the graph" });
   await lines.focus();
   await page.keyboard.press("Enter");
   await expect(lines).toHaveAttribute("aria-pressed", "true");

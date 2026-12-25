@@ -22,7 +22,7 @@ export function duplicateBlockedReason(result: AnalysisResult, datasets: readonl
   }
   if (result.outputs.length !== 1) {
     return result.producer.id === "signal-processing"
-      ? "use Rerun as New from the result workspace"
+      ? "use Rerun as New from the result"
       : "duplicating needs exactly one linked output worksheet";
   }
   const id = result.outputs[0].datasetId;

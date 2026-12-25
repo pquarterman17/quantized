@@ -66,7 +66,7 @@ export default function ModelScanSection({ state, onApply, groups = [] }: Props)
         )}
         {results && !busy && (
           <Button size="sm" onClick={clear}>
-            Clear
+            Clear results
           </Button>
         )}
       </div>

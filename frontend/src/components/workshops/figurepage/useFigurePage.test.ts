@@ -137,7 +137,7 @@ beforeEach(() => {
 });
 
 describe("useFigurePage", () => {
-  it("enumerates live plot windows and renderable saved figures as sources", () => {
+  it("enumerates live graph windows and renderable saved figures as sources", () => {
     const { result } = renderHook(() => useFigurePage());
     expect(result.current.windowSources).toEqual([
       { kind: "window", id: "w1", name: "Loop A" },
@@ -702,7 +702,7 @@ describe("useFigurePage F3.3 save/reopen/dirty", () => {
     act(() => result.current.save());
     expect(useApp.getState().pages).toEqual([]);
     expect(useApp.getState().status).toMatch(/cannot save page/);
-    expect(useApp.getState().status).toMatch(/"Loop A" is an open plot window not yet saved/);
+    expect(useApp.getState().status).toMatch(/"Loop A" is an open graph window not yet saved/);
   });
 
   it("refuses to save a legacy Publication figure panel, pointing at the Editable conversion", () => {
@@ -1107,7 +1107,7 @@ describe("useFigurePage F3.6 unified export from PageDocument", () => {
     const seeded = win({
       id: "w1",
       title: "Loop A",
-      view: { ...defaultPlotView(), yKeys: [1], plotTitle: "Loop A plot", errKeys: { 1: 0 } },
+      view: { ...defaultPlotView(), yKeys: [1], plotTitle: "Loop A graph", errKeys: { 1: 0 } },
     });
     useApp.setState({
       plotWindows: [seeded],
@@ -1482,7 +1482,7 @@ describe("figure page export/copy cancel (P3.4)", () => {
 
 // UX8-C: four datasets offered ONE source (the one open window).
 describe("useFigurePage — datasets as page sources", () => {
-  it("lists every dataset; picking one reuses its plot window, else opens one unfocused", () => {
+  it("lists every dataset; picking one reuses its graph window, else opens one unfocused", () => {
     useApp.setState({
       datasets: [
         { id: "d1", name: "scan.dat", data: DATA },

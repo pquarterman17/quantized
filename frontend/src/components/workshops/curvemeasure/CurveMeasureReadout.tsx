@@ -34,6 +34,7 @@ export default function CurveMeasureReadout({ g }: { g: CurveMeasureState }) {
             ])}
           />
         )}
+        {g.unitNote && <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>{g.unitNote}</div>}
         {merged(m.r.merged_a + m.r.merged_b)}
       </div>
     );

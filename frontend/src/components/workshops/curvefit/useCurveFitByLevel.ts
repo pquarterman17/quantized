@@ -22,6 +22,7 @@ import type { AnalysisResultValue } from "../../../lib/analysisResult";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { dyForData, weightRequestFields } from "../../../lib/fitweights";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { CalcResult, Dataset, DataStruct, FitWeighting } from "../../../lib/types";
 import { type ByColumnOption, type ByLevel, useByPartition } from "../useByPartition";
@@ -112,6 +113,8 @@ export function useCurveFitByLevel(
         const sheet = active?.data.time.length ?? 0;
         const badRange = fitRangeRefusal(selected, sheet);
         if (badRange) return { label: lvl.label, n: 0, result: null, error: badRange };
+        const badQ = active ? sansQRefusal(active, modelName, fitX) : null;
+        if (badQ) return { label: lvl.label, n: 0, result: null, error: badQ };
         const x: number[] = [];
         const y: number[] = [];
         const keep: number[] = [];

@@ -134,7 +134,7 @@ describe("structural corruption is still refused", () => {
   });
 
   it("a truncated file", () => {
-    expect(() => parseWorkspace(TEXT.slice(0, TEXT.length / 2))).toThrow("not a valid workspace file (bad JSON)");
+    expect(() => parseWorkspace(TEXT.slice(0, TEXT.length / 2))).toThrow("not a valid project file (bad JSON)");
   });
 
   it("a null beside a bad cell refuses rather than half-reading the row", () => {

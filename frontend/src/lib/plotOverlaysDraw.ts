@@ -43,7 +43,7 @@ export function overlayInputs(
   styles: readonly (SeriesStyle | undefined)[] | undefined,
 ): OverlayInputs | { refusal: string } {
   if (payload.decimated || payload.window || payload.rowIds) {
-    return { refusal: "not drawn: the plot is thinned for display (use the Scatter default trace to plot every point)" };
+    return { refusal: "not drawn: the graph is thinned for display (use the Scatter default trace to plot every point)" };
   }
   if (payload.yShift) return { refusal: "not drawn on a waterfall (its offsets are display-only)" };
   if (payload.xCategories || payload.yCategories || payload.blockRows) return { refusal: "not drawn on a category axis or a block-offset X axis" };

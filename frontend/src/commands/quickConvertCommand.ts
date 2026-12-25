@@ -1,4 +1,4 @@
-// "Quick Convert…" (File > Export): the body behind the command in
+// "Convert files…" (File > Export): the body behind the command in
 // commands/fileCommands.ts, imported on click so the open flag's store stays off
 // the startup path. The window itself is a lazy panel (AppOverlayPanels).
 

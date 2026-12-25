@@ -81,7 +81,7 @@ def _validate_overrides(ov: Mapping[str, Any]) -> None:
             v = margins.get(side)
             if v is not None and not 0.0 <= float(v) <= 1.0:
                 raise ValueError("margins are figure fractions in [0, 1]")
-    if ov.get("exchange_xy") is not None:  # Plot > Exchange X-Y axes (calc.figure_orient)
+    if ov.get("exchange_xy") is not None:  # Plot > Axes: exchange X and Y (calc.figure_orient)
         if not isinstance(ov["exchange_xy"], bool):
             raise ValueError("exchange_xy must be true or false")
         if ov["exchange_xy"] and ov.get("x_breaks"):
@@ -164,7 +164,7 @@ def apply_axis_shape_overrides(
     if "grid" in ov:
         # matplotlib treats ``grid(False, alpha=...)`` as "line properties were
         # supplied, so turn the grid ON" (with a UserWarning): a plot whose grid
-        # is off on screen (Preferences > Plot > Grid lines, or the Grid toggle)
+        # is off on screen (the Grid lines preference, or the Grid toggle)
         # exported WITH a grid. Off passes no line properties.
         if ov["grid"]:
             grid_as_canvas(ax, st.grid_alpha or 0.3, st.grid_alpha or 0.3)

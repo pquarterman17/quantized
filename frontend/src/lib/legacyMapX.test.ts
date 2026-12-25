@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 describe("a pre-#532 map's row-index x is migrated on load", () => {
-  it("sets .time to the named x column and adds the plot hints", () => {
+  it("sets .time to the named x column and adds the graph hints", () => {
     const [rsm, pole] = parseWorkspace(TEXT).datasets;
     expect(rsm.data.time).toEqual(rsm.data.values.map((r) => r[0]));
     expect(rsm.data.time.slice(0, 3)).toEqual([33.0, 33.1, 33.2]);

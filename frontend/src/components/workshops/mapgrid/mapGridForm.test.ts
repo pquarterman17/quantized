@@ -24,3 +24,10 @@ describe("mapGridForm", () => {
     expect(buildLocation({ x: "1.5", y: "-2" }).req).toEqual({ x: 1.5, y: -2 });
   });
 });
+
+describe("buildLocation and maps in different units", () => {
+  it("asks for them only when ticked", () => {
+    expect(buildLocation({ x: "1", y: "2" })).toEqual({ req: { x: 1, y: 2 } });
+    expect(buildLocation({ x: "1", y: "2", allowMismatch: true })).toEqual({ req: { x: 1, y: 2, allow_mismatch: true } });
+  });
+});
