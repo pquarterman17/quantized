@@ -261,9 +261,11 @@ def tied_curve_fit(
     if not np.all(np.isfinite(full)):
         bad = names[int(np.flatnonzero(~np.isfinite(full))[0])]
         raise ValueError(f'the constraint for "{bad}" is not finite at the fitted values')
+    known = result["covar"] is not None  # None: the data do not determine every parameter
+    free_cov = (np.asarray(result["covar"], dtype=float) if known
+                else np.full((len(free_idx), len(free_idx)), np.nan))
+    free_se = np.nan_to_num(np.sqrt(np.maximum(np.diag(free_cov), 0.0)))
     jac = np.zeros((len(names), len(free_idx)))
-    se = np.sqrt(np.maximum(np.diag(np.asarray(result["covar"], dtype=float)), 0.0))
-    free_se = np.nan_to_num(se[: len(free_idx)])  # curve_fit's covar is over the free list
     for j in range(len(free_idx)):
         # The step follows the value's own size (its error near zero): a fixed
         # floor of 1e-9 was ten times a 100 ps lifetime, and 1/tau came out wrong.
@@ -271,9 +273,9 @@ def tied_curve_fit(
         step = np.zeros(len(free_idx))
         step[j] = h
         jac[:, j] = (expand(pf + step) - expand(pf - step)) / (2.0 * h)
-    cov = _expand_covariance(jac, np.asarray(result["covar"], dtype=float))
+    cov = _expand_covariance(jac, free_cov)
     result["params"] = full
-    result["covar"] = cov
+    result["covar"] = cov if known else None
     errors = np.asarray(np.sqrt(np.maximum(np.diag(cov), 0.0)), dtype=float)
     errors[np.isnan(np.diag(cov))] = np.nan
     other = "errorsHessian" if result["covariance"] == "jtj" else "errorsJtj"

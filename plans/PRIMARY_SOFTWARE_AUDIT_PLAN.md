@@ -10622,7 +10622,8 @@ so a loaded handler's own throw is no longer swallowed with the load's.
   react-hooks rules), wired into CI's frontend job; 0 errors / 9
   exhaustive-deps warnings. Cost taken with owner sign-off: root
   `typescript` 7.0.2 → 6.0.3 (typescript-eslint hard-errors on TS 7.0,
-  their #10940; revert when it supports ≥7.1). hooks v7's six
+  their #10940; revert when it supports ≥7.1). 2026-12-25: `tsc` is
+  TypeScript 7 again; the linter keeps the 6 API beside it. hooks v7's six
   React-Compiler-prep rules are deliberately OFF — adopting them (73
   flagged sites) is its own reviewed campaign. Lint immediately caught a
   real rules-of-hooks trip (store action named `usePath` → renamed) and

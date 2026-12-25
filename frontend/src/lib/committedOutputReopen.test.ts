@@ -153,3 +153,25 @@ describe("planReopen for a multi-source output (lane RO2)", () => {
     expect(plan.ok && plan.notice).toContain("“Film B” is still loading");
   });
 });
+
+describe("planReopen on a baseline saved before SNIP used the typed window", () => {
+  const notice = (method: string, maxWindowDeg: number, version: number): string | null => {
+    const producer = { id: "baseline-subtract", label: "Baseline subtract", version };
+    const computedOn = analysisDataFingerprint(SOURCE);
+    const settings = { method, params: { maxWindowDeg } };
+    const saved = committedOutputResult({
+      id: "r1", producer, source: SOURCE, extraSources: [], output: OUTPUT, settings,
+      key: committedOutputKey(producer.id, "src", computedOn, settings),
+      reopen: { computedOn, output: analysisDataFingerprint(OUTPUT), alsoFrom: [] },
+    });
+    const plan = planReopen(saved, [SOURCE, OUTPUT]);
+    return plan.ok ? plan.notice : "refused";
+  };
+
+  it("says so only where the saved numbers can differ", () => {
+    expect(notice("snip", 7, 1)).toContain("computed with 2");
+    expect(notice("snip", 2, 1)).toBeNull();
+    expect(notice("als", 7, 1)).toBeNull();
+    expect(notice("snip", 7, 2)).toBeNull();
+  });
+});

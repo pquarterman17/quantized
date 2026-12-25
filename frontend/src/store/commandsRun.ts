@@ -3,6 +3,7 @@
 // lazy) are the only callers. A sync command runs as before; an async one is
 // registered in pendingOps for its duration.
 
+import { COMMAND_EVENT } from "../lib/commandEvent";
 import { noteCommand } from "../lib/lastAction";
 import type { Action } from "./commands";
 import { withOp } from "./pendingOps";
@@ -42,6 +43,7 @@ function isThenable(x: unknown): x is PromiseLike<unknown> {
 export function runAction(action: Action): void {
   noteCommand(action); // Repeat last action / Reopen last dialog (lib/lastAction.ts)
   const result = (action.run as () => unknown)();
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(COMMAND_EVENT, { detail: action.id }));
   if (isThenable(result)) {
     // Silent-failure audit (2026-10-01): a command that reports its own
     // failure resolves, so a rejection reaching here was reported by nobody

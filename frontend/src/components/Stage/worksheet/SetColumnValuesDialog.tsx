@@ -139,7 +139,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
   const rows = ds.data.time.length;
   const range = parseRange(from, to, rows);
   const deferredExpr = useDeferredValue(expr);
-  const evaluation = useMemo(() => evaluateFormula(ds, datasets, deferredExpr), [ds, datasets, deferredExpr]);
+  const evaluation = useMemo(() => evaluateFormula(ds, datasets, deferredExpr, target), [ds, datasets, deferredExpr, target]);
   const preview = "error" in range || evaluation.error !== undefined ? [] : previewRows(ds, target, evaluation.values, range);
   const partial = !("error" in range) && (range.from > 1 || range.to < rows) ? "A row range writes values once; a kept formula covers every row." : target.kind === "column" && target.col >= 0 ? keptFormulaBlock(expr, target.col) : null;
   const canWrite = writable(kind);

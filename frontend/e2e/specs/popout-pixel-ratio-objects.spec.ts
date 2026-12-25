@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { popOut as moveOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -22,7 +23,7 @@ type St = any; // the store, driven directly
 type Q = { __qz: { useApp: { getState: () => St; setState: (p: unknown) => void } } };
 
 async function popOut(page: Page, context: import("@playwright/test").BrowserContext, ref: string) {
-  const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(ref).first().getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), moveOut(page.locator(ref).first())]);
   return popup;
 }
 
@@ -45,7 +46,7 @@ async function sweep(main: Page, popup: Page, name: string, canvasSel: string, o
   const base = out[0]!;
   if (spy) expect(base.d.lines.length, `${name}: the spy saw the lines drawn`).toBeGreaterThan(0);
   for (const o of out.slice(1)) {
-    expectSamePicture(base.s, o.s, o.r, `${name}: ratio ${o.r} vs ${base.r}`);
+    expectSamePicture(base.s, o.s, `${name}: ratio ${o.r} vs ${base.r}`);
     // what was drawn, in CSS px: every text at the same size and every line at the same width and dash as at the first ratio
     if (!spy) continue; // a canvas stage that scales its own context (the map) reports CSS px already: its picture is the check
     expect(o.d.fonts, `${name}: ratio ${o.r}: text sizes in CSS px`).toEqual(base.d.fonts);
@@ -198,7 +199,7 @@ test("the MAIN window: notes, shapes and measures are the same size at 100, 125,
   const again = out.at(-1)!;
   expect(again.d.lines.length, "the spy saw the lines drawn").toBeGreaterThan(0);
   for (const o of out.slice(1, -1)) {
-    expectSamePicture(out[0]!.s, o.s, o.r, `main window: ratio ${o.r} vs 1`);
+    expectSamePicture(out[0]!.s, o.s, `main window: ratio ${o.r} vs 1`);
     expect(o.d.fonts, `main window: ratio ${o.r}: text sizes in CSS px`).toEqual(again.d.fonts);
     expect(o.d.lines, `main window: ratio ${o.r}: line widths and dashes in CSS px`).toEqual(again.d.lines);
   }

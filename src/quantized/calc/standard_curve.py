@@ -52,6 +52,8 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import curve_fit
 from scipy.stats import t as student_t
 
+from quantized.calc._polyfit_stable import centred_basis
+
 __all__ = ["STANDARD_MODELS", "standard_curve"]
 
 _Arr = NDArray[np.float64]
@@ -164,49 +166,30 @@ STANDARD_MODELS: dict[str, _Model] = {
 }
 
 
-@dataclass(frozen=True)
-class _Scale:
-    """``x = x0 + sx * u``, ``y = y0 + sy * v``: the variables the curve is fitted in.
+def _units(
+    name: str, k: int, x: _Arr, y: _Arr
+) -> tuple[float, float, float, float, _Arr, _Arr]:
+    """``(x0, sx, y0, sy, jac, off)``: the curve is fitted and inverted in
+    ``u = (x - x0) / sx``, ``v = (y - y0) / sy`` and its data-unit parameters are
+    ``off + jac @ p``.
 
-    The fit's tolerances and starts assume numbers near 1. In raw units a 4PL on
-    picomolar concentrations (1e-12 M) or a response of 1e-8 stopped on its
-    start values. Inversion is done in ``(u, v)`` and mapped back exactly.
+    The fit's tolerances and starts assume numbers near 1: in raw units a 4PL on
+    picomolar concentrations (1e-12 M) or a response of 1e-8 stopped on its start
+    values, and a polynomial on an offset x (years, timestamps) cancels.
     """
-
-    x0: float
-    sx: float
-    y0: float
-    sy: float
-
-    @classmethod
-    def of(cls, name: str, x: _Arr, y: _Arr) -> _Scale:
-        if name == "4pl":  # its x has a true zero: scale only
-            x0, spread = 0.0, x[x > 0]
-            sx = float(np.median(spread)) if spread.size else 1.0
-        else:
-            x0 = float(x.mean())
-            sx = float(np.abs(x - x0).max())
-        return cls(x0, sx or 1.0, float(y.mean()), float(np.ptp(y)) or 1.0)
-
-    def params(self, name: str, p: _Arr) -> tuple[_Arr, _Arr]:
-        """The parameters in data units and the Jacobian that maps their covariance."""
-        sx, sy, r = self.sx, self.sy, self.x0 / self.sx
-        if name == "4pl":
-            jac = np.diag([sy, 1.0, sx, sy])
-            off = np.array([self.y0, 0.0, 0.0, self.y0])
-        else:
-            full = np.array([[1.0, -r, r * r], [0.0, 1.0, -2.0 * r], [0.0, 0.0, 1.0]])
-            per_x = np.diag([sy, sy / sx, sy / sx**2])
-            jac = (per_x @ full)[: p.size, : p.size]
-            off = np.zeros(p.size)
-            off[0] = self.y0
-        return np.asarray(off + jac @ p, float), np.asarray(jac, float)
+    y0, sy = float(y.mean()), float(np.ptp(y)) or 1.0
+    if name == "4pl":  # its x has a true zero: scale only
+        positive = x[x > 0]
+        sx = float(np.median(positive)) if positive.size else 1.0
+        return 0.0, sx, y0, sy, np.diag([sy, 1.0, sx, sy]), np.array([y0, 0.0, 0.0, y0])
+    _, x0, sx, basis = centred_basis(x, k - 1)
+    off = np.zeros(k)
+    off[0] = y0
+    return x0, sx, y0, sy, np.asarray(sy * basis, dtype=float), off
 
 
 def _fit(model: _Model, name: str, x: _Arr, y: _Arr, raw_x: _Arr) -> tuple[_Arr, _Arr, float, int]:
     n, k = x.size, model.n_params
-    if n <= k:
-        raise ValueError(f"the {name} curve has {k} parameters and needs more than {k} standards")
     if name == "4pl" and np.any(raw_x < 0):
         raise ValueError("the 4pl curve needs standards with x >= 0")
     if np.unique(raw_x).size < k:
@@ -324,14 +307,16 @@ def standard_curve(
         raise ValueError("the standards must be finite numbers")
     if not all(math.isfinite(float(v)) for v in unknowns):
         raise ValueError("the unknown responses must be finite numbers")
-    if np.ptp(yv) == 0:
+    if yv.size and np.ptp(yv) == 0:
         raise ValueError("every standard has the same response: no curve can be read")
-    sc = _Scale.of(model, xv, yv)
-    u, v = (xv - sc.x0) / sc.sx, (yv - sc.y0) / sc.sy
+    if xv.size <= spec.n_params:
+        raise ValueError(f"the {model} curve has {spec.n_params} parameters and needs more than "
+                         f"{spec.n_params} standards")
+    x0, sx, y0, sy, jac, off = _units(model, spec.n_params, xv, yv)
+    u, v = (xv - x0) / sx, (yv - y0) / sy
     popt, pcov, s2, dof = _fit(spec, model, u, v, xv)
     tq = float(student_t.ppf(1.0 - (1.0 - confidence) / 2.0, dof))
     sst = float(((v - v.mean()) ** 2).sum())
-    params, jac = sc.params(model, popt)
     with np.errstate(invalid="ignore"):  # an inestimable (infinite) covariance stays non-finite
         param_se = np.sqrt(np.diag(jac @ pcov @ jac.T))
     pinned = _at_limit(spec, popt, u, v)
@@ -344,7 +329,7 @@ def standard_curve(
         param_se = np.full(popt.size, math.nan)
     readings = []
     for value in unknowns:
-        out = _unknown(spec, model, (float(value) - sc.y0) / sc.sy, popt, pcov, s2, dof, u,
+        out = _unknown(spec, model, (float(value) - y0) / sy, popt, pcov, s2, dof, u,
                        replicates, tq)
         out["y"] = float(value)
         if pinned and out["x"] is not None:
@@ -352,18 +337,18 @@ def standard_curve(
             out["reason"] = out["reason"] or "a curve parameter ran to its limit: no interval"
         for key in ("x", "lower", "upper"):
             if out[key] is not None:
-                out[key] = float(sc.x0 + sc.sx * out[key])
+                out[key] = float(x0 + sx * out[key])
         if out["se"] is not None:
-            out["se"] = float(sc.sx * out["se"])
+            out["se"] = float(sx * out["se"])
         readings.append(out)
     return {
         "model": model,
         "paramNames": list(spec.param_names),
-        "params": [float(v) for v in params],
+        "params": [float(v) for v in off + jac @ popt],
         "paramSE": [float(v) for v in param_se],
         "n": int(xv.size),
         "dof": dof,
-        "residualSE": math.sqrt(s2) * sc.sy,
+        "residualSE": math.sqrt(s2) * sy,
         "r2": 1.0 - s2 * dof / sst,
         "xRange": [float(xv.min()), float(xv.max())],
         "tCrit": tq,

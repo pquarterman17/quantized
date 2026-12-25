@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 
+from .fit_scaling import r_squared
 from .fitting import curve_fit
 
 __all__ = ["global_fit"]
@@ -171,7 +172,7 @@ def global_fit(
         residuals.append(np.asarray(res, dtype=float))
         ss_tot = float(np.sum((y_all[i] - np.mean(y_all[i])) ** 2))
         ss_res = float(np.sum(res**2))
-        r2_per[i] = 1.0 - ss_res / max(ss_tot, _EPS)
+        r2_per[i] = r_squared(ss_res, ss_tot, y_all[i], np.ones(y_all[i].size))
 
     return {
         "sharedParams": shared_params,

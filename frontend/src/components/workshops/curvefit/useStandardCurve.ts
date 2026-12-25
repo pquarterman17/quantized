@@ -11,6 +11,7 @@ import { fitStandardCurve, type StandardCurveModel, type StandardCurveResult } f
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { Refusal, failureOf, type Failure } from "../workbench/refusal";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { useAdvancedFitRows } from "./advancedFitInputs";
 import { parseResponses } from "./standardCurveTable";
@@ -34,6 +35,7 @@ export interface StandardCurveState {
 
 export function useStandardCurve(): StandardCurveState {
   const active = useActiveDataset();
+  const beginRun = useLatestRun(active?.id);
   const xKey = useApp((s) => s.xKey);
   const yKeys = useApp((s) => s.yKeys);
   const seriesOrder = useApp((s) => s.seriesOrder);
@@ -53,12 +55,14 @@ export function useStandardCurve(): StandardCurveState {
     if (!active || busy) return;
     setBusy(true);
     setFailure(null);
+    const stillActive = beginRun();
     try {
       const parsed = parseResponses(responses);
       if ("bad" in parsed) throw new Refusal(`"${parsed.bad}" is not a number; type the unknown responses separated by spaces, commas or new lines`);
       if (parsed.values.length === 0) throw new Refusal("type at least one unknown response to read off the curve");
       const ds = await resolveDataset(active.id);
-      if (!ds) return;
+      // Another dataset is active now: the plotted channels are its own, not this run's.
+      if (!ds || !stillActive()) return;
       const launchKey = stamp.launchKey();
       const { fit: d, refusal } = rows.read(ds);
       if (!d) throw new Refusal(refusal ?? "no standards are selected");

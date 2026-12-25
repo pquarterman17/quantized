@@ -13,6 +13,7 @@
 // value-import this module (architecture.test.ts's SEAMS list).
 
 import type { applyCorrections as applyCorrectionsFn, CorrectionsRequest } from "../lib/api";
+import { committedOutputIds } from "../lib/committedOutputGraph";
 import { baseColumns } from "../lib/formula";
 import { recomputeFromBaseOrEmpty } from "../lib/formulaInputs";
 import { lit } from "../lib/macro";
@@ -94,7 +95,10 @@ export async function runApplyCorrections(
         return false;
       }
     }
-    const req: CorrectionsRequest = { dataset: raw, params, error_bindings: ds.errorRoles };
+    // momentColumns "recorded" (backend calc/corrections_mag): the app has no control that writes a moment unit, so an
+    // `isMag` record is a saved one and replays as recorded. Written out at each lazy sender (also
+    // store/derivedWorksheetsRecompute, lib/pipeline): a shared module would be a chunk of its own, and the eager budget has no room for its name.
+    const req: CorrectionsRequest = { dataset: raw, params: params.isMag ? { momentColumns: "recorded", ...params } : params, error_bindings: ds.errorRoles };
     if (bgDs) {
       req.bg_dataset = bgDs.data;
       req.bg_interp = bg!.interp;
@@ -148,6 +152,11 @@ export async function runApplyCorrections(
           // whose centers are all off by the offset just applied.
           return { ...d, ...patch, raw, corrections: params, bgRef, peakTable: undefined, ...guard.datasetPatch };
         }),
+        // Just re-derived from its current inputs, so no longer out of date (a pass this apply took over from leaves
+        // the mark). It stays for a committed tool output, or when the background itself is still out of date.
+        ...(!committedOutputIds(s.analysisResults).has(id) && !(bgRef && s.staleDatasets.includes(bgRef.datasetId))
+          ? { staleDatasets: s.staleDatasets.filter((x) => x !== id) }
+          : {}),
         ...guard.statePatch,
       };
     });

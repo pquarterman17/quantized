@@ -15,7 +15,7 @@ from scipy import special
 from scipy.optimize import curve_fit as scipy_curve_fit
 
 from quantized.calc.batch_fit import batch_fit
-from quantized.calc.fit_covariance import residual_jacobian
+from quantized.calc.fit_difference import residual_jacobian
 from quantized.calc.fit_equation import (
     equation_model,
     parse_equation,
@@ -177,11 +177,11 @@ def test_jtj_errors_exact_for_a_near_zero_parameter() -> None:
     y = 2.0 + 3.8e-6 * x + rng.normal(0, 0.3, x.size)  # slope truth ~0 on a unit scale
     ols = sm.OLS(y, sm.add_constant(x)).fit()
     p = np.asarray(ols.params, dtype=float)
-    jac = residual_jacobian(lambda q: y - _line(x, q), p, [0, 1])
+    jac = residual_jacobian(lambda q: y - _line(x, q), p, [0, 1]).jac
     np.testing.assert_allclose(jac, -sm.add_constant(x), rtol=1e-8, atol=1e-10)
     out = curve_fit(x, y, _line, [1.0, 0.1])
     np.testing.assert_allclose(out["errors"], ols.bse, rtol=1e-6)
-    tiny = residual_jacobian(lambda q: y - _line(x, q), np.array([2.0, 3.8e-6]), [1])
+    tiny = residual_jacobian(lambda q: y - _line(x, q), np.array([2.0, 3.8e-6]), [1]).jac
     np.testing.assert_allclose(tiny[:, 0], -x, rtol=1e-8, atol=1e-10)
 
 

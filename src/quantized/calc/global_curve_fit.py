@@ -26,12 +26,9 @@ from scipy.optimize import minimize
 
 from quantized.datastruct import DataStruct
 
-from .fit_covariance import (
-    COVARIANCE_METHODS,
-    hessian_covariance,
-    jtj_covariance,
-    residual_jacobian,
-)
+from .fit_covariance import COVARIANCE_METHODS, hessian_covariance
+from .fit_difference import residual_jacobian
+from .fit_scaling import centred_norm, far_from_zero, r_squared, solver_units
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 from .fitting import (
     _bound_jacobian,
@@ -49,7 +46,7 @@ __all__ = [
     "slot_layout",
 ]
 
-_EPS = float(np.finfo(float).eps)
+_TINY = float(np.finfo(float).tiny)
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
 
@@ -244,8 +241,6 @@ def global_curve_fit(
 
     held = held_slots(fixed, k, p, super_idx, n_super)
     slots = [s for s in range(n_super) if not held[s]]  # optimised super slots
-    # A free start ON a bound would freeze there (fit_simplex.nudge_inside).
-    super_p0 = nudge_inside(super_p0, super_lb, super_ub, slots)
     n_free = len(slots)
     if n_total < n_free:  # as in curve_fit: under-determined is not a fit
         raise ValueError(
@@ -253,21 +248,32 @@ def global_curve_fit(
         )
     sqrt_w = [np.sqrt(w_all[i]) for i in range(k)]
 
+    def expand(sp: NDArray[np.float64]) -> list[NDArray[np.float64]]:
+        return [np.array([sp[super_idx[ki, pi]] for pi in range(p)]) for ki in range(k)]
+
+    def resid_raw(sp: NDArray[np.float64]) -> NDArray[np.float64]:
+        if abort_check is not None and abort_check():
+            raise GlobalFitCancelled("global fit cancelled")
+        plist = expand(sp)
+        return np.concatenate([(y_all[ki] - fcns[ki](x_all[ki], plist[ki])) * sqrt_w[ki]
+                               for ki in range(k)])
+
+    # As in curve_fit: solved in p / unit and cost * gain^2, all 1 on ordinary data.
+    data = list(zip(x_all, y_all, w_all, strict=True))
+    units = solver_units(resid_raw, super_p0, super_lb, super_ub, slots, data)
+    unit, gain = units.unit, units.gain
+    super_lb, super_ub = super_lb / unit, super_ub / unit
+    # A free start ON a bound would freeze there (fit_simplex.nudge_inside).
+    super_p0 = nudge_inside(super_p0 / unit, super_lb, super_ub, slots)
+
     def from_free_all(pf: NDArray[np.float64]) -> NDArray[np.float64]:
         sp = super_p0.copy()
         for j, s in enumerate(slots):
             sp[s] = _free_to_bound(float(pf[j]), super_lb[s], super_ub[s])
         return sp
 
-    def expand(sp: NDArray[np.float64]) -> list[NDArray[np.float64]]:
-        return [np.array([sp[super_idx[ki, pi]] for pi in range(p)]) for ki in range(k)]
-
     def resid_super(sp: NDArray[np.float64]) -> NDArray[np.float64]:
-        if abort_check is not None and abort_check():
-            raise GlobalFitCancelled("global fit cancelled")
-        plist = expand(sp)
-        return np.concatenate([(y_all[ki] - fcns[ki](x_all[ki], plist[ki])) * sqrt_w[ki]
-                               for ki in range(k)])
+        return np.asarray(resid_raw(sp * unit) * gain, dtype=float)
 
     def cost_super(sp: NDArray[np.float64]) -> float:
         with np.errstate(over="ignore", invalid="ignore"):
@@ -275,7 +281,10 @@ def global_curve_fit(
         return val if math.isfinite(val) else math.inf  # undefined model = a wall
 
     def cost(pf: NDArray[np.float64]) -> float:
-        return cost_super(from_free_all(pf))
+        try:
+            return cost_super(from_free_all(pf))
+        except OverflowError:  # as in curve_fit
+            return math.inf
 
     pf0 = np.array([_bound_to_free(float(super_p0[s]), super_lb[s], super_ub[s])
                     for s in slots])
@@ -295,7 +304,7 @@ def global_curve_fit(
             cost, pf0, method="Nelder-Mead", callback=on_iteration,
             options={"maxiter": max_iter, "maxfev": max_iter * 4,
                      "xatol": tol_x, "fatol": function_tolerance(tol_fun, cost(pf0)),
-                     "initial_simplex": initial_simplex(pf0, transformed)},
+                     "initial_simplex": initial_simplex(pf0, transformed, units.zero_step)},
         )
         pf_opt = np.asarray(res.x, dtype=float)
         exit_flag = 1 if res.success else 0
@@ -305,9 +314,10 @@ def global_curve_fit(
         exit_flag = 1
 
     sp_opt = from_free_all(pf_opt)
-    plist_opt = expand(sp_opt)
+    sp_raw = np.asarray(sp_opt * unit, dtype=float)
+    plist_opt = expand(sp_raw)
 
-    ss_res_total = cost_super(sp_opt)
+    ss_res_total = cost_super(sp_opt) / gain**2
     dof = n_total - n_free
     chi_sq_red = ss_res_total / max(dof, 1)
 
@@ -318,13 +328,20 @@ def global_curve_fit(
     covar: NDArray[np.float64] | None = None
     if n_free > 0 and dof > 0:
         y_scale = math.sqrt(sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
-        jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
-        cov_j = jtj_covariance(jac, chi_sq_red)
+        spread = math.sqrt(sum(centred_norm(y, w) ** 2 for _, y, w in data))
+        jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale * gain,
+                                spread * gain, any(far_from_zero(x[w > 0]) for x, _, w in data),
+                                units.scaled)
+        s2 = chi_sq_red * gain**2  # cancels the gain in JᵀWJ
+        cov_j, most = jac.covariance(s2), jac.hessian_steps(s2)
         cov_h: NDArray[np.float64] | None = None
-        if covariance == "hessian" or n_free <= 20:
+        if most is not None and (covariance == "hessian" or n_free <= 20):
             bjac = np.array([_bound_jacobian(float(pf_opt[j]), super_lb[s], super_ub[s])
                              for j, s in enumerate(slots)])
-            cov_h = hessian_covariance(_numerical_hessian(cost, pf_opt), chi_sq_red, bjac)
+            cov_h = hessian_covariance(
+                _numerical_hessian(cost, pf_opt, most / np.maximum(bjac, _TINY)), s2, bjac)
+        both = np.outer(unit[slots], unit[slots])
+        cov_j, cov_h = (None if c is None else c * both for c in (cov_j, cov_h))
         if cov_j is not None:
             err_jtj[slots] = np.sqrt(np.diag(cov_j))
         if cov_h is not None:
@@ -339,11 +356,12 @@ def global_curve_fit(
     hi_all = np.asarray(super_ub, dtype=float)
     stalled = stalled_parameters(cost_super, sp_opt, super_p0, lo_all, hi_all, slots)
     warnings = [f"global parameter slot {s + 1} never moved from its start value "
-                f"{super_p0[s]:.6g} although the fit residual still falls along it; "
+                f"{super_p0[s] * unit[s]:.6g} although the fit residual still falls along it; "
                 "the optimizer stalled -- try another start value" for s in stalled]
     if stop_message:  # not converged: say why (the optimizer's message, parameters on a bound)
-        warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
-                                         super_idx, len(sharing), slots, super_p0), *warnings]
+        warnings = [*unconverged_reasons(stop_message, param_names, sp_raw, lo_all * unit,
+                                         hi_all * unit, super_idx, len(sharing), slots,
+                                         super_p0 * unit), *warnings]
     if warnings:
         exit_flag = 0
 
@@ -368,7 +386,7 @@ def global_curve_fit(
         ss_res = float(np.sum(w_all[ki] * res_k**2))
         w_mean = float(np.sum(w_all[ki] * y_all[ki]) / np.sum(w_all[ki]))
         ss_tot = float(np.sum(w_all[ki] * (y_all[ki] - w_mean) ** 2))
-        r2[ki] = 1 - ss_res / max(ss_tot, _EPS)
+        r2[ki] = r_squared(ss_res, ss_tot, y_all[ki], w_all[ki])
         # One metric definition (calc.fit_metrics): RMSE is UNWEIGHTED, in
         # the units of y, over the points that were fitted; the weighted sum
         # the fit minimised is reported separately as chiSq.
@@ -382,7 +400,7 @@ def global_curve_fit(
             "name": grp["param_name"],
             "paramIdx": grp["param_idx"],
             "datasets": grp["datasets"],
-            "value": float(sp_opt[g]),
+            "value": float(sp_raw[g]),
             "error": float(super_err[g]),
             "errorJtj": float(err_jtj[g]),
             "errorHessian": float(err_hess[g]),

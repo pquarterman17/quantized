@@ -26,7 +26,12 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.special import erf, erfc, gamma, iv, jv, kv, voigt_profile, yv
 
-from .fit_equation_syntax import FUNCTION_ARITY, EquationSyntaxError, parse_tokens
+from .fit_equation_syntax import (
+    FUNCTION_ARITY,
+    MAX_EQUATION_CHARS,
+    EquationSyntaxError,
+    parse_tokens,
+)
 from .fit_holds import check_start_rows
 
 __all__ = [
@@ -204,13 +209,15 @@ def _check_real_powers(eqn_str: str, rpn: Rpn) -> None:
         stack.append((args[0][0], constant))
 
 
-def parse_equation(eqn_str: str) -> tuple[EquationFcn, list[str]]:
+def parse_equation(
+    eqn_str: str, max_chars: int = MAX_EQUATION_CHARS
+) -> tuple[EquationFcn, list[str]]:
     """Parse ``eqn_str`` into ``(fcn, param_names)``. Port of fitting.parseEquation.
 
     ``fcn(x, p)`` evaluates the expression (``p`` indexed in ``param_names`` order).
     Strips a leading ``y =`` / ``f(x) =``. Safe: RPN is interpreted, never eval'd.
     """
-    _, rpn, param_names, _ = parse_tokens(eqn_str)
+    _, rpn, param_names, _ = parse_tokens(eqn_str, max_chars)
     _check_real_powers(eqn_str, rpn)
     return _compile(rpn), param_names
 

@@ -39,12 +39,15 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import least_squares
 
+from quantized.calc._polyfit_stable import centred_basis
+
 __all__ = [
     "LOSSES",
-    "ScaledPoly",
     "auto_f_scale",
     "bisquare_irls",
+    "centre_spread",
     "clean_xy",
+    "in_data_units",
     "poly_design",
     "robust_curve_fit",
 ]
@@ -205,18 +208,26 @@ def robust_curve_fit(
     }
 
 
-def poly_design(x: NDArray[np.float64], degree: int) -> NDArray[np.float64]:
-    """Monomial design matrix, columns ``1, x, ..., x^degree`` (intercept first)."""
+def poly_design(
+    x: NDArray[np.float64], degree: int
+) -> tuple[NDArray[np.float64], float, float, NDArray[np.float64]]:
+    """:func:`centred_basis` for a robust fit: the design is in the centred,
+    scaled variable (raw powers of an offset x are rank deficient in floats);
+    refuses a degree out of range or too few distinct x values."""
     if not 1 <= degree <= MAX_POLY_DEGREE:
         raise ValueError(f"polynomial degree must be 1..{MAX_POLY_DEGREE}, got {degree}")
-    return np.asarray(np.vander(x, degree + 1, increasing=True), dtype=float)
+    out = centred_basis(x, degree)
+    if x.size > degree and np.linalg.matrix_rank(out[0]) <= degree:
+        raise ValueError("design is rank deficient (too few distinct x values for this degree)")
+    return out
 
 
-def _centre_spread(v: NDArray[np.float64]) -> tuple[float, float]:
-    """Median and twice the median distance from it (the half-range of even data).
+def centre_spread(v: NDArray[np.float64]) -> tuple[float, float]:
+    """Median and twice the median distance from it: the units a polynomial fit is
+    solved in, because LP and convergence tolerances are absolute.
 
-    Not the range: one outlier of 1e6 squeezed the real scatter below the
-    solver's absolute tolerances. The range is the fallback when most values tie.
+    Not the range: one outlier of 1e6 squeezed the real scatter below them. The
+    range is the fallback when most values tie.
     """
     if not v.size:
         return 0.0, 1.0
@@ -225,41 +236,11 @@ def _centre_spread(v: NDArray[np.float64]) -> tuple[float, float]:
     return centre, 2.0 * float(np.median(dist)) or float(np.max(dist)) or 1.0
 
 
-class ScaledPoly:
-    """A polynomial problem in centred, unit-range variables.
-
-    ``t = (x - cx) / hx`` and ``v = (y - cy) / sy``. A polynomial in ``t`` is
-    the same curve as one in ``x``, so the fitted values do not change, but the
-    solver no longer depends on the data's magnitude (LP and convergence
-    tolerances are absolute) or on an x offset (raw powers of x = 1000 are
-    numerically rank deficient).
-    """
-
-    def __init__(self, x: NDArray[np.float64], y: NDArray[np.float64], degree: int) -> None:
-        cx, hx = _centre_spread(x)
-        self.cy, self.sy = _centre_spread(y)
-        self.design = poly_design((x - cx) / hx, degree)
-        self.y = np.asarray((y - self.cy) / self.sy, dtype=float)
-        p = degree + 1
-        # x-coefficients = to_x @ t-coefficients (binomial expansion of t^k).
-        self.to_x = np.zeros((p, p))
-        for k in range(p):
-            for j in range(k + 1):
-                self.to_x[j, k] = math.comb(k, j) * (-cx) ** (k - j) / hx**k
-
-    def coefficients(self, beta: NDArray[np.float64]) -> NDArray[np.float64]:
-        """Coefficients of ``1, x, ...`` in the data's units."""
-        out = np.asarray(self.sy * (self.to_x @ beta), dtype=float)
-        out[0] += self.cy
-        return out
-
-    def fitted(self, beta: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(self.cy + self.sy * (self.design @ beta), dtype=float)
-
-    def errors(self, cov_t: NDArray[np.float64]) -> NDArray[np.float64]:
-        """Standard errors of the x-coefficients from a covariance of the
-        t-coefficients already expressed in squared y units."""
-        return np.asarray(np.sqrt(np.diag(self.to_x @ cov_t @ self.to_x.T)), dtype=float)
+def in_data_units(beta: NDArray[np.float64], centre: float, spread: float) -> NDArray[np.float64]:
+    """Coefficients (constant first) of ``centre + spread * poly``."""
+    out = np.asarray(spread * beta, dtype=float)
+    out[0] += centre
+    return out
 
 
 def _tukey_w(z: NDArray[np.float64], c: float) -> NDArray[np.float64]:
@@ -290,15 +271,14 @@ def bisquare_irls(
     xv, yv = clean_xy(x, y)
     if not (math.isfinite(c) and c > 0):
         raise ValueError("c must be a positive finite number")
-    sp = ScaledPoly(xv, yv, degree)
-    X, v = sp.design, sp.y
+    X, centre, half, basis = poly_design(xv, degree)  # X in u = (x - centre) / half
+    cy, sy = centre_spread(yv)
+    v = (yv - cy) / sy
     # Residuals at rounding level of the raw y are an exact fit.
-    floor = max(1e-12, 8 * float(np.finfo(float).eps * np.max(np.abs(yv), initial=0.0)) / sp.sy)
+    floor = max(1e-12, 8 * float(np.finfo(float).eps * np.max(np.abs(yv), initial=0.0)) / sy)
     n, p = X.shape
     if n <= p:
         raise ValueError(f"need more points than coefficients (n={n}, coefficients={p})")
-    if np.linalg.matrix_rank(X) < p:
-        raise ValueError("design is rank deficient (too few distinct x values for this degree)")
     ols = np.asarray(np.linalg.lstsq(X, v, rcond=None)[0], dtype=float)
     beta = ols
     converged = False
@@ -314,7 +294,7 @@ def bisquare_irls(
         new = np.asarray(np.linalg.lstsq(X * sw[:, None], v * sw, rcond=None)[0], dtype=float)
         step = float(np.max(np.abs(new - beta)))
         beta = new
-        if step <= tol * (1.0 + float(np.max(np.abs(beta)))):
+        if step <= tol * (1.0 + float(np.max(np.abs(beta)))):  # in u: x-offset invariant
             converged = True
             break
     r = v - X @ beta
@@ -329,20 +309,24 @@ def bisquare_irls(
         k = 1 + p / n * float(np.var(dpsi)) / m_**2
         ss_psi = float(np.sum((z * _tukey_w(z, c)) ** 2))
         cov = k**2 * (ss_psi * scale**2 / (n - p)) / m_**2 * np.linalg.inv(X.T @ X)
-        errs = sp.errors(cov * sp.sy**2)
+        errs = np.asarray(sy * np.sqrt(np.diag(basis @ cov @ basis.T)), dtype=float)
     w = _tukey_w(z, c)
     return {
-        "coefficients": sp.coefficients(beta),
+        "coefficients": in_data_units(basis @ beta, cy, sy),
+        # The same polynomial in u = (x - xCenter) / xScale: evaluate THIS form.
+        "xCenter": centre,
+        "xScale": half,
+        "coeffsScaled": in_data_units(beta, cy, sy),
         "errors": errs,
-        "yFit": sp.fitted(beta),
-        "residuals": r * sp.sy,
+        "yFit": cy + sy * (X @ beta),
+        "residuals": r * sy,
         "robustWeights": w,
         "outliers": np.flatnonzero(w < 0.5),
-        "scale": scale * sp.sy,
+        "scale": scale * sy,
         "c": float(c),
         "degree": int(degree),
         "iterations": it,
         "converged": converged,
-        "olsCoefficients": sp.coefficients(ols),
+        "olsCoefficients": in_data_units(basis @ ols, cy, sy),
         "nPoints": n,
     }

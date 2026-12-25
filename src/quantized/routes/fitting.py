@@ -14,8 +14,9 @@ from typing import Any, Literal
 import numpy as np
 from fastapi import APIRouter, HTTPException, Response
 from numpy.typing import NDArray
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from quantized.calc.fit_app_starts import fit_from_app_starts
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_constraints import active_ties, free_bounds, tied_curve_fit
 from quantized.calc.fit_equation import (
@@ -30,7 +31,6 @@ from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
 from quantized.calc.fit_holds import check_start_rows, check_vector_lengths
 from quantized.calc.fit_model_formulas import model_catalog
-from quantized.calc.fit_model_run import fit_from_start
 from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_scan import scan_models
 from quantized.calc.fitting import curve_fit
@@ -148,11 +148,10 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
                 **stats_kwargs(req),
             )
 
-        # Which start is kept and what is flagged: calc.fit_model_run, shared
-        # with quantized.api.fit_model so `qz run` gives the screen's answer.
-        result = fit_from_start(
-            req.model, run, p0, auto=auto, fixed=req.fixed, x=x, y=y,
-            weighted=weights is not None,
+        # The retries and checks of the start: shared with api.fit_model.
+        result = fit_from_app_starts(
+            req.model, run, p0, x, y, auto=auto, fixed=req.fixed,
+            guess=lambda: auto_guess(req.model, x, y), weighted=weights is not None,
         )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -382,7 +381,7 @@ class FindXYRequest(BaseModel):
     # Exactly one of x (find Y) / y (find X, all crossings) must be set.
     x: float | None = None
     y: float | None = None
-    grid_points: int = 2000
+    grid_points: int = Field(2000, ge=2, le=1_000_000)
 
 
 @router.post("/find-xy")

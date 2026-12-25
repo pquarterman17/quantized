@@ -39,7 +39,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_hitmap_breaks import x_break_fields, y_break_fields
-from quantized.calc.figure_render import savefig_bytes
+from quantized.calc.figure_render import check_raster_size, savefig_bytes
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["collect_map", "collect_facet_map"]
@@ -151,6 +151,8 @@ def collect_map(
     ``transparent`` renders the preview PNG on a transparent canvas, as the
     export does for the same request (publication-figures audit #4: the
     preview must show what Export writes)."""
+    w_in, h_in = fig.get_size_inches()
+    check_raster_size(w_in, h_in, dpi)
     fig.set_dpi(dpi)
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
@@ -373,6 +375,8 @@ def collect_facet_map(
     round earlier (J2, fix round 3) -- an unharvested-but-real artist is a
     docs bug, not a scope decision, and gets fixed the same way every
     time it's found."""
+    w_in, h_in = fig.get_size_inches()
+    check_raster_size(w_in, h_in, dpi)
     fig.set_dpi(dpi)
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()

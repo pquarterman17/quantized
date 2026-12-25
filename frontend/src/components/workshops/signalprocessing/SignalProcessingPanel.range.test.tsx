@@ -40,7 +40,7 @@ const open = () => fireEvent.click(header());
 async function shown() {
   render(<SignalProcessingPanel />);
   await screen.findByTestId("signal-range");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
 }
 
 beforeEach(() => {
@@ -152,7 +152,7 @@ describe("Signal Processing over a subset range", () => {
     type("X from", "5");
     type("X to", "14.5");
     await waitFor(() => expect(sent().time).toEqual(X.filter(inX(5, 14.5))));
-    fireEvent.click(screen.getByRole("button", { name: "Create new worksheet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
     await waitFor(() => expect(createSignalMock.mock.calls.length).toBe(1));
     const recipe = createSignalMock.mock.calls[0]![1];
     expect(recipe.fitRange).toEqual({ x: [5, 14.5] });
@@ -165,7 +165,7 @@ describe("Signal Processing over a subset range", () => {
     type("X from", "5");
     type("X to", "6");
     expect((await screen.findAllByText(/The signal range holds 3 points, fewer than the 11 the analysis needs/)).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
   });
 
   it("an FFT of a subset reads exactly the subset's rows", async () => {
@@ -186,7 +186,7 @@ describe("Signal Processing over a subset range", () => {
     type("X from", "5");
     type("X to", "14.5");
     await waitFor(() => expect(sent().time).toEqual(X.filter(inX(5, 14.5))));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
     const calls = correctionMock.mock.calls.length;
     act(() => { seedAnalysisSelection("peaks", "tool-default"); });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });

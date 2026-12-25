@@ -112,6 +112,13 @@ def parse_recipe(text: str) -> Recipe:
     """Parse a template file (``lib/template.ts`` ``parseTemplate``'s rules).
     Raises ``ValueError`` naming what is wrong."""
     try:
+        return _parse_recipe(text)
+    except RecursionError as exc:  # from decoding, or from printing a nested value
+        raise ValueError("template file is nested too deeply to read") from exc
+
+
+def _parse_recipe(text: str) -> Recipe:
+    try:
         doc = json.loads(text)
     except (json.JSONDecodeError, ValueError) as exc:
         raise ValueError("not a valid template file (bad JSON)") from exc
@@ -343,7 +350,11 @@ def run_recipe(
                     )
                 continue
             if kind == "expression":
-                formulas.append((str(p["name"]), str(p["expr"])))
+                expr = str(p["expr"])
+                if p.get("errorSource") == "sqrt" and isinstance(p.get("errorOf"), str):
+                    # A recorded √Y error uses THIS file's counting time, as the app's replay does.
+                    expr = qz.sqrt_error_formula(run.data, p["errorOf"]) or expr
+                formulas.append((str(p["name"]), expr))
                 if isinstance(p.get("errorOf"), str):
                     run.warnings.append(f"{label}: computed; its error-bar binding is not applied")
             elif kind == "correction":
@@ -351,9 +362,19 @@ def run_recipe(
                 if isinstance(p.get("bg"), Mapping):
                     bg, bg_next = backgrounds[bg_next], bg_next + 1
                 interp = str(p["bg"].get("interp", "linear")) if bg is not None else "linear"
+                params = dict(p.get("params") or {})
+                if params.get("isMag"):
+                    # A step saved before momentColumns existed replays as it was recorded.
+                    params.setdefault("momentColumns", "recorded")
+                    needs = {"emu/g": "sampleMass", "emu/cm³": "sampleVolume",
+                             "kA/m": "sampleVolume"}.get(str(params.get("momentUnit")))
+                    if needs and not (params.get(needs) or 0) > 0:
+                        run.warnings.append(
+                            f"{label}: {params['momentUnit']} not applied: no {needs} was recorded"
+                        )
                 base = qz.apply_corrections(
                     raw,
-                    dict(p.get("params") or {}),
+                    params,
                     bg_dataset=bg,
                     bg_interp=interp,
                     error_bindings=roles,

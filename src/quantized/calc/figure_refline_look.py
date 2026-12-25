@@ -18,6 +18,8 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from matplotlib.lines import Line2D
+
 from quantized.calc.figure_refline_box import halo, inward_reach_pt, offset_pt, refresh_halo
 from quantized.calc.figure_shape_look import DASHES_PT
 
@@ -42,6 +44,8 @@ def _num(v: Any) -> bool:
 
 def validate_ref_look(rl: Mapping[str, Any]) -> None:
     """Raise ``ValueError`` on a malformed look key; keys this module does not read are ignored."""
+    if rl.get("edge") not in (None, "from", "to"):
+        raise ValueError("ref_lines edge must be 'from' or 'to'")
     color = rl.get("color")
     if color is not None and not (isinstance(color, str) and _HEX.fullmatch(color)):
         raise ValueError("ref_lines color must be a '#RRGGBB' color string")
@@ -80,6 +84,21 @@ def ref_line_style(
     if rl.get("opacity") is not None:
         kw["alpha"] = float(rl["opacity"])
     return kw
+
+
+def edge_fraction(rl: Mapping[str, Any]) -> float | None:
+    """The axes fraction of a frame-edge line (``edge``: "from" is the left or bottom edge, "to"
+    the right or top one), or ``None`` for a line at a value."""
+    edge = rl.get("edge")
+    return None if edge is None else {"from": 0.0, "to": 1.0}[str(edge)]
+
+
+def draw_edge_line(ax: Any, axis: str, frac: float, style: Mapping[str, Any]) -> None:
+    """A line along the whole edge of the axes: in axes terms, so no later limit moves it, above
+    the spine it lies on (zorder 2.6) and not halved by the clip."""
+    at, along = [frac, frac], [0.0, 1.0]
+    xs, ys = (at, along) if axis == "x" else (along, at)
+    ax.add_line(Line2D(xs, ys, transform=ax.transAxes, clip_on=False, zorder=2.6, **style))
 
 
 def has_label_look(rl: Mapping[str, Any]) -> bool:

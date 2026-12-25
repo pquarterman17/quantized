@@ -63,8 +63,10 @@ test("a stack stays silent while ONE panel's curve is still in view (a half-open
   await open(page, "three-channel.csv");
   await showView(page, "stack");
   const notice = page.locator("[data-range-hidden-notice]");
+  // show the notice first: the (lazy) stack view is then known to be up, and its going away proves the next range was processed
+  await app(page).call("setXLim", [1e6, 2e6]);
+  await expect(notice).toHaveCount(1);
   await app(page).call("setXLim", [3, 1e6]); // part of the data is in view in every panel
-  await page.waitForTimeout(800);
   await expect(notice).toHaveCount(0);
 });
 

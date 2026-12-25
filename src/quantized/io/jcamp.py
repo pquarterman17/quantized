@@ -38,7 +38,7 @@ import numpy as np
 
 from quantized.datastruct import DataStruct
 from quantized.io._array_books import MAX_BOOKS
-from quantized.io._jcamp_asdf import decode_xydata
+from quantized.io._jcamp_asdf import OrdinateBudget, decode_xydata
 from quantized.io._jcamp_assign import decode_assignments
 from quantized.io.base import read_head, read_text
 
@@ -218,7 +218,8 @@ def import_jcamp_spectra(filepath: str | Path) -> list[DataStruct]:
     """
     path = Path(filepath)
     header, records, extra_blocks = _parse_records(read_text(path))
-    first = _decode(path, header, _first(path, records), extra_blocks)
+    budget = OrdinateBudget()  # one for the whole file, over all its records
+    first = _decode(path, header, _first(path, records), extra_blocks, budget)
     if len(records) == 1:
         return [first]
     titles = [rec.block.get("TITLE", "").strip() for rec in records]
@@ -229,7 +230,7 @@ def import_jcamp_spectra(filepath: str | Path) -> list[DataStruct]:
     notes: list[str] = []
     for name, rec in zip(names[1:MAX_BOOKS], records[1:MAX_BOOKS], strict=True):
         try:
-            found.append(_named(_decode(path, header, rec, extra_blocks), name))
+            found.append(_named(_decode(path, header, rec, extra_blocks, budget), name))
         except ValueError as exc:
             notes.append(f"'{name}' could not be read and was not imported: {exc}")
     if len(records) > MAX_BOOKS:
@@ -251,7 +252,11 @@ def _named(ds: DataStruct, name: str) -> DataStruct:
 
 
 def _decode(
-    path: Path, envelope: dict[str, str], record: _Record, extra_blocks: int
+    path: Path,
+    envelope: dict[str, str],
+    record: _Record,
+    extra_blocks: int,
+    budget: OrdinateBudget | None = None,
 ) -> DataStruct:
     """One data record. Its own block's labels (TITLE, DATA TYPE, units) describe
     the spectrum; the envelope's fill any gaps."""
@@ -271,7 +276,7 @@ def _decode(
         # ##NPOINTS bounds the DUP run-length expansion (security audit 2026-10-01).
         declared = _count(header, "NPOINTS", -1.0)
         cap = int(declared) if np.isfinite(declared) and declared >= 0 else None
-        raw_y = np.asarray(decode_xydata(data_lines, max_points=cap), dtype=float)
+        raw_y = np.asarray(decode_xydata(data_lines, max_points=cap, budget=budget), dtype=float)
         y = raw_y * yfactor
         npoints = int(_count(header, "NPOINTS", len(y)))
         if len(y) != npoints:

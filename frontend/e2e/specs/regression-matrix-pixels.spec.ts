@@ -108,7 +108,7 @@ async function checkFlat(page: Parameters<typeof probe>[0], name: MatrixFixtureN
   await expectPainted(page, probes);
   const colors = g.series.map((s, i) => s.color ?? PALETTE[i]);
   const counts = await countColors(page, 0, colors, COLOR_TOL);
-  colors.forEach((c, i) => expect(counts[i], `series ${i} colour has area`).toBeGreaterThan(rowIdx.length));
+  colors.forEach((_c, i) => expect(counts[i], `series ${i} colour has area`).toBeGreaterThan(rowIdx.length));
   await expectNoStrays(page, screen, colors, ignoreStray);
   return { g, screen, p, fx, yL, yR, colors };
 }

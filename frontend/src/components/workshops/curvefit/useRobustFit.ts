@@ -12,9 +12,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { quantileFit, robustFit, type QuantileFitResult, type RobustFitResult } from "../../../lib/api/fitRobust";
-import { polynomialModel, withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
+import { withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
 import { useAdvancedFitRows } from "./advancedFitInputs";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
+import { polynomialEquation } from "../../../lib/polyEval";
 import { activeRowIndices, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -61,19 +62,6 @@ function positive(text: string, what: string): number | undefined {
   const v = Number(text);
   if (!Number.isFinite(v) || v <= 0) throw new Refusal(`${what} must be a positive number`);
   return v;
-}
-
-/** The dense curve passes through the fitted rows (to a millionth of the curve's height). */
-export function followsRows({ dense }: FitOverlay): boolean {
-  if (!dense) return true;
-  const at = new Map(dense.x.map((x, i) => [x, dense.y[i]]));
-  const rows = dense.rowY.flatMap((y, i) => {
-    const got = at.get(dense.rowX[i] as number);
-    return typeof y === "number" && typeof got === "number" ? [[y, got] as const] : [];
-  });
-  const span = rows.reduce((m, [y]) => [Math.min(m[0], y), Math.max(m[1], y)], [Infinity, -Infinity]);
-  const scale = span[1] - span[0] || Math.abs(span[1]) || 1;
-  return rows.every(([y, got]) => Math.abs(got - y) <= 1e-6 * scale);
 }
 
 function parseDegree(text: string): number {
@@ -139,20 +127,19 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       };
       // The model again on a dense grid (lib/fitDense.ts): a library model by name, a polynomial as its equation.
       const params = out.kind === "robust" ? out.result.params : undefined; // a robust loss fit: the library model's parameters
+      const curve = out.kind === "quantile" || settings.mode !== "loss" ? polynomialEquation(out.pairs.x, { ...out.result }) : null;
       const src: DenseModel | null = settings.mode === "loss"
         ? (params?.length && params.every((v) => typeof v === "number" && Number.isFinite(v)) ? { model: modelName, params: params as number[] } : null)
-        : polynomialModel(out.result.coefficients);
-      const drawn = src ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), src) : plain;
-      // A polynomial over a large x offset cancels badly when evaluated from its coefficients.
-      const overlay = settings.mode === "loss" || followsRows(drawn) ? drawn : plain;
+        : curve;
+      const overlay = src ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), src) : plain;
       if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
       // Durable: the parameters and the recipe that names and redraws this curve smooth after a save and reopen.
       publishFitRecords(
-        out.kind === "quantile" ? polynomialFitRecordInput(ds, overlay, out.result, out.result.tau)
+        out.kind === "quantile" ? polynomialFitRecordInput(ds, overlay, out.result, out.result.tau, curve)
           : settings.mode === "loss" ? robustLossRecordInput(ds, overlay, out.result, settings.loss, modelName)
-          : polynomialFitRecordInput(ds, overlay, out.result),
+          : polynomialFitRecordInput(ds, overlay, out.result, undefined, curve),
       );
       return out;
     },

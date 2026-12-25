@@ -46,7 +46,7 @@ beforeEach(() => {
 describe("the default shell", () => {
   it("every rendered control is named", async () => {
     const { container } = render(<App />);
-    await waitFor(() => expect(container.querySelector("[data-wl-toggle]")).not.toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(container.querySelector("[data-bar-menu='layout']")).not.toBeNull(), { timeout: 8000 });
     for (const ref of ["style", "data", "analysis"] as const) act(() => reopenRef(ref));
     await new Promise((r) => setTimeout(r, 3000));
     expect(unnamed(container)).toEqual([]);

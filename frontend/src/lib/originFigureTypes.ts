@@ -58,8 +58,11 @@ export interface OriginCurve {
   /** Origin's cubic Spline connect (record byte 17 = 9; F-451): the app's natural cubic spline. Other smooth connects are not read. */
   connect?: "spline";
   markerFill?: "solid" | "hollow";
-  /** What a closed symbol shows inside (record byte 24 = 4 to 11, F-715): a plus, an X, a line or half in the other colour. */
-  markerInterior?: "dot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
+  /** What a closed symbol shows inside (record byte 24 = 4 to 11, F-715): a plus, an X, a line or half in the other colour; 2 is Origin's
+   *  dot centre, `smalldot` (F-1800). `markerFill` "hollow" is a symbol with NO body; an open one is "solid" with `markerFillColor`. */
+  markerInterior?: "dot" | "smalldot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
+  /** The symbol's edge thickness in Origin's points where the record states one (byte 310, F-1800); absent = automatic. */
+  markerEdgeWidth?: number;
   markerAlpha?: number;
   markerEdge?: string;
   markerFillColor?: string;
@@ -145,6 +148,8 @@ export interface OriginFigure {
   row_range?: { from: number; to: number };
   /** F-1604: one half of a layer split over its two Y scales (`opju_second_axis_fields.py`); `originDoubleY` keeps the halves together. */
   second_y_pair?: boolean;
+  /** Origin lists this layer's bar group before its lines, so the lines lie over the bars (`lib/originPanelPairs.barsBeneath`). */
+  bars_beneath_lines?: boolean;
   x_from: number;
   x_to: number;
   x_log: boolean;
@@ -318,6 +323,12 @@ export interface OriginFigure {
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */
   region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
+  /** The reference lines the layer draws at a typed value (Axis dialog > Reference Lines; `opju_ref_lines.py`, F-1560): the axis,
+   *  the value in that axis' data units, and the look the file states (`width` in points); `edge`: the axis begin ("from") or end ("to"), a
+   *  line on the frame's own edge, with no value of its own. `lib/originRefLines.ts` applies them. */
+  ref_lines?: { axis: "x" | "y"; value?: number; color?: string; width?: number; dash?: "solid" | import("./objectLookRead").DashKind; edge?: "from" | "to" }[];
+  /** What of the layer's reference lines is NOT drawn: "label" (a line's text), "formula" (placed by a formula), "fill" (a filled band), "unread", "layer" (a layer the plot cannot carry). */
+  ref_lines_not_drawn?: string[];
   /** `arrow` marks carry the decoded arrowhead (`head`, Origin's units: not drawn yet). */
   data_marks?: {
     kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number;

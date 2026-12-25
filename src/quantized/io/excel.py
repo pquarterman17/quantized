@@ -18,9 +18,11 @@ from typing import Any
 
 import numpy as np
 import openpyxl
+from openpyxl.packaging.relationship import get_dependents
 from openpyxl.utils.exceptions import InvalidFileException
 
 from quantized.datastruct import DataStruct
+from quantized.io import _single_column as sc
 from quantized.io._column_marker import apply_marker, find_marker
 from quantized.io._date_columns import describe_date_columns
 from quantized.io._delimited_layout import (
@@ -29,25 +31,33 @@ from quantized.io._delimited_layout import (
     _to_float,
     _walk_back_gappy_rows,
 )
-from quantized.io._excel_cells import has_formulas, times_to_seconds, uncached_formulas
+from quantized.io._excel_cells import (
+    has_formulas,
+    is_date_column,
+    sparse_columns_note,
+    times_to_seconds,
+    uncached_formulas,
+)
+from quantized.io._excel_grid import read_grid
 from quantized.io._origin_ascii_header import origin_ascii_rows
 from quantized.io.base import CORRUPT_ARCHIVE_ERRORS, resolve_column
 from quantized.io.delimited import _extract_units
 
 __all__ = ["import_excel", "import_grid", "read_sheet", "sheet_titles"]
 
-# Hostile-input bounds (security audit 2026-10-01). openpyxl pads every row
-# out to the sheet's widest column and yields every empty row before the last
-# one, so a few-KB workbook with one far-away cell expands to rows x columns
-# cells; 2**25 is ~4x the documented 1M x 8 import envelope. Members other
-# than the streamed worksheets (shared strings, styles) are parsed whole, so
-# their uncompressed size is capped like a .brml scan document.
+# Hostile-input bounds (security audit 2026-10-01). openpyxl pads every row out
+# to the sheet's widest column and yields every empty row before the last one, so
+# a few-KB workbook with one far-away cell expands to rows x columns cells; 2**25
+# is ~4x the 1M x 8 import envelope. Parts other than streamed worksheets are
+# parsed whole, so their uncompressed size is capped like a .brml scan document.
 MAX_CELLS = 1 << 25
 MAX_PART_BYTES = 256 << 20
-_UNREADABLE: tuple[type[Exception], ...] = (*CORRUPT_ARCHIVE_ERRORS, InvalidFileException, OSError)
+_UNREADABLE: tuple[type[Exception], ...] = (
+    *CORRUPT_ARCHIVE_ERRORS, InvalidFileException, OSError, TypeError,
+)
 _DAMAGED_XML: tuple[type[Exception], ...] = (*CORRUPT_ARCHIVE_ERRORS, ET.ParseError)
 _MANIFEST = "[Content_Types].xml"
-_CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+_SHEET_PART = re.compile(r"xl/worksheets/[^/]+\.xml")
 _WORKSHEET_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
 
 
@@ -108,7 +118,7 @@ def _units_row(grid: list[list[Any]], scores: list[float], first_data: int, n_co
     if _row_width(head) < _row_width(units):
         return False
     tokens = ["" if v is None else str(v) for v in units[: _row_width(units)]]
-    return _looks_like_units_row(tokens, n_cols)
+    return _looks_like_units_row(tokens * (2 if n_cols == 1 else 1), n_cols)  # it wants two cells
 
 
 def _text_cell(value: Any) -> str:
@@ -132,20 +142,46 @@ def _header_str(value: Any, col: int) -> str:
 
 
 def _worksheet_parts(zf: zipfile.ZipFile) -> set[str]:
-    """The parts ``[Content_Types].xml`` declares as worksheets.
+    """The ``xl/worksheets/*.xml`` parts ``[Content_Types].xml`` declares as
+    worksheets and as nothing else.
 
-    Only these are streamed. A folder name proves nothing: a worksheet's own
-    ``.rels`` sits under ``xl/worksheets/`` and is parsed whole, and shared
-    strings live wherever the manifest says."""
+    Only these are streamed. A folder name proves nothing (a worksheet's own
+    ``.rels`` sits under ``xl/worksheets/`` and is parsed whole), and neither
+    does a declaration alone: any other part may be read whole. ``Override``
+    is matched by local name, in any namespace, as openpyxl matches it."""
     try:
         root = ET.fromstring(zf.read(_MANIFEST))  # noqa: S314 (size checked first)
     except (KeyError, ET.ParseError):
         return set()
+    declared: dict[str, set[str]] = {}
+    for el in root.iter():
+        if el.tag.rsplit("}", 1)[-1] == "Override":
+            part = str(el.get("PartName", "")).lstrip("/")
+            declared.setdefault(part.lower(), set()).add(str(el.get("ContentType")))
     return {
-        str(el.get("PartName", "")).lstrip("/")
-        for el in root.iter(f"{{{_CT_NS}}}Override")
-        if el.get("ContentType") == _WORKSHEET_TYPE
+        name
+        for name in zf.namelist()
+        if _SHEET_PART.fullmatch(name) and declared.get(name.lower()) == {_WORKSHEET_TYPE}
     }
+
+
+def _read_whole(zf: zipfile.ZipFile, candidates: set[str]) -> set[str]:
+    """The ``candidates`` some ``.rels`` within the cap names as other than a
+    worksheet (chartsheet, drawing, external link): openpyxl reads those whole."""
+    found: set[str] = set()
+    for info in zf.infolist():
+        if not info.filename.endswith(".rels") or info.file_size > MAX_PART_BYTES:
+            continue  # an oversized one is refused by the size check itself
+        try:
+            rels = get_dependents(zf, info.filename)
+        except Exception:  # openpyxl reads it the same way, so cannot follow it
+            continue
+        for rel in rels:
+            kind = str(rel.Type)
+            sheet = kind.endswith("/worksheet") and "chartsheet" not in kind
+            if rel.Target in candidates and not sheet:
+                found.add(rel.Target)
+    return found
 
 
 def _check_parts(path: Path) -> None:
@@ -159,7 +195,8 @@ def _check_parts(path: Path) -> None:
         streamed: set[str] | None = None
         for info in infos:
             if streamed is None and info.filename != _MANIFEST:
-                streamed = _worksheet_parts(zf)
+                declared = _worksheet_parts(zf)
+                streamed = declared - _read_whole(zf, declared)
             if streamed is not None and info.filename in streamed:
                 continue
             if info.file_size > MAX_PART_BYTES:
@@ -169,38 +206,13 @@ def _check_parts(path: Path) -> None:
                 )
 
 
-def _read_grid(worksheet: Any, name: str, max_rows: int | None = None) -> list[list[Any]]:
-    """The sheet's cells as rows with trailing blanks trimmed (the first
-    ``max_rows`` only, when given).
-
-    The ``<dimension>`` tag is ignored: openpyxl pads every row to its width,
-    and a wrong ``A1:XFD...`` tag would refuse a 2-column sheet past ~2,048
-    rows. Two counts stay under ``MAX_CELLS``: the cells read (each row at
-    least one, so a run of missing rows counts), and rows x widest trimmed
-    row, the grid the import pads them to."""
-    worksheet.reset_dimensions()
-    grid: list[list[Any]] = []
-    scanned = 0
-    width = 1
-    for row in worksheet.iter_rows(values_only=True):
-        if max_rows is not None and len(grid) >= max_rows:
-            break
-        scanned += max(1, len(row))
-        end = len(row)
-        while end and row[end - 1] is None:
-            end -= 1
-        width = max(width, end)
-        if scanned > MAX_CELLS or (len(grid) + 1) * width > MAX_CELLS:
-            raise ValueError(f"{name}: sheet spans more than {MAX_CELLS} cells")
-        grid.append(list(row[:end]))
-    return grid
-
-
 def _open_workbook(path: Path, handle: Any) -> Any:
     """``openpyxl``'s read-only workbook on ``handle``, behind the part-size check."""
     try:
         _check_parts(path)
-        return openpyxl.load_workbook(handle, data_only=True, read_only=True)
+        return openpyxl.load_workbook(
+            handle, data_only=True, read_only=True, keep_links=False  # links are read whole
+        )
     except _UNREADABLE as exc:
         # An empty / non-ZIP / truncated / damaged .xlsx raises BadZipFile,
         # InvalidFileException, zlib or XML errors (none a ValueError) ->
@@ -221,7 +233,7 @@ def sheet_titles(path: Path) -> list[str]:
 def read_sheet(
     path: Path, sheet: int | str = 0, *, max_rows: int | None = None
 ) -> tuple[str, list[list[Any]]]:
-    """A sheet's title and bounded rows (``_read_grid``), behind the part-size
+    """A sheet's title and bounded rows (``_excel_grid.read_grid``), behind the part-size
     check. The one way any parser reads a workbook (``io/sims.py`` too).
 
     Raises ``ValueError`` for an unreadable, damaged or over-cap workbook."""
@@ -232,7 +244,7 @@ def read_sheet(
         workbook = _open_workbook(path, handle)
         try:
             worksheet = workbook[sheet] if isinstance(sheet, str) else workbook.worksheets[sheet]
-            return worksheet.title, _read_grid(worksheet, path.name, max_rows)
+            return worksheet.title, read_grid(worksheet, path.name, max_rows, MAX_CELLS)
         except CORRUPT_ARCHIVE_ERRORS as exc:  # the worksheet is streamed: damage shows up here
             raise ValueError(f"{path.name}: damaged worksheet data ({exc})") from exc
         finally:
@@ -376,13 +388,19 @@ def import_grid(
     if data.shape[0] == 0:
         raise ValueError(f"no numeric data rows in {path.name}")
     n_rows = data.shape[0]
+    date_like = [is_date_column([grid[i][c] for i in keep]) for c in range(n_cols)]
 
     if isinstance(time_column, int) and time_column < 0:
         time_idx = -1
     else:
         time_idx = resolve_column(time_column, col_headers)
     time_vec = np.arange(1, n_rows + 1, dtype=float) if time_idx < 0 else data[:, time_idx]
-    time_is_datetime = time_idx >= 0 and bool(dates[keep, time_idx].mean() >= 0.8)
+    time_is_datetime = time_idx >= 0 and date_like[time_idx]
+    single = sc.is_single_column(time_idx, n_cols, time_column, data_columns)
+    single = single and int(np.isfinite(time_vec).sum()) >= 3  # fewer: a note, not a data column
+    if single:
+        time_idx, time_vec = -1, np.arange(1, n_rows + 1, dtype=float)
+        time_is_datetime = False
     # A text first column (sample names) is not an axis: index the rows and
     # keep the names as text, rather than an all-NaN x with the names gone.
     if (
@@ -400,15 +418,19 @@ def import_grid(
         )
 
     # A second date column (real date cells) is a date channel, by the X column's own rule.
-    date_cols = {c for c in range(n_cols) if c != time_idx and dates[keep, c].mean() >= 0.8}
+    date_cols = {c for c in range(n_cols) if c != time_idx and date_like[c]}
     for c in date_cols:
         data[:, c] = [_epoch(grid[i][c]) if dates[i, c] else np.nan for i in keep]
 
     if data_columns is None:
         candidates = [c for c in range(n_cols) if c != time_idx]
         data_idx = [
-            c for c in candidates if (np.count_nonzero(~np.isnan(data[:, c])) / n_rows) > 0.1
+            c
+            for c in candidates
+            if (np.count_nonzero(~np.isnan(data[:, c])) / n_rows) > 0.1
         ]
+        # Sparse date columns (once text) go last: channel numbers do not move.
+        data_idx.sort(key=lambda c: c in date_cols and dates[keep, c].mean() < 0.8)
     else:
         data_idx = [resolve_column(s, col_headers) for s in data_columns]
     if not data_idx:
@@ -441,10 +463,10 @@ def import_grid(
     }
     if time_is_datetime:
         metadata.update({"time_is_datetime": True, "time_timezone": "UTC"})
-    date_notes: list[str] = []
-    describe_date_columns(date_cols, data_idx, labels, metadata, date_notes)
-    if date_notes:
-        metadata["notes"] = date_notes
+    notes: list[str] = []
+    describe_date_columns(date_cols, data_idx, labels, metadata, notes)
+    if single:
+        notes.append(sc.single_column_note(col_headers[0]))
     # Text columns are kept as text, as CSV import keeps
     # them (`text_columns`), not dropped with no word (audit #11). A column
     # is text when most of its filled cells are not numbers -- a sparse
@@ -455,10 +477,15 @@ def import_grid(
             continue
         cells = [_text_cell(grid[i][c]) for i in keep]
         filled = sum(1 for t in cells if t)
-        if filled and 2 * int(np.count_nonzero(np.isfinite(data[:, c]))) < filled:
+        numbers = 0 if c in date_cols else int(np.count_nonzero(np.isfinite(data[:, c])))
+        if filled and 2 * numbers < filled:  # a date too sparse for a channel stays text
             text_columns[col_headers[c]] = cells
     if text_columns:
         metadata["text_columns"] = text_columns
+    if data_columns is None:
+        notes += sparse_columns_note(col_headers, data, {time_idx, *data_idx}, text_columns)
+    if notes:
+        metadata["notes"] = notes
     if comments_row >= 0:  # kept, as CSV import keeps it: one searchable comment line
         cells = [_text_cell(v) for v in grid[comments_row][:n_cols]]
         metadata["comments"] = ["\t".join(cells).rstrip("\t")]

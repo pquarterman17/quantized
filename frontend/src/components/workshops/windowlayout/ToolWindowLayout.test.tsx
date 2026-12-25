@@ -9,6 +9,7 @@
 // Every assertion reads the store or the DOM, never a mock call count.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { JSDOM } from "jsdom";
 import { useState } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,9 +21,14 @@ import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { clearSelectionForTool, seedAnalysisSelection, useAnalysisSelection } from "../../../store/analysisSelection";
 import { isToolMounted, layoutTool, resetLayoutToolsForTests, setLayoutHostMounted } from "../../../store/layoutTools";
 import { resetToolDockForTests, toolDockSnapshot } from "../../../store/toolDock";
+import { useCommands } from "../../../store/commands";
+import { popOutOf, setPopOut } from "../../../store/popouts";
+import { floatAllWindows } from "../../../store/windowLayoutActions";
 import { useApp } from "../../../store/useApp";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
+import { pickInWindow, placeOf } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -153,7 +159,7 @@ describe("tools open as layout windows", () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
     fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "count 0" }));
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock bottom" }));
+    pickInWindow(frame("Curve Fit"), "Dock bottom");
     expect(L().placements["tool:peaks"]!.slot).toBe("bottom");
     expect(within(frame("Curve Fit")).getByRole("button", { name: "count 1" })).toBeTruthy();
   });
@@ -161,7 +167,7 @@ describe("tools open as layout windows", () => {
   it("Close closes the tool itself; reopening the tool puts its window back where it was", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock bottom" }));
+    pickInWindow(frame("Curve Fit"), "Dock bottom");
     fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Close Curve Fit" }));
     expect(screen.getByRole("button", { name: "reopen peaks" })).toBeTruthy();
     expect(isToolMounted("peaks")).toBe(false);
@@ -229,47 +235,97 @@ describe("tools open as layout windows", () => {
     await expect.poll(() => document.activeElement).toBe(launch);
   });
 
-  // UX pass 3 M5 (PROVISIONAL, owner to confirm): Escape never closes a tool window. It used to, and the
-  // workshop's typed state went with it without a word. Body -> title bar -> focused plot; Close closes.
-  it("Escape in a docked tool never closes it: it steps back to the title bar, then to the plot", async () => {
+  // One rule for every tool (GUI redesign step 2.5): Escape closes. Only from a
+  // field does it first step out to the title bar, so a typed value is not lost.
+  it("lists every open tool as a command, and drops it on close", async () => {
+    const listed = () => useCommands.getState().menuCommands.filter((c) => c.id.startsWith("layout-show-tool-")).map((c) => c.label);
+    const { unmount } = render(<><LayoutHost /><Workshop /><Workshop id="baseline" title="Baseline" /></>);
+    await mounted("baseline");
+    await expect.poll(() => listed().sort()).toEqual(["Baseline", "Curve Fit"]);
+    unmount();
+    expect(listed()).toEqual([]);
+  });
+
+  it("Float all cascades tools that have no saved place", async () => {
+    render(<><LayoutHost /><Workshop /><Workshop id="baseline" title="Baseline" /></>);
+    await mounted("baseline");
+    useApp.setState({ toolWindowLayout: {} });
+    act(() => floatAllWindows());
+    const rects = ["peaks", "baseline"].map((id) => s().toolWindowLayout[id]!);
+    expect(Math.abs(rects[0].y - rects[1].y)).toBe(24);
+  });
+
+  it("Escape closes a docked tool", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
     const btn = within(frame("Curve Fit")).getByRole("button", { name: "count 0" });
     btn.focus();
     fireEvent.keyDown(btn, { key: "Escape" });
-    await expect.poll(() => document.activeElement?.closest('[data-wl-window="tool:peaks"]') !== null && document.activeElement?.className).toBe("qzk-wl-title");
-    expect(isToolMounted("peaks")).toBe(true);
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    await expect.poll(() => document.activeElement?.closest('[data-wl-window="plot:w1"]') !== null).toBe(true);
-    expect(isToolMounted("peaks")).toBe(true);
-    expect(live()).toBe("Curve Fit is still open; its Close button closes it.");
-  });
-
-  it("Escape in a FLOATING tool never closes it either, and closing it says its display name", async () => {
-    render(<><LayoutHost /><Workshop /></>);
-    await mounted("peaks");
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock right" }));
-    await expect.poll(() => document.querySelector('[data-tool-window="peaks"]')).not.toBeNull();
-    const float = document.querySelector('[data-tool-window="peaks"]') as HTMLElement;
-    const btn = within(float).getByRole("button", { name: "count 0" });
-    btn.focus();
-    fireEvent.keyDown(btn, { key: "Escape" });
-    await expect.poll(() => document.activeElement?.closest(".qzk-win-title") !== null).toBe(true);
-    expect(isToolMounted("peaks")).toBe(true);
-    // The announcement for the close names the tool by its title, not its id (UX pass 3 M5).
-    fireEvent.click(within(float).getByRole("button", { name: "Close Curve Fit" }));
+    await expect.poll(() => isToolMounted("peaks")).toBe(false);
     await expect.poll(() => live()).toBe("Curve Fit closed");
   });
 
-  it("floats in the classic frame at its own rect, with the dock buttons and its body", async () => {
+  it("Escape keeps a tool open while it runs a job with no Cancel, and says so", async () => {
+    function Running() {
+      const [open, setOpen] = useState(true);
+      if (!open) return null;
+      return (
+        <ToolWindow id="peaks" title="Curve Fit" onClose={() => setOpen(false)}>
+          <button>inside</button>
+          <ToolFooter primary={{ label: "Fit", run: () => {}, busy: true }} />
+        </ToolWindow>
+      );
+    }
+    render(<><LayoutHost /><Running /></>);
+    await mounted("peaks");
+    const btn = within(frame("Curve Fit")).getByRole("button", { name: "inside" });
+    btn.focus();
+    fireEvent.keyDown(btn, { key: "Escape" });
+    await expect.poll(() => s().status).toBe("Curve Fit is still running, so it stays open.");
+    expect(isToolMounted("peaks")).toBe(true);
+  });
+
+  it("Escape does not close a tool that is out in a window of its own", async () => {
+    const win = new JSDOM("<!doctype html><html><head></head><body></body></html>").window as unknown as Window & typeof globalThis;
+    const out = win.document;
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock right" }));
+    act(() => setPopOut("peaks", { doc: out, body: out.body, win, close: () => setPopOut("peaks", null) }));
+    await expect.poll(() => out.querySelector("[data-tool-window] button")).not.toBeNull();
+    const btn = [...out.querySelectorAll("button")].find((b) => b.textContent === "count 0")!;
+    fireEvent.keyDown(btn, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(isToolMounted("peaks") || popOutOf("peaks") !== undefined).toBe(true);
+    expect(out.querySelector("[data-tool-window] button")).not.toBeNull();
+    act(() => setPopOut("peaks", null));
+  });
+
+  it("Escape in a tool's field steps out to the title bar first, floating too", async () => {
+    render(<><LayoutHost /><Workshop /></>);
+    await mounted("peaks");
+    pickInWindow(frame("Curve Fit"), "Float");
+    await expect.poll(() => document.querySelector('[data-tool-window="peaks"]')).not.toBeNull();
+    const float = document.querySelector('[data-tool-window="peaks"]') as HTMLElement;
+    const field = document.createElement("input");
+    float.querySelector(".qzk-wl-tool-node")!.appendChild(field);
+    field.focus();
+    fireEvent.keyDown(field, { key: "Escape" });
+    await expect.poll(() => document.activeElement?.closest(".qzk-win-title") !== null).toBe(true);
+    expect(isToolMounted("peaks")).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await expect.poll(() => isToolMounted("peaks")).toBe(false);
+    await expect.poll(() => live()).toBe("Curve Fit closed");
+  });
+
+  it("floats in the classic frame at its own rect, with the window menu and its body", async () => {
+    render(<><LayoutHost /><Workshop /></>);
+    await mounted("peaks");
+    pickInWindow(frame("Curve Fit"), "Float");
     expect(L().placements["tool:peaks"]!.slot).toBeNull();
     await expect.poll(() => document.querySelector('[data-tool-window="peaks"]')).not.toBeNull();
     const float = document.querySelector('[data-tool-window="peaks"]') as HTMLElement;
     expect(within(float).getByRole("button", { name: "count 0" })).toBeTruthy();
-    expect(within(float).getByRole("button", { name: "Dock bottom" }).getAttribute("aria-pressed")).toBe("false");
+    expect(placeOf(float)).toEqual(["Float"]);
   });
 
   it("a saved window for a tool this version does not have is dropped, and named", async () => {

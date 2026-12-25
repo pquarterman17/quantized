@@ -25,7 +25,8 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
-  # Frontend SPA (npm)
+  # Frontend SPA (npm). Dependabot skips npm aliases, so the two TypeScript
+  # entries in package.json are bumped by hand (see frontend/CLAUDE.md).
   - package-ecosystem: npm
     directory: /frontend
     schedule:
