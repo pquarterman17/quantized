@@ -414,6 +414,33 @@ def test_lines_the_plot_cannot_carry_are_not_counted_as_recovered(
     ]
 
 
+@pytest.mark.parametrize(
+    ("extra", "carried"),
+    [
+        ({"curves": [{"book": "B", "x": "A", "y": "C", "plotType": "box"}]}, False),
+        ({"curves": [{"book": "B", "x": "A", "y": "C", "plotType": "column"}]}, True),
+        (
+            {"curves": [{"book": "B", "x": "A", "y": "C", "plotType": "column"}],
+             "bar_layout": "grouped"},  # fmt: skip
+            False,
+        ),
+        ({"stat_layer": {"mode": "violin"}}, False),
+        # a line on the frame's edge is the plot's own frame: nothing is lost
+        (
+            {"stat_layer": {"mode": "violin"},
+             "ref_lines": [{"axis": "y", "edge": "from", "dash": "solid"}]},  # fmt: skip
+            True,
+        ),
+    ],
+)
+def test_lines_across_a_statistics_plot_are_not_counted_as_recovered(
+    extra: dict[str, Any], carried: bool
+) -> None:
+    figs, _ = assess_origin_figures(_page(extra), container="opju", source_names={"B"})
+    assert ("reference_lines" in figs[0]["fidelity"]["recovered"]) is carried
+    assert ("ref_lines_not_drawn" in figs[0]["fidelity"]["omissions"]) is not carried
+
+
 def test_realdata_the_values_equal_the_list_the_axis_keeps_as_text() -> None:
     """Every corpus layer whose axis keeps the typed list: the decoded lines at a typed value are
     that list, in order. Expectations come from the file itself at run time."""

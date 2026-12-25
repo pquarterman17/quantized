@@ -229,8 +229,29 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
     return recovered
 
 
+# the plot types a layer of one of which opens on the Stat Stage (lib/originFigureSelection)
+_STAT_KINDS = frozenset(
+    {"histogram", "box", "violin", "half_violin", "strip", "paired", "ridgeline",
+     "marginal", "qq", "pareto"}  # fmt: skip
+)
+
+
+def _statistics_layer(fig: dict[str, Any]) -> bool:
+    """Whether the app draws this layer's plot itself (the Stat Stage or a statistics panel), so
+    a reference line across it is not drawn (a line on the frame's edge is the plot's own frame)."""
+    if fig.get("stat_layer") or fig.get("bar_categories"):
+        return True
+    curves = fig.get("curves") or []
+    kinds = {c.get("plotType") for c in curves if isinstance(c, dict)}
+    if len(kinds) != 1:
+        return False
+    kind = kinds.pop()
+    return kind in _STAT_KINDS or (kind == "column" and bool(fig.get("bar_layout")))
+
+
 def _lines_not_carried(figures: list[dict[str, Any]]) -> set[int]:
-    """The indices of the layers whose reference lines the app does not draw: X and Y exchanged,
+    """The indices of the layers whose reference lines the app does not draw: statistics layers,
+    X and Y exchanged,
     the upper layer of a top-X pair (``lib/originOverlayFigure.ts``), or a third or higher Y axis
     (``lib/originMultiYLayers.ts``). The apply names the same layers when the page is opened."""
     pages: dict[str, list[int]] = {}
@@ -252,7 +273,8 @@ def _lines_not_carried(figures: list[dict[str, Any]]) -> set[int]:
             )
             top_x = len(family) == 2 and same_y and not same_x
             third_y = place >= 2 and not same_y and "y" not in fig.get("tick_labels_hidden", ())
-            if fig.get("axes_exchanged") or (stacked and (top_x or third_y)):
+            across = _statistics_layer(fig) and any("edge" not in ln for ln in fig["ref_lines"])
+            if across or fig.get("axes_exchanged") or (stacked and (top_x or third_y)):
                 out.add(i)
     return out
 
