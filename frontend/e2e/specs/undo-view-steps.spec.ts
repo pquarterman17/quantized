@@ -137,3 +137,23 @@ test("a zoom of a linked graph stays on screen in both windows, and Ctrl+Z takes
   await page.keyboard.press("Control+z");
   await expect.poll(() => allX(page)).toEqual([[0, 200], [0, 200]]);
 });
+
+test("stacked panels: Ctrl+Z takes the zoom before the edit made before it", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("two-channel.csv"));
+  await waitForDatasetCount(page, 1);
+  await page.evaluate(() => {
+    const s = (window as never as { __qz: { useApp: { getState: () => WinStore } } }).__qz.useApp.getState();
+    s.setStackMode(true);
+    s.setCellValue((s.datasets[0] as { id: string }).id, 0, 0, 99);
+  });
+  await expect.poll(() => allX(page)).toEqual([[0, 200], [0, 200]]);
+  const { edits } = await read(page);
+  await boxZoom(page);
+  await expect.poll(async () => (await allX(page))[0][0]).toBeGreaterThan(0);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => allX(page)).toEqual([[0, 200], [0, 200]]);
+  expect((await read(page)).edits).toBe(edits);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await read(page)).edits).toBe(edits - 1);
+});

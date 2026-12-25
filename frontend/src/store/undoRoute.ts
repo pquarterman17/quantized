@@ -18,16 +18,19 @@
 //  * A zoom that showing other data in the window has dropped (that records nothing and leaves the axes on auto) is not
 //    undone, as there is nothing left to take back; it still holds an older data edit back, with a notice.
 //  * A burst still waiting for its idle time is settled first; while a pan is held the key does nothing.
+//  * A zoom inside a stacked, facet or break plot is on the drawn panels only (../lib/panelZoom) and lasts until they are
+//    drawn again. While it does, it takes its place in the order like any view step of the graph in front.
 //  * Both stacks are capped by "Undo steps" and last for the session; an evicted step no longer exists.
 
 import { flushSync } from "react-dom";
 
 import { listenEachDocument } from "../lib/focusedDoc";
 import { namedHistoryLabel } from "../lib/historyLabel";
+import { panelZooms, prunePanelZooms, showPanels, type PanelZoom } from "../lib/panelZoom";
 import { pendingViews, settleViews } from "../lib/pendingView";
 import { displayedWindowTitle, snapshotView, type PlotView } from "../lib/plotview";
 import type { HistoryEntry } from "./history";
-import { editFloor, endRun, lastSeq, ownsNav, stampOf, viewPairing } from "./historyNav";
+import { editFloor, endRun, lastSeq, ownsNav, stampOf, stampStep, viewPairing } from "./historyNav";
 import { pairedStep } from "./historyPair"; // and with it the pairing and the right-axis ranges, from the first undo on
 import { snapshotOf, type HistorySnapshot } from "./historySnapshot";
 import { toast, useToasts } from "./toasts";
@@ -37,12 +40,15 @@ import { isDropped, noteRedone, noteUndone, same, showStored, stateAfter, stateB
 import { movedStep, ownStep, type ViewHistoryEntry } from "./viewHistory";
 import { plotWindowDatasetId } from "./windowDocuments";
 
-type Next = { edit: HistoryEntry } | { step: ViewHistoryEntry } | null;
+type Next = { edit: HistoryEntry } | { step: ViewHistoryEntry } | { panels: PanelZoom } | null;
 
 /** What Undo (or Redo) takes next, before asking whether it may. */
 function next(s: AppState, redo?: boolean): Next {
   const edit = (redo ? s.future : s.history).at(-1);
   const step = ownStep(s, redo);
+  prunePanelZooms();
+  const panels = (redo ? panelZooms.undone : panelZooms.done).at(-1);
+  if (panels && stampOf(panels) > Math.max(edit?.seq ?? 0, step ? stampOf(step) : 0, redo ? editFloor() : 0)) return { panels };
   if (step && (redo || !isDropped(s, step)) && stampOf(step) > Math.max(edit?.seq ?? 0, redo ? editFloor() : 0)) return { step };
   return edit ? { edit } : null;
 }
@@ -67,6 +73,7 @@ const editName = (s: AppState): string => namedHistoryLabel(s.history, s.history
 /** What the notice and the menu call it. A drag on an axis strip goes by its edit's name ("pan X axis"). */
 function nameOf(s: AppState, p: NonNullable<Next>, redo?: boolean): string {
   if ("edit" in p) return redo ? p.edit.label : editName(s);
+  if ("panels" in p) return "zoom";
   const top = (redo ? s.future : s.history).at(-1);
   return top && pairedStep(top.snapshot) === p.step ? top.label : stepName(p.step);
 }
@@ -180,6 +187,16 @@ function moveView(step: ViewHistoryEntry, redo?: boolean): void {
   set({ ...endRun(now), ...movedStep(now, step, redo), ...showStored(now, step, to), status: `${redo ? "Redid" : "Undid"} ${stepName(step)}` });
 }
 
+/** Take a zoom inside a multi-panel plot back, or bring it again. */
+function movePanels(z: PanelZoom, redo?: boolean): void {
+  const [from, to] = redo ? (["undone", "done"] as const) : (["done", "undone"] as const);
+  panelZooms[from] = panelZooms[from].filter((e) => e !== z);
+  panelZooms[to] = [...panelZooms[to], z];
+  stampStep(z);
+  showPanels(redo ? z.after : z.before);
+  set({ ...endRun(useApp.getState()), status: `${redo ? "Redid" : "Undid"} zoom` });
+}
+
 /** Undo or redo the top edit. One that takes the X / Y range with it (an axis drag, the Axis popup) moves the graph in
  *  front, so its own is brought there first. */
 export function stepEdit(s: AppState, redo?: boolean): void {
@@ -212,6 +229,7 @@ function stepOnce(redo?: boolean): void {
   }
   const name = nameOf(s, p, redo);
   if ("step" in p) moveView(p.step, redo);
+  else if ("panels" in p) movePanels(p.panels, redo);
   else stepEdit(s, redo);
   say(redo ? "Redid" : "Undid", "edit" in p && redo ? editName(useApp.getState()) : name);
 }
