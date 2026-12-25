@@ -38,7 +38,9 @@ export function useStageContextMenu(displayPayload: PlotPayload | null): StageCo
     if (!displayPayload) return;
     e.preventDefault();
     cancelActiveGesture();
-    setMenu({ x: e.clientX, y: e.clientY, k: e.button < 0 });
+    // A long press reports button -1 too, but has a position and names its pointer: it acts on what is under the finger.
+    const pointer = (e.nativeEvent as PointerEvent | undefined)?.pointerType;
+    setMenu({ x: e.clientX, y: e.clientY, k: e.button < 0 && pointer !== "touch" && pointer !== "pen" });
   };
 
   return { menu, setMenu, onStageContextMenu };

@@ -53,6 +53,12 @@ describe("useStageContextMenu", () => {
     expect(result.current.menu).toEqual({ x: 5, y: 6, k: false });
   });
 
+  it.each(["touch", "pen"])("a %s long press also reports button -1, but is not the keyboard", (pointerType) => {
+    const { result } = renderHook(() => useStageContextMenu(PAYLOAD));
+    act(() => result.current.onStageContextMenu({ ...fakeMouseEvent(5, 6), button: -1, nativeEvent: { pointerType } } as unknown as React.MouseEvent));
+    expect(result.current.menu).toEqual({ x: 5, y: 6, k: false });
+  });
+
   it("setMenu(null) closes it", () => {
     const { result } = renderHook(() => useStageContextMenu(PAYLOAD));
     act(() => result.current.onStageContextMenu(fakeMouseEvent(5, 6)));
