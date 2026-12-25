@@ -65,7 +65,7 @@ export function failureKind(error: string, name = ""): FailureKind {
 export function importFailureHint(name: string, message = "", isMac: boolean = isMacPlatform()): string {
   const cause = connectionHint(message);
   if (cause) return cause;
-  return !wizardCanRead(name, message) ? "" : ` — try the Import with options (${formatShortcut(PALETTE_SHORTCUT, isMac)} → Import with options…)`;
+  return !wizardCanRead(name, message) ? "" : ` — try Import with options (${formatShortcut(PALETTE_SHORTCUT, isMac)} → Import with options…)`;
 }
 
 /** The batch summary for the status line: short, what to do, and no parser

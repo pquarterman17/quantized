@@ -1,6 +1,6 @@
 // Acceptance pass 5 (C3, C12, u8) in a real browser, in the window layout:
 // - Mirror column… on the sheet the Data window already shows adds NO second worksheet
-//   window ("dataset-b.csv (2)"), and "Plot | Data side by side" twice leaves one Data window;
+//   window ("dataset-b.csv (2)"), and "Graph and worksheet side by side" twice leaves one Data window;
 // - Go to Source opens the source's window with the mirrored column SCROLLED INTO VIEW (jsdom has
 //   no layout, so only a browser can say the column is on screen);
 // - right-click on the row-number gutter offers the selected-row actions, Mask row still first.
