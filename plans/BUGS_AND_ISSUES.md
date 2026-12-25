@@ -146,7 +146,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | UX-020 | P3 | CSV export | CSV exports give no completion message | — | **Fixed** 2026-12-24 |
 | UX-021 | P2 | Accessibility | Several hit targets are under 24 px | — | **Fixed** 2026-12-24, with stacked 22 px rows still slightly under 24 px |
 | BUG-036 | P1 | Desktop shell (Tauri) | No native file bridge, and the window closes with no unsaved-changes prompt | — | **Open:** code merged (PRs #2023, #2035); manual verification on packaged Windows and of `qz --desktop` in a real window is owed |
-| BUG-037 | P1 | `qz` auto-shutdown | Auto-shutdown can kill a running job or a session whose tab is asleep | — | **Partly fixed** 2026-12-24: no shutdown while a job is queued or running; a sleeping tab can still trigger it |
+| BUG-037 | P1 | `qz` auto-shutdown | Auto-shutdown can kill a running job or a session whose tab is asleep | — | **Fixed** 2026-12-25 (owner chose 24 hours): quick shutdown only after a page says it is closing; a sleeping tab is waited for 24 h |
 | BUG-038 | P2 | Job limits | DREAM `samples`/`burn`/`pop` are unbounded and finished results linger | — | **Fixed** 2026-12-24: DREAM limits and bounded job-result retention |
 | BUG-039 | P3 | Path allowlist and consent | The template route keeps its own roots list; consent coverage for some path routes is undecided | — | **Fixed** 2026-12-24 for the roots copy; consent coverage for SQLite/template routes is still an owner decision |
 | BUG-040 | P1 | `fit_posterior` | The posterior chain can freeze and report a zero-width interval with no error | — | **Fixed** 2026-12-24: covariance-scaled proposals, mixing warning |
@@ -9679,17 +9679,21 @@ have the browser open the file instead of importing it.
 ## BUG-037 — auto-shutdown can kill a running job or a session whose tab is asleep
 
 **Priority:** P1 — loses a long DREAM run or a session  
-**State:** Partly fixed 2026-12-24 (PR #2023): no shutdown while a job is queued or running; a sleeping tab can still trigger it  
+**State:** Jobs part fixed 2026-12-24 (PR #2023); sleeping-tab part fixed 2026-12-25 (owner chose 24 hours)  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** `src/quantized/app.py` (`os._exit(0)`).
 
 **Repro:** The process exits 1.5 s after the last tab's socket drops, whether or not a job is running; a browser that sleeps the tab drops the socket.
 
-- [ ] [owner] Decide the shutdown policy (decision pending)
+- [x] [owner] Decide the shutdown policy. Decided 2026-12-25 and implemented: stop quickly only when the last page says it is closing; otherwise wait 24 h of awake time (`DEFAULT_IDLE_HOURS` in `presence.py`)
 - [x] Do not exit while a job is running
 
-**Fix (2026-12-24):** `d911f55d4`, merged in PR #2023. Tests: `tests/test_shutdown_waits_for_jobs.py`. What remains: the shutdown policy for a sleeping tab (owner).
+**Fix (2026-12-24):** `d911f55d4`, merged in PR #2023 (jobs hold the server).
+
+**Fix (2026-12-25):** `src/quantized/presence.py`, `frontend/src/lib/tabs.ts`, `lib/deadPageLock.ts`. A page sends `closing` on a `pagehide` that `beforeunload` announced (Chromium runs `pagehide` alone when it discards a tab); a drop without it keeps the server for `QZ_AUTO_SHUTDOWN_IDLE_HOURS` (default 24) of awake time. Tests: `tests/test_shutdown_waits_for_jobs.py`, `lib/tabs.test.ts`, `lib/deadPageLock.test.ts`, `e2e/specs/tab-close-message.spec.ts`.
+
+**Known limits:** a relaunch while an old server is still waiting gets another port, so that browser origin's autosave looks empty until the old one is stopped; closing a discarded tab cannot be seen, so the server waits out the 24 h. A browser or tab that is killed, or a page closed in its first moments before the lazy `lib/tabs.ts` chunk arrives, is also waited for. Checked in Chromium only: verify in Firefox that unloading a tab does not send `closing` (if it does, the server stops as for a closed tab).
 
 ## BUG-038 — DREAM `samples`/`burn`/`pop` are unbounded and finished results linger
 
