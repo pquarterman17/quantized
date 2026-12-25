@@ -42,7 +42,7 @@ export default function FloatingTool({ refId, title, deskTop }: { refId: WindowR
       header={tool.head ? <ToolSlot el={tool.head} className="qzk-wl-tool-head" onActivate={raise} /> : undefined}
       titleExtra={
         <>
-          <ToolTitle id={id} />
+          <ToolTitle id={id} help={false} />
           <DockButtons refId={refId} slot={null} title={title} />
         </>
       }

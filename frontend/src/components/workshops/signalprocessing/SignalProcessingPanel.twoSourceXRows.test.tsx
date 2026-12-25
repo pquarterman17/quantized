@@ -46,7 +46,7 @@ async function twoSheets() {
   fireEvent.click(screen.getByLabelText("One column from each of two worksheets"));
   fireEvent.change(screen.getByLabelText("Second worksheet"), { target: { value: REF.id } });
   await screen.findByTestId("secondary-window");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
 }
 
 beforeEach(() => {
@@ -73,7 +73,7 @@ describe("second worksheet: an X window in its own units", () => {
     expect(screen.getByTestId("second-window-status")).toHaveTextContent("Second worksheet reference: X 10 – 20 eV · 21 of 80 rows read");
     expect(screen.getByTestId("first-window-status")).toHaveTextContent("whole sheet · 60 of 60 rows read");
     createSignalMock.mockResolvedValue("out");
-    fireEvent.click(screen.getByRole("button", { name: "Create new worksheet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
     await waitFor(() => expect(useApp.getState().activeId).toBe("out"));
     const recipe = createSignalMock.mock.calls[0]![1] as { fitRange?: unknown; secondarySource: { fitRange: unknown } };
     expect(recipe.secondarySource.fitRange).toEqual({ x: [10, 20] });
@@ -86,7 +86,7 @@ describe("second worksheet: an X window in its own units", () => {
     type("Second worksheet X from", "100");
     type("Second worksheet X to", "200");
     await waitFor(() => expect(alerts()).toMatch(/Second worksheet "reference"/));
-    expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
     type("Second worksheet X to", "50");
     type("Second worksheet X from", "60");
     await waitFor(() => expect(alerts()).toContain("must have its first end (60) below its last (50)"));
@@ -117,7 +117,7 @@ describe("second worksheet: picked rows", () => {
     expect(sentTo(0).time).toHaveLength(60);
     expect(screen.getByTestId("second-window-status")).toHaveTextContent("Second worksheet reference: 5 picked rows · 5 of 80 rows read");
     createSignalMock.mockResolvedValue("out");
-    fireEvent.click(screen.getByRole("button", { name: "Create new worksheet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
     await waitFor(() => expect(useApp.getState().activeId).toBe("out"));
     expect((createSignalMock.mock.calls[0]![1] as { secondarySource: { fitRange: unknown } }).secondarySource.fitRange).toEqual({ rowIds: [3, 17, 25, 26, 40] });
   });
@@ -143,7 +143,7 @@ describe("second worksheet: picked rows", () => {
     spectralMock.mockClear();
     act(() => { useApp.getState().insertRows("ref", 0, 2); });
     await waitFor(() => expect(alerts()).toMatch(/Second worksheet "reference": its rows changed after the 5 rows were picked/));
-    expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
     expect(spectralMock).not.toHaveBeenCalled();
   });
 });

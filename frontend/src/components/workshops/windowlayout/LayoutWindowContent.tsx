@@ -17,12 +17,13 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import type { PlotWindow } from "../../../lib/plotview";
 import type { Dataset } from "../../../lib/types";
 import { toolWindowOf } from "../../../lib/windowLayout/toolCatalog";
+import { activate, setStacked } from "../../../lib/windowLayout/ops";
 import type { WindowRef } from "../../../lib/windowLayout/types";
 import { isToolMounted, rememberedToolTitle, type LayoutToolEntry } from "../../../store/layoutTools";
 import { useApp } from "../../../store/useApp";
 import { useWindowHydration } from "../../../store/windowHydration";
 import { plotWindowDatasetId, plotWindowView } from "../../../store/windowDocuments";
-import { plotIdOf, reopenRef, unpinAnalysis } from "../../../store/windowLayoutActions";
+import { applyLayout, plotIdOf, reopenRef, unpinAnalysis } from "../../../store/windowLayoutActions";
 import PlotStage, { type PlotStageProps } from "../../Stage/PlotStage";
 import { MapWindow, WorksheetWindow } from "../../windows/DocumentWindow";
 import type { AnalysisHost } from "./analysisHost";
@@ -52,6 +53,15 @@ const focusOpenTool = (actionId: string): string | null => {
 const focusTool = (id: string) => focusTitleBar(`tool:${id}`);
 const openMap = () => openMapWindow({ focus: false });
 
+/** Open `ref` so that `guide` stays on screen: when they would share one tab cell, `ref` gets its own. */
+function openBeside(ref: WindowRef, guide: WindowRef): void {
+  reopenRef(ref);
+  applyLayout((l) => {
+    const slot = l.placements[guide]?.slot;
+    return slot && l.placements[ref]?.slot === slot ? activate(setStacked(l, ref, true), guide) : l;
+  });
+}
+
 /** The Analysis window's body with what it needs from the layout (./analysisHost). */
 function AnalysisBody() {
   const source = useAnalysisSource();
@@ -62,7 +72,7 @@ function AnalysisBody() {
   const host = useMemo<AnalysisHost>(() => {
     const openData = (datasetId: string): string | null => {
       if (dataShows !== datasetId) return "The Data window shows another dataset (its pin, the Library selection or the focused plot); focus this dataset's plot or unpin Data first.";
-      reopenRef("data");
+      openBeside("data", "analysis"); // never over the guide the user is following
       return null;
     };
     return { source, inspected, announce, openData, unpin: unpinAnalysis, focusOpenTool, focusTool, openMap };

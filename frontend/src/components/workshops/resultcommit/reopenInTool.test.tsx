@@ -240,7 +240,7 @@ describe("Baseline and Tabulate seed round-trip", () => {
   it("Baseline restores the method, its knobs and the plotted channel", () => {
     const source = useApp.getState().datasets[0]!;
     const out = commitAnalysisOutput({
-      producer: { id: "baseline-subtract", label: "Baseline subtract", version: 1 }, sourceId: "src",
+      producer: { id: "baseline-subtract", label: "Baseline subtract", version: 2 }, sourceId: "src",
       computedOn: analysisDataFingerprint(source),
       settings: {
         method: "snip", anchors: null, n: 6, sum: 3,

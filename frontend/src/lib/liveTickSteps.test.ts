@@ -12,8 +12,8 @@ import { batchFigureSpecs } from "./batchFigureExport";
 import { createFigureDocument, type FigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { buildStageFigureSpec } from "./figureSpecStage";
-import { drawnIncrement, publishLiveTickSteps } from "./liveTickSteps";
-import { readLiveTickSteps, withLiveTickHints } from "./liveTickStepsSpec";
+import { publishLiveTickSteps } from "./liveTickSteps";
+import { drawnIncrement, readLiveTickSteps, withLiveTickHints } from "./liveTickStepsSpec";
 import { defaultPlotView } from "./plotview";
 import { sessionTickHints } from "../components/workshops/figurebuilder/canonicalSession";
 import { useApp } from "../store/useApp";
@@ -21,6 +21,8 @@ import { useApp } from "../store/useApp";
 const spec = (over: Partial<FigureSpec> = {}): FigureSpec =>
   ({ dataset: { time: [0], values: [[0]], labels: ["y"], units: [""], metadata: {} }, y_keys: [0], x_scale: "linear", y_scale: "linear", ...over }) as FigureSpec;
 const DRAWN = { windowId: "w1", x: 2, y: 0.5, y2: 10 };
+/** The canvas that drew `DRAWN`, as the plugin publishes it. */
+const CANVAS = { windowId: "w1", axes: (["x", "y", "y2"] as const).map((scale) => ({ scale, _splits: [0, DRAWN[scale]] })) };
 const hints = (s: FigureSpec) => [s.x_step ?? null, s.y_step ?? null, s.x_step_hint ?? null, s.y_step_hint ?? null];
 
 afterEach(() => publishLiveTickSteps(null));
@@ -33,8 +35,8 @@ describe("live tick hints", () => {
   });
 
   it("are keyed by the window that drew them", () => {
-    publishLiveTickSteps(DRAWN);
-    expect(readLiveTickSteps("w1")).toBe(DRAWN);
+    publishLiveTickSteps(CANVAS);
+    expect(readLiveTickSteps("w1")).toMatchObject(DRAWN);
     expect(readLiveTickSteps("w2")).toBeNull();
     expect(readLiveTickSteps(null)).toBeNull();
   });
@@ -91,7 +93,7 @@ describe("only the focused window's own exports carry hints (review N1)", () => 
   };
 
   it("Stage Export and the window's Publication preview send the same hints", () => {
-    publishLiveTickSteps(DRAWN);
+    publishLiveTickSteps(CANVAS);
     const document = doc("w1");
     const exported = stage("w1", document);
     const session = { target: "window", windowId: "w1", draft: document } as never;
@@ -102,7 +104,7 @@ describe("only the focused window's own exports carry hints (review N1)", () => 
 
   it("another window, another session, a frozen draft, batch and the shared builder carry none", () => {
     // `datasetId` too: what 0.34-style keying matched on, so a dataset-keyed lookup would leak here.
-    publishLiveTickSteps({ ...DRAWN, datasetId: "d1" } as typeof DRAWN);
+    publishLiveTickSteps({ ...CANVAS, datasetId: "d1" } as typeof CANVAS);
     expect(hints(stage("w2", doc("w2")))).toEqual([null, null, null, null]); // drawn by w1
     // Send figure to report builds through the Stage builder too, and opts out:
     const st = useApp.getState;
@@ -125,7 +127,7 @@ describe("only the focused window's own exports carry hints (review N1)", () => 
     // export-roundtrip.spec: the Graph Builder's Publication Preview (a
     // `new-editable` session) sent no hints; after Create Editable Figure and
     // a reopen into a focused window, its preview must send the same request.
-    publishLiveTickSteps(DRAWN); // the reopened window's canvas has drawn
+    publishLiveTickSteps(CANVAS); // the reopened window's canvas has drawn
     const savedDoc = doc("fig-1");
     const st = useApp.getState;
     const state = vi.fn(() => ({
