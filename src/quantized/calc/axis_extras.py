@@ -33,6 +33,7 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
 from matplotlib.ticker import (
     AutoMinorLocator,
     Formatter,
@@ -85,6 +86,9 @@ class _DividedFormatter(Formatter):
     def __call__(self, x: float, pos: int | None = None) -> str:
         v = x / self.divide
         if self.inner is None:
+            linear = getattr(self.axis, "get_scale", lambda: "")() == "linear"
+            if linear and 1e5 <= abs(v) < 1e21:  # plain digits, as the canvas writes them
+                return str(np.format_float_positional(float(f"{v:.12g}"), trim="-"))
             if self.decimals is None or abs(v) >= 1e5:
                 return f"{v:g}"
             return f"{v:.{self.decimals}f}"

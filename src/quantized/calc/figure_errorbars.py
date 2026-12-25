@@ -228,12 +228,13 @@ def _draw_band(ax: Any, quads: Sequence[tuple[float, ...]], color: Any) -> None:
     for xl, hl, xr, hr, lr, ll in quads:
         verts += [(xl, hl), (xr, hr), (xr, lr), (xl, ll), (xl, hl)]
     codes = quad_codes * len(quads)
+    if isinstance(ax, TransposedAxes):  # Exchange X-Y: a patch is not turned for us
+        verts = [(y, x) for x, y in verts]
     band = PathPatch(
         Path(verts, codes), facecolor=color, edgecolor="none", linewidth=0,
         alpha=_BAND_ALPHA, zorder=_BAND_Z,
     )
-    # A turned (Exchange X-Y) plot does not turn a patch: it must not range those axes.
-    setattr(band, BAND_ATTR, not isinstance(ax, TransposedAxes))
+    setattr(band, BAND_ATTR, True)
     ax.add_patch(band)
 
 

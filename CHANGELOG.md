@@ -205,8 +205,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
 - Delete pressed on a button or dialog outside the Library no longer deletes data.
 - Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
-- Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0).
-- A shaded error band now widens the exported axis range as it does on screen.
+- Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
+- A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
 - Exports now report points a log axis cannot draw in the same words as the plot, counting each point once (line and symbol series).
 - A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.

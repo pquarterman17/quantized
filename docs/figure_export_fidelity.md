@@ -48,7 +48,19 @@ export sends the positions the canvas drew (`x_ticks_at`, `y_ticks_at`,
 them while they still span the exported view and falls back to the export's own
 locator otherwise (batch exports, a range typed in the preview, Y3+ axes).
 Date labels that would touch are thinned by the shared rule
-(`calc/date_label_fit.py`). Test: `tests/test_export_drawn_ticks.py`.
+(`calc/date_label_fit.py`); a date axis that would have to thin the drawn
+ticks to fewer labels than its own locator keeps, or to one, uses its own.
+Test: `tests/test_export_drawn_ticks.py`.
+
+### Open differences
+
+Known places where the export still differs from the screen:
+
+* A date Y axis is ranged exactly on screen and padded in the export.
+* A fill between curves is not drawn on screen when one curve has a gap; the
+  export draws it.
+* A log X axis whose data hold one positive x has a different Y range in the
+  export than on screen.
 
 ## Typography
 

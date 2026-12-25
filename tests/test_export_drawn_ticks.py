@@ -194,7 +194,7 @@ def test_an_anchored_divided_axis_keeps_its_exact_labels(monkeypatch: pytest.Mon
     assert "0.25" in texts and "2.75" in texts, texts
 
 
-def test_a_band_on_a_turned_plot_does_not_range_the_axes(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_band_on_a_turned_plot_keeps_each_axis_its_own_range(monkeypatch: pytest.MonkeyPatch) -> None:
     x = [1000.0 + i for i in range(10)]
     body = {
         "dataset": _data(x, [10, 20, 30, 20, 10, 20, 30, 20, 10, 20]), "y_keys": [0],
@@ -318,3 +318,33 @@ def test_the_value_range_beside_a_log_x_with_non_positive_x_is_the_screens(
     ax = _render(monkeypatch, body)[0].axes[0]
     # uPlot's rangeNum of the drawn rows (x > 0), by hand: 10.0..30.0 less and more a tenth
     assert list(ax.get_xlim() if turned else ax.get_ylim()) == [8.0, 32.0]
+
+
+def test_the_error_band_of_a_turned_plot_is_turned_and_ranges_the_value_axis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    x = [float(i) for i in range(11)]
+    y = [10 + 2 * v for v in x]  # 10..30
+    body = {
+        "dataset": _data(x, y, [3.0] * 11),
+        "y_keys": [0],
+        "series_styles": [{"error_band": True}],
+        "error_spans": [{"y": {"plus": [3] * 11, "minus": [3] * 11}}],
+        "overrides": {"exchange_xy": True},
+    }
+    ax = _render(monkeypatch, body)[0].axes[0]
+    verts = ax.patches[0].get_path().vertices
+    assert (verts[:, 0].min(), verts[:, 0].max()) == (7.0, 33.0)  # values +- 3 along X
+    assert (verts[:, 1].min(), verts[:, 1].max()) == (0.0, 10.0)
+    lo, hi = ax.get_xlim()
+    assert lo <= 7 and hi >= 33
+
+
+def test_large_divided_labels_are_plain_digits(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = {
+        "dataset": _data([0, 1, 2, 3, 4], [i * 2.5e7 for i in range(5)]),
+        "y_keys": [0],
+        "y_fmt": {"mode": "auto", "digits": 2, "divide": 4},
+    }
+    labels = [t for _, t in _render(monkeypatch, body)[0].drawn[0]["y"]]  # type: ignore[attr-defined]
+    assert "25000000" in labels and not any("e" in t for t in labels), labels
