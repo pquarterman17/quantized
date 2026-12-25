@@ -146,6 +146,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - Curve fit: **Logistic (Origin)** and **Logistic5** now fit data that includes x = 0 (a zero-dose control); before, the model was undefined there and the fit stayed at its start values with a warning.
+- Find Y from X now says when the fitted curve has no finite value at that X, instead of showing nothing.
 - Piecewise fit: a trailing comma in 'Fixed at' no longer adds a breakpoint held at x = 0.
 - York regression no longer fails with 'did not converge' on data whose point errors differ widely (about 9% of randomly generated cases); it now finds the minimum directly when the published iteration cycles.
 - Orthogonal (Deming) regression now refuses non-finite data and Y errors that average zero, instead of returning blank results or silently fitting a different model.
