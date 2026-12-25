@@ -33,6 +33,33 @@ __all__ = ["EDGE_MODES", "KINDS", "image_filter"]
 
 EDGE_MODES = ("reflect", "nearest", "mirror", "wrap", "constant")
 KINDS = ("gaussian", "median", "uniform", "sobel", "laplacian")
+# The Gaussian cost grows with sigma.
+MAX_SIGMA_PX = 1000.0
+# The uniform (mean) filter costs the same at any window up to a few map sides;
+# only an extreme one is slow, so the cap follows the map (never below the floor).
+UNIFORM_MIN_CAP_PX = 201
+# The median costs window^2 x cells (about 15 ns each: 4e9 is about a minute) and
+# scipy's working memory is about min(ny, w) x min(nx, w) x w^2 x 8 bytes.
+MAX_MEDIAN_COST = 4e9
+MAX_MEDIAN_BYTES = 512 << 20
+
+
+def _check_window(kind: str, size: int, shape: tuple[int, ...]) -> None:
+    """``ValueError`` for a median or uniform window the computer cannot afford."""
+    ny, nx = shape
+    if kind == "uniform":
+        cap = max(2 * max(ny, nx), UNIFORM_MIN_CAP_PX)
+        if size > cap:
+            raise ValueError(
+                f"uniform window size must be at most {cap} for this map; use a smaller window"
+            )
+        return
+    memory = min(ny, size) * min(nx, size) * size * size * 8
+    if size * size * ny * nx > MAX_MEDIAN_COST or memory > MAX_MEDIAN_BYTES:
+        raise ValueError(
+            f"a median window of {size} on a {ny} x {nx} map needs too much time or memory; "
+            "use a smaller window, reduce or crop the map first, or use the Gaussian filter"
+        )
 
 
 def image_filter(
@@ -66,6 +93,11 @@ def image_filter(
     if kind == "gaussian":
         if not np.isfinite(sigma) or sigma <= 0:
             raise ValueError("Gaussian sigma must be a positive number of pixels")
+        if sigma > MAX_SIGMA_PX:
+            raise ValueError(
+                f"Gaussian sigma must be at most {MAX_SIGMA_PX:g} pixels; "
+                "use a smaller sigma or reduce the map first"
+            )
         out = ndimage.gaussian_filter(z, sigma, **kw)
         info["sigma_px"] = sigma
     elif kind in ("median", "uniform"):
@@ -75,6 +107,7 @@ def image_filter(
                 f"{kind} window size must be an integer >= {lo}"
                 + (" and odd" if kind == "median" else "")
             )
+        _check_window(kind, int(size), z.shape)
         f = ndimage.median_filter if kind == "median" else ndimage.uniform_filter
         out = f(z, size=int(size), **kw)
         info["size_px"] = int(size)

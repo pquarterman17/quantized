@@ -70,6 +70,12 @@ function numArr(v: unknown): number[] {
   return Array.isArray(v) ? v.map((x) => Number(x)) : [];
 }
 
+/** The note under a histogram: what the server sent, in order. */
+export function noteOf(...parts: unknown[]): { note?: string } {
+  const note = parts.filter((p): p is string => typeof p === "string" && p !== "").join("; ");
+  return note ? { note } : {};
+}
+
 /** Histogram mode's draw from a `/api/stats/histogram` response. */
 export function histogramDraw(
   r: Awaited<ReturnType<typeof statsHistogram>>,
@@ -84,7 +90,7 @@ export function histogramDraw(
     density: Boolean(r.density),
     fit: fitBlock ? { dist: String(fitBlock.dist ?? fit), x: numArr(fitBlock.x), pdf: numArr(fitBlock.pdf) } : undefined,
     valueLabel,
-    ...(typeof fitBlock?.note === "string" ? { note: fitBlock.note } : {}), // a lognormal / exponential / Weibull / gamma fit names its parameters
+    ...noteOf(r.note, fitBlock?.note), // a bin rule that was cut; a lognormal / exponential / Weibull / gamma fit's parameters
   };
 }
 

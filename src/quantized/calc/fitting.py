@@ -25,6 +25,7 @@ from .fit_covariance import (
 )
 from .fit_difference import residual_jacobian
 from .fit_metrics import fit_metrics
+from .fit_poly_rescue import solve_polynomial_model
 from .fit_scaling import centred_norm, far_from_zero, r_squared, solver_units
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 
@@ -276,6 +277,30 @@ def curve_fit(
     p_opt = from_free(x_opt)
     params = np.asarray(p_opt * unit, dtype=float)
     y_fit = np.asarray(model_fcn(xv, params), dtype=float)
+
+    def jtj(s2_u: float, est: bool) -> tuple[
+            NDArray[np.float64], NDArray[np.float64] | None, NDArray[np.float64] | None]:
+        return _jtj_errors(
+            resid_bound, p_opt, free_idx, lb, ub, m, s2_u, est, float(np.linalg.norm(yv * gain_w)),
+            centred_norm(yv, w) * units.gain, far_from_zero(xv[w > 0]), units.scaled)
+
+    def resolves() -> bool:  # can errors be estimated at p_opt?
+        if not calc_errors or n_free == 0 or n_used <= n_free:
+            return True
+        # the variance the errors would be reported with, gain included: it sizes the steps
+        s2_u = (cost_bound(p_opt) / (n_used - n_free) if scale_errors or weights is None
+                else units.gain**2)
+        errs, _, most = jtj(s2_u, True)
+        if covariance == "hessian":  # the selected method must resolve too
+            errs = errs + _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2_u, True, most)[0]
+        return bool(np.all(np.isfinite(errs[free_idx])))
+
+    # A polynomial on offset x is beyond the simplex: solve it exactly instead, in the
+    # caller's units (the solver's are powers of two, so the bounds come back exactly).
+    exact = solve_polynomial_model(
+        model_fcn, xv, yv, w, params, fixed_mask, lb * unit, ub * unit, resolves)
+    if exact is not None:
+        params, y_fit, exit_flag = exact.params, exact.y_fit, 1
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
                           legacy=legacy_metrics)
@@ -290,19 +315,23 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
+    num = est and exact is None  # an exact solve has its own covariance
     s2_u = s2 * units.gain**2  # cancels the gain in JᵀWJ
-    err_jtj, cov_jtj, most = _jtj_errors(
-        resid_bound, p_opt, free_idx, lb, ub, m, s2_u, est, float(np.linalg.norm(yv * gain_w)),
-        centred_norm(yv, w) * units.gain, far_from_zero(xv[w > 0]), units.scaled)
+    err_jtj, cov_jtj, most = jtj(s2_u, num)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
-    est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
+    est_hess = num and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
     err_hess, cov_hess = _hessian_errors(
         cost, x_opt, free_idx, lb, ub, m, s2_u, est_hess, most)
     err_jtj, err_hess = err_jtj * unit, err_hess * unit
     cov_jtj, cov_hess = (None if c is None else c * np.outer(unit, unit)
                          for c in (cov_jtj, cov_hess))
     errors, covar = (err_jtj, cov_jtj) if covariance == "jtj" else (err_hess, cov_hess)
+    if exact is not None and est:  # linear model: both estimates are s² (AᵀA)⁻¹
+        covar = cov_jtj = cov_hess = exact.unit_cov * s2
+        errors = np.sqrt(np.diag(covar))
+        errors[fixed_mask] = np.nan  # a held parameter has no error, as elsewhere
+        err_jtj = err_hess = errors
 
     warnings: list[str] = []
     if not bool(np.all(np.isfinite(y_fit[w > 0]))):
@@ -310,7 +339,8 @@ def curve_fit(
             "the model is undefined (NaN or infinite) at the fitted parameters -- check the "
             "start values and bounds (e.g. a negative width)"
         )
-    for k in stalled_parameters(cost_bound, p_opt, p0_arr, lb, ub, free_idx) if n_free else []:
+    probe = n_free > 0 and exact is None  # an exact solve cannot have stalled
+    for k in stalled_parameters(cost_bound, p_opt, p0_arr, lb, ub, free_idx) if probe else []:
         warnings.append(
             f"parameter {k + 1} never moved from its start value {p0_arr[k] * unit[k]:.6g} "
             "although the fit residual still falls along it; the optimizer stalled -- try another "
@@ -326,6 +356,14 @@ def curve_fit(
         )
     if warnings:
         exit_flag = 0  # never report a stalled or degenerate fit as converged
+    scaled_form: dict[str, Any] = {}
+    if exact is not None and exact.scaled is not None:  # converged, but say so
+        centre, half, coeffs = exact.scaled
+        scaled_form = {"xCenter": centre, "xScale": half, "coeffsScaled": coeffs}
+        warnings.append(
+            "the powers-of-x parameters cannot rebuild this curve at these X values (X is "
+            "too far from zero); the fitted values use u = (x - xCenter) / xScale"
+        )
     if n_free > 0 and dof == 0:
         # Exactly determined: no variance estimate exists, so report none (NaN
         # reaches the wire as null) rather than a 0 that reads as a perfect fit.
@@ -338,6 +376,7 @@ def curve_fit(
             metrics[key] = nan
 
     return {
+        **scaled_form,
         "params": params,
         "errors": errors,
         "covar": covar,

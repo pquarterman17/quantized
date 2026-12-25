@@ -73,7 +73,7 @@ export type Summary = Awaited<ReturnType<typeof summary>>;
 
 /** `o` (at ratio `r`) against `base` (the same picture at ratio 1): same canvas size, plot area and ink box within 1.5 CSS px (2 at 1.5x; the box edge is a threshold on blurred ink),
  *  the ink of every column and row lines up and correlates, and the amount of ink agrees within 30%. */
-export function expectSamePicture(base: Summary, o: Summary, r: number, tag: string): void {
+export function expectSamePicture(base: Summary, o: Summary, tag: string): void {
   expect(o.w, `${tag}: canvas CSS width`).toBe(base.w);
   expect(o.h, `${tag}: canvas CSS height`).toBe(base.h);
   o.ink.forEach((v, i) => expect(Math.abs(v - base.ink[i]!), `${tag}: ink box edge ${i}`).toBeLessThanOrEqual(2)); // the edge of a glyph: hinting rounds it differently at each ratio and on each system; the frame and curves are held to 1 below

@@ -85,12 +85,10 @@ def quantile_fit(x: ArrayLike, y: ArrayLike, tau: float = 0.5, degree: int = 1) 
     if not (isinstance(tau, (int, float)) and 0.0 < tau < 1.0):
         raise ValueError("tau must be strictly between 0 and 1")
     xv, yv = clean_xy(x, y)
-    X = poly_design(xv, degree)
+    X, centre, half, basis = poly_design(xv, degree)  # X in u = (x - centre) / half
     n, p = X.shape
     if n <= p:
         raise ValueError(f"need more points than coefficients (n={n}, coefficients={p})")
-    if np.linalg.matrix_rank(X) < p:
-        raise ValueError("design is rank deficient (too few distinct x values for this degree)")
     tau = float(tau)
     beta = _solve(X, yv, tau)
     e = yv - X @ beta
@@ -103,11 +101,16 @@ def quantile_fit(x: ArrayLike, y: ArrayLike, tau: float = 0.5, degree: int = 1) 
         if f0 > 0:
             d = np.where(e > 0, (tau / f0) ** 2, ((1 - tau) / f0) ** 2)
             xtxi = np.linalg.pinv(X.T @ X)
-            errs = np.asarray(np.sqrt(np.diag(xtxi @ ((X.T * d) @ X) @ xtxi)), dtype=float)
+            cov = xtxi @ ((X.T * d) @ X) @ xtxi
+            errs = np.asarray(np.sqrt(np.diag(basis @ cov @ basis.T)), dtype=float)
     v1 = _check_loss(e, tau)
     v0 = _check_loss(yv - np.quantile(yv, tau), tau)
     return {
-        "coefficients": beta,
+        "coefficients": basis @ beta,
+        # The same polynomial in u = (x - xCenter) / xScale: evaluate THIS form.
+        "xCenter": centre,
+        "xScale": half,
+        "coeffsScaled": beta,
         "errors": errs,
         "yFit": X @ beta,
         "residuals": e,

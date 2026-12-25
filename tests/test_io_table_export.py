@@ -164,6 +164,10 @@ def test_xlsx_row_limit_message_counts_the_real_header_rows() -> None:
     with pytest.raises(ValueError, match=r"at most 1048575 data rows"):
         format_xlsx([ExportSheet("s", [ExportColumn("a", "", "number", too_many[:-1])])])
     with pytest.raises(ValueError, match=r"at most 1048574 data rows"):
+        columns = [ExportColumn(n, "V", "number", too_many[:-1]) for n in ("a", "b")]
+        format_xlsx([ExportSheet("s", columns)])
+    # One column with a unit has a single "a (V)" header row.
+    with pytest.raises(ValueError, match=r"at most 1048575 data rows"):
         format_xlsx([ExportSheet("s", [ExportColumn("a", "V", "number", too_many[:-1])])])
 
 

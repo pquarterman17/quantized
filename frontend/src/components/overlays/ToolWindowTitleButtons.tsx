@@ -1,6 +1,6 @@
-// The right-hand title-bar buttons of a ToolWindow (split out of ToolWindow.tsx
-// for the component ceiling): contextual help, Dock / Float (UX-F, dock-capable
-// windows only) and Collapse. The title bar IS the drag handle, so every button
+// The title-bar buttons of a ToolWindow (split out of ToolWindow.tsx for the
+// component ceiling), in one order on the right: Help, pin/dock (the layout's
+// titleExtra), pop-out, Dock / Float (UX-F), Collapse, then Close (the frame's). The title bar IS the drag handle, so every button
 // stops pointerdown reaching it, or pressing one would pick the window up.
 
 import type { PointerEvent } from "react";
@@ -11,9 +11,30 @@ import { useCanPopOut } from "../../store/popouts";
 
 const stop = (e: PointerEvent) => e.stopPropagation();
 
+/** "?": Help already filtered to this panel. The first title-bar button in every tool window. */
+export function ToolWindowHelpButton({ panelName, topic }: { panelName: string; topic: string | undefined }) {
+  if (!topic) return null;
+  return (
+    <button
+      type="button"
+      className="qz-card-help"
+      aria-label={`Help for ${panelName}`}
+      data-tip="Open related help"
+      data-tip-desc="Show Help already filtered to this panel's related tools."
+      onPointerDown={stop}
+      onClick={(e) => {
+        e.stopPropagation();
+        openHelpTopic(topic);
+      }}
+    >
+      {/* Decorative: the accessible name comes from aria-label above. */}
+      <span aria-hidden="true">?</span>
+    </button>
+  );
+}
+
 export default function ToolWindowTitleButtons({
   panelName,
-  topic,
   dockable,
   docked,
   collapsed,
@@ -23,7 +44,6 @@ export default function ToolWindowTitleButtons({
   popOut,
 }: {
   panelName: string;
-  topic: string | undefined;
   dockable: boolean;
   docked: boolean;
   collapsed: boolean;
@@ -37,23 +57,6 @@ export default function ToolWindowTitleButtons({
   const can = useCanPopOut();
   return (
     <>
-      {topic && (
-        <button
-          type="button"
-          className="qz-card-help"
-          aria-label={`Help for ${panelName}`}
-          data-tip="Open related help"
-          data-tip-desc="Show Help already filtered to this panel's related tools."
-          onPointerDown={stop}
-          onClick={(e) => {
-            e.stopPropagation();
-            openHelpTopic(topic);
-          }}
-        >
-          {/* Decorative: the accessible name comes from aria-label above. */}
-          <span aria-hidden="true">?</span>
-        </button>
-      )}
       {popOut && (out || can) && (
         <button
           type="button"

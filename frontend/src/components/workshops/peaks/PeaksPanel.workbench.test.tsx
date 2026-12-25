@@ -1,5 +1,5 @@
 // Peaks panel fits on the workbench shell's out-of-date pattern (lane WB4).
-// Characterization first: Fit all together / Fit each stay buttons with the
+// Characterization first: Fit peaks / Fit each stay buttons with the
 // same defaults and the same publish path. A fit records the find settings it
 // was made under; applying different ones ("Find again") marks the fit
 // out of date, and an out-of-date fit is not reported, exported or labeled.
@@ -38,7 +38,7 @@ const OUT_OF_DATE = /Out of date/;
 
 async function fitTogether() {
   await waitFor(() => expect(detectedRows()).toHaveLength(2));
-  fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
   await screen.findByRole("table", { name: "fitted peaks" });
 }
 async function findAgain(width: string) {
@@ -65,11 +65,11 @@ beforeEach(() => {
 });
 
 describe("Peaks panel fits: characterization", () => {
-  it("Fit all together stays a button: nothing fits until it is clicked, with the controls' defaults", async () => {
+  it("Fit peaks stays a button: nothing fits until it is clicked, with the controls' defaults", async () => {
     render(<PeaksPanel />);
     await waitFor(() => expect(detectedRows()).toHaveLength(2));
     expect(fitMultiPeak).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("table", { name: "fitted peaks" });
     expect(fitMultiPeak).toHaveBeenCalledTimes(1);
     expect(vi.mocked(fitMultiPeak).mock.calls[0]![0]).toMatchObject({
@@ -83,7 +83,7 @@ describe("Peaks panel fits: characterization", () => {
     vi.mocked(fitMultiPeak).mockRejectedValue(new Error("singular matrix"));
     render(<PeaksPanel />);
     await waitFor(() => expect(detectedRows()).toHaveLength(2));
-    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     expect(await screen.findByText(/singular matrix/)).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "fitted peaks" })).toBeNull();
   });
@@ -115,7 +115,7 @@ describe("Peaks panel fits: out of date after the find settings change", () => {
     await fitTogether();
     await findAgain("0.5");
     await screen.findByText(OUT_OF_DATE);
-    const report = screen.getByRole("button", { name: "→ Report" });
+    const report = screen.getByRole("button", { name: "Add to report" });
     expect(report).toBeDisabled();
     expect(report.getAttribute("title")).toMatch(/Fit again/);
     fireEvent.click(report);
@@ -127,10 +127,10 @@ describe("Peaks panel fits: out of date after the find settings change", () => {
     await fitTogether();
     await findAgain("0.5");
     await screen.findByText(OUT_OF_DATE);
-    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await waitFor(() => expect(screen.queryByText(OUT_OF_DATE)).toBeNull());
     expect(fitMultiPeak).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("button", { name: "→ Report" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeEnabled();
   });
 
   it("Fit each gets the same marker", async () => {

@@ -1,4 +1,4 @@
-// The Peaks workshop's "weight by counting statistics" option for "Fit all together": each point is
+// The Peaks workshop's "weight by counting statistics" option for "Fit peaks": each point is
 // weighted by 1/sqrt(counts) (Poisson) instead of equally. OFF by default - an unweighted fit is what the
 // workshop has always done, and a weighted one is a choice the user should see being made. A device
 // preference in localStorage under ONE key, NOT in the project (like store/peakKa2Pref.ts): a project

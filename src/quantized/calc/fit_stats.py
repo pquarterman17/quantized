@@ -220,6 +220,9 @@ def observation_variance_on_grid(
     return np.asarray(np.interp(xg, ux, mean_v), dtype=float)
 
 
+_BAND_LOST = "The band is lost to round-off: X is too far from zero for this model's parameters."
+
+
 def fit_bands(
     x_grid: ArrayLike,
     model_fcn: ModelFn,
@@ -271,12 +274,14 @@ def fit_bands(
         lambda p: np.asarray(model_fcn(xg, p), dtype=float), pp, y_fit, offset)
 
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
-    # J cov J' that cancels below its own round-off has no limits, not wrong ones.
-    round_off = np.zeros(m)
-    if offset:
-        round_off = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
+    # J cov J' that cancels below its own round-off (a polynomial on offset x:
+    # the powers-of-x covariance cannot hold the band) has no limits, not wrong ones.
+    # All or nothing: a band with holes in it reads as a drawing fault.
+    # The prediction band is judged by its own, larger variance.
+    round_off = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
+    lost = bool(np.any(round_off > _BAND_NOISE * var_ci))
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
-    half_ci = t_crit * np.sqrt(np.where(round_off > _BAND_NOISE * var_ci, np.nan, var_ci))
+    half_ci = nan_col if lost else t_crit * np.sqrt(var_ci)
     if mse is None:
         pi_lo, pi_hi = nan_col, nan_col
     else:
@@ -287,7 +292,8 @@ def fit_bands(
         # prediction limit (NaN), never a made-up one.
         obs_ok = np.where(np.isfinite(obs) & (obs >= 0), obs, np.nan) * np.ones(m)
         var_pi = var_ci + obs_ok
-        half_pi = t_crit * np.sqrt(np.where(round_off > _BAND_NOISE * var_pi, np.nan, var_pi))
+        pi_lost = bool(np.any(round_off > _BAND_NOISE * var_pi))
+        half_pi = nan_col if pi_lost else t_crit * np.sqrt(var_pi)
         pi_lo, pi_hi = y_fit - half_pi, y_fit + half_pi
 
     return {
@@ -295,4 +301,5 @@ def fit_bands(
         "ciLo": y_fit - half_ci, "ciHi": y_fit + half_ci,
         "piLo": pi_lo, "piHi": pi_hi,
         "level": level,
+        **({"warnings": [_BAND_LOST]} if lost else {}),
     }

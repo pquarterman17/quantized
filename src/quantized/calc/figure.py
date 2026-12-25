@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc import figure_render as _raster
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.axis_x_breaks import drawn_x, set_x_rows
 from quantized.calc.figure_axes_late import apply_late_layers
@@ -493,6 +494,7 @@ def render_figure_map(
     series lines / annotations) + the axes rect with data limits, so the
     client can hit-test the preview and map pixels back to data coords."""
     kwargs.pop("fmt", None)
+    _raster.check_preview_size(kwargs)
     out = _render_impl(x, series, fmt="png", collect_map=True, **kwargs)
     assert isinstance(out, dict)
     return out

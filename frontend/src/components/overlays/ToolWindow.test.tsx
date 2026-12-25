@@ -19,6 +19,7 @@ import { useGlobalShortcuts } from "../../useGlobalShortcuts";
 import { scrollOutFocusProps } from "../../lib/scrollOutFocus";
 import { pressEscape } from "../../test/pressEscape";
 import { useApp } from "../../store/useApp";
+import ToolFooter from "./ToolFooter";
 import ToolWindow from "./ToolWindow";
 
 function winEl(container: HTMLElement): HTMLElement {
@@ -193,7 +194,7 @@ describe("ToolWindow close button", () => {
         body
       </ToolWindow>,
     );
-    fireEvent.click(screen.getByTitle("Close"));
+    fireEvent.click(screen.getByTitle("Close (Esc)"));
     expect(closed).toBe(true);
   });
 
@@ -203,7 +204,7 @@ describe("ToolWindow close button", () => {
         body
       </ToolWindow>,
     );
-    expect(screen.queryByTitle("Close")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Close (Esc)")).not.toBeInTheDocument();
   });
 
   // Residual R4 (PRIMARY_SOFTWARE_AUDIT_PLAN): the ✕'s name came from
@@ -310,6 +311,19 @@ describe("ToolWindow keyboard cancel (P3.3)", () => {
 
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape does not close a panel over a job with no Cancel", async () => {
+    useApp.setState({ status: "" });
+    const onClose = vi.fn();
+    render(
+      <ToolWindow id="t-busy" title="Find peaks" onClose={onClose}>
+        <ToolFooter primary={{ label: "Find", run: () => {}, busy: true }} />
+      </ToolWindow>,
+    );
+    await userEvent.setup().keyboard("{Escape}");
+    expect(useApp.getState().status).toBe("Find peaks is still running, so it stays open.");
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("Escape from a control inside the panel also closes it", async () => {
