@@ -19,9 +19,11 @@ import { FFT_UNEVEN_X, fftAxisOf, fftColumnOf, fftEvenGrid, fftOutputOf, fftRequ
 import { xUnitOf } from "../lib/errorRoles";
 import { holdFitRecord } from "../lib/unlistedFitRecords";
 import { quickFitRecordInput } from "../lib/fitCurveRecordInputs";
+import { fitStepParams } from "../lib/fitStepParams";
+import { lit } from "../lib/macro";
 import { withDenseModel } from "../lib/fitDenseModel";
 import { fullPlottedX } from "../lib/fitselectionActions";
-import { gadgetCurve, selectRoiRows } from "../lib/quickfit";
+import { gadgetCurve, qfitSpec, selectRoiRows } from "../lib/quickfit";
 import { expandToFull } from "../lib/rowstate";
 import type { DataStruct } from "../lib/types";
 import { publishFitAnalysisResult } from "./publishFitAnalysisResult";
@@ -57,7 +59,7 @@ export interface GadgetRunner {
   runGadgetMeasure: () => Promise<void> | void;
   /** Ending action for FFT mode: the live preview becomes a new library dataset. */
   commitGadgetFft: () => void;
-  publishFitResult: (datasetId: string) => void;
+  commitQfit: () => void;
 }
 
 export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitResult }: GadgetRunCtx): GadgetRunner {
@@ -245,6 +247,24 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
         toast(why, "danger");
       });
     },
-    publishFitResult: publishFitAnalysisResult,
+    commitQfit: () => {
+      const s = get();
+      const active = s.datasets.find((d) => d.id === s.activeId) ?? null;
+      if (!active || !s.qfitResult) return;
+      // Durable fit spec (audit P1 #3): records the curve the gadget FITTED
+      // (`qfitResultCurve`: the then first visible curve on its own X -- not
+      // whatever is first visible now), reused as the step params so
+      // a template batch replays those channels, not time/values[0]. The ROI only
+      // shaped which rows the user previewed (preview-only — never encoded).
+      // The model that PRODUCED the result, never the picker's current value.
+      const model = s.qfitResultModel ?? s.qfitModel;
+      const spec = qfitSpec(active, s, model, s.qfitResult, s.qfitResultCurve);
+      get().recordMacro(`Fit ${model}`, `qz.fit(${lit(model)})`, {
+        kind: "fit",
+        params: fitStepParams(model, spec),
+      });
+      get().setFitSpec(active.id, spec);
+      publishFitAnalysisResult(active.id);
+    },
   };
 }

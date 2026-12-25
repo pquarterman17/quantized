@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 from quantized.calc.sims_region import (
+    _dose_scale,
     areal_dose_unit,
     region_measures,
     region_summary_csv,
@@ -309,3 +310,10 @@ def test_summary_csv_carries_provenance_and_one_row_per_species() -> None:
     assert rows[0]["junction direction"] == "falling"
     assert rows[0]["all crossings (nm)"] == "7.5 rising; 32.5 falling"
     assert rows[1]["junction depth (nm)"] == ""
+
+
+def test_a_depth_axis_in_pm_gives_a_dose() -> None:
+    """1e20 atoms/cm3 over 1000 pm (1e-7 cm) is 1e13 atoms/cm2."""
+    scale, unit, kind = _dose_scale("pm", "atoms/cm3")
+    assert (unit, kind) == ("atoms/cm^2", "areal-dose")
+    assert 1e20 * 1000 * scale == pytest.approx(1e13)

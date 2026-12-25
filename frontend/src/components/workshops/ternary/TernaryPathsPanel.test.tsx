@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { postBlob, postDownload } from "../../../lib/api/http";
+import { postBlob, postDownloadHeaders } from "../../../lib/api/http";
 import type { Dataset } from "../../../lib/types";
 import { useToasts } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
@@ -17,12 +17,12 @@ import TernaryPanel from "./TernaryPanel";
 vi.mock("../../../lib/api/http", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/api/http")>()),
   postBlob: vi.fn(),
-  postDownload: vi.fn(),
+  postDownloadHeaders: vi.fn(),
 }));
 vi.mock("../../../lib/excludedRowsChoice", () => ({ askExcludedRows: vi.fn() }));
 
 const postBlobMock = vi.mocked(postBlob);
-const downloadMock = vi.mocked(postDownload);
+const downloadMock = vi.mocked(postDownloadHeaders);
 
 const ds: Dataset = {
   id: "d1",
@@ -47,7 +47,7 @@ const draw = (kind: string) => fireEvent.change(screen.getByLabelText("Draw"), {
 beforeEach(() => {
   vi.clearAllMocks();
   postBlobMock.mockResolvedValue(new Blob(["png"], { type: "image/png" }));
-  downloadMock.mockResolvedValue(undefined);
+  downloadMock.mockResolvedValue(new Headers());
   useToasts.setState({ toasts: [] });
   useApp.setState({ datasets: [ds], activeId: "d1", status: "", toolWindowLayout: {}, excludedDisplay: "grey", ternaryFigures: {} });
   useAuxFigureStore.setState({ ternaryOpen: true, fieldOpen: false });

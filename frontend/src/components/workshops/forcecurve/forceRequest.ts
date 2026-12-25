@@ -58,6 +58,7 @@ export function forceBody(
   z: number[],
   y: number[],
   yRetract: number[] | null,
+  zRetract: number[] | null = null,
 ): ForceBody | string {
   const fields = {
     k: num(s.spring.text, "The spring constant"), sens: num(s.sens.text, "The sensitivity"),
@@ -80,7 +81,10 @@ export function forceBody(
     baseline_wave: s.baselineWave,
     contact: s.contact, model: s.model,
   };
-  if (yRetract && s.layout === "columns") body.y_retract = yRetract;
+  if (yRetract && s.layout === "columns") {
+    body.y_retract = yRetract;
+    if (zRetract) body.z_retract = zRetract;
+  }
   if (f.k !== null) body.spring_constant = f.k;
   if (f.sens !== null && !s.sensFromContact) body.sensitivity = f.sens;
   if (f.turn !== null && s.layout === "trace") body.turn_row = Math.round(f.turn);

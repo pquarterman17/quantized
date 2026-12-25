@@ -22,6 +22,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
 - **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
+- **Ctrl+Z also undoes zooms and pans.** It takes back whichever came last, an edit or a view change of the graph in front, and an import, delete or data edit is never undone while a newer zoom exists. A wheel burst, a drag or a range typed in the Inspector is one step. Zooms inside stacked, facet and break plots count too, until those panels are drawn again. When the last zoom was on another graph, Ctrl+Z leaves your data alone and says where the zoom is. Previous view and Next view work as before, now for each graph separately.
+- Undo and redo name view changes too ("Undid: zoom"), and a run of presses shows one notice.
+- Importing several files at once is one undo step, and so is an Origin project with the graph it opens.
+- Smart autoscale is one undo step that also brings back the previous limits.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
@@ -82,6 +86,26 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
 - Constrained fit parameters could be computed from the wrong free parameter.
+- Surface fit R² read close to 1 for any fit of data with very small z values; recheck R² on such fits.
+- Plane, paraboloid and polynomial surface fits could return wrong coefficients, fitted surface and errors when x or y was far from zero or in very small units. Recheck the errors of such fits even where the surface looked right.
+- Peak and decay surface fit standard errors were wrong or missing for x, y smaller than about 1e-4.
+- The in-plane lattice net (and the mismatch from it) could be wrong for very skewed input cells.
+- On I-MR charts, moving-range point numbers were one lower than the observation that ends the range. They now match, and the I-MR figure export works.
+- Control charts of a constant column could flag every point because of rounding, and capability from constant subgroups could report an enormous index. The chart is now drawn flat with a warning that its limits mean nothing; capability is refused.
+- The CUSUM "probably starting at point" could be too early with decimal data.
+- A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
+- Math extras box minimise/maximise could stop near its starting point on very small-magnitude expressions or variables and report convergence.
+- Constrained minimise/maximise could return the starting values as the solution, or treat a violated small constraint as satisfied, for very small-magnitude problems.
+- Constrained minimise/maximise could label a slack constraint ACTIVE when another unknown was large.
+- The equation-system solver could report a solution while an equation was unsatisfied.
+- Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
+- Enclosed area did not warn for a curve crossing itself at a sampled point.
+- B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing. A smoothing below the scatter among repeated X alone, which no curve can reach, is now refused.
+- Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and the ternary window and its export say when rows were rescaled from a sum other than 1 or 100.
+- Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
+- On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
+- The Q-Q statistics box on a log axis tested the raw values for normality instead of ln(value). Recheck A-D and p read from those plots.
+- Control charts: on data with a large offset, a point lying on the center line could be counted on one side of it by the run rule (WE4) because of rounding; it now counts on neither side.
 - Fit diagnostics were wrong for small-magnitude data; R² and the F-test now follow the fit's weights.
 - The coincidence-lattice search no longer misses matches whose mismatch is mostly in the cell angle.
 - Natural-neighbour (and 'cubic') gridding is now accurate for maps with large axis offsets or very small axis spans.
@@ -114,6 +138,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Pawley refinement no longer produces absurd intensities and R_wp for nearly degenerate reflections (e.g. c/a within 1e-4 of 1).
 - Simultaneous peak fit reported Split Pearson VII and TCH-pV areas (and their errors) about 20 % too large.
 - Fixed wrong material-preset SLDs (Al2O3, Si3N4, TiN, HfO2, Pt, Ta and others) and X-ray absorption values.
+- **Force-curve header numbers with a comma between digits** ("5,339 N/m") were cut at the comma and used (5 N/m). They are now not read: type the value.
+- **SIMS files with two isotopes of one element** (10B and 11B, 28Si and 30Si), or an atom and its molecule (O and O2), imported both under one name ("B" and "B (2)"), so comparing or aligning files by species name could put one against the other. Such columns now keep their numbers; other names are unchanged. Re-import such files.
+- **SIMS depth unit from a file banner:** with a depth header that named no unit, a banner line such as "Raster size: 250 um" made the depth axis µm (1000× on every depth and dose). Other lengths in a banner, such as a wafer thickness, still can: check the unit after import. A "Depth (m)" or "(pm)" header read as nm. Re-import such files.
+- **Force curves from a WSxM file whose two directions keep different Z arrays:** the force-curve window read both lines against one Z. Each line is now read against its own.
+- **Force-curve units:** a deflection in N, µN or mN was analysed as volts, and a Z in pm or mm as nm; choosing another Z or deflection column kept the previous column's unit, and "Analyse all pairs" read every pair in the picked pair's unit. Each column's own unit is now used (a unit you corrected stays for columns that state the same one). A unit the tool cannot read, or an approach and a retract in different units, is refused.
+- **Force-curve modulus with a deepest indentation set:** the limit was judged from the first guess of the contact point and allowed 20 % over, so points far beyond it could be fitted (on a soft sample that stiffens past the limit, 42 MPa where the answer is 20 MPa). The limit now applies to the indentation past the fitted contact point. Where no part of the curve inside the limit is enough to determine a modulus, none is given: raise the limit.
 - Unit converter: prefixed angular rates (krad/s, Mrad/s, urad/s, mdeg/s) and prefixed rpm were off by 2π against Hz, rpm and energy units.
 - **Instrument files that could be read wrong.** XRDML scans could get the wrong axis; NetCDF files ignored CF packing (scale, offset, fill values); JCAMP-DX files with scale factors could be mis-scaled; OPUS spectra could lose their y scaling factor; ORSO files mixing Q units were not converted; a SIMS depth header in ångström was read as nm; NCNR cross-section columns could be misnamed. Re-import files of these kinds if the numbers matter.
 - The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too small and n (and the sheet density) 1e4 too large.
@@ -199,6 +229,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
 - Many greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
 - Delete and other destructive buttons now look destructive before you hover them, every button shows the same keyboard focus ring, and the title-bar and legend-swatch tooltips match the control's name.
+- The force-curve window says that its modulus assumes a rigid tip.
 - Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
 - **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
 - The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
@@ -263,6 +294,18 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin `.opj` import: curves are drawn from the sheet the graph names.** A graph that plots columns of a second or later sheet (fit curves, for one) now draws those columns, with their own X, error bars and names, and no longer asks you to check them. Where that sheet's columns were not imported, the curve stays as before and the note says so. (#2064)
 - **Origin `.opj` import: more legends are read.** A legend Origin keeps in a text box (not the object named Legend) now captions its curves instead of leaving column letters, and formatting that wraps several entries no longer leaves a bracket or a code on a caption. (#2064)
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
+- Rise/fall time no longer fails when a given reference level is reached but never passed.
+- Profiler desirability limits no longer collapse for a large response with a small spread.
+- Curve intersection now says when the two curves' units differ.
+- SPC point tables show the worksheet row of each point when rows are skipped.
+- Math extras result cards are removed when their input data changes.
+- Math extras no longer calls filled outside points blank.
+- The ternary scatter colour bar names the colour column.
+- Figure labels taken from the X column include its unit.
+- A histogram with a fitted curve now shows density bars on screen, as the exported figure does.
+- Exporting a violin plot that is shown as box plots now exports box plots.
+- The Distribution tool no longer cuts a fitted curve flat at the tallest bar.
+- Corner and scatter-matrix figures no longer run out of memory when one far value stretches the Freedman-Diaconis bin rule.
 - **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
 - **Origin projects: legend text.** A legend that names only some of a graph's plots (for example the bars but not their error bars) now shows the text typed in Origin for those plots and no row for the others; before, every plot got a row with its column name. A column plotted twice in one graph, or a plot Origin hides, no longer moves the following captions to the wrong curves (#2051).
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)

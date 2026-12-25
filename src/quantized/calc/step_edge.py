@@ -12,7 +12,8 @@ Inside that window each reference level's instant is the *median* of the X
 positions where the interpolated curve passes through it, in either
 direction. A clean step crosses each level once, so the median is that
 crossing exactly. Crossings outside the window (noise riding on a plateau) are
-ignored.
+ignored. A curve that only arrives at a level (a sample exactly on it, never
+past it) has its instant at the first arrival.
 """
 
 from __future__ import annotations
@@ -30,6 +31,10 @@ def _median_crossing(
     a, b = y[lo:hi], y[lo + 1 : hi + 1]
     hit = ((a <= level) & (level < b)) | ((a >= level) & (level > b))
     k = np.flatnonzero(hit) + lo
+    if not k.size:
+        # The curve reaches ``level`` exactly and never goes past it (digitised data whose
+        # reference level is a sample value): the arrival is the passage.
+        k = np.flatnonzero((a < level) & (b == level))[:1] + lo
     dy = y[k + 1] - y[k]
     xs = x[k] + (level - y[k]) / dy * (x[k + 1] - x[k])
     return float(np.median(xs))
