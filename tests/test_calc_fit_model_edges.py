@@ -46,3 +46,11 @@ def test_cylinder_intensity_is_even_in_q() -> None:
     got = cylinder_intensity(-q, 0.01, 20.0, 200.0, 3.0)
     np.testing.assert_allclose(got, cylinder_intensity(q, 0.01, 20.0, 200.0, 3.0), rtol=1e-12)
     assert got[1] < 0.1 * got[0]
+
+
+def test_giddings_at_time_zero_is_its_limit() -> None:
+    y0, xc, w, a = 0.2, 3.0, 0.7, 2.0
+    y = evaluate("Giddings", [0.0, 1e-10, -1.0], [y0, xc, w, a])
+    assert y[0] == pytest.approx(y0 + a * xc / w**2 * math.exp(-xc / w), rel=1e-12)
+    assert y[0] == pytest.approx(y[1], rel=1e-8)
+    assert math.isnan(y[2])

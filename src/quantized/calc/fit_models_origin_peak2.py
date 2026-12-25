@@ -101,7 +101,9 @@ define("GaussMod", PEAK, "y0,A,xc,w,t0", _gauss_mod, lin="y0,A", kinds="xc=pkx w
 
 def _giddings(x, y0, xc, w, a):  # type: ignore[no-untyped-def]
     z = 2 * np.sqrt(xc * x) / w
-    return y0 + (a / w) * np.sqrt(xc / x) * i1e(z) * E(-((np.sqrt(x) - np.sqrt(xc)) ** 2) / w)
+    body = (a / w) * np.sqrt(xc / x) * i1e(z) * E(-((np.sqrt(x) - np.sqrt(xc)) ** 2) / w)
+    # x = 0 is a removable 0 * inf: I1(z) ~ z / 2 gives the limit A xc / w^2 exp(-xc / w).
+    return y0 + np.where(x == 0, a * xc / w**2 * E(-xc / w), body)
 
 
 define("Giddings", PEAK, "y0,xc,w,A", _giddings, lin="y0,A", kinds=_PK, lb=_W, positive_x=True)
