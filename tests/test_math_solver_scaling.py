@@ -9,6 +9,7 @@ import pytest
 
 from quantized.calc.math_constrained import minimize_constrained
 from quantized.calc.math_solve import optimize_box
+from quantized.calc.math_system import solve_system
 
 
 @pytest.mark.parametrize(
@@ -52,3 +53,17 @@ def test_a_slack_constraint_is_not_active_because_another_unknown_is_large() -> 
     res = minimize_constrained("(x-1e6)^2 + (y-4)^2", ["y <= 5"], guess={"x": 0, "y": 0})
     assert res.constraints[0].slack == pytest.approx(1.0, abs=1e-3)
     assert not res.constraints[0].active
+
+
+@pytest.mark.parametrize("method", ["hybr", "lm"])
+def test_a_large_equation_does_not_excuse_an_unsolved_one(method: str) -> None:
+    # y^2 + 1 = 0 has no real root, whatever the other equation's size
+    res = solve_system(["1e12*(x-1) = 0", "y^2 + 1 = 0"], {"x": 5, "y": 1}, method=method)
+    assert not res.converged
+
+
+def test_a_small_residual_without_a_root_is_not_a_solution() -> None:
+    assert not solve_system(["x^2 + 1e-10 = 0"], {"x": 1}, method="lm").converged
+    assert not solve_system(["1e-10*(x^2 + 1) = 0"], {"x": 1}, method="lm").converged
+    res = solve_system(["1e-19*(x - 3) = 0"], {"x": 0}, method="lm")
+    assert res.converged and res.point[0] == pytest.approx(3.0)
