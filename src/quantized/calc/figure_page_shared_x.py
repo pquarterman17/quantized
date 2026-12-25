@@ -13,7 +13,6 @@ from typing import Any
 __all__ = ["plan_leaving_shared_x", "shares_x_below"]
 
 _TOL = 1e-3  # of the larger span: the screen's SHARED_X_TOL_FRACTION
-_DROP_TICKS = 1
 
 
 def shares_x_below(axes: Sequence[Any], rects: Sequence[Any], insets: Sequence[bool]) -> list[int]:
@@ -50,7 +49,7 @@ def plan_leaving_shared_x(
     plan = plan_for(list(frames))
     while True:
         more = [
-            i for i in shared if i not in lost and plan is not None and plan.x_drop[i] & _DROP_TICKS
+            i for i in shared if i not in lost and plan is not None and i in plan.crowded
         ]
         if not more:
             if not lost:

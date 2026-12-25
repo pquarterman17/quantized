@@ -33,18 +33,24 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
+from quantized.calc.figure_page_band_drop import (
+    DROP_LINES,
+    DROP_TICKS,
+    DROP_TITLE,
+    cut_titles,
+    drop_until_clear,
+)
+from quantized.calc.figure_page_band_drop import (
+    GLYPH_EM as GLYPH_EM,  # re-exported: the glyph estimate is part of the rule
+)
+from quantized.calc.figure_page_band_drop import MIN_TITLE_CHARS as MIN_TITLE_CHARS
 from quantized.calc.figure_page_layout import rect_inside
 from quantized.calc.figure_page_shared_x import plan_leaving_shared_x, shares_x_below
-from quantized.calc.figure_title_gap import min_labelpad_pt
+from quantized.calc.figure_title_gap import min_labelpad_pt, shrink_y_axis
 
 BAND_FLOOR = 0.65
 BAND_STEP = 0.05
 MIN_BAND_PX = 6.0
-GLYPH_EM = 0.58
-MIN_TITLE_CHARS = 6
-DROP_TICKS = 1
-DROP_TITLE = 2
-DROP_LINES = 4  # a wrapped title keeps ONE line (cut to its panel) before it is dropped
 SCREEN_K = 1.75
 EXPORT_K = 1.0
 TITLE_LINE_EM = 1.25  # the room a wrapped title's next line takes, as a multiple of its size
@@ -73,6 +79,8 @@ class Frame:
     y_title_px: float = 14.0
     x_lines: int = 1  # lines the titles take at scale 1 (1 = unwrapped)
     y_lines: int = 1
+    x_tick_px: float = 0.0  # the tick numbers' size, the smallest a crowded title is taken to
+    y_tick_px: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -86,6 +94,13 @@ class BandPlan:
     # fixed rects (a mixed page, ``figure_page_mixed``); empty = read the panel's own page_rect
     frame_px: tuple[tuple[float, float], ...] = ()
     lost: tuple[int, ...] = ()  # panels that leave their X numbers to the panel below
+    # per panel, the size of a crowded title against the page's scale; empty = none is crowded
+    x_fit: tuple[float, ...] = ()
+    y_fit: tuple[float, ...] = ()
+    crowded: tuple[int, ...] = ()  # panels whose own X band does not fit the gap below them
+
+    def title_fit(self, i: int) -> tuple[float, float]:
+        return (self.x_fit[i] if self.x_fit else 1.0, self.y_fit[i] if self.y_fit else 1.0)
 
 
 def band_ratio(s: float, k: float = EXPORT_K) -> float:
@@ -105,28 +120,46 @@ def title_band(title: float, extra: float, s: float, r: float) -> float:
 
 
 def scaled_outs(
-    frames: Sequence[Frame], s: float, x_drop: Sequence[int], y_drop: Sequence[int], k: float
+    frames: Sequence[Frame],
+    s: float,
+    x_drop: Sequence[int],
+    y_drop: Sequence[int],
+    k: float,
+    x_fit: Sequence[float] = (),
+    y_fit: Sequence[float] = (),
 ) -> list[Out]:
     """The bands as drawn at scale ``s`` with these drops (tick labels and title shrink by the
     band ratio, a
     dropped part takes no room, the top padding does not scale)."""
     r = band_ratio(s, k)
 
-    def part(total: float, tick: float, drop: int, extra: float) -> float:
+    def part(total: float, tick: float, drop: int, extra: float, fit: float) -> float:
         if drop & DROP_TITLE:
             title = 0.0
         elif drop & DROP_LINES:
             title = max(0.0, total * (1 - tick) - extra) * r
         else:
             title = title_band(total * (1 - tick), extra, s, r)
-        return (0.0 if drop & DROP_TICKS else total * tick * r) + title
+        return (0.0 if drop & DROP_TICKS else total * tick * r) + title * fit
 
     return [
         (
-            part(f.out[0], f.y_tick, y_drop[i], extra_lines_px(f.y_lines, f.y_title_px)),
+            part(
+                f.out[0],
+                f.y_tick,
+                y_drop[i],
+                extra_lines_px(f.y_lines, f.y_title_px),
+                y_fit[i] if y_fit else 1.0,
+            ),
             f.out[1],
             f.out[2] * r,
-            part(f.out[3], f.x_tick, x_drop[i], extra_lines_px(f.x_lines, f.x_title_px)),
+            part(
+                f.out[3],
+                f.x_tick,
+                x_drop[i],
+                extra_lines_px(f.x_lines, f.x_title_px),
+                x_fit[i] if x_fit else 1.0,
+            ),
         )
         for i, f in enumerate(frames)
     ]
@@ -151,8 +184,10 @@ def _evaluate(
     x_drop: list[int],
     y_drop: list[int],
     k: float,
+    x_fit: Sequence[float] = (),
+    y_fit: Sequence[float] = (),
 ) -> _Fit | None:
-    out = scaled_outs(frames, s, x_drop, y_drop, k)
+    out = scaled_outs(frames, s, x_drop, y_drop, k, x_fit, y_fit)
     rects = rects_at(out)
     if rects is None:
         return None
@@ -162,7 +197,8 @@ def _evaluate(
     def length(i: int, axis: str) -> float:
         drop = (x_drop if axis == "x" else y_drop)[i]
         raw = frames[i].x_title_len if axis == "x" else frames[i].y_title_len
-        return 0.0 if drop & DROP_TITLE else raw * s
+        fit = x_fit if axis == "x" else y_fit
+        return 0.0 if drop & DROP_TITLE else raw * s * (fit[i] if fit else 1.0)
 
     for i in tiled:
         al, at, aw, ah = rects[i]
@@ -223,73 +259,39 @@ def framed_band_plan(
         scale = max(BAND_FLOOR, round(scale - BAND_STEP, 2))
         fit = _evaluate(frames, rects_at, scale, x_drop, y_drop, k)
         assert fit is not None
-    for _ in range(8):
-        if not (fit.bands or fit.titles):
-            break
-        nx, ny = list(x_drop), list(y_drop)
-        for axis, i in fit.bands:
-            d = nx if axis == "x" else ny
-            lines = (frames[i].x_lines if axis == "x" else frames[i].y_lines) > 1
-            # tick labels first, then a wrapped title's extra lines, then the title
-            if not d[i] & DROP_TICKS:
-                d[i] |= DROP_TICKS
-            elif lines and not d[i] & DROP_LINES:
-                d[i] |= DROP_LINES
-            else:
-                d[i] |= DROP_TITLE
-        for axis, i in fit.titles:
-            (nx if axis == "x" else ny)[i] |= DROP_TITLE
-        if nx == x_drop and ny == y_drop:
-            break
-        x_drop, y_drop = nx, ny
-        fit = _evaluate(frames, rects_at, scale, x_drop, y_drop, k)
-        assert fit is not None
-    x_chars: list[int | None] = [None] * n
-    y_chars: list[int | None] = [None] * n
-    for i, f in enumerate(frames):  # a title kept to ONE line is cut to its panel, clip or not
-        if f.inset:
-            continue
-        _left, _top, width, height = fit.rects[i]
-        for axis in ("x", "y"):
-            drops = x_drop if axis == "x" else y_drop
-            if not drops[i] & DROP_LINES or drops[i] & DROP_TITLE:
-                continue
-            px = f.x_title_px if axis == "x" else f.y_title_px
-            chars = math.floor((width if axis == "x" else height) / (GLYPH_EM * px * scale))
-            if chars < MIN_TITLE_CHARS:
-                drops[i] |= DROP_TITLE
-            else:
-                (x_chars if axis == "x" else y_chars)[i] = chars
-    if clip:
-        for i, f in enumerate(frames):
-            if f.inset:
-                continue
-            left, top, width, height = fit.rects[i]
-            o = fit.out[i]
-            for axis in ("x", "y"):
-                total = f.x_title_len if axis == "x" else f.y_title_len
-                px = f.x_title_px if axis == "x" else f.y_title_px
-                drops = x_drop if axis == "x" else y_drop
-                if total <= 0 or drops[i] & (DROP_TITLE | DROP_LINES):
-                    continue
-                avail = (width + o[0] + o[2] if axis == "x" else height + o[1] + o[3]) - 6
-                if total * scale <= avail:
-                    continue
-                chars = math.floor(avail / (GLYPH_EM * px * scale))
-                if chars < MIN_TITLE_CHARS:
-                    drops[i] |= DROP_TITLE
-                else:
-                    (x_chars if axis == "x" else y_chars)[i] = chars
+    x_fit = [1.0] * n
+    y_fit = [1.0] * n
+    at = partial(_evaluate, frames, rects_at, scale)
+    fit, crowded = drop_until_clear(frames, partial(at, k=k), fit, x_drop, y_drop, x_fit, y_fit)
+    x_chars, y_chars = cut_titles(
+        frames, fit.rects, fit.out, scale, (x_drop, y_drop), (x_fit, y_fit), clip
+    )
+    for drops, sizes in ((x_drop, x_fit), (y_drop, y_fit)):
+        for i, drop in enumerate(drops):
+            if drop & DROP_TITLE:
+                sizes[i] = 1.0
+    resized_x = tuple(x_fit) if min(x_fit, default=1.0) < 1.0 else ()
+    resized_y = tuple(y_fit) if min(y_fit, default=1.0) < 1.0 else ()
     changed = (
         scale < 1.0
         or any(x_drop)
         or any(y_drop)
         or any(c is not None for c in x_chars)
         or any(c is not None for c in y_chars)
+        or bool(resized_x or resized_y)
     )
     if not changed:
         return None
-    return BandPlan(scale, tuple(x_drop), tuple(y_drop), tuple(x_chars), tuple(y_chars))
+    return BandPlan(
+        scale,
+        tuple(x_drop),
+        tuple(y_drop),
+        tuple(x_chars),
+        tuple(y_chars),
+        x_fit=resized_x,
+        y_fit=resized_y,
+        crowded=tuple(sorted(crowded)),
+    )
 
 
 def marker_scale(width: float, height: float) -> float:
@@ -332,24 +334,6 @@ def _twin_axes(ax: Any) -> list[Any]:
     return [o for o in ax.figure.axes if o is not ax and o.get_position().bounds == box]
 
 
-def _shrink_y_axis(ax: Any, s: float) -> None:
-    """The tick numbers, tick marks and title of ``ax``'s Y axis at ``s`` times their size, as
-    :func:`scale_axes` shrinks the first Y axis: both take the panel's text size."""
-    axis = ax.yaxis
-    ticks = axis.get_ticklabels()
-    size = float(ticks[0].get_fontsize()) if ticks else 8.0
-    lines = axis.get_majorticklines()
-    ax.tick_params(
-        axis="y",
-        labelsize=size * s,
-        length=lines[0].get_markersize() * s if lines else 3.0,
-        pad=3.5 * s,
-    )
-    axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
-    axis.offsetText.set_fontsize(size * s)  # the x10^4 multiplier is a tick number too
-    axis.labelpad = max(float(axis.labelpad) * s, min_labelpad_pt(axis))
-
-
 def scale_axes(
     ax: Any,
     s: float,
@@ -357,6 +341,7 @@ def scale_axes(
     y: tuple[int, int | None],
     frame_px: tuple[float, float],
     markers: bool = True,
+    fit: tuple[float, float] = (1.0, 1.0),
 ) -> None:
     """Shrink one panel's texts and markers: ``s`` for the page scale, the panel's own size for the
     markers (``markers`` False leaves them: an Origin page keeps its marker sizes). ``x`` and ``y``
@@ -375,11 +360,13 @@ def scale_axes(
                     coll.set_sizes([float(v) * m * m for v in sizes])
     if s < 1.0:
         for twin in twins:
-            _shrink_y_axis(twin, s)
-    if s >= 1.0 and not x[0] and not y[0] and x[1] is None and y[1] is None:
+            shrink_y_axis(twin, s)
+    if s >= 1.0 and not x[0] and not y[0] and x[1] is None and y[1] is None and min(fit) >= 1.0:
         return
-    for axis, (drop, chars) in ((ax.xaxis, x), (ax.yaxis, y)):
+    for axis, (drop, chars), size_fit in ((ax.xaxis, x, fit[0]), (ax.yaxis, y, fit[1])):
         which = "x" if axis is ax.xaxis else "y"
+        ticks_at = axis.get_major_ticks()
+        pads = float(ticks_at[0].get_pad()) if ticks_at else 0.0
         if s < 1.0:
             ticks = axis.get_ticklabels()
             size = float(ticks[0].get_fontsize()) if ticks else 8.0
@@ -393,6 +380,11 @@ def scale_axes(
             axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
             axis.offsetText.set_fontsize(size * s)
             axis.labelpad = max(float(axis.labelpad) * s, min_labelpad_pt(axis))
+        if size_fit < 1.0 and not drop & DROP_TITLE:  # a crowded title: smaller, close to
+            axis.label.set_fontsize(float(axis.label.get_fontsize()) * size_fit)  # its numbers
+            axis.labelpad = min_labelpad_pt(axis)
+        if s < 1.0 and (size_fit < 1.0 or drop & DROP_TITLE) and pads:  # crowded: the numbers
+            ax.tick_params(axis=which, pad=min(pads, 3.5 * s))  # stand no further out than before
         if drop & DROP_TICKS:
             ax.tick_params(axis=which, **{"labelbottom" if which == "x" else "labelleft": False})
         if drop & DROP_TITLE:
@@ -429,6 +421,10 @@ def measure_page(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], l
         ye = yl.get_window_extent(renderer) if yl.get_text() else None
         xt = (xe.height + ax.xaxis.labelpad * pad) * to_px if xe is not None else 0.0
         yt = (ye.width + ax.yaxis.labelpad * pad) * to_px if ye is not None else 0.0
+        sizes = [
+            a.get_ticklabels()[0].get_fontsize() if a.get_ticklabels() else 0.0
+            for a in (ax.xaxis, ax.yaxis)
+        ]
         frames.append(
             Frame(
                 inset=inset,
@@ -441,6 +437,8 @@ def measure_page(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], l
                 y_title_px=float(yl.get_fontsize()) * _PX_PER_IN / 72.0,
                 x_lines=str(xl.get_text()).count("\n") + 1,
                 y_lines=str(yl.get_text()).count("\n") + 1,
+                x_tick_px=float(sizes[0]) * _PX_PER_IN / 72.0,
+                y_tick_px=float(sizes[1]) * _PX_PER_IN / 72.0,
             )
         )
     return frames, [r for r in rects if r is not None]
@@ -465,7 +463,7 @@ def scale_page_axes(
         dropped = DROP_TICKS | DROP_TITLE if idx in plan.lost else plan.x_drop[idx]
         x = (dropped, plan.x_chars[idx])
         y = (plan.y_drop[idx], plan.y_chars[idx])
-        scale_axes(ax, plan.scale, x, y, frame_px, markers)
+        scale_axes(ax, plan.scale, x, y, frame_px, markers, plan.title_fit(idx))
 
 
 def settle_page_figure(

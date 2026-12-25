@@ -81,6 +81,6 @@ def scale_cell_axes(ax: Any, plan: fpb.BandPlan, idx: int) -> None:
         return
     x = (plan.x_drop[idx], plan.x_chars[idx])
     y = (plan.y_drop[idx], plan.y_chars[idx])
-    fpb.scale_axes(ax, plan.scale, x, y, plan.frame_px[idx], True)
+    fpb.scale_axes(ax, plan.scale, x, y, plan.frame_px[idx], True, plan.title_fit(idx))
     s = min(plan.scale, 1.0)
     fpp.scale_legend(ax, s, s)

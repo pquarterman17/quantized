@@ -41,6 +41,8 @@ def _frame(d: dict[str, Any]) -> fpb.Frame:
         x_title_len=d["xTitleLen"],
         y_title_len=d["yTitleLen"],
         x_title_px=d["xTitlePx"],
+        x_tick_px=d.get("xTickPx", 0.0),
+        y_tick_px=d.get("yTickPx", 0.0),
         y_title_px=d["yTitlePx"],
         x_lines=d.get("xLines", 1),
         y_lines=d.get("yLines", 1),
@@ -125,6 +127,8 @@ def test_page_plan_matches_the_wire_cases(c: dict[str, Any]) -> None:
     assert got["scale"] == pytest.approx(c["plan"]["scale"], abs=1e-9)
     for key in ("xDrop", "yDrop", "xChars", "yChars"):
         assert got[key] == c["plan"][key], key
+    plan = fpb.framed_band_plan(frames, _rects_at(c), c["k"], c["clip"])
+    assert plan is not None and list(plan.x_fit) == c["plan"].get("xFit", [])
 
 
 def test_the_real_fig_cccverror_page_keeps_its_tick_labels_at_the_largest_fitting_step() -> None:

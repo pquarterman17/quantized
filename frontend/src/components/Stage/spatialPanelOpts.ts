@@ -141,7 +141,7 @@ export function spatialPanelOpts(
   if (band) {
     // the scaled band may no longer hold a wrapped title: smaller, then one ellipsized line (never over the panel below)
     const unscaled = bandBases(opts);
-    scalePanelAxes(opts, band.scale, { drop: band.xDrop[i] ?? 0, chars: band.xChars[i] ?? null }, { drop: band.yDrop[i] ?? 0, chars: band.yChars[i] ?? null });
+    scalePanelAxes(opts, band.scale, { drop: band.xDrop[i] ?? 0, chars: band.xChars[i] ?? null, fit: band.xFit?.[i] }, { drop: band.yDrop[i] ?? 0, chars: band.yChars[i] ?? null, fit: band.yFit?.[i] });
     fitTitlesToBands(opts, unscaled, band.scale);
   }
   // Item B: blank x tick values + title on every panel with a flush

@@ -30,14 +30,14 @@ import {
   type RectsAt,
 } from "./panelBandScale";
 
-interface FxFrame { inset: boolean; out: number[]; xTick: number; yTick: number; xTitleLen: number; yTitleLen: number; xTitlePx: number; yTitlePx: number; xLines?: number; yLines?: number }
+interface FxFrame { inset: boolean; out: number[]; xTick: number; yTick: number; xTitleLen: number; yTitleLen: number; xTitlePx: number; yTitlePx: number; xLines?: number; yLines?: number; xTickPx?: number; yTickPx?: number }
 interface FxCase {
   name: string;
   k: number;
   clip: boolean;
   layout: { kind: "fixed"; rects: number[][] } | { kind: "stage"; stage: number[]; aspect: number; norm: number[][] };
   frames: FxFrame[];
-  plan: { scale: number; xDrop: number[]; yDrop: number[]; xChars: (number | null)[]; yChars: (number | null)[] } | null;
+  plan: { scale: number; xDrop: number[]; yDrop: number[]; xChars: (number | null)[]; yChars: (number | null)[]; xFit?: number[] } | null;
 }
 interface Fx { floor: number; cases: FxCase[]; markers: { w: number; h: number; scale: number }[]; markerTol: number }
 const FX: Fx = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/panel_band_scale.json"), "utf-8"));
@@ -50,6 +50,8 @@ const frame = (f: FxFrame): BandFrame => ({
   xTitleLen: f.xTitleLen,
   yTitleLen: f.yTitleLen,
   xTitlePx: f.xTitlePx,
+  xTickPx: f.xTickPx,
+  yTickPx: f.yTickPx,
   yTitlePx: f.yTitlePx,
   xLines: f.xLines ?? 1,
   yLines: f.yLines ?? 1,
@@ -76,6 +78,7 @@ describe("panel band scale: the shared wire cases", () => {
       expect(plan!.yDrop).toEqual(c.plan.yDrop);
       expect(plan!.xChars).toEqual(c.plan.xChars);
       expect(plan!.yChars).toEqual(c.plan.yChars);
+      expect(plan!.xFit).toEqual(c.plan.xFit);
     });
   }
   for (const c of FX.markers) {
