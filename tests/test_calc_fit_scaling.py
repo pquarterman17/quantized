@@ -14,7 +14,7 @@ import pytest
 from numpy.typing import NDArray
 
 from quantized.calc.fit_quantile import quantile_fit
-from quantized.calc.fit_robust import robust_curve_fit
+from quantized.calc.fit_robust import bisquare_irls, robust_curve_fit
 
 F64 = NDArray[np.float64]
 
@@ -80,3 +80,27 @@ def test_robust_explicit_f_scale_is_in_data_units() -> None:
     got = robust_curve_fit(x, y * 1e-9, _line, [1e-9, 1e-9], loss="huber", f_scale=0.3e-9)
     assert got["params"] == pytest.approx(ref["params"] * 1e-9, rel=1e-6, abs=0.0)
     assert got["fScale"] == pytest.approx(0.3e-9, rel=1e-12, abs=0.0)
+
+
+@pytest.mark.parametrize(("sx", "sy"), [(1, 1e-9), (1, 1e-13), (1, 1e9), (1e-12, 1), (1e9, 1)])
+def test_bisquare_is_scale_equivariant(sx: float, sy: float) -> None:
+    x, y = _line_data()
+    ref = bisquare_irls(x, y)
+    got = bisquare_irls(x * sx, y * sy)  # y * 1e-13 used to be refused, 1e-9 stopped early
+    k = np.array([sy, sy / sx])
+    assert got["coefficients"] == pytest.approx(ref["coefficients"] * k, rel=1e-9, abs=0.0)
+    assert got["errors"] == pytest.approx(ref["errors"] * k, rel=1e-9, abs=0.0)
+    assert got["scale"] == pytest.approx(ref["scale"] * sy, rel=1e-9, abs=0.0)
+    # Independent: the estimating equations of Tukey's biweight at the solution.
+    z = (y - got["yFit"] / sy) / (got["scale"] / sy)
+    psi = np.where(np.abs(z) <= 4.685, z * (1 - (z / 4.685) ** 2) ** 2, 0.0)
+    assert [float(np.sum(psi)), float(np.sum(psi * x))] == pytest.approx([0, 0], abs=1e-6)
+
+
+def test_bisquare_polynomial_with_offset_x_and_exact_data() -> None:
+    x, y = _line_data()
+    ref = bisquare_irls(x, y, 3)
+    got = bisquare_irls(x + 1.7e9, y, 3)  # time stamps: used to refuse "rank deficient"
+    assert got["yFit"] == pytest.approx(ref["yFit"], rel=1e-6)
+    with pytest.raises(ValueError, match="residual scale is zero"):
+        bisquare_irls(x, 1e6 + 3.0 * x)

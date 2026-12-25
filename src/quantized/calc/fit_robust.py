@@ -51,10 +51,6 @@ _SCALE_RTOL = 1e-4
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
 
-def _degenerate(scale: float, y: NDArray[np.float64]) -> bool:
-    return not scale > 1e-12 * (1.0 + float(np.max(np.abs(y))))
-
-
 def _mad(r: NDArray[np.float64]) -> float:
     """Median absolute residual (centre 0, as statsmodels' RLM), normal-consistent."""
     return float(np.median(np.abs(r)) / _MAD_NORM)
@@ -275,33 +271,36 @@ def bisquare_irls(
     xv, yv = clean_xy(x, y)
     if not (math.isfinite(c) and c > 0):
         raise ValueError("c must be a positive finite number")
-    X = poly_design(xv, degree)
+    sp = ScaledPoly(xv, yv, degree)
+    X, v = sp.design, sp.y
+    # Residuals at rounding level of the raw y are an exact fit.
+    floor = max(1e-12, 8 * float(np.finfo(float).eps * np.max(np.abs(yv), initial=0.0)) / sp.sy)
     n, p = X.shape
     if n <= p:
         raise ValueError(f"need more points than coefficients (n={n}, coefficients={p})")
     if np.linalg.matrix_rank(X) < p:
         raise ValueError("design is rank deficient (too few distinct x values for this degree)")
-    ols = np.asarray(np.linalg.lstsq(X, yv, rcond=None)[0], dtype=float)
+    ols = np.asarray(np.linalg.lstsq(X, v, rcond=None)[0], dtype=float)
     beta = ols
     converged = False
     it = 0
     while it < max_iter:
         it += 1
-        scale = _mad(yv - X @ beta)
-        if _degenerate(scale, yv):
+        scale = _mad(v - X @ beta)
+        if not scale > floor:
             raise ValueError("residual scale is zero (over half the points fitted exactly)")
-        sw = np.sqrt(_tukey_w((yv - X @ beta) / scale, c))
+        sw = np.sqrt(_tukey_w((v - X @ beta) / scale, c))
         if np.count_nonzero(sw) < p:
             raise ValueError("bisquare left fewer points than coefficients; no robust fit")
-        new = np.asarray(np.linalg.lstsq(X * sw[:, None], yv * sw, rcond=None)[0], dtype=float)
+        new = np.asarray(np.linalg.lstsq(X * sw[:, None], v * sw, rcond=None)[0], dtype=float)
         step = float(np.max(np.abs(new - beta)))
         beta = new
         if step <= tol * (1.0 + float(np.max(np.abs(beta)))):
             converged = True
             break
-    r = yv - X @ beta
+    r = v - X @ beta
     scale = _mad(r)
-    if _degenerate(scale, yv):
+    if not scale > floor:
         raise ValueError("residual scale is zero (over half the points fitted exactly)")
     z = r / scale
     dpsi = _tukey_dpsi(z, c)
@@ -311,20 +310,20 @@ def bisquare_irls(
         k = 1 + p / n * float(np.var(dpsi)) / m_**2
         ss_psi = float(np.sum((z * _tukey_w(z, c)) ** 2))
         cov = k**2 * (ss_psi * scale**2 / (n - p)) / m_**2 * np.linalg.inv(X.T @ X)
-        errs = np.asarray(np.sqrt(np.diag(cov)), dtype=float)
+        errs = sp.errors(cov * sp.sy**2)
     w = _tukey_w(z, c)
     return {
-        "coefficients": beta,
+        "coefficients": sp.coefficients(beta),
         "errors": errs,
-        "yFit": X @ beta,
-        "residuals": r,
+        "yFit": sp.fitted(beta),
+        "residuals": r * sp.sy,
         "robustWeights": w,
         "outliers": np.flatnonzero(w < 0.5),
-        "scale": scale,
+        "scale": scale * sp.sy,
         "c": float(c),
         "degree": int(degree),
         "iterations": it,
         "converged": converged,
-        "olsCoefficients": ols,
+        "olsCoefficients": sp.coefficients(ols),
         "nPoints": n,
     }
