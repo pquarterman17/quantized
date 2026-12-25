@@ -46,12 +46,15 @@ class ReciprocalTickLabels(Formatter):
 
     def __init__(self) -> None:
         self._decimals = 0
+        #: The divide-by factor: ticks arrive as positions, the text shows value / divisor.
+        self.divisor = 1.0
 
     def set_locs(self, locs: Any) -> None:
         view = getattr(self.axis, "get_view_interval", None)
         lo, hi = sorted(float(v) for v in view()) if callable(view) else (-math.inf, math.inf)
         tol = 1e-9 * (hi - lo) if math.isfinite(hi - lo) else 0.0
-        shown = sorted(float(v) for v in locs if lo - tol <= float(v) <= hi + tol)
+        inside = (float(v) for v in locs if lo - tol <= float(v) <= hi + tol)
+        shown = sorted(v / self.divisor for v in inside)  # the decimals of the text as shown
         gaps = [b - a for a, b in zip(shown, shown[1:], strict=False) if b - a > 0]
         self._decimals = decimals_for_increment(min(gaps)) if gaps else 0
 

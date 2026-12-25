@@ -1482,11 +1482,7 @@ body {
 .qzk-win-head { flex: none; display: flex; flex-direction: column; gap: 6px; padding: var(--pad) var(--pad-lg) 0; border-bottom: 1px solid var(--border-soft); }
 /* Curve Fit's header (CurveFitHeader.tsx): the Fit button is the one primary
    action, so it is full height and weight beside a quiet Auto-guess. */
-.qz-cf-fitbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-.qz-btn.qz-cf-fit { min-width: 76px; font-weight: var(--weight-semibold); color: var(--primary-fg); background: var(--primary-bg); }
-.qz-btn.qz-cf-fit:hover { color: var(--primary-fg); }
 /* UX10 P2-15: a ghost Auto-guess read as plain text beside Fit; give it a control edge. */
-.qz-cf-fitbar .qz-btn.qz-ghost { border: 1px solid var(--border-strong); }
 /* ... and the input-review action row's button wraps inside a narrow dock instead of clipping. */
 .qzk-analysis-input-review-actions > span { flex: 1 1 12em; min-width: 0; }
 .qzk-analysis-input-review-actions .qz-btn { max-width: 100%; white-space: normal; height: auto; min-height: var(--row-h); }
@@ -1506,7 +1502,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-win-title { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--border-soft); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); color: var(--text-dim); cursor: default; user-select: none; touch-action: none; }
 .qzk-win-title .grow { flex: 1; }
 .qzk-win-title:focus-visible { --focus-ring-offset: -2px; }
-.qzk-win-close { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 10px; line-height: 1; }
+.qzk-win-close { width: 24px; height: 24px; margin: -4px -6px -4px 0; display: grid; place-items: center; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 13px; line-height: 1; }
 .qzk-win-close:hover { background: var(--surface-3); color: var(--danger); }
 .qzk-win-collapse { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 10px; line-height: 1; }
 .qzk-win-collapse:hover { background: var(--surface-3); color: var(--text); }

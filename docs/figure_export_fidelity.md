@@ -40,6 +40,28 @@ therefore land at the same place on screen and in the PDF.
 Tests: `tests/test_export_linear_autoscale.py` (with its canvas half
 `frontend/src/lib/linearAutoscaleFixture.test.ts`), `test_export_flat_autoscale.py`.
 
+## Ticks the screen drew
+
+A date, clock or probability axis picks its ticks from its length, so the live
+export sends the positions the canvas drew (`x_ticks_at`, `y_ticks_at`,
+`y2_ticks_at`; `lib/liveTickStepsSpec.ts`). `calc/figure_drawn_ticks.py` takes
+them while they still span the exported view and falls back to the export's own
+locator otherwise (batch exports, a range typed in the preview, Y3+ axes).
+Date labels that would touch are thinned by the shared rule
+(`calc/date_label_fit.py`); a date axis that would have to thin the drawn
+ticks to fewer labels than its own locator keeps, or to one, uses its own.
+Test: `tests/test_export_drawn_ticks.py`.
+
+### Open differences
+
+Known places where the export still differs from the screen:
+
+* A date Y axis is ranged exactly on screen and padded in the export.
+* A fill between curves is not drawn on screen when one curve has a gap; the
+  export draws it.
+* A log X axis whose data hold one positive x has a different Y range in the
+  export than on screen.
+
 ## Typography
 
 * `font_size` scales the preset's title and legend sizes with it (a larger base

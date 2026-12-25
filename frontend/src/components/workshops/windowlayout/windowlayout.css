@@ -10,7 +10,8 @@
 .qzk-wl-tbtn, .qzk-wl-pill { font: inherit; font-size: var(--font-size-sm); color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px 10px; min-height: 24px; cursor: default; }
 .qzk-wl-tbtn:hover, .qzk-wl-pill:hover { background: var(--surface-3); }
 /* A disabled button reads as disabled (dashed, dimmed) but stays focusable: a click says why (status line + live region). */
-.qzk-wl-tbtn[aria-disabled="true"], .qzk-wl-close[aria-disabled="true"] { color: var(--text-faint); opacity: 0.55; border-style: dashed; }
+.qzk-wl-tbtn[aria-disabled="true"], .qzk-wl-close[aria-disabled="true"] { color: var(--text-faint); opacity: 0.55; }
+.qzk-wl-tbtn[aria-disabled="true"] { border-style: dashed; } /* the close button has no border: a style alone would draw one */
 .qzk-wl-tbtn[aria-disabled="true"]:hover, .qzk-wl-close[aria-disabled="true"]:hover { background: transparent; color: var(--text-faint); }
 .qzk-wl-pill { border-radius: 12px; }
 /* A notice or the move banner takes over the Action bar: one line, never wrapped. */
@@ -41,6 +42,17 @@
 .qzk-wl-title-text { flex: 1 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-medium); }
 /* At the 200 px edge minimum the title gives up its 3em floor so the buttons stay inside the bar. */
 @container (max-width: 230px) { .qzk-wl-title-text { min-width: 0; } }
+/* Tabs of a shared edge dock (DockTabs.tsx). Tabs wrap to a second row rather than hide. */
+.qzk-wl-tabgroup { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.qzk-wl-tabs { display: flex; flex-wrap: wrap; gap: 2px; flex: none; padding: 3px 4px 0; background: var(--surface-1); }
+.qzk-wl-tab { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 26px; padding: 0 2px 0 9px; border: 1px solid var(--border-soft); border-bottom: none; border-radius: var(--radius-sm) var(--radius-sm) 0 0; font-size: var(--font-size-sm); color: var(--text-dim); background: var(--surface-1); user-select: none; cursor: default; }
+.qzk-wl-tab[aria-selected="true"] { background: var(--surface-2); color: var(--text); font-weight: var(--weight-medium); box-shadow: inset 0 2px 0 var(--accent); }
+.qzk-wl-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-wl-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qzk-wl-tab-close { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: var(--radius-sm); font-size: 11px; color: var(--text-faint); }
+.qzk-wl-tab-close:hover { background: var(--surface-3); color: var(--text); }
+.qzk-wl-tabpanel { flex: 1; display: flex; min-width: 0; min-height: 0; }
+.qzk-wl-tabpanel[hidden] { display: none; }
 .qzk-wl-body { container: wlbody / size; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 /* A short window (the bottom dock) gets a compact plot toolbar: no group captions, tighter buttons. */
 @container wlbody (max-height: 340px) {

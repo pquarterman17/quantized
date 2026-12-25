@@ -8,7 +8,8 @@ import type { FocusEvent, KeyboardEvent } from "react";
  *  e.g. undo, shows through); on focus or first keystroke a local `draft`
  *  takes over, so an in-progress "-", "1." or "" is never snapped back.
  *
- *  - Enter: commit the draft once if it was edited (focus stays).
+ *  - Enter: commit the draft once if it was edited (focus stays). A refused draft
+ *    claims the key, so a tool footer does not run on the reverted value.
  *  - blur: commit once if edited; a blur of unedited text writes nothing.
  *  - Esc: revert, leave the field and stop propagation (so an enclosing
  *    window's Escape does not also act). Unedited text lets Esc bubble.
@@ -38,7 +39,10 @@ export function useCommitDraft(committed: string, commit: (draft: string) => str
     if (edited) {
       const accepted = write(draft);
       setDraft(keepFocus ? (accepted ?? committed) : null);
-    } else if (!keepFocus) setDraft(null);
+      return accepted !== null;
+    }
+    if (!keepFocus) setDraft(null);
+    return true;
   };
 
   /** A value picked from a list: written at once (one undo step), and the box shows what was accepted. */
@@ -58,8 +62,9 @@ export function useCommitDraft(committed: string, commit: (draft: string) => str
         setDraft(null);
       },
       onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter") finish(true);
-        else if (e.key === "Escape" && edited) {
+        if (e.key === "Enter") {
+          if (!finish(true)) e.preventDefault();
+        } else if (e.key === "Escape" && edited) {
           e.stopPropagation();
           skipBlur.current = true;
           setDraft(null);

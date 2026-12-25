@@ -1,4 +1,4 @@
-// The "Fit all together" request body, and the quality review of its result against the detected peaks.
+// The "Fit peaks" request body, and the quality review of its result against the detected peaks.
 
 import { fitFingerprint, reviewFit, type PeakFlag, type PeakReview } from "../../../lib/peakFitReview";
 import type { PeakSeed } from "../../../lib/api/peaks";
@@ -39,7 +39,7 @@ export function togetherReview(res: MultiFitResult, peaks: readonly Peak[], ka?:
   const paired = res.peaks.length === peaks.length;
   const seeds = res.peaks.map((_, i) => (paired ? { center: peaks[i].center, fwhm: peaks[i].fwhm } : null));
   const base = reviewFit(seeds, res.peaks, { allConverged: res.converged ?? null, ka });
-  // "overlaps a neighbour: try Fit all together" advises what was just done, so it is not a finding here.
+  // "overlaps a neighbour: try Fit peaks" advises what was just done, so it is not a finding here.
   const rows: PeakFlag[][] = base.rows.map((all, i) => {
     const flags = all.filter((f) => f.kind !== "overlap");
     const hit = res.peaks[i].atBound;
