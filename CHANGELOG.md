@@ -107,7 +107,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - Pausing in the middle of a drag on a reflectometry plot, layer strip or slider no longer splits it into two Undo steps.
-- The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example).
+- The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example). Plots in the tool windows, such as the reflectometry workspace, keep their crosshair too.
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
 - Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
 - Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)

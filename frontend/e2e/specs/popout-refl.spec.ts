@@ -29,17 +29,18 @@ async function runFit(ui: Page, main: Page): Promise<void> {
   expect(sent, "the fit request went out").toBe(true);
 }
 
-/** Move over the plot and see its cursor follow. A plot replaced between two of these steps (a resize, the live curves arriving)
- *  has no box or no cursor yet, so the hover is tried until it holds. */
-async function hover(popup: Page, id: string, message: string): Promise<void> {
+/** Move over the plot once and see its cursor follow. A plot built again under the resting pointer takes the cursor
+ *  back by itself (lib/restingPointer), so the pointer is not moved a second time: only the reads are repeated. */
+async function hover(popup: Page, id: string, at: number, message: string): Promise<void> {
   const plot = popup.getByTestId(id);
-  await expect(async () => {
-    const b = await plot.locator(".u-over").first().boundingBox();
-    if (!b) throw new Error(`${id}: being rebuilt`);
-    await popup.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.4);
-    await popup.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.5, { steps: 4 });
-    expect(await plot.locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform, undefined, { timeout: 1000 }), message).not.toMatch(/-10px/);
-  }).toPass({ timeout: 15_000 });
+  let b: { x: number; y: number; width: number; height: number } | null = null;
+  await expect.poll(async () => (b = await plot.locator(".u-over").first().boundingBox()) !== null, { message: `${id}: a plot to hover` }).toBe(true);
+  const box = b!;
+  await popup.mouse.move(box.x + box.width * at, box.y + box.height * 0.4);
+  await popup.mouse.move(box.x + box.width * at, box.y + box.height * 0.5, { steps: 4 });
+  await expect
+    .poll(() => plot.locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform), { message, timeout: 15_000 })
+    .not.toMatch(/-10px/);
 }
 
 /** What a user reads off the workspace: tab, a value, plots on, status, fitted rows, divider width. */
@@ -105,7 +106,7 @@ test("the workspace in a window of its own: edit, fit, undo, close, and the main
   for (const id of ["ws-r-plot", "ws-residual-plot"]) {
     const plot = popup.getByTestId(id);
     if ((await plot.locator(".u-over").count()) === 0) continue; // the residual plot exists only after a fit
-    await hover(popup, id, `${id}: the cursor follows the pointer over the plot`);
+    await hover(popup, id, 0.4, `${id}: the cursor follows the pointer over the plot`);
   }
 
   // Edit there: a field off, a value's sharing from its menu, a real fit.
@@ -117,17 +118,9 @@ test("the workspace in a window of its own: edit, fit, undo, close, and the main
   await runFit(popup, page);
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/refl-1300x840-after-fit.png` });
   for (const id of ["ws-r-plot", "ws-residual-plot", "ws-sld-plot"]) {
-    const over = popup.getByTestId(id).locator(".u-over").first();
-    if ((await over.count()) === 0) continue;
-    // The plots are built again when the fit lands and when the live curves follow it (within about 1.5 s): one that is replaced
-    // between two of these steps has no box or no cursor yet, so the hover is tried until it holds.
-    await expect(async () => {
-      const b = await over.boundingBox();
-      if (!b) throw new Error(`${id}: being rebuilt`);
-      await popup.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.4);
-      await popup.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.5, { steps: 4 });
-      expect(await popup.getByTestId(id).locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform, undefined, { timeout: 1000 }), `${id}: hover after the fit`).not.toMatch(/-10px/);
-    }).toPass({ timeout: 15_000 });
+    if ((await popup.getByTestId(id).locator(".u-over").count()) === 0) continue;
+    // The plots are built again when the fit lands and when the live curves follow it.
+    await hover(popup, id, 0.3, `${id}: hover after the fit`);
   }
   const grip = popup.getByRole("separator", { name: "Width of the data and sample side" });
   const before = Number(await grip.getAttribute("aria-valuenow"));

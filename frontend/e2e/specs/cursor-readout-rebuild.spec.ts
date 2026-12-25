@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { runPaletteCommand } from "../utils/palette";
 import { framesPainted } from "../utils/settle";
 
 type Qz = { __qz: { useApp: { getState: () => Record<string, (v: unknown) => void> & { showGrid: boolean } } } };
@@ -56,4 +57,20 @@ test("no readout comes back where a splitter drag started", async ({ page }) => 
   await expect.poll(async () => (await page.locator(".qzk-stage .u-over").boundingBox())!.x + (await page.locator(".qzk-stage .u-over").boundingBox())!.width).toBeGreaterThan(x);
   await framesPainted(page);
   await expect(page.locator(".qzk-stage > .qzk-readout")).toHaveCount(0);
+});
+
+// The workshop plots are another component (SmallUPlot): rebuilt for a new height, they get their crosshair back too.
+test("a reflectometry plot rebuilt under a resting pointer keeps its crosshair", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("pnr-four-fields.refl"), "text/plain");
+  await waitForDatasetCount(page, 1);
+  await runPaletteCommand(page, "Reflectometry workspace…");
+  const plot = page.getByTestId("ws-r-plot").locator(".uplot").first();
+  const cursor = () => plot.locator(".u-cursor-x").evaluate((el) => (el as HTMLElement).style.transform);
+  await plot.locator(".u-over").hover({ position: { x: 120, y: 60 } });
+  await expect.poll(cursor).not.toMatch(/-10px/);
+  await plot.evaluate((el) => el.setAttribute("data-old", ""));
+  await page.setViewportSize({ width: 1360, height: 800 }); // a new plot height: the plot is built again
+  await expect(plot).not.toHaveAttribute("data-old");
+  await expect.poll(cursor).not.toMatch(/-10px/);
 });
