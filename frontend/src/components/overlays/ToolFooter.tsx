@@ -139,7 +139,7 @@ export default function ToolFooter({ primary, reset, live = false, status, child
         <span className="qz-tool-gap" />
         {children}
         {busy && primary?.cancel && <Button size="sm" onClick={primary.cancel}>Cancel</Button>}
-        {live && <span className="qz-tool-live" title="Recomputes as you edit.">Live</span>}
+        {live && <span className="qz-tool-live">Updates as you edit</span>}
         {primary && (
           <Button
             variant="primary"

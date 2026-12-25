@@ -132,9 +132,10 @@ describe("ToolFooter", () => {
     frame.remove();
   });
 
-  it("says Live for a tool with no primary", () => {
+  it("says a tool with no primary updates as you edit, and offers nothing to press", () => {
     render(<ToolFooter live />);
-    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(screen.getByText("Updates as you edit")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("puts Reset first and the primary last", () => {

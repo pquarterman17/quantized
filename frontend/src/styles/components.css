@@ -727,7 +727,6 @@ label.qz-k {
 .qz-signal-workbench {
   display: grid;
   gap: 10px;
-  padding: 10px;
   min-width: 0;
 }
 .qz-signal-intro,

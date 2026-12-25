@@ -6,7 +6,8 @@
 .qz-tool-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .qz-tool-gap { flex: 1 1 0; }
 .qz-tool-actions .qz-btn { flex: none; }
-.qz-tool-live { font-size: var(--font-size-sm); color: var(--text-dim); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px 8px; }
+/* A state, not a control: no border, so it does not read as a button. */
+.qz-tool-live { font-size: var(--font-size-sm); color: var(--text-dim); }
 .qz-tool-spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: qz-tool-spin 0.8s linear infinite; }
 .qz-tool-elapsed { font-family: var(--font-mono); font-size: var(--font-size-sm); }
 @keyframes qz-tool-spin { to { transform: rotate(360deg); } }
