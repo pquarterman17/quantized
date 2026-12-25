@@ -36,6 +36,9 @@ const STATEFUL: readonly string[] = [
   "View ▸ Layout ▸ Reset window positions",
   "View ▸ Show workflow",
   "Help ▸ About Quantized",
+  // Desktop app and Origin-on-Windows rows.
+  "File ▸ Export ▸ Send to Origin",
+  "File ▸ Project ▸ Pack project",
 ];
 
 function menuTrie(): Node {
@@ -56,7 +59,7 @@ function menuTrie(): Node {
 const SEPARATOR = /^\s*(?:▸|›|→|->|>)\s*/;
 const START = /\b(File|Edit|Data|Plot|Insert|Analyze|Analyse|Tools|View|Window|Help)(?=\s*(?:▸|›|→|->|>)\s*["“]?[A-Z])/g;
 /** What may follow the last row name: punctuation, the end, or a plain English continuation. */
-const AFTER = /^(?:\s*$|…|\s*["”'’]|[.,;:!?)\]|<*`]|\s*[-—–({/]|\s*(?:▸|›|→|>)|\s+(?:and|or|to|in|on|for|with|then|so|that|which|is|are|as|at|from|turns|does|opens|shows|lists|adds|keeps|saves|sets|row|menu|card|toggle|tool|command|dialog|flyout|still|now|itself|first|again|instead|after|before|too|when|reopens|removes|restores|always|recommends|stay|while|if|the|a|an|it|its|can|will|writes|reads|plots|draws|uses|offers|has|gives|makes|puts|brings|moves|for)\b)/;
+const AFTER = /^(?:\s*$|\s*\||…|\s*["”'’]|[.,;:!?)\]|<*`]|\s*[-—–({/]|\s*(?:▸|›|→|>)|\s+(?:and|or|to|in|on|for|with|then|so|that|which|is|are|as|at|from|turns|does|opens|shows|lists|adds|keeps|saves|sets|row|menu|card|toggle|tool|command|dialog|flyout|still|now|itself|first|again|instead|after|before|too|when|reopens|removes|restores|always|recommends|stay|while|if|the|a|an|it|its|can|will|writes|reads|plots|draws|uses|offers|has|gives|makes|puts|brings|moves|for|follow|steps|switches|rebuilds|reloads|re-reads)\b)/;
 
 /** The part of the first menu path in `text` that the menus do not have, or null. */
 function broken(text: string, trie: Node): string | null {
@@ -142,7 +145,7 @@ describe("menu paths written in prose", () => {
 
   it("holds in the backend's strings and the user docs", () => {
     const docs = walk(join(ROOT, "docs"), [".md"]).filter((f) => !relative(ROOT, f).startsWith("docs/origin_re"));
-    const files = [join(ROOT, "README.md"), ...docs, ...walk(join(ROOT, "src/quantized"), [".py"])];
+    const files = [join(ROOT, "README.md"), ...docs, ...walk(join(ROOT, "wiki"), [".md"]), ...walk(join(ROOT, "src/quantized"), [".py"])];
     expect(bad(files, lines)).toEqual([]);
   });
 });

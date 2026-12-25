@@ -92,5 +92,5 @@ without a UI. Contributor workflow: see
 | pip | `pip install -U quantized-lab` |
 | Native installer | automatic on next launch |
 
-Workspaces saved by a newer build may not open in an older one — see
-[[Workspaces & Reproducibility|Workspaces-and-Reproducibility]].
+Projects saved by a newer build may not open in an older one — see
+[[Projects & Reproducibility|Workspaces-and-Reproducibility]].
