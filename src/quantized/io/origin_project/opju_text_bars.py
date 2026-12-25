@@ -163,7 +163,8 @@ def refuse_rows_on_panels(figs: list[dict[str, Any]], reason: str) -> list[dict[
         curves = list(fig.get("curves") or [])
         gone = [i for i, c in enumerate(curves) if c.get("rows")]
         bars = [c for c in curves if c.get("plotType") in _KINDS]
-        lines = len(bars) > 1 and not (fig.get(XY_BARS) or fig.get("bar_layout"))
+        xy = fig.get(XY_BARS) or fig.get("xy_column_bars")
+        lines = len(bars) > 1 and not (xy or fig.get("bar_layout"))
         if not gone or (layers[str(fig.get("name") or "")] < 2 and not lines):
             out.append(fig)
             continue

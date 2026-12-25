@@ -146,8 +146,7 @@ def test_a_hidden_object_does_not_hide_its_neighbour() -> None:
         "\\l(1) %(1) %(1X)",
         "\\l(1) $(x)",
         "\\l(1.1) %(1.1)",  # a dotted (layer.plot) entry
-        "\\l(1) %(1)\r\n\\l(3) %(3)",  # a gap: the default caption would draw where Origin has none
-        "\\l(2) %(2)",
+        "\\l(1) %(1)\r\n\\l(3) \\q(\\dot m)",  # a skipped plot beside a caption that is not proven
         "\\l(1) %(1)\r\n\\l(1) Again",  # a repeated curve number
         "Title\r\n\\l(1) %(1)",  # a title line
         "\\l(1) ",  # an empty caption
@@ -160,6 +159,25 @@ def test_a_hidden_object_does_not_hide_its_neighbour() -> None:
 )
 def test_a_legend_that_is_not_proven_reads_no_labels(legend: str) -> None:
     assert _legend(legend) == []
+
+
+@pytest.mark.parametrize(
+    ("legend", "labels"),
+    [
+        ("\\l(1) %(1)\r\n\\l(3) %(3)", ["%(1)", "", "%(3)"]),
+        ("\\l(2) %(2)", ["", "%(2)"]),
+        ("\\l(3) Stimulus\r\n\\l(6) Cue", ["", "", "Stimulus", "", "", "Cue"]),
+        ("\\l(2) Second\r\n\\l(1) First", ["First", "Second"]),
+    ],
+)
+def test_a_legend_lists_the_plots_its_text_names_and_no_others(
+    legend: str, labels: list[str]
+) -> None:
+    """F-1561: a plot number the text skips is a plot without a row (an empty caption, which
+    ``apply_legend_listing`` turns into ``legend_unlisted``), not a reason to read nothing. Until
+    ``legend_unlisted`` existed (F-501) a gap could only fail closed: the default caption would
+    have been drawn where Origin has none."""
+    assert _legend(legend) == labels
 
 
 @pytest.mark.parametrize(

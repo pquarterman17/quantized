@@ -18,6 +18,7 @@ import pytest
 from _per_test_rng import per_test_rng
 from origin_corpus import has_project, origin_corpus_dir
 from quantized.calc.hist_bins import hist_counts, hist_edges, hist_spec
+from quantized.io.origin_project import opju_hist_mixed as hist_mixed
 from quantized.io.origin_project.opju_hist_mixed import (
     HISTOGRAM_CUMULATIVE_LINE_NOT_DRAWN,
     split_mixed_layer,
@@ -174,3 +175,109 @@ def test_sop_meas_cccverror_mixed_layers_draw_their_bars_and_note_the_line() -> 
         ref, _ = np.histogram(np.concatenate(pooled), bins=edges)
         np.testing.assert_array_equal(counts, ref)
     assert seen >= 12  # at least two layers of six
+
+
+# --- a page of ONE layer: the histograms are drawn, every other curve noted (F-1804) -------
+
+
+def _one_layer(
+    monkeypatch: pytest.MonkeyPatch, y: np.ndarray, bins: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    books, curves, _ = _layer(y)
+    monkeypatch.setattr(hist_mixed, "layer_hist_bins", lambda *a, **k: (bins, None))
+    fig = {"name": "G", "layer": 1, "legend_labels": ["a", "b", "c"], "curves": curves}
+    return hist_mixed.one_layer_mixed(b"", fig, curves, [0, 1], books)
+
+
+def test_a_one_layer_page_keeps_its_histograms_and_notes_the_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    out = _one_layer(monkeypatch, _cumulative([COL_N, COL_O]), BINS)
+    assert out is not None
+    # the curves are the row-less histograms as they were: the Stat Stage draws them
+    assert [(c["y"], c["x"], c["plotType"]) for c in out["curves"]] == [
+        ("N", "", "histogram"),
+        ("O", "", "histogram"),
+    ]
+    assert all("histBins" not in c for c in out["curves"])
+    (note,) = out["curve_sheet_omitted"]
+    assert note["reason"] == HISTOGRAM_CUMULATIVE_LINE_NOT_DRAWN
+    assert out["legend_labels"] == ["a", "b"]
+
+
+def test_a_line_that_is_not_the_cumulative_percent_is_noted_as_a_curve_over_the_histogram(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``SOP_meas`` Graph43: the line is the bin table of ANOTHER binning."""
+    out = _one_layer(monkeypatch, _cumulative([COL_N]) / 2.0, BINS)
+    assert out is not None and len(out["curves"]) == 2
+    (note,) = out["curve_sheet_omitted"]
+    assert note["reason"] == hist_mixed.CURVE_OVER_HISTOGRAM_NOT_DRAWN
+    assert (note["book"], note["x"], note["y"], note["recorded"]) == ("H", "A", "D", "H@4")
+
+
+def test_bins_that_do_not_prove_leave_the_one_layer_page_as_it_was(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert _one_layer(monkeypatch, _cumulative([COL_N, COL_O]), None) is None
+
+
+@pytest.mark.realdata
+def test_sop_meas_a_one_layer_stacked_histogram_under_a_line_draws_its_bars() -> None:
+    path = (
+        origin_corpus_dir()
+        / "public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
+    )
+    if not has_project(path):
+        pytest.skip("SOP_meas is local-only")
+    from quantized.routes.parsers import _import_with_books
+
+    payload, _ = _import_with_books(path)
+    for page in ("Graph43", "Graph44"):
+        (fig,) = [f for f in payload["figures"] if f.get("name") == page]
+        assert fig["curves"] and all(c["plotType"] == "histogram" for c in fig["curves"])
+        assert fig.get("hist_stacked") is True and fig.get("hist_bins")
+        reasons = [o["reason"] for o in fig["curve_sheet_omitted"]]
+        assert reasons == [hist_mixed.CURVE_OVER_HISTOGRAM_NOT_DRAWN]
+
+
+def _apply_one_layer(
+    monkeypatch: pytest.MonkeyPatch, n_hist: int, **fig_extra: Any
+) -> dict[str, Any]:
+    """``apply_stat_kinds`` on a one-layer page of ``n_hist`` histograms and one line, the bin
+    proof standing (the page bytes are not built here)."""
+    from quantized.io.origin_project import opju_stat_plots as stat_plots
+
+    books, curves, _ = _layer(_cumulative([COL_N]) / 2.0)
+    curves = curves[:n_hist] + curves[2:]
+    monkeypatch.setattr(hist_mixed, "layer_hist_bins", lambda *a, **k: (BINS, None))
+    fig = {"name": "G", "layer": 1, "legend_labels": [], "curves": curves, **fig_extra}
+    (out,) = stat_plots.apply_stat_kinds([fig], b"", books)
+    return out
+
+
+def test_the_histograms_of_a_one_layer_page_are_drawn_and_the_line_noted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    out = _apply_one_layer(monkeypatch, 1)
+    assert [(c["y"], c["plotType"]) for c in out["curves"]] == [("N", "histogram")]
+    assert [o["reason"] for o in out["curve_sheet_omitted"]] == [
+        hist_mixed.CURVE_OVER_HISTOGRAM_NOT_DRAWN
+    ]
+
+
+def test_histograms_that_fail_a_later_gate_leave_the_layer_as_it_was(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Several columns on a page that names no histogram template, or a second Y axis: the Stat
+    Stage does not draw them, so the XY line must stay drawn (never an empty page)."""
+    for n_hist, extra in ((2, {}), (1, {"y2_title": "Percent"})):
+        out = _apply_one_layer(monkeypatch, n_hist, **extra)
+        assert [(c["y"], c["plotType"]) for c in out["curves"]] == [("D", "step_pre")]
+        reasons = [o["reason"] for o in out["curve_sheet_omitted"]]
+        assert reasons == ["x_not_a_column"] * n_hist
+
+
+def test_a_height_that_is_not_a_count_is_not_taken(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``opju_hist_page_bins`` gives a page its bins for a count height only (F-805)."""
+    assert _one_layer(monkeypatch, _cumulative([COL_N]), {**BINS, "norm": "density"}) is None

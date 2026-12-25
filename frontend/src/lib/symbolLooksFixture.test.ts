@@ -18,7 +18,7 @@ import { jitterUnit } from "./symbolPainter";
 import type { SeriesStyle } from "./types";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "symbol_looks.json");
-const INSIDES = ["dot", "plus", "cross", "hline", "vline", "halfleft", "halfright", "halftop", "halfbottom"];
+const INSIDES = ["dot", "smalldot", "plus", "cross", "hline", "vline", "halfleft", "halfright", "halftop", "halfbottom"];
 const rows = [0, 1, 2, 3, 4, 5, 6, 7, 100, 9999];
 const round = (v: number) => Math.round(v * 1e9) / 1e9;
 const request = (style: SeriesStyle) => toWireSeriesStyles(buildExportStyles([0], { 0: style }), false)[0]!;
@@ -31,7 +31,7 @@ const fresh = () => ({
 });
 
 describe("symbol insides and jitter, screen == export (shared wire fixture)", () => {
-  it("accepts the nine insides and the jitters of 0 to 0.25, nothing else", () => {
+  it("accepts the ten insides and the jitters of 0 to 0.25, nothing else", () => {
     for (const v of INSIDES) expect(validInterior(v)).toBe(true);
     for (const bad of ["", "solid", "open", "half", "Plus", 1, null, ["plus"]]) expect(validInterior(bad)).toBe(false);
     for (const v of [0, 0.05, 0.25]) expect(validJitter(v)).toBe(true);

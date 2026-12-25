@@ -5,6 +5,7 @@
 import uPlot from "uplot";
 
 import { provideUplotRanges } from "./uplotErrorRange";
+import { orientPaths } from "./uplotOrient";
 
 // The error-bar autoscale hands its widened domain back to uPlot's own range
 // rule (`lib/uplotErrorRange.ts`); this is the uPlot-runtime module that can.
@@ -40,7 +41,7 @@ export const STEPPED_PATHS_PRE = uPlot.paths?.stepped?.({ align: -1 });
  *  A null x/y breaks the segment (pen-up) — the same visible effect as uPlot's
  *  own gap handling, just without a dedicated gaps-clip Path2D. A fill under
  *  the line (`series.fill`) closes each run down to zero (the `fillTo` every fill-under series sets, lib/uplotFill.ts). */
-export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) => {
+export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = orientPaths((u, seriesIdx, idx0, idx1) => {
   const s = u.series[seriesIdx];
   const scaleKey = s.scale ?? "y";
   const dataX = u.data[0] as (number | null)[];
@@ -89,7 +90,7 @@ export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, 
   }
   close();
   return { stroke, fill, clip: null, band: null };
-};
+}); // written upright; `orientPaths` mirrors it onto a turned plot
 
 /** Plain linear builder — wrapped by buildOpts to draw non-monotonic-x data
  *  (hysteresis loops) over the full acquisition order. */
