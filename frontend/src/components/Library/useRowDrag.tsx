@@ -119,7 +119,7 @@ function lineFor(row: HTMLElement, below: boolean): Cue["line"] {
 
 /** Make a row a drop target; a null `key` is the end of the top level.
  *  `onInto`: a drop inside a folder (it opens). */
-export function useRowDrop(key: LibraryNodeKey | null, enabled: boolean, onInto?: () => void) {
+export function useRowDrop(key: LibraryNodeKey | null, enabled: boolean, onInto?: () => void, intoOnly = false) {
   const [cue, setCue] = useState<Cue | null>(null);
   useDragEndReset(cue !== null, () => setCue(null));
   const folder = key?.startsWith("folder:") ?? false;
@@ -127,6 +127,8 @@ export function useRowDrop(key: LibraryNodeKey | null, enabled: boolean, onInto?
   /** The zone under the pointer and what a drop there would do. */
   const resolve = (e: React.DragEvent, subject: DragSubject): { zone: Cue["zone"]; plan: MovePlan | null } => {
     if (key === null) return { zone: "into", plan: planFor(subject, { key }) };
+    // A sorted or filtered list has no "above": only a move into a folder.
+    if (intoOnly) return { zone: "into", plan: folder ? planFor(subject, { key, zone: "into" }) : null };
     const rect = e.currentTarget.getBoundingClientRect();
     const edge = folder ? dropZoneAt(rect, e.clientY) : e.clientY < rect.top + rect.height / 2 ? "above" : "below";
     const plan = planFor(subject, { key, zone: edge });

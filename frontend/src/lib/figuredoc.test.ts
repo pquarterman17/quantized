@@ -162,3 +162,16 @@ describe("graph templates (#15)", () => {
     });
   });
 });
+
+// round four, finding 11: an older app clamps [1,-1] to the frame's right edge; the three-element form it refuses
+describe("a graph template that carries a legend above its frame", () => {
+  it("is stored in the form a project saves, after a save and after a delete", () => {
+    const format = { extras: { legendFrameXY: [1, -1] } };
+    saveGraphTemplate({ name: "above", style: "aps", overrides: null, seriesStyles: null, format } as never);
+    saveGraphTemplate({ name: "gone", style: "aps", overrides: null, seriesStyles: null });
+    const stored = () => Object.values({ ...localStorage }).join("");
+    expect(stored()).toContain('"legendFrameXY":[1,-1,1]');
+    deleteGraphTemplate("gone");
+    expect(stored()).toContain('"legendFrameXY":[1,-1,1]');
+  });
+});

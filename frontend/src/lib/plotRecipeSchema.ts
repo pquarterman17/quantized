@@ -9,6 +9,7 @@
 // the capture half; matching lives in `plotRecipeMatch.ts`, the untrusted
 // `.dwk`/import boundary in `plotRecipeIO.ts`).
 
+import type { LegendXY } from "./legendHand";
 import type { ExtraYAxis } from "./multiYModel";
 import type { HalfLim } from "./axisLim";
 import type { ColormapName } from "./colormap";
@@ -172,7 +173,7 @@ export interface RecipeVisual {
   refLines: RefLine[];
   showLegend: boolean;
   legendPos: LegendPos;
-  legendXY: [number, number] | null;
+  legendXY: LegendXY | null;
   /** `PlotView.legendFrameXY`, where a legend dragged inside the plot stands. Additive and OPTIONAL (no schema bump):
    *  written only when set; a recipe without it places the legend by `legendXY` / `legendPos`. */
   legendFrameXY?: [number, number];

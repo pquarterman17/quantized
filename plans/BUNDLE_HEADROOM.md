@@ -4396,6 +4396,12 @@ Found with a per-import-edge reachability scan over a `--sourcemap` build (bytes
 
 With the Action bar (#2052) merged: 812,401 B. Pin 820,862 -> 816,042. First use: each module now arrives in the chunk of whatever first needs it, fetched with that chunk, so there is no extra request on a path that did not already load one. To find more: a module in the startup set that no startup module imports by name, only re-exports.
 
+### Slice 45 — two helpers no startup module calls, pin UNMOVED — **DONE (2026-12-25)**
+
+- `splitNameTail` is `lib/nameSplit.ts` now (`EXTENSION` stays in `lib/nameTail.ts`), and `incompleteAsymmetricPairs` is
+  `lib/errorPairs.ts`. Both were on slice 43's list; their callers load on demand. Bodies moved verbatim.
+- Measured with the desktop saves (#2071) and the legends (#2080) merged: 796.9 -> 796.1 kB, 0.8 kB under the pin.
+
 ## What this does NOT change
 
 Vendor is 26% and fixed. `useApp.ts` at 36.5 kB is the largest app module and

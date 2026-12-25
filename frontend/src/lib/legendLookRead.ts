@@ -14,6 +14,8 @@ export interface LegendLook {
   /** Columns 1 to 6, or `oneRow`: every row in one line. */
   columns?: number;
   oneRow?: true;
+  /** The columns read row by row, as an imported Origin legend's do (matplotlib and a plain box read down each column). */
+  byRow?: true;
   family?: string;
   /** Text colour. */
   color?: string;
@@ -41,7 +43,7 @@ export function readLegendLook(raw: unknown): LegendLook | undefined {
   if (typeof fam === "string" && fam.trim() && fam.length <= 120) out.family = fam;
   const c = o.columns;
   if (typeof c === "number" && c >= 1 && c <= 6) out.columns = Math.round(c);
-  if (o.oneRow === true) out.oneRow = true;
+  for (const k of ["oneRow", "byRow"]) if (o[k] === true) out[k] = true;
   for (const k of ["hide", "order"]) {
     const a = Array.isArray(o[k]) ? [...new Set((o[k] as unknown[]).filter((n) => Number.isInteger(n) && (n as number) >= 0))].slice(0, 500) : [];
     if (a.length) out[k] = a;

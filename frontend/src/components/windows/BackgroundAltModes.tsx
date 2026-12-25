@@ -228,6 +228,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     [composition, spatialPanels, sheets, view.rowRange, view.panelRowRanges, view.panelViews, dataset.id],
   );
   const { hostRef, hostStyle, spatialLegends } = useMultiPanelStage({
+    showLegend: view.showLegend, // a hidden legend reserves no room here either
     active: stackActive,
     datasets: spatialWin?.sheets ?? NO_DATASETS,
     composition: spatialWin?.composition ?? shown,
@@ -277,7 +278,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
       {view.showLegend
         ? spatialLegends.map((legend) =>
             createPortal(
-              <SpatialPanelLegend entries={legend.entries} title={legend.title} frameXY={legend.frameXY} isDarkBg={isDark} inkColor={inkColor} />,
+              <SpatialPanelLegend entries={legend.entries} title={legend.title} frameXY={legend.frameXY} columns={legend.columns} isDarkBg={isDark} inkColor={inkColor} />,
               legend.target,
               legend.key,
             ),

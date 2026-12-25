@@ -79,7 +79,7 @@ describe("ShapesCard — editable x1/y1 → x2/y2", () => {
 
   it("clicking the kind label still toggles selection (unaffected by the new fields)", () => {
     render(<ShapesCard />);
-    fireEvent.click(screen.getByText("rect"));
+    fireEvent.click(screen.getByText("rectangle"));
     expect(useApp.getState().selectedShapeId).toBe("s1");
   });
 

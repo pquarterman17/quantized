@@ -79,6 +79,8 @@ export interface SpatialPanel {
    *  and the renderer uses its ordinary north-east fallback. */
   legendTitle?: string;
   legendFrameXY?: [number, number];
+  /** Entries on one line of Origin's legend text (`legend_columns`): the legend's columns, filled row by row. */
+  legendColumns?: number;
   /** This panel's Origin Y-error pairings (value channel -> error channel),
    *  from `originFigures.figureChannelSelection`'s dataset-level
    *  `errorbars.originErrKeys` — draws whiskers via `buildErrorColumns`

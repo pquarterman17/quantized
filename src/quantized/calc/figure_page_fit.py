@@ -23,6 +23,7 @@ from typing import Any
 
 from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_legend_placed import by_rule
 from quantized.calc.figure_page_bands import ellipsize
 from quantized.calc.figure_title_gap import min_labelpad_pt
 
@@ -153,8 +154,8 @@ def fit_legends(fig: Any) -> None:
     gap = _GAP_PT * fig.dpi / 72.0
     for ax in fig.axes:
         legend = ax.get_legend()
-        if legend is None or not legend.get_visible():
-            continue
+        if legend is None or not legend.get_visible() or by_rule(legend):
+            continue  # a placed one keeps to its frame by its own rule
         box, frame = legend.get_window_extent(renderer), ax.get_window_extent(renderer)
         starts_inside = frame.x0 - 1 <= box.x0 < frame.x1 and frame.y0 < box.y1 <= frame.y1 + 1
         if not starts_inside:

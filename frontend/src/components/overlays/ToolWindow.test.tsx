@@ -686,7 +686,7 @@ describe("ToolWindow safe landing with no Library container (P3.3 round 3)", () 
       <div {...appRootFocusProps} data-testid="app-root">
         {/* The real Library, in the state it launches in: no datasets, so the
             flat branch renders and NO focus-loss container exists. */}
-        <Library viewMode="tree" onViewModeChange={() => {}} />
+        <Library />
         {!open && (
           <button type="button" onClick={() => setOpen(true)}>
             Open Peaks

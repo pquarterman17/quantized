@@ -23,7 +23,7 @@ export interface FigureOverrides {
   label_size?: number;
   tick_size?: number;
   legend_size?: number;
-  legend?: { show?: boolean; loc?: string; frame?: boolean; anchor?: [number, number]; title?: string };
+  legend?: { show?: boolean; loc?: string; frame?: boolean; anchor?: [number, number]; point?: [number, number]; pin?: [number, number]; columns?: number; width?: number; title?: string };
   ticks?: { dir?: "in" | "out"; len?: number; minor?: boolean | "log" }; // "log" = log axes only (the app's own, not the checkbox)
   spines?: { top?: boolean; right?: boolean };
   x_lim?: [number | null, number | null];
@@ -218,7 +218,7 @@ export const LEGEND_LOCS = [
 
 /** The screen's corner-preset legend position (`ne`/`nw`/`se`/`sw`) as a
  *  matplotlib `loc` string — MAIN #18's export-parity mapping for the
- *  non-free-position case (a free `legendXY` uses `loc: "custom"` +
+ *  non-free-position case (a free `legendXY` uses `loc: "axes"` +
  *  `anchor` instead, matching `calc.figure_overrides`' existing #14
  *  drag-to-place handling verbatim). */
 export function legendPosToLoc(pos: LegendPos): string {
