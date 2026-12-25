@@ -65,3 +65,17 @@ def test_the_rule_is_three_pixels_between_bars() -> None:
     assert not crowded_bars(ax, np.arange(few, dtype=float), None)
     assert crowded_bars(ax, np.arange(many, dtype=float), None)
     plt.close(fig)
+
+
+def test_only_the_curves_own_points_count_not_the_rows_of_the_curves_beside_it() -> None:
+    """An overlay stacks every curve's rows in one table: 20 bars beside a 7,000-point curve are
+    sparse, as on screen (``lib/errorBarCrowd.ts`` counts the same way)."""
+    fig, ax = plt.subplots(figsize=(6.4, 4.8))
+    x = np.concatenate([np.linspace(0, 10, 7000), np.linspace(0, 10, 20)])
+    y = np.where(np.arange(7020) < 7000, np.nan, 1.0)
+    (line,) = ax.plot(x, y)
+    err = [None] * 7000 + [0.1] * 20
+    apply_error_bars(ax, x, [("A", y)], [{"y": {"plus": err, "minus": err}}], [line], None)
+    bars = [c for c in ax.collections if c.__class__.__name__ == "LineCollection"][0]
+    assert float(bars.get_linewidths()[0]) == 1.0 and bars.get_alpha() is None
+    plt.close(fig)

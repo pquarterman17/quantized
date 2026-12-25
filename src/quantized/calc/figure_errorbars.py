@@ -294,7 +294,9 @@ def apply_error_bars(
             if xerr is None:
                 continue
         side = side_geometry(placed[i], slot or 1.0) if placed and i < len(placed) else None
-        crowd = crowd_of(ax, np.asarray(xv, dtype=float), style)
+        # its OWN points: an overlay's table holds every curve's rows, one block after another
+        own_x = np.where(np.isfinite(yv), np.asarray(xv, dtype=float), np.nan)
+        crowd = crowd_of(ax, own_x, style)
         if crowd is not None:  # thinner, no caps, lighter: the line reads through them
             capsize, elinewidth = 0.0, elinewidth * _CROWD_WIDTH
         container = ax.errorbar(
