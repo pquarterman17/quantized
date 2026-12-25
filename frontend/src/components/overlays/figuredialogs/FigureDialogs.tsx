@@ -111,7 +111,7 @@ export default function FigureDialogs() {
         onMouseDown={(e) => e.stopPropagation()}
         {...guard.editProps}
       >
-        {/* The title stays on top, the fields scroll, and the OK / Cancel / Apply footer stays below them (the buttons are portaled into it),
+        {/* The title stays on top, the fields scroll, and the Apply … Cancel / OK footer stays below them (the buttons are portaled into it),
             so a tall popup in a small window never hides its buttons; the "Discard your changes?" bar sits under the footer. */}
         <h2 style={{ flex: "0 0 auto" }}><span id={titleId} style={{ flex: "0 0 auto" }}>{title}</span><span ref={setSubject} className="qz-dialog-subject" /></h2>
         <SubjectSlot.Provider value={subject}>
@@ -151,7 +151,7 @@ export default function FigureDialogs() {
         </div>
         </FooterSlot.Provider>
         </SubjectSlot.Provider>
-        <div ref={setFooter} data-dialog-footer style={{ flex: "0 0 auto", display: "flex", justifyContent: "flex-end" }} />
+        <div ref={setFooter} data-dialog-footer style={{ flex: "0 0 auto" }} />
         {guard.asking && <DiscardBar onKeep={guard.keepEditing} onDiscard={close} />}
       </div>
     </div>

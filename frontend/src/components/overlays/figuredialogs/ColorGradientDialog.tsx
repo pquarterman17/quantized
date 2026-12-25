@@ -163,7 +163,7 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
       )}
       <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", marginTop: 4 }}>
         {stored && <Button type="button" variant="ghost" onClick={() => apply(null)}>Remove gradient</Button>}
-        <ApplyButtons onOk={() => apply(draft)} onApply={() => write(draft)} onCancel={onClose} disabled={!active} />
+        <ApplyButtons onOk={() => apply(draft)} onApply={() => write(draft)} onCancel={onClose} disabledReason={!active && "Select a dataset first."} />
       </div>
     </div>
   );

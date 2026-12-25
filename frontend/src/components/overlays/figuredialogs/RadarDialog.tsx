@@ -14,7 +14,7 @@ import { commitRadarOptions } from "../../../store/radarActions";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
-import ApplyButtons from "./ApplyButtons";
+import ApplyButtons, { BAD_FIELD } from "./ApplyButtons";
 import { Num, parse, txt } from "./NumField";
 
 const START = [
@@ -110,7 +110,7 @@ export default function RadarDialog({ onClose }: { onClose: () => void }) {
       <Checkbox checked={grid} onChange={setGrid}>Grid</Checkbox>
       {auto.refusal && <div className="qzk-ds-meta" style={{ color: "var(--danger, #c33)" }}>{auto.refusal}</div>}
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
-        <ApplyButtons disabled={invalid} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
+        <ApplyButtons disabledReason={invalid && BAD_FIELD} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
       </div>
     </div>
   );

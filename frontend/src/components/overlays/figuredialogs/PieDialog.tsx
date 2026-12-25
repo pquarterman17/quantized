@@ -16,7 +16,7 @@ import { commitPieOptions } from "../../../store/pieActions";
 import { useApp } from "../../../store/useApp";
 import { Checkbox } from "../../primitives/Checkbox";
 import { Select } from "../../primitives";
-import ApplyButtons from "./ApplyButtons";
+import ApplyButtons, { BAD_FIELD } from "./ApplyButtons";
 import { Num, parse, txt } from "./NumField";
 import { Button } from "../../primitives/ButtonSelect";
 
@@ -139,7 +139,7 @@ export default function PieDialog({ labels, keys, colors, slice, onClose }: {
       <Checkbox checked={opts.legend !== false} onChange={(legend) => setOpts((o) => ({ ...o, legend }))}>Legend</Checkbox>
       <Num label="Size" value={size} set={setSize} lo={20} hi={100} placeholder={String(PIE_DEFAULTS.size)} unit="% of the room" />
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
-        <ApplyButtons disabled={invalid} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
+        <ApplyButtons disabledReason={invalid && BAD_FIELD} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
       </div>
     </div>
   );
