@@ -28,6 +28,7 @@ import re
 import time
 from collections import Counter
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
@@ -81,7 +82,8 @@ def _remember(pages: dict[str, float], page: str, at: float = 0.0) -> None:
 
 
 def _say(text: str) -> None:
-    print(text, flush=True)
+    with suppress(OSError, ValueError):  # a closed stdout must not block the exit
+        print(text, flush=True)
 
 
 class Presence:
@@ -121,7 +123,6 @@ class Presence:
         self._loading = PAGE_LOAD_S
 
     def join(self) -> Connection:
-        self._loading = 0.0
         self.clients += 1
         self.connections += 1
         conn = Connection(page=f"?{self.connections}")  # "?" is not a legal page id
@@ -145,6 +146,8 @@ class Presence:
         conn.page, conn.named = hello[1], True
         self._live[conn.page] += 1
         self._closed.pop(conn.page, None)
+        if hello[1] not in self._lost and self._live[conn.page] == 1:
+            self._loading = 0.0  # the requested page has arrived
         if hello[2]:
             self._lost.pop(hello[2], None)
         since = self._lost.pop(hello[1], None)
@@ -209,6 +212,7 @@ class Presence:
             waited += step
             if long and self._wall() - before > step + _JUMP_S:
                 waited = max(min(waited, total - WAKE_GRACE_S), 0.0)
+            loading = loading or self._loading > 0  # asked for during the wait
             self._loading = max(self._loading - step, 0.0)
             if loading or busy or self._has_active_jobs():
                 waited = max(min(waited, total - SHORT_GRACE_S), 0.0)

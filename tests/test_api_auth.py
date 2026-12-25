@@ -163,6 +163,8 @@ def test_only_an_authorised_page_request_holds_the_server(
     _anon(app).get("/")
     _anon(app, {COOKIE: "u" * 43}).get("/")
     assert asked == []
+    _anon(app, {COOKIE: TOKEN}).get("/", headers={"sec-fetch-dest": "image"})
+    assert asked == []
     _anon(app, {COOKIE: TOKEN}).get("/")
     assert asked == [True]
 

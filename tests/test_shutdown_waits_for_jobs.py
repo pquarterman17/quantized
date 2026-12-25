@@ -125,6 +125,27 @@ def test_a_slow_reload_keeps_the_server() -> None:
     assert run(scenario).exits == []
 
 
+def test_a_page_asked_for_during_the_last_wait_holds_the_server() -> None:
+    def scenario(w: _World) -> None:
+        w.close(w.open("a"))
+        w.at(SHORT_GRACE_S, w.presence.page_requested)  # reopened just in time
+        w.at(SHORT_GRACE_S + 5, lambda: w.open("b"))
+
+    assert run(scenario).exits == []
+
+
+def test_a_socket_returning_before_the_reload_unloads_keeps_the_hold() -> None:
+    def scenario(w: _World) -> None:
+        a = w.open("a")
+        w.presence.page_requested()
+        w.drop(a)
+        a = w.open("a")  # the old page reconnects, then unloads
+        w.close(a)
+        w.at(PAGE_LOAD_S - 1, lambda: w.open("b", "a"))
+
+    assert run(scenario).exits == []
+
+
 def test_a_page_request_that_never_connects_only_delays_the_stop() -> None:
     def scenario(w: _World) -> None:
         a = w.open("a")

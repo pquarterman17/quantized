@@ -9679,7 +9679,7 @@ not been reproduced locally.
 
 **Fix (2026-12-25):** `src/quantized/presence.py`, `frontend/src/lib/tabs.ts`, `lib/deadPageLock.ts`. A page sends `closing` on a real `pagehide`; a drop without it keeps the server for `QZ_AUTO_SHUTDOWN_IDLE_HOURS` (default 24) of awake time. Tests: `tests/test_shutdown_waits_for_jobs.py`, `lib/tabs.test.ts`, `lib/deadPageLock.test.ts`, `e2e/specs/tab-close-message.spec.ts`.
 
-**Known limits:** a relaunch while an old server is still waiting gets another port, so that browser origin's autosave looks empty until the old one is stopped; closing a discarded tab cannot be seen, so the server waits out the 24 h.
+**Known limits:** a relaunch while an old server is still waiting gets another port, so that browser origin's autosave looks empty until the old one is stopped; closing a discarded tab cannot be seen, so the server waits out the 24 h. Checked in Chromium only: verify in Firefox that unloading a tab does not send `closing` (if it does, the server stops as for a closed tab).
 
 ## BUG-038 — DREAM `samples`/`burn`/`pop` are unbounded and finished results linger
 

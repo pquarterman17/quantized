@@ -3,9 +3,10 @@
 // user makes of their own tab would open read-only (BUG-037).
 //
 // The holder must be one of this tab's earlier pages (sessionStorage) AND
-// already gone when this page loaded. A duplicated tab copies sessionStorage,
-// but its original is alive then, so it is never taken over, even if the
-// browser discards it later. Every live page holds a Web Lock named after it,
+// already gone when this page loaded. A duplicated tab copies sessionStorage;
+// an original alive at that moment is never taken over, even if the browser
+// discards it later. (A duplicate of an already discarded tab does reclaim: the
+// discarded page holds no state of its own.) Every live page holds a Web Lock named after it,
 // which the browser drops with the page. Without Web Locks nothing is reclaimed.
 
 export const LOCK_PAGE_KEY = "qz.lock.page";
