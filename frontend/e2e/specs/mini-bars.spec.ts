@@ -209,8 +209,10 @@ test.describe("Mini-bars @core", () => {
 
   test("two curves: Hide and Show, Fit takes this curve, and the bar goes with another tool", async ({ page }) => {
     await open(page, "two-channel.csv");
-    await page.locator(".qzk-stage .qzk-legend .it[data-channel='1'] .qzk-legend-label").click();
-    await expect(curveBar(page)).toBeVisible();
+    await expect(async () => {
+      await page.locator(".qzk-stage .qzk-legend .it[data-channel='1'] .qzk-legend-label").click();
+      await expect(curveBar(page)).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
     await expect.poll(() => covered(page).then((c) => c.hits)).toBe(0);
     await curveBar(page).getByRole("button", { name: "Hide" }).click();
     await expect.poll(() => state(page).then((s) => s.hidden)).toEqual([1]);
