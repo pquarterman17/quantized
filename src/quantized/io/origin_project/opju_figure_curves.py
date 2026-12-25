@@ -113,6 +113,7 @@ from typing import NamedTuple
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
 from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
 from quantized.io.origin_project.opj_plot3d import plot_3d_reason, z_column_read
+from quantized.io.origin_project.opju_attached_axis import attached_fields
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
@@ -385,7 +386,7 @@ def extract_curves_by_id(
                 sheet_x = sheet_x_names(table.ids, table.x_ids, off)
             x_col = sheet_x.get(sheet, x_col)
             reason = "" if sheet in sheet_x else missing_x_reason(book, table.ids, table.x_ids, off)
-        # the token IS the sparse .opj curve-anchor record; its 0x80 tag sits 3 bytes in
+        # the token IS the sparse .opj record; its 0x80 tag sits 3 bytes in
         stat_record = opju_style_record(rb, rp + 3)
         if not x_reason and recorded_x is None and (z_col or cid in table.x_ids):
             # a 206 plot with no X field: Origin's x is `_A` (COM, OverallError C, penguins A)
@@ -443,6 +444,7 @@ def extract_curves_by_id(
             # the record's own X: the frontend lets it win over nearest-preceding-X (A2)
             curve["xRecorded"] = True
         record = stat_record
+        curve.update(attached_fields(rb, rp + 3))  # F-1600: on the layer's second Y axis
         if record is not None:
             curve.update(style_fields(record))
             curve.update(offset_proof_fields(record))  # transient tag (opju_offset_proof)
@@ -455,7 +457,6 @@ def extract_curves_by_id(
         unhidden.append(reason)
         if cid in hidden:  # Origin does not draw it: no other reason applies
             reason = HIDDEN_IN_ORIGIN
-        # the shipped 8f-tag reader stays authoritative for line/scatter
         style = curve_plot_style(rb, rp)
         if style:
             curve["style"] = style
@@ -485,8 +486,7 @@ def extract_curves_by_id(
         rows = layer_window(b, out, records, [n["reason"] for n in notes], gates.filtered_books)
         if rows is None:
             keep_curve_rows(b, out, records, notes, gates.filtered_books, again)
-    # an error-bar plot's note names the curve it decorates (opju_error_bars);
-    # every token id of the layer, so a skipped plot is not taken for an absent one
+    # an error plot's note names its curve (opju_error_bars); all token ids, skipped ones too
     layer_ids = {i for t in tokens if (i := token_id(b, t)) is not None}
     link_error_plots(notes, cids, [error_link(r) for r in records], layer_ids)
     if window is not None and rows is not None:

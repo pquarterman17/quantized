@@ -118,6 +118,17 @@ def _first_curve(figure: Mapping[str, Any], books: Mapping[str, Any]) -> Mapping
     return next((c for c in figure.get("curves") or [] if str(c.get("book", "")) in books), None)
 
 
+def _named_by(
+    figure: Mapping[str, Any], books: Mapping[str, Any], axis: str, first: Mapping[str, Any]
+) -> Mapping[str, Any]:
+    """The curve an axis title is named after: each Y axis of a layer with curves attached to its
+    second one takes the first curve ON that axis (opju_second_axis), else the first curve."""
+    if axis == "x" or (axis == "y" and not figure.get("second_y")):
+        return first
+    on = [c for c in figure.get("curves") or [] if bool(c.get("secondY")) is (axis == "y2")]
+    return next((c for c in on if str(c.get("book", "")) in books), first)
+
+
 def apply_auto_titles(
     figs: list[dict[str, Any]], books: Sequence[Any], raw: bytes | None = None
 ) -> list[dict[str, Any]]:
@@ -142,8 +153,9 @@ def apply_auto_titles(
                     patch["x_title_auto"] = True
                 continue
             if first is not None:
-                letter = str(first.get("x") or "") if axis == "x" else str(first.get("y") or "")
-                col = column_text(by_book[str(first["book"])], letter)
+                named = _named_by(fig, by_book, axis, first)
+                letter = str(named.get("x") or "") if axis == "x" else str(named.get("y") or "")
+                col = column_text(by_book[str(named["book"])], letter)
             if code[1] == "WL" and first is not None and raw is not None:
                 text = book_long_name(raw, str(first["book"]))
             else:

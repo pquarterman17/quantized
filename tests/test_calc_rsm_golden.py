@@ -122,9 +122,16 @@ def test_rsm_strain_closed_form_matches_matlab(
     film: tuple[float, float], bulk: tuple[float, float] | None,
 ) -> None:
     """Closed-form strain/relaxation is exact (incl. NaN for symmetric eps_par
-    and undefined relaxation)."""
+    and undefined relaxation).
+
+    One deliberate departure: MATLAB's relaxation is linear in Qx (0.2 for
+    ``with_bulk``); R is defined on lattice parameters, a ~ 1/Qx, which gives
+    (1/0.048 - 1/0.050) / (1/0.040 - 1/0.050) = 1/6."""
     s = rsm_strain(sub, film, bulk=bulk)
-    ref = rsm["strain"][case]
+    ref = dict(rsm["strain"][case])
+    if case == "with_bulk":
+        assert ref["relaxation"] == pytest.approx(0.2)  # the frozen MATLAB value
+        ref["relaxation"] = (1 / 0.048 - 1 / 0.050) / (1 / 0.040 - 1 / 0.050)
     for k, v in ref.items():
         if _nan_eq(s[k], v):
             continue
