@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Blank cells in formula columns and Clean data**: a blank cell from an imported or corrected file was read as 0 by formula columns, and Fill missing and Standardize did not treat it as a gap. It is now missing everywhere: formulas give a blank, Fill fills it, Standardize leaves it out.
 - **Exported pipeline scripts** run on another file read columns by position without checking them, so a reordered file gave wrong values with no error. The script now stops unless the recorded columns are there by name and unit. Export the script again.
 - **Batch and Repeat last action** with Fill missing values, Standardize, Remove duplicates or an inverse FFT, on a file whose columns are in another order: they read by position, so another quantity could be processed without a message. Batch now matches those columns by name; Repeat refuses.
 - **Batch, folder run and Apply recipe**: after a step failed on a file, the later steps still ran, so a summary row could hold a fit of uncorrected data. The file now stops at the failed step, keeps nothing and reports no values. A batch that included the background file itself "subtracted" nothing from it and reported success; it now fails that file.

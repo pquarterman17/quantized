@@ -30,6 +30,7 @@
 //
 // Lazy: only the workshop, the pipeline and the transform runner import it.
 
+import { blanksToNaN } from "./blankCells";
 import { isCategoricalChannel } from "./categorical";
 import { originTextColumnNames, textColumnCells } from "./originTextColumnCells";
 import { sliceRowMetadata } from "./rowSidecars";
@@ -290,7 +291,9 @@ function standardize(p: StandardizeParams, name: string, src: DataStruct): Clean
 }
 
 /** THE compute for the three clean ops. `source.data` is the analysis rows. */
-export function computeClean(p: CleanParams, source: { name: string; data: DataStruct }): CleanComputed {
+export function computeClean(p: CleanParams, from: { name: string; data: DataStruct }): CleanComputed {
+  // A blank cell off the wire is `null`; every operation here knows a gap as NaN.
+  const source = { name: from.name, data: blanksToNaN(from.data) };
   switch (p.op) {
     case "dedupe": return dedupe(p, source.name, source.data);
     case "fillmissing": return fillMissing(p, source.name, source.data);
