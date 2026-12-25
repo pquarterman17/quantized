@@ -113,7 +113,7 @@ test("importing an arbitrary CSV confirms the guessed roles and reaches a clean,
   await gotoApp(page);
 
   // ── Open the Import with options (real UI — the command hint every failed
-  //    import already points at: "try the Import with options (⌘K → Import
+  //    import already points at: "try Import with options (⌘K → Import
   //    wizard…)", store/importDatasets.ts) ──────────────────────────────────
   await runPaletteCommand(page, "Import with options");
   const wizard = importWizardWindow(page);
