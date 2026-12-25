@@ -352,7 +352,7 @@ export function runOriginFigureApply(
         annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1])),
         // Both layers' region bands, the upper layer's tagged to y2 (item 41).
         regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1])),
-        ...marks(lower.figure), // the lower layer's own lines
+        ...marks(withShapesOf(lower.figure, upper.figure)), // both layers' drawn lines, on the left axis
         ...refLinePatch(get().refLines, originRefLines([lower.figure, upper.figure], entry.id, [0, 1]), samePage),
         ...libs.originLegendState(lower.figure),
       });

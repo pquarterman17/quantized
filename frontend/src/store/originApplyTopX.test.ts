@@ -24,7 +24,7 @@ const datasets: Dataset[] = [1, 2].map((i) => ({
   },
 }));
 const layer = (n: number, over: Partial<OriginFigure>) => ({
-  id: `L${n}`, stem: "P", datasetId: `d${n}`, siblingIds: ["d1", "d2"],
+  id: `L${n}`, stem: "P", datasetId: over.curves?.[0].book === "B1" ? "d1" : `d${n}`, siblingIds: ["d1", "d2"],
   figure: {
     name: "G", layer: n, frame: FRAME, page: { width: 1000, height: 1000 }, x_from: 0, x_to: 100, x_log: false, y_from: 0, y_to: 10, y_log: false,
     n_curves: 1, annotations: [], curves: [{ book: `B${n}`, x: "A", y: "B" }], ...over,
@@ -100,8 +100,9 @@ describe("a top-X layer's own objects stand at their place on its axis", () => {
     expect(datasets[1].data.values[0]).toEqual([1, 0.1, 0.2, 0.3]); // the book itself is untouched
   });
 
-  it("a double-Y pair's upper layer has its drawn lines too, at the same height of the left axis", () => {
-    const s = draw({ x_to: 100, y_to: 50, drawn_shapes: [{ kind: "line", x1: 10, y1: 0, x2: 90, y2: 25 }], data_marks: [] });
+  it.each([["two sheets", "B2", "B"], ["one sheet", "B1", "C"]])("a double-Y pair's upper layer (%s) has its drawn lines too, at the same height of the left axis", (_name, book, y) => {
+    const s = draw({ x_to: 100, y_to: 50, curves: [{ book, x: "A", y }], drawn_shapes: [{ kind: "line", x1: 10, y1: 0, x2: 90, y2: 25 }], data_marks: [] });
+    expect(s.activeId === "d1").toBe(book === "B1"); // no overlay for one sheet
     expect(s.shapes.map((x) => [x.x1, x.y1, x.x2, x.y2])).toEqual([[10, 0, 90, 5]]);
   });
 });
