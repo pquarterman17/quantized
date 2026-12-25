@@ -91,7 +91,8 @@ def solve_polynomial_model(
     errors be estimated at ``params``?) is False. ``None`` otherwise, including
     when the exact fit would break a bound."""
     used = w > 0
-    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y[used]))):
+    # A search left at an infinite or NaN start was given no start: that is not converged.
+    if not all(np.all(np.isfinite(v)) for v in (x, y[used], params)):
         return None
     powers = _powers(model_fcn, x, params.size)
     free = np.flatnonzero(~fixed)

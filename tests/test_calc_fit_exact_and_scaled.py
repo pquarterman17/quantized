@@ -46,3 +46,14 @@ def test_the_exact_solve_does_not_leave_a_strict_models_domain() -> None:
 
     out = curve_fit(x, 20 * (x - 1.7e9), strict, [1.0, -1.7e9], calc_errors=False)
     assert abs(out["params"][0]) <= 10
+
+
+@pytest.mark.parametrize("bad", [np.inf, np.nan])
+@pytest.mark.parametrize("sy", [1e-9, 1.0, 1e200])
+def test_a_start_that_is_not_a_number_is_not_reported_as_a_fit(bad: float, sy: float) -> None:
+    x = np.linspace(0, 10, 40)
+    y = sy * (2 * x + 1)
+    with np.errstate(all="ignore"):
+        free = curve_fit(x, y, _line, [bad, 1.0], max_iter=50)
+        held = curve_fit(x, y, _line, [bad, 1.0], fixed=[True, False], max_iter=50)
+    assert free["exitFlag"] == held["exitFlag"] == 0
