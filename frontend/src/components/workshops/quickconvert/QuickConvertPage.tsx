@@ -5,12 +5,26 @@
 
 import { useEffect } from "react";
 
+import { hasDesktopShell } from "../../../lib/desktopBridge";
 import "../../../store/useApp";
 import QuickConvertView from "./QuickConvertView";
 
 export default function QuickConvertPage() {
   useEffect(() => {
     document.title = "Quick convert";
+  }, []);
+  // In a desktop window, closing asks while a conversion runs (lib/closeGuard.ts).
+  useEffect(() => {
+    if (!hasDesktopShell()) return;
+    let gone = false;
+    let disarm: (() => void) | undefined;
+    void import("../../../lib/closeGuard").then((m) => {
+      if (!gone) disarm = m.installCloseGuard();
+    });
+    return () => {
+      gone = true;
+      disarm?.();
+    };
   }, []);
   return (
     <main className="qzk-qc-page">

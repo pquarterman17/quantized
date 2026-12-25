@@ -95,6 +95,10 @@ class Job:
     finished_at: float | None = None  # time.monotonic() at terminal transition
     read_at: float | None = None  # when the result was first fetched
     result_bytes: int = 0  # approximate size of a retained result
+    # What the desktop close prompt calls this job, and how many of what it does.
+    label: str = ""
+    total: int = 0
+    unit: str = ""
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _abort: threading.Event = field(default_factory=threading.Event, repr=False)
     # The queued callable and its cleanup; whoever takes them (worker or cancel) owns them.
@@ -127,6 +131,10 @@ class Job:
                 "progress": self.progress,
                 "message": self.message,
             }
+            if self.label:
+                out["label"] = self.label
+            if self.total:
+                out["total"], out["unit"] = self.total, self.unit
             if self.status == "error":
                 out["error"] = self.error
             if include_result and self.status == "done":
@@ -156,6 +164,9 @@ class JobStore:
         *,
         interactive: bool = False,
         on_discard: Callable[[], None] | None = None,
+        label: str = "",
+        total: int = 0,
+        unit: str = "",
     ) -> str:
         """Run ``fn(progress, abort_check)`` in the pool; returns the id at once.
 
@@ -168,13 +179,17 @@ class JobStore:
         a user is waiting on never sits pending behind long jobs; every other job
         keeps the main pool exactly as before.
 
+        ``label`` names the job for a person (the desktop close prompt). A job
+        that counts ``total`` things (``unit``) reports done/total as progress.
+
         ``on_discard`` is called instead of ``fn`` if the job is cancelled before
         it starts, to release what ``fn`` would have released itself.
 
         Raises :class:`JobQueueFullError` if the number of pending jobs is
         already >= ``_PENDING_ADMISSION_BOUND`` (admission control).
         """
-        job = Job(id=uuid.uuid4().hex[:12], _fn=fn, _on_discard=on_discard)
+        job = Job(id=uuid.uuid4().hex[:12], _fn=fn, _on_discard=on_discard,
+                  label=label, total=total, unit=unit)
         with self._lock:
             # Admission control: reject if too many jobs are pending.
             pending_count = sum(1 for j in self._jobs.values() if j.status == "pending")
@@ -278,6 +293,13 @@ class JobStore:
         app's shutdown drops them, and they stay "pending"."""
         with self._lock:
             return any(j.status == "running" for j in self._jobs.values())
+
+    def has_uncancelled_running(self) -> bool:
+        """True while a job nobody asked to stop is executing."""
+        with self._lock:
+            return any(
+                j.status == "running" and not j._abort.is_set() for j in self._jobs.values()
+            )
 
     def mark_read(self, job: Job) -> None:
         """Record that a client fetched ``job``'s result."""

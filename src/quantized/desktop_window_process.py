@@ -31,6 +31,7 @@ __all__ = [
     "end_process_soon",
     "quiet_cancelled",
     "quiet_hangups",
+    "wait_for_jobs",
     "wait_while",
 ]
 
@@ -39,6 +40,11 @@ __all__ = [
 # serving a request (a file on a share that no longer answers takes most of a
 # minute) or running a job are otherwise waited for at interpreter exit.
 EXIT_GRACE_S = 3.0
+
+# How long a job the person asked to stop ("Close anyway") may still take to
+# notice: a conversion finishes the file it is writing. A job nobody stopped is
+# waited for however long it takes.
+CANCELLED_WAIT_S = 30.0
 
 
 def claim_port(
@@ -128,6 +134,25 @@ def quiet_cancelled() -> None:
 def wait_while(busy: Callable[[], bool], *, sleep: Callable[[float], None] = time.sleep) -> None:
     """Block until ``busy()`` is false, however long that takes."""
     while busy():
+        sleep(0.2)
+
+
+def wait_for_jobs(
+    store: Any,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> None:
+    """Block while ``store`` (a ``JobStore``) runs a job nobody asked to stop,
+    and up to ``CANCELLED_WAIT_S`` for the ones that were."""
+    stopped_at: float | None = None
+    while store.has_running():
+        if store.has_uncancelled_running():
+            stopped_at = None
+        elif stopped_at is None:
+            stopped_at = clock()
+        elif clock() - stopped_at >= CANCELLED_WAIT_S:
+            return
         sleep(0.2)
 
 

@@ -104,6 +104,6 @@ def stack_fit_job(req: StackFitRequest) -> dict[str, Any]:
         }
 
     try:
-        return {"job_id": jobs.submit(run_job)}
+        return {"job_id": jobs.submit(run_job, label="Map stack fit")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc

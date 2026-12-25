@@ -125,6 +125,8 @@ def model_fit_batch(req: PeakModelBatchRequest) -> dict[str, Any]:
         return to_jsonable(out)
 
     try:
-        return {"job_id": jobs.submit(run_job), "n_items": len(items)}
+        return {
+            "job_id": jobs.submit(run_job, label="Peak batch"), "n_items": len(items)
+        }
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc

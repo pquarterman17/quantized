@@ -306,7 +306,9 @@ def convert_run(req: ConvertRunRequest) -> ConvertRunResponse:
         )
 
     try:
-        return ConvertRunResponse(job_id=jobs.submit(run_job, interactive=True))
+        return ConvertRunResponse(job_id=jobs.submit(
+            run_job, interactive=True, label="Quick Convert", total=len(paths), unit="files"
+        ))
     except JobQueueFullError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

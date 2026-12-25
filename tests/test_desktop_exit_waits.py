@@ -3,6 +3,7 @@ write or a running job, and a normal close prints no traceback."""
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 import logging
@@ -207,3 +208,91 @@ def test_a_request_cut_by_the_close_is_not_printed_but_a_real_error_is() -> None
     errors = [r.exc_info[1] for r in seen.records if r.exc_info]
     assert [type(e) for e in errors] == [ValueError]
     assert not [r for r in seen.records if "graceful shutdown" in str(r.msg)]
+
+
+# -- jobs at close: named, and stopped ones waited for only so long ----------
+
+
+def test_every_job_a_route_queues_has_a_name_for_the_close_prompt() -> None:
+    routes = Path(__file__).resolve().parents[1] / "src" / "quantized" / "routes"
+    calls: list[str] = []
+    for path in sorted(routes.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "submit"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "jobs"
+                and "label" not in {k.arg for k in node.keywords}
+            ):
+                calls.append(f"{path.name}:{node.lineno}")
+    assert calls == []
+
+
+def test_the_job_list_says_what_each_job_is_and_how_far() -> None:
+    from quantized.jobs import Job
+
+    job = Job(id="c", label="Quick Convert", total=40, unit="files", status="running")
+    snap = job.snapshot()
+    assert (snap["label"], snap["total"], snap["unit"]) == ("Quick Convert", 40, "files")
+    assert "label" not in Job(id="x").snapshot()
+
+
+class _Store:
+    """A job store whose one job ends after ``ends_after`` looks."""
+
+    def __init__(self, *, stopped: bool, ends_after: int) -> None:
+        self.stopped, self.left = stopped, ends_after
+
+    def has_running(self) -> bool:
+        self.left -= 1
+        return self.left >= 0
+
+    def has_uncancelled_running(self) -> bool:
+        return not self.stopped
+
+
+@pytest.mark.parametrize(
+    ("stopped", "ends_after", "waited"),
+    [
+        (False, 1000, 1000),  # nobody asked it to stop: however long it takes
+        (True, 1000, dwp.CANCELLED_WAIT_S / 0.2),  # "Close anyway": not for ever
+        (True, 3, 3),  # it noticed
+    ],
+)
+def test_a_stopped_job_is_waited_for_only_so_long(
+    stopped: bool, ends_after: int, waited: float
+) -> None:
+    now = [0.0]
+    slept: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        slept.append(seconds)
+        now[0] += seconds
+
+    store = _Store(stopped=stopped, ends_after=ends_after)
+    dwp.wait_for_jobs(store, clock=lambda: now[0], sleep=sleep)
+    assert len(slept) == pytest.approx(waited, abs=1)
+
+
+def test_a_cancelled_running_job_no_longer_counts_as_wanted() -> None:
+    from quantized.jobs import JobStore
+
+    store = JobStore()
+    release, started = threading.Event(), threading.Event()
+
+    def body(progress: Any, aborted: Any) -> None:
+        started.set()
+        assert release.wait(WAIT)
+
+    job = store.submit(body, label="Peak batch")
+    try:
+        assert started.wait(WAIT)
+        assert store.has_uncancelled_running() is True
+        store.cancel(job)
+        assert store.has_uncancelled_running() is False
+        assert store.has_running() is True
+    finally:
+        release.set()
+        store.shutdown()

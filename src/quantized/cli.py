@@ -58,7 +58,7 @@ from quantized import __version__
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.build_info import checkout_root, stale_warning
 from quantized.desktop_shell_channel import claim_stdio
-from quantized.desktop_window_process import end_process_soon, wait_while
+from quantized.desktop_window_process import end_process_soon, wait_for_jobs
 from quantized.heavy_import import heavy_imports
 from quantized.server_launch import (
     _foreign_listener,
@@ -239,7 +239,7 @@ def _serve(argv: list[str], as_program: bool = False) -> None:
             with heavy_imports("quantized.jobs"):
                 from quantized.jobs import jobs
 
-            wait_while(jobs.has_running)
+            wait_for_jobs(jobs)
             end_process_soon()
         return
 
