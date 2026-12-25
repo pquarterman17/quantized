@@ -192,7 +192,7 @@ describe("the stored value", () => {
   });
 
   it("is not copied into a figure document's own overrides by a legend edit", () => {
-    const effective = { legend: { show: true, loc: "axes", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] } };
+    const effective = { legend: { show: true, loc: "axes", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number], columns: 1, width: 0.3, size: [0.3, 0.2] as [number, number] } };
     const next = { legend: { ...effective.legend, frame: true } };
     expect(publicationOverridesDelta(effective, next, null)?.legend).toEqual({ show: true, frame: true });
   });

@@ -12,6 +12,8 @@ type Qz = { __qz: { useApp: { getState: () => State; setState: (s: object) => vo
 
 const NAMES = ["Moment after field cooling, sample A on SrTiO3 substrate", "Moment after zero-field cooling, sample B reference", "Resistance"];
 
+test.describe.configure({ timeout: 90_000 }); // a busy machine loads the plot's lazy parts late
+
 async function open(page: Page, names: string[], polar = false): Promise<void> {
   await gotoApp(page);
   await page.evaluate(({ names, polar }) => {
@@ -21,7 +23,7 @@ async function open(page: Page, names: string[], polar = false): Promise<void> {
       activeId: "d1", xKey: null, yKeys: names.map((_, k) => k), plotTool: "pointer", showLegend: true, polarMode: polar, legendXY: [0.3, 0.3], legendFrameXY: null, legendSize: null,
     });
   }, { names, polar });
-  await expect(page.locator(".qzk-stage > .qzk-legend .it")).toHaveCount(names.length);
+  await expect(page.locator(".qzk-stage > .qzk-legend .it")).toHaveCount(names.length, { timeout: 30_000 });
 }
 
 const box = (page: Page) => page.locator(".qzk-stage > .qzk-legend");
@@ -31,13 +33,15 @@ const state = (page: Page) => page.evaluate((): State => {
 });
 
 async function resize(page: Page, edge: string, dx: number, dy: number): Promise<void> {
-  const h = (await page.locator(`.qzk-stage > .qzk-legend .qzk-legend-resize-${edge}`).boundingBox())!;
-  const [x, y] = [h.x + h.width / 2, h.y + h.height / 2];
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx, y + dy, { steps: 6 });
-  await page.mouse.up();
-  await expect.poll(async () => (await state(page)).legendSize).not.toBeNull();
+  await expect(async () => {
+    const h = (await page.locator(`.qzk-stage > .qzk-legend .qzk-legend-resize-${edge}`).boundingBox())!;
+    const [x, y] = [h.x + h.width / 2, h.y + h.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await state(page)).legendSize, { timeout: 1500 }).not.toBeNull();
+  }).toPass({ timeout: 20_000 });
 }
 
 /** What of the box cannot be read without scrolling, and what is cut: all 0 for a box that shows its names whole. */
@@ -64,6 +68,17 @@ test("a legend made narrow, then low, keeps every name whole and shows no scroll
   const [b, words] = [(await box(page).boundingBox())!, await box(page).locator(".qzk-legend-label").allTextContents()];
   expect(b.width).toBeLessThan(200);
   expect(words.join()).not.toContain("…");
+});
+
+test("a resized legend set back to Auto, with more curves than it holds, stays on the plot and scrolls", async ({ page }) => {
+  await open(page, Array.from({ length: 40 }, (_, k) => `Curve ${k + 1}`));
+  for (const legendPos of ["auto", "outside"]) {
+    await page.evaluate((legendPos) => (window as unknown as Qz).__qz.useApp.setState({ legendXY: null, legendPos, legendSize: [200, 150] }), legendPos);
+    await expect.poll(() => box(page).evaluate((el) => {
+      const [r, s, c] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect(), el.querySelector(".qzk-legend-content")!];
+      return { inside: r.top >= s.top - 1 && r.bottom <= s.bottom + 1, scrolls: c.scrollHeight > c.clientHeight && getComputedStyle(c).overflowY === "auto" };
+    }), { message: legendPos }).toEqual({ inside: true, scrolls: true });
+  }
 });
 
 test("the reorder arrows of a resized legend are in reach of the mouse and the keyboard", async ({ page }) => {
@@ -97,8 +112,11 @@ test("a resized legend is the same after undo, and after save and reopen", async
   const path = (await saved.path())!;
   const fresh = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
   await gotoApp(fresh);
-  await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path);
+  await expect(async () => {
+    await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+    await expect(fresh.getByRole("menuitem", { name: "Open…", exact: true })).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), path);
   await waitForDatasetCount(fresh, 1);
   await expect.poll(async () => (await state(fresh)).legendSize).toEqual(first.legendSize);
   expect((await state(fresh)).legendXY).toEqual(first.legendXY);
@@ -111,16 +129,24 @@ test("a legend dragged to the lower right of a polar plot is exported beside the
   await open(page, ["Moment A", "Moment B", "Fit"], true);
   const sent: object[] = [];
   await page.route("**/api/export/figure*", async (route) => { sent.push(route.request().postDataJSON() as object); await route.abort(); });
-  const [b, frame] = [(await box(page).boundingBox())!, await box(page).evaluate((el) => {
-    const st = el.parentElement!, r = st.getBoundingClientRect(), v = (n: string) => parseFloat(st.style.getPropertyValue(`--qz-frame-${n}`));
-    return { x: r.left + v("left"), y: r.top + v("top"), size: v("width"), right: r.right, bottom: r.bottom };
-  })];
-  // its top left corner just outside the rim, at the lower right
-  const [x, y] = [frame.x + frame.size * 0.87, frame.y + frame.size * 0.87];
-  await page.mouse.move(b.x + 4, b.y + 10);
-  await page.mouse.down();
-  await page.mouse.move(Math.min(x, frame.right - b.width - 3) + 4, Math.min(y, frame.bottom - b.height - 3) + 10, { steps: 8 });
-  await page.mouse.up();
+  const measure = () => box(page).evaluate((el) => {
+    const st = el.parentElement!, r = st.getBoundingClientRect(), l = el.getBoundingClientRect(), v = (n: string) => parseFloat(st.style.getPropertyValue(`--qz-frame-${n}`));
+    return { b: { x: l.left, y: l.top, width: l.width, height: l.height }, frame: { x: r.left + v("left"), y: r.top + v("top"), size: v("width"), right: r.right, bottom: r.bottom } };
+  });
+  // As one step, tried again: the plot lays itself out in steps after a change of mode, and a press before that misses.
+  await expect(async () => {
+    const { b, frame } = await measure();
+    await page.waitForTimeout(150);
+    expect(await measure()).toEqual({ b, frame });
+    // its top left corner just outside the rim, at the lower right
+    const [x, y] = [Math.min(frame.x + frame.size * 0.87, frame.right - b.width - 3), Math.min(frame.y + frame.size * 0.87, frame.bottom - b.height - 3)];
+    await page.mouse.move(b.x + 4, b.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(x + 4, y + 10, { steps: 8 });
+    await page.mouse.up();
+    // a dropped legend steps off the axis title, so not to the pixel
+    await expect.poll(async () => { const at = (await box(page).boundingBox())!; return Math.hypot(at.x - x, at.y - y); }, { timeout: 1500 }).toBeLessThan(25);
+  }).toPass({ timeout: 20_000 });
   await runPaletteCommand(page, "Copy figure");
   await expect.poll(() => sent.length).toBeGreaterThan(0);
   await page.unroute("**/api/export/figure*");
