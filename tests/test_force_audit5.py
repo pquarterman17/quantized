@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 from scipy.optimize import brentq
 
 from quantized.calc.force_curve import ForceSettings, analyze_force_curve
+from quantized.calc.force_header import header_hints
 
 E_PA, NU, R_M, K, SENS = 20e6, 0.3, 100e-9, 0.5, 60.0
 
@@ -50,3 +51,8 @@ def test_the_indentation_limit_is_measured_from_the_fitted_contact_point(limit: 
     assert q.value == pytest.approx(E_PA / 1e6, rel=0.05)
     deepest = float(q.source.split("indentation to ")[1].split()[0])
     assert deepest <= limit * 1.02
+
+
+@pytest.mark.parametrize("text", ["5,339 N/m", "1,000 pN/nm"])
+def test_a_comma_in_a_header_number_is_not_cut_off(text: str) -> None:
+    assert "spring_constant" not in header_hints({"wsxm_force_constant": text})
