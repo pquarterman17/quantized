@@ -67,7 +67,7 @@ describe("drags in a second window", () => {
     expect(document.querySelector(".qzk-legend-drop-outline")).toBeNull();
     stage.querySelector(".u-over")!.dispatchEvent(new w.MouseEvent("drop", at));
     expect(w.document.querySelector(".qzk-legend-drop-outline")).toBeNull();
-    expect(useApp.getState().legendFrameXY).not.toBeNull();
+    expect(useApp.getState().legendXY).toHaveLength(4); // a hand placement, inside the frame too
     endLegendDrag();
     untrack();
   });

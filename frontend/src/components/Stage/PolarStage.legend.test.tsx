@@ -2,10 +2,11 @@
 // popup, the legend switch hides it, and the circle gives an outside legend the room it measures.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset } from "../../lib/types";
 import { useFigureDialog } from "../../store/figureDialogs";
+import { preloadLegendDrag } from "../../lib/legendDrag";
 import { useApp } from "../../store/useApp";
 import FigureDialogs from "../overlays/figuredialogs/FigureDialogs";
 import PolarStage from "./PolarStage";
@@ -32,6 +33,11 @@ afterEach(() => {
   HTMLCanvasElement.prototype.getContext = getContext;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+beforeAll(async () => {
+  preloadLegendDrag(); // the box mover loads on demand; a mounted legend has asked for it long before a press
+  await vi.dynamicImportSettled();
 });
 
 describe("polar legend on the stage", () => {
