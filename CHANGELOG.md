@@ -8,7 +8,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- Small-angle power law on background-subtracted data (values below zero, with errors): a correct fit could be reported as not describing the data, with no curve drawn.
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
@@ -33,27 +32,26 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Small-angle power-law worksheets and figures of slit- or pinhole-smeared data drew the unsmeared law; they now draw the fitted, smeared curve.
 - Small-angle batch: a worksheet's own slit column (dQl) was ignored if the first sheet had none, so slit data were run as not smeared. A Guinier row is now refused and a power law is smeared.
 - Curve Fit with a small-angle model on Q in 1/nm fitted it as 1/Å (radius ten times too small under an Å label). It is now refused; use the Small-angle scattering window.
-- Map stack fit: a hyphen in a file name such as film-10K was read as a minus sign in the guessed layer values.
+- Map stack fit: a hyphen in a file name such as film-10K was read as a minus sign in the guessed layer values, and T_1.5K was read as 1. V-5, V0, V5 still reads as -5, 0, 5.
 - Map stack fit: error maps for names ending in a decimal (T_1.5_err) were not paired and were ticked as data layers.
 - Continuous wavelet transform (Morlet) with a centre frequency other than 1: PyWavelets rounds it to a multiple of 1/16, so the frequency axis was out (4 % at C = 0.3, 25 % at C = 0.1, far more for very small or large C). The chosen value is now used.
 - Transition temperatures with a hand-set window narrower than 7 points: the stated errors were far too small. The window used is now that floor, with a note.
-- Transition temperatures: two similar transitions close together were reported as one of them, at random, with a small error.
+- Transition temperatures: two similar transitions close together were reported as one of them, at random, with a small error. They are now refused as two features, with both temperatures.
 - Transition temperatures (susceptibility and Fisher peaks): a single bad reading on a paramagnet gave a confident Néel temperature, also under Auto.
-- Transition temperatures on rounded or coarsely digitised data: a smooth background or flat trace could return a confident transition temperature.
-- Pixel extraction across maps in different units (V and mV, um and nm) put them in one column under the first map's unit. It is now refused unless "Allow maps with different units" is ticked.
+- Transition temperatures on rounded or coarsely digitised data: a smooth background or flat trace could return a confident transition temperature. On such data the noise is now at least the rounding itself, so other temperatures can move within their error.
+- Pixel extraction across maps in different units (V and mV, um and nm) put them in one column under the first map's unit. It is now refused unless "Allow maps with different units" is ticked. A column that mixes units then carries none.
 - Gap masking: a complete image with pixels much longer than wide lost most of its cells (70 % at ten times longer).
-- Small-angle model fit with a contrast given by hand: the automatic start scale ignored it and the fit could settle far from the answer (radius 220 instead of 100 Å) with no warning.
+- Small-angle model fit with a contrast given by hand: the automatic start scale ignored it and the fit could settle far from the answer (for example a radius of about 230 instead of 100 Å) with no warning.
 - Small-angle model fit with an error column: points at or below zero were silently dropped, which biased the background upwards (0.013 instead of 0 on a background-subtracted sphere). They are now fitted; without errors they are still left out, with a warning that counts them.
-- Signal Processing filter with a Hann, Blackman or flat-top window: the filtered signal was distorted (at the ends by its whole amplitude; with flat top, everywhere). Those windows are now refused for a filter; use None or Hamming.
 - Map peak fit: a peak too broad for its fit window could be reported as a good fit with the background stopped at a hidden limit (for a 100-pixel sigma: background 75 instead of 5, volume 8 % of the true value). Such a peak is now reported as not fitted, with the reason.
 - Map volume, pixel rule, on an unevenly spaced grid (for example log-spaced X): every pixel was given the median step's area. Each pixel now has its own width.
 - Map volume with "skip empty cells" and an automatic background: cells around a hole inside the region counted as its border, so the background was read off the peak and the volume could come out negative.
 - Fits stacked across a map: with the layers listed in any order but ascending X (a cooling series, or files named 10, 100, 20) the automatic start values were wrong and the pixel fits could end far from the data while reading as converged. Layers are now sorted by their X value first.
-- The FFT on a plot region (and the `/api/spectral/fft` route) read unevenly spaced X (random sampling, a gap, a sweep loop sorted by X) as evenly spaced, so peaks came out at the wrong frequency and amplitude with no warning. It now refuses such data; the Signal Processing window can resample it.
+- `/api/spectral/fft` read unevenly spaced X (random sampling, a gap) as evenly spaced, so peaks came out at the wrong frequency and amplitude with no warning. It now uses the same rule as the plot's FFT gadget: jittered or rounded X is read at the mean step, anything less even is refused.
 - A 2-D map (image, RSM or gridded data) whose worksheet had been sorted was redrawn from the row order: the axes and the pixels were scrambled with no error. The grid is now rebuilt from the X and Y values.
 - Small-angle model fit: data with Q in 1/nm were fitted as if Q were in 1/Å, so the radius came back ten times too small under its Å label and the scale a thousand times too large. Q, dQ, the slit length and the range are now converted first.
 - Small-angle sphere with a spread of radii: the size average used too few points once particle size, spread and Q were large together, and could be out by up to about 75 % (radius 500 Å, 10 % wide, Q to 0.5 Å⁻¹; radius 1000 Å, 10 %, to 0.3 Å⁻¹). Recheck any such curve or fit; small particles (for example 100 Å to 0.3 Å⁻¹) are unchanged.
-- Small-angle power law without an error column: one point at or below zero decided the whole fit (a clean Q⁻⁴ curve read an exponent of 22). Such points are now left out of that fit, with a warning that counts them.
+- Small-angle power law without an error column: one point at or below zero decided the whole fit (a clean Q⁻⁴ curve could read an exponent above 20). Such points are now left out of that fit, with a warning that counts them.
 - **Histograms of data with one far value.** An automatic bin rule that asked for more than 10,000 bins now uses 10,000, so the bars differ from earlier versions; a note under the plot and in the export says so.
 - **Fit curves of some Origin `.opj` graphs were data columns.** Where a graph plots a column from another sheet of a workbook, earlier versions drew the same column of the first sheet, or nothing: a graph's "fit" could be a data column. Open the graph again from a new import and recheck values read from it. (#2064)
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
@@ -131,6 +129,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- Signal Processing (FFT, filter, correlation) and the spectrogram accept X that is only jittered or rounded (every row within a fifth of a step of an even grid) without ticking Resample, as the plot's FFT gadget does. Equal steps and a ticked Resample give the same numbers as before.
 - Transition temperature: when a smoothing window set by hand moves the onset, the 10 % and 90 % points or the width by more than their stated error, the result row says so. The numbers are not changed.
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
@@ -178,6 +177,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Small-angle fits (power law and models) of background-subtracted data with errors: a correct fit could be reported as not describing the data, with no curve drawn.
 - The dimensionless Kratky worksheet no longer gets a bogus unit.
 - The Sobel filter now says its values are 8 times the change per pixel.
 - Transition temperature, batch table: the notes on a row with a number (such as a smoothing window too wide for the step) were dropped; they are now in the table's warnings.
