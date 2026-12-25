@@ -13,6 +13,7 @@ import FolderRow from "./FolderRow";
 import { DATASET_DND, FOLDER_DND, WORKBOOK_DND } from "./dnd";
 import { childFolders } from "../../lib/foldertree";
 import type { Dataset, FolderNode } from "../../lib/types";
+import { allMenuLabels, clickMenuItem, findMenuItem } from "../../test/contextMenuNav";
 import { useApp } from "../../store/useApp";
 
 // GUI_INTERACTION #8: destructive registry actions (Delete folder [+
@@ -321,7 +322,7 @@ describe("FolderRow — bulk-ops context menu (project-organization plan item 8)
 
   it("offers the bulk ops; 'Select all' replaces the selection without moving the plot", async () => {
     open(fld("grp", null, 0), 2);
-    expect(screen.getByText("Export folder as consolidated CSV")).toBeInTheDocument();
+    expect(screen.getByText("Export folder as CSV")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Select all in folder (2)"));
     // folderOps resolves through a dynamic import on the click — wait on state.
     await waitFor(() => expect(useApp.getState().selectedIds).toEqual(["d1", "d2"]));
@@ -340,7 +341,7 @@ describe("FolderRow — bulk-ops context menu (project-organization plan item 8)
   it("hides the bulk items on an empty folder", () => {
     useApp.setState({ datasets: [], folders: [fld("empty", null, 0)] });
     open(fld("empty", null, 0), 0);
-    expect(screen.queryByText(/Select all in folder|Delete folder and|consolidated CSV/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Select all in folder|Delete folder and|Export folder as/)).not.toBeInTheDocument();
     // No corrections on the active dataset / no saved templates → gated items absent.
     expect(screen.queryByText(/Apply active corrections/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Run analysis template/)).not.toBeInTheDocument();
@@ -359,7 +360,7 @@ describe("FolderRow — bulk-ops context menu (project-organization plan item 8)
       ]),
     );
     open(fld("grp", null, 0), 2);
-    expect(screen.getByText("Run analysis template on folder…")).toBeInTheDocument();
+    expect(findMenuItem("Run analysis template on folder…")).toBeInTheDocument(); // in "Run on folder"
   });
 });
 
@@ -375,23 +376,24 @@ describe("FolderRow — 'Move to …' menu (GUI_INTERACTION #3 sub-item 4: a men
   it("offers every other folder, excluding itself and its own descendants", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    expect(screen.getByText('Move to "b"')).toBeInTheDocument();
     // Not offered: itself, or its own child (would create a cycle).
-    expect(screen.queryByText('Move to "a"')).not.toBeInTheDocument();
-    expect(screen.queryByText('Move to "child"')).not.toBeInTheDocument();
+    const labels = allMenuLabels();
+    expect(labels).toContain("b");
+    expect(labels).not.toContain("a");
+    expect(labels).not.toContain("child");
   });
 
   it("moves the folder under the chosen target", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    fireEvent.click(screen.getByText('Move to "b"'));
+    clickMenuItem("b");
     expect(useApp.getState().folders.find((f) => f.id === "a")!.parentId).toBe("b");
   });
 
-  it("offers 'Move to top level' only when the folder isn't already at the root", () => {
+  it("offers 'Top level' only when the folder isn't already at the root", () => {
     const { container } = render(<FolderRow folder={fld("child", "a", 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    fireEvent.click(screen.getByText("Move to top level"));
+    clickMenuItem("Top level");
     expect(useApp.getState().folders.find((f) => f.id === "child")!.parentId).toBeNull();
   });
 
@@ -399,7 +401,7 @@ describe("FolderRow — 'Move to …' menu (GUI_INTERACTION #3 sub-item 4: a men
     useApp.setState({ folders: [fld("solo", null, 0)] });
     const { container } = render(<FolderRow folder={fld("solo", null, 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    expect(screen.queryByText(/^Move to /)).not.toBeInTheDocument();
+    expect(screen.queryByText("Move to")).not.toBeInTheDocument();
   });
 });
 

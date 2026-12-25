@@ -100,6 +100,9 @@ test("dense recovered Origin graphs stay inside the Library and reveal one actio
   // its right-click menu, remains width-safe at every @core scale, and can be
   // collapsed/expanded as one operation without changing the project model.
   await page.locator('[data-lib-row="workbook:w1"]').click({ button: "right" });
+  await expect(page.locator(".qzk-ctx-root")).toBeVisible();
+  const open = page.locator(".qzk-ctx-root [aria-haspopup]", { hasText: /^Open/ });
+  if (await open.count()) await open.click(); // a lone-sheet row lists it under Open
   await page.getByText("Focus on this workbook", { exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Focused Library location" })).toContainText("PNR project");
   await expect(page.getByText("Unrelated Origin book", { exact: true })).toHaveCount(0);

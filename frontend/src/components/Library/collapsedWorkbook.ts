@@ -27,38 +27,33 @@ import type { ContextMenuItem } from "../overlays/ContextMenu";
  *  re-expands the workbook; a sheet-only rename desyncs the two names). */
 export const COLLAPSED_SKIPPED_DATASET_ACTIONS: ReadonlySet<string> = new Set(["dataset.duplicate", "dataset.rename"]);
 
-/** The per-folder "Move to ..." entries for a collapsed row. */
+/** The "Move to" destinations of a collapsed row. */
 export function collapsedMoveItems(
   workbook: WorkbookLibraryNode,
   moveIds: readonly string[],
   folders: readonly FolderNode[],
 ): ContextMenuItem[] {
-  const label = (dest: string) => (moveIds.length > 1 ? `Move ${moveIds.length} selected to ${dest}` : `Move to ${dest}`);
-  return [
-    ...folders.map((f): ContextMenuItem => ({
-      label: label(`"${f.name}"`),
-      run: () => moveToFolderViaWorkbooks(moveIds, f.id),
-      disabled: moveIds.length === 1 && workbook.entity.folderId === f.id,
-    })),
-    ...(workbook.entity.folderId || moveIds.length > 1
-      ? [{ label: label("top level"), run: () => moveToFolderViaWorkbooks(moveIds, null) } as ContextMenuItem]
-      : []),
-  ];
+  const single = moveIds.length === 1;
+  const row = (label: string, id: string | null): ContextMenuItem => {
+    const here = single && (workbook.entity.folderId ?? null) === id;
+    return { label, run: () => moveToFolderViaWorkbooks(moveIds, id), disabled: here, title: here ? "Already there." : undefined };
+  };
+  return [...folders.map((f) => row(f.name, f.id)), ...(workbook.entity.folderId || !single ? [row("Top level", null)] : [])];
 }
 
 /** The workbook-level entries a collapsed row adds to its dataset menu, split
- *  by where the row menu files them (datasetRowMenu.ts groups them under
- *  Source / Derive, so the row stays within the item ceiling). */
+ *  by where the row menu files them (datasetRowMenu.ts). */
 export interface CollapsedWorkbookGroups {
   /** "Focus on this workbook" (absent outside a focusable view). */
   focus: ContextMenuItem[];
   rename: ContextMenuItem[];
-  /** "Add sheet" (not offered inside a multi-selection). */
+  duplicate: ContextMenuItem[];
+  /** "Add sheet", "Short name…". */
   addSheet: ContextMenuItem[];
-  /** Copy, Duplicate. */
-  copyDuplicate: ContextMenuItem[];
-  /** Re-import all / available sources, Reveal source. */
-  source: ContextMenuItem[];
+  copy: ContextMenuItem[];
+  /** Re-import all sheets / available. */
+  reimport: ContextMenuItem[];
+  reveal: ContextMenuItem[];
   /** Combine… */
   combine: ContextMenuItem[];
   properties: ContextMenuItem[];
@@ -72,18 +67,18 @@ export function collapsedWorkbookGroups(
 ): CollapsedWorkbookGroups {
   const target: WorkbookActionTarget = { node: workbook, onRename, onStageOpen };
   const pick = (ids: string[]) => buildMenuItems(workbookCoreActions.filter((a) => ids.includes(a.id)), target);
+  const source = (id: string) => buildMenuItems(workbookSourceActions.filter((a) => a.id === id), target);
   return {
     focus: onFocus ? [{ label: "Focus on this workbook", run: onFocus }] : [],
     // "Browse" is a Tiles-view command (no onBrowse here): never offered on a collapsed row.
     rename: pick(["workbook.rename"]),
+    duplicate: pick(["workbook.duplicate"]),
     addSheet: pick(["workbook.addSheet", "workbook.shortName"]),
-    copyDuplicate: pick(["workbook.copy", "workbook.duplicate"]),
-    source: [
-      ...pick(["workbook.reimportAll", "workbook.reimportAvailable"]),
-      ...buildMenuItems(workbookSourceActions.filter((a) => a.id === "workbook.revealSource"), target),
-    ],
+    copy: pick(["workbook.copy"]),
+    reimport: pick(["workbook.reimportAll", "workbook.reimportAvailable"]),
+    reveal: source("workbook.revealSource"),
     combine: pick(["workbook.combine"]),
-    properties: buildMenuItems(workbookSourceActions.filter((a) => a.id === "workbook.properties"), target),
+    properties: source("workbook.properties"),
   };
 }
 

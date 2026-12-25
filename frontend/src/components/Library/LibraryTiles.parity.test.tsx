@@ -270,7 +270,7 @@ describe("LibraryTiles — L1.4 drop target parity", () => {
   it("the menu's Move to … and the drag reach the same destination", () => {
     render(<LibraryWorkspace onClose={vi.fn()} />);
     fireEvent.contextMenu(tileFor("workbook:w"), { clientX: 10, clientY: 10 });
-    clickMenuItem('Move to "Beta"');
+    clickMenuItem("Beta");
     expect(useApp.getState().workbooks.find((wb) => wb.id === "w")!.folderId).toBe("f2");
   });
 

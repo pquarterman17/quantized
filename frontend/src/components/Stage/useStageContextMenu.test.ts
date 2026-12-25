@@ -36,13 +36,27 @@ describe("useStageContextMenu", () => {
     const { result } = renderHook(() => useStageContextMenu(PAYLOAD));
     act(() => result.current.onStageContextMenu(fakeMouseEvent(10, 20)));
     expect(cancel).toHaveBeenCalledOnce();
-    expect(result.current.menu).toEqual({ x: 10, y: 20 });
+    expect(result.current.menu).toMatchObject({ x: 10, y: 20 });
   });
 
   it("opens the menu even with no gesture in progress (cancelActiveGesture is a harmless no-op)", () => {
     const { result } = renderHook(() => useStageContextMenu(PAYLOAD));
     act(() => result.current.onStageContextMenu(fakeMouseEvent(5, 6)));
-    expect(result.current.menu).toEqual({ x: 5, y: 6 });
+    expect(result.current.menu).toMatchObject({ x: 5, y: 6 });
+  });
+
+  it("marks a menu opened from the keyboard (the browser reports button -1)", () => {
+    const { result } = renderHook(() => useStageContextMenu(PAYLOAD));
+    act(() => result.current.onStageContextMenu({ ...fakeMouseEvent(5, 6), button: -1 }));
+    expect(result.current.menu).toEqual({ x: 5, y: 6, k: true });
+    act(() => result.current.onStageContextMenu({ ...fakeMouseEvent(5, 6), button: 2 }));
+    expect(result.current.menu).toEqual({ x: 5, y: 6, k: false });
+  });
+
+  it.each(["touch", "pen"])("a %s long press also reports button -1, but is not the keyboard", (pointerType) => {
+    const { result } = renderHook(() => useStageContextMenu(PAYLOAD));
+    act(() => result.current.onStageContextMenu({ ...fakeMouseEvent(5, 6), button: -1, nativeEvent: { pointerType } } as unknown as React.MouseEvent));
+    expect(result.current.menu).toEqual({ x: 5, y: 6, k: false });
   });
 
   it("setMenu(null) closes it", () => {

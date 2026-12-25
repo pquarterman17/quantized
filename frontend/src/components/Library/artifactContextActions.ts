@@ -8,6 +8,7 @@ import { askParams } from "../overlays/ParamDialog";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import { useApp } from "../../store/useApp";
 import { sendEditableFigureToReport } from "../../commands/sendEditableFigureToReport";
+import { tidySeparators } from "./rowMenuGroups";
 import { buildMenuItems, runContextAction, type ContextAction, type MenuEntry } from "../../lib/contextActions";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import { requestLibraryDelete } from "../../lib/datasetRemoval";
@@ -99,6 +100,14 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
     },
   },
   {
+    id: "artifact.revealSource",
+    label: "Show source",
+    enabled: (target) => target.node.source.datasetIds.length > 0,
+    disabledReason: () => "no live source worksheet is available",
+    run: (target) => useApp.getState().requestReveal(target.node.source.datasetIds[0]),
+  },
+  { separator: true },
+  {
     id: "artifact.rename",
     label: "Rename…",
     enabled: canRename,
@@ -126,7 +135,7 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
   },
   {
     id: "artifact.addToReport",
-    label: "Add to Report…",
+    label: "Add to report…",
     hidden: (target) => target.node.kind !== "editable-figure",
     run: (target) => {
       // Finding #9 (P3.6 review round 2): routed through the Plot menu's own
@@ -138,13 +147,6 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
       // place instead of being duplicated verbatim here.
       void sendEditableFigureToReport(useApp.getState, target.node.entityId);
     },
-  },
-  {
-    id: "artifact.revealSource",
-    label: "Show source in Library",
-    enabled: (target) => target.node.source.datasetIds.length > 0,
-    disabledReason: () => "no live source worksheet is available",
-    run: (target) => useApp.getState().requestReveal(target.node.source.datasetIds[0]),
   },
   { separator: true },
   {
@@ -166,7 +168,8 @@ export function isArtifactNode(node: LibraryNode): node is ArtifactNode {
 }
 
 export function buildArtifactMenu(node: ArtifactNode, open: () => void = () => openLibraryNode(node)): ContextMenuItem[] {
-  return buildMenuItems(artifactActions, { node, open });
+  const items = tidySeparators(buildMenuItems(artifactActions, { node, open }));
+  return items.map((i) => ("run" in i && i.label === "Rename…" ? { ...i, shortcutLabel: "F2" } : "run" in i && i.label === "Delete" ? { ...i, shortcutLabel: "Del" } : i));
 }
 
 /** Delete / F2 on a focused artifact row run the SAME registry actions as its menu (a disabled one is a no-op). */

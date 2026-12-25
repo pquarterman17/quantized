@@ -109,7 +109,7 @@ describe("bulk move of a dataset multi-selection", () => {
   it("moving N selected datasets is ONE undo step that puts every one back", () => {
     useApp.setState({ selectedIds: ["d1", "d2", "d3"] });
     const before = useApp.getState().datasets;
-    runMenu('Move 3 selected to "Films"');
+    runMenu("Films");
     expect(useApp.getState().datasets.every((d) => d.folderId === "f1")).toBe(true);
     expect(useApp.getState().history).toHaveLength(1);
     useApp.getState().undo();
@@ -119,7 +119,7 @@ describe("bulk move of a dataset multi-selection", () => {
   it("moving N selected datasets back to the top level is ONE undo step", () => {
     useApp.setState({ datasets: [ds("d1", "f1"), ds("d2", "f1")], selectedIds: ["d1", "d2"] });
     const before = useApp.getState().datasets;
-    runMenu("Move 2 selected to top level");
+    runMenu("Top level");
     expect(useApp.getState().datasets.every((d) => !d.folderId)).toBe(true);
     useApp.getState().undo();
     expect(useApp.getState().datasets).toBe(before);

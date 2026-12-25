@@ -218,17 +218,17 @@ describe("plot context menu — chunk-deferred renderer", () => {
     render(menus({ x: 300, y: 250 }));
     // The menu's always-present sections are the marker; neither is in the
     // DOM while the chunk is in flight.
-    expect(screen.queryByText("X axis")).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText("X axis")).toBeInTheDocument());
-    expect(screen.getByText("Autoscale")).toBeInTheDocument();
+    expect(screen.queryByText("Remove from graph")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Remove from graph")).toBeInTheDocument());
+    expect(screen.getByText("Format curve…")).toBeInTheDocument();
   });
 
   it("stays absent until a right-click sets the menu position", async () => {
     const warm = render(menus({ x: 300, y: 250 }));
-    await waitFor(() => expect(screen.getByText("X axis")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Remove from graph")).toBeInTheDocument());
     warm.unmount();
 
     render(menus(null));
-    expect(screen.queryByText("X axis")).not.toBeInTheDocument();
+    expect(screen.queryByText("Remove from graph")).not.toBeInTheDocument();
   });
 });

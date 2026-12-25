@@ -20,6 +20,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
 - **Add to current graph** on Library rows and the selection bar.
+- **Shorter right-click menus.** Each lists only the clicked object's commands: the graph, a curve, an axis, the legend, a legend row, a shape or note, a window title bar, and in the Library a row, a selection, a folder, empty space and the Trash. Axis commands are on the axis, point commands under Points, and Delete, Rename and other keys are shown beside their rows. Axis scale, tick format, link group and similar rows show the current choice.
+- A curve's menu can draw it as line, scatter or line + symbol, fit that curve, and remove it from the graph; Shift+F10 opens it for the selected curve. A legend and empty Library space have their own menus, and Trash rows offer Restore and Delete permanently.
+- The command palette gained Distance, Peak width and Live fit, which left the graph's right-click menu.
+- A single dataset exported from its Library row is saved under its own name. Select all in the Library's empty-space menu takes only the datasets the list shows.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 - Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
