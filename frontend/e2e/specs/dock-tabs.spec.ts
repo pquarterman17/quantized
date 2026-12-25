@@ -41,7 +41,8 @@ test("two tools dock as tabs, switch by mouse and keyboard, and Enter runs the p
   // Running an open tool's command brings its tab forward; Enter in a field fits.
   await runPaletteCommand(page, "Curve fit…");
   await expect(tab(page, "Curve fit")).toHaveAttribute("aria-selected", "true");
-  await fitWindow.getByRole("combobox", { name: /model/i }).first().press("Enter");
+  // The model picker keeps Enter for opening its list, so press it in a settings field.
+  await fitWindow.getByRole("combobox", { name: "Weighting", exact: true }).press("Enter");
   await expect(fitWindow.getByRole("button", { name: "Refit" })).toBeVisible({ timeout: 15_000 });
 
   // Escape closes the tool; its neighbour comes forward.
