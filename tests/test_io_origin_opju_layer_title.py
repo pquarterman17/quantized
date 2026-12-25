@@ -72,6 +72,9 @@ def test_the_anchor_says_which_point_of_the_box_is_stored(
         {"name": "Legend"},
         {"name": "vline"},
         {"text": "%(?Y)"},
+        {"text": "Sample %(1)"},  # Origin prints the name of curve 1 there
+        {"text": "%(1) vs %(2)"},
+        {"text": "50 K, %(1, @LN)"},
         {"text": "$(vline.x, x)"},
         {"text": r"\l(1) M"},
         {"text": "[Book1]Sheet1!F[9]"},

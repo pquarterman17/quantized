@@ -36,6 +36,8 @@ def test_an_indented_line_continues_the_caption_above_it() -> None:
     [
         [r"\l(1) a", "between", r"\l(2) b"],
         [r"\l(1) a", "%(?Y)"],
+        [r"\l(1) a", "Sample %(1)"],  # Origin prints the name of curve 1 there
+        ["%(1) and %(2)", r"\l(1) a", r"\l(2) b"],
         [r"\l(1) a", "     $(x)"],
         [r"text \l(1) a", "below"],
         ["no entry at all"],
