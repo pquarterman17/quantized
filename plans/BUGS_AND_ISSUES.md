@@ -10196,6 +10196,19 @@ ten; a 16 to 25 % minority mode opposite the cluster). Suggested default: leave 
 real run shows one. The least-squares fit itself can still stop at the wrong orientation; it
 is already marked "poor", and multistart is the remedy.
 
+**Independent review 2026-12-25.** One free angle, truth at 180 and start at 0: wrong and
+converged for 12 of 12 seeds before, 0 of 12 after. Random truths and starts, one or two angles,
+with and without a structure to fit (24 seeds each): a wrong angle was reported as converged in
+9 of 96 runs before and in none after; 3 runs still ended wrong, each unconverged and with
+`misfit`. Right angles that got the note: 1 of 24 with two random angles (that run was not
+converged either), 0 otherwise; error bars 2.5 times too small give it every time, by design. Added by the
+review: the result names an antiparallel copy of the angles that predicts the same data
+(spin-flip data alone cannot tell 30 from 150 degrees); the orientation screen takes at most half
+the time limit; a run in which no draw has a finite chi-squared returns as before.
+
+**Known:** the size check counts the screen, so a request within about 5 % of the evaluation
+limit (only possible with a burn-in of thousands) is refused where it was accepted.
+
 ## BUG-049 — a file dropped before the drop handler has loaded opens in the browser
 
 **Found:** 2026-12-25, while forcing the races behind BUG-035.
