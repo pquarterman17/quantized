@@ -120,3 +120,18 @@ test("the only graph's close button is off without a box around it", async ({ pa
   await expect(off).toHaveCount(1);
   await expect(off).toHaveCSS("border-top-width", "0px");
 });
+
+test("a tool's footer reaches both edges of its window", async ({ page }) => {
+  await load(page, "two-peaks.csv");
+  for (const [command, name] of [["Signal processing…", "Signal processing"], ["Baseline / background…", "Baseline"]] as const) {
+    await runPaletteCommand(page, command);
+    const tool = page.locator("[data-wl-window], [data-tool-window]").filter({ has: page.locator("[data-tool-footer]") }).filter({ hasText: name }).first();
+    const footer = tool.locator("[data-tool-footer]");
+    await expect(footer).toBeVisible();
+    // 1 px is the window's own border.
+    await expect.poll(async () => {
+      const [outer, inner] = [await tool.boundingBox(), await footer.boundingBox()];
+      return outer && inner ? [Math.round(inner.x - outer.x), Math.round(outer.x + outer.width - inner.x - inner.width)] : null;
+    }).toEqual([1, 1]);
+  }
+});

@@ -126,7 +126,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Each tool's main button is bottom right and runs on Enter: Curve fit (Refit once fitted), Find peaks then Fit peaks, Baseline (Estimate then Subtract baseline, saying why when it is off), Statistical tests, Surface fit, Optical gap, Small-angle scattering, Curve measurements and Math extras. Signal processing, RSM analysis and the test chooser put theirs there too.
 - Signal processing and Math extras show Cancel only while running.
 - Peak analyzer: Back, Next, Fit and Add to report are in one footer; the peak table button reads Save to peak table.
-- Distribution, Fit Y by X and Outlier screening show a Live chip: they recalculate as you edit.
+- Distribution, Fit Y by X and Outlier screening have no run button: they say "Updates as you edit" in its place.
 - On small screens, tool windows cascade instead of opening on top of each other.
 
 ### Fixed
