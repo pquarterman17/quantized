@@ -80,6 +80,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°. The parameter table, whose numbers are unchanged, now warns when an angle's draws wrap past ±180°.
 - Surface fit R² read close to 1 for any fit of data with very small z values; recheck R² on such fits.
 - Plane, paraboloid and polynomial surface fits could return wrong coefficients, fitted surface and errors when x or y was far from zero or in very small units.
+- Peak and decay surface fit standard errors were wrong or missing for x, y smaller than about 1e-4.
 
 ### Changed
 

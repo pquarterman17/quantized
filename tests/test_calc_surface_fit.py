@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy.optimize import curve_fit
 
 from quantized.calc.surface_fit import surface_auto_guess, surface_fit
 from quantized.calc.surface_models import get_surface_model
@@ -168,3 +169,21 @@ def test_linear_surface_fit_of_offset_or_small_x(model: str, x0: float, sx: floa
         se = np.sqrt(np.diag(np.linalg.inv(amat.T @ amat)) * (res @ res) / (64 - amat.shape[1]))
         assert out["params"] == pytest.approx(coef * unit, rel=1e-8)
         assert out["errors"] == pytest.approx(se * unit, rel=1e-8)
+
+
+@pytest.mark.parametrize("unit", [1.0, 1e-5, 1e-6])
+def test_peak_errors_do_not_depend_on_the_units_of_x_and_y(unit: float) -> None:
+    """A Gaussian with x, y in metres (~1e-6) had NaN or 10 %-wrong errors."""
+    u, v = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 8)))
+
+    def gauss(uv: tuple[np.ndarray, np.ndarray], a, x0, sx, y0, sy, z0):  # type: ignore[no-untyped-def]
+        x, y = uv
+        return a * np.exp(-((x - x0) ** 2 / (2 * sx**2) + (y - y0) ** 2 / (2 * sy**2))) + z0
+
+    true = np.array([10, 0.45, 0.15, 0.55, 0.2, 1])
+    z = gauss((u, v), *true) + 0.1 * np.random.default_rng(1).normal(size=64)
+    popt, cov = curve_fit(gauss, (u, v), z, p0=true)
+    out = surface_fit(u * unit, v * unit, z, "2D Gaussian")
+    scale = np.array([1, unit, unit, unit, unit, 1])
+    assert out["params"] == pytest.approx(popt * scale, rel=1e-4)
+    assert out["errors"] == pytest.approx(np.sqrt(np.diag(cov)) * scale, rel=1e-2)
