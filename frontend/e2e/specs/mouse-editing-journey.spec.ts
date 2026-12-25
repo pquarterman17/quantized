@@ -207,7 +207,7 @@ test("line/scatter, color, width, errors, scale, limits, legend, and label edits
   // ── Save through the real File menu (same path A3/A4 use) ──────────────
   await page.locator(".qzk-menubar").getByText("Plot", { exact: true }).click();
   await page.getByRole("menuitem", { name: "Templates", exact: true }).hover();
-  await page.getByText("Save figure…", { exact: true }).click();
+  await page.getByText("Save figure", { exact: true }).click();
 
   const saved = await page.evaluate(() =>
     JSON.stringify(

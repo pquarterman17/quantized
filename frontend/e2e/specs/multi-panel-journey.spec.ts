@@ -135,7 +135,7 @@ async function saveFocusedWindowAsFigure(page: Page, plotTitle: string): Promise
   );
   await page.locator(".qzk-menubar").getByText("Plot", { exact: true }).click();
   await page.getByRole("menuitem", { name: "Templates", exact: true }).hover();
-  await page.getByText("Save figure…", { exact: true }).click();
+  await page.getByText("Save figure", { exact: true }).click();
   const figs = await editableFiguresState(page);
   const last = figs.at(-1);
   expect(last, `"Save Editable Figure" stored a document for "${plotTitle}"`).toBeTruthy();

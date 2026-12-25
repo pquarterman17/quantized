@@ -33,10 +33,11 @@ type Placed = { side: "left" | "bottom" | "other"; rotated: boolean } | undefine
 async function screenTitles(page: Page, texts: string[]): Promise<Record<string, Placed>> {
   return page.evaluate((want) => {
     type Op = { op: string; text?: string; x?: number; y?: number; rotated?: boolean };
-    const canvas = document.querySelector(".qzk-stage canvas") as HTMLCanvasElement;
+    const canvas = document.querySelector<HTMLCanvasElement>(".qzk-stage canvas");
+    const over = document.querySelector(".qzk-stage .u-over")?.getBoundingClientRect();
+    if (!canvas || !over) return {}; // not drawn yet: a poll asks again
     const draws = (window as unknown as { __qzDraw: { log: (c: HTMLCanvasElement) => Op[] } }).__qzDraw.log(canvas);
     const c = canvas.getBoundingClientRect();
-    const over = document.querySelector(".qzk-stage .u-over")!.getBoundingClientRect();
     const k = canvas.width / c.width; // device px per CSS px
     const out: Record<string, Placed> = {};
     for (const text of want) {
