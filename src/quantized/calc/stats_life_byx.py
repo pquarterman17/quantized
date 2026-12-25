@@ -28,6 +28,7 @@ the transform list and the Wald intervals.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -35,7 +36,14 @@ from numpy.typing import NDArray
 from scipy import stats as sps
 from scipy.constants import physical_constants
 
-from quantized.calc.life_core import DISTRIBUTIONS, LIFE_DISTS, check_life_data, fit_ml
+from quantized.calc.life_core import (
+    DISTRIBUTIONS,
+    LIFE_DISTS,
+    LifeData,
+    MLFit,
+    check_life_data,
+    fit_ml,
+)
 from quantized.calc.life_predict import predict_quantiles
 from quantized.calc.stats_life import CI_METHOD, DEFAULT_QUANTILES, info_criteria
 
@@ -60,6 +68,23 @@ def transform_stress(x: NDArray[np.float64] | float, kind: str) -> NDArray[np.fl
             raise ValueError("the power (log) transform needs a positive regressor")
         return np.log(v)  # type: ignore[no-any-return]
     return v
+
+
+def _fit_centred(data: LifeData, dist: str, xt: NDArray[np.float64]) -> MLFit:
+    """``mu = b0 + b1 xt``, maximised with ``xt`` standardised (a regressor far
+    from zero, or spread over a large range, does not converge otherwise) and
+    mapped back."""
+    if float(np.ptp(xt)) == 0.0:
+        raise ValueError("the stress levels coincide after the transform: no slope to estimate")
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        mean, sd = float(np.mean(xt)), float(np.std(xt))
+    if not 1e-100 < sd < 1e100:
+        raise ValueError(
+            "the stress values are too large or too small to fit a slope: change their unit"
+        )
+    fit = fit_ml(data, dist, np.column_stack([np.ones(data.n), (xt - mean) / sd]))
+    back = np.array([[1.0, -mean / sd, 0.0], [0.0, 1.0 / sd, 0.0], [0.0, 0.0, 1.0]])
+    return replace(fit, beta=back[:2, :2] @ fit.beta, cov=back @ fit.cov @ back.T)
 
 
 def fit_life_by_x(
@@ -96,8 +121,7 @@ def fit_life_by_x(
         raise ValueError(
             "failures must occur at 2 or more distinct stress levels to estimate the slope"
         )
-    X = np.column_stack([np.ones(data.n), xt])
-    fit = fit_ml(data, distribution, X)
+    fit = _fit_centred(data, distribution, xt)
     zc = float(sps.norm.ppf(1.0 - alpha / 2.0))
     se = [float(v) for v in np.sqrt(np.diag(fit.cov))]
     s = fit.log_sigma

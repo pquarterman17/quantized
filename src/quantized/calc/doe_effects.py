@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy import stats
 
 
@@ -36,6 +37,30 @@ def _term_name(term: Sequence[str]) -> str:
     return "*".join(term)
 
 
+def _check_orthogonal(terms: Sequence[Sequence[str]], c: NDArray[np.float64]) -> None:
+    """Refuse contrasts that are not mutually orthogonal over the used runs.
+
+    A difference of means is the effect of its term only when every other
+    term's column is balanced within its + and - halves; otherwise each
+    "effect" carries part of the others, and Lenth's PSE (which assumes
+    independent, equal-variance contrasts) does not apply.
+    """
+    gram = c.T @ c
+    for i, j in zip(*np.nonzero(np.triu(gram, 1)), strict=True):
+        a, b = _term_name(terms[i]), _term_name(terms[j])
+        if abs(gram[i, j]) == c.shape[0]:
+            raise ValueError(
+                f"terms {a!r} and {b!r} are the same contrast over the runs with a response "
+                "(aliased): their effects cannot be separated"
+            )
+        raise ValueError(
+            f"terms {a!r} and {b!r} are not orthogonal over the runs with a response, so a "
+            "difference of means would mix their effects: fill in (or stop excluding) any "
+            "missing response, drop the partly aliased term, or fit the model by least "
+            "squares (Analyze design)"
+        )
+
+
 def effects(
     factors: Mapping[str, Sequence[float | None]],
     response: Sequence[float | None],
@@ -44,7 +69,9 @@ def effects(
     """Contrast effects for ``terms`` (main effects and crossings of coded
     factor columns) with Lenth's PSE, ME and SME. Fails closed on missing
     structure: fewer than 4 usable runs, a factor that is not two-level, a
-    term column with one sign only, or an unbalanced set of responses."""
+    term column with one sign only, an unbalanced set of responses, or terms
+    whose contrasts are not mutually orthogonal over the runs with a response
+    (an incomplete design, or two aliased terms)."""
     n = len(response)
     for name, col in factors.items():
         if len(col) != n:
@@ -66,8 +93,10 @@ def effects(
     if int(ok.sum()) < 4:
         raise ValueError("need at least 4 runs with a response at the factorial (+-1) settings")
     out = []
+    contrasts = []
     for t in terms:
         col = np.prod([cols[f][ok] for f in t], axis=0)
+        contrasts.append(col)
         plus, minus = col > 0, col < 0
         if not plus.any() or not minus.any():
             raise ValueError(
@@ -80,6 +109,7 @@ def effects(
                 "fill in every factorial run's response"
             )
         out.append(float(y[ok][plus].mean() - y[ok][minus].mean()))
+    _check_orthogonal(terms, np.column_stack(contrasts))
     eff = np.array(out)
     m = len(eff)
     a = np.abs(eff)
