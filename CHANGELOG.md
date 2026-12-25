@@ -96,6 +96,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and ternary figures warn when rows are rescaled from a sum other than 1 or 100.
 - Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
 - On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
+- The Q-Q statistics box on a log axis tested the raw values for normality instead of ln(value). Recheck A-D and p read from those plots.
 
 ### Changed
 

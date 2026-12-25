@@ -4,6 +4,7 @@
 //   * A2, the Anderson-Darling statistic for normality with the mean and SD estimated from the data (Stephens 1974; it equals scipy's);
 //   * p from A*2 = A2 (1 + 0.75/n + 2.25/n^2), D'Agostino & Stephens (1986), Goodness-of-fit techniques, table 4.9, case 3 (as R's nortest::ad.test),
 //     for N >= 8. It is the normality test: against another distribution the box says so rather than print a number.
+//     On a log value axis (the log-normal plot) it tests ln(value) and its lines say "(ln x)".
 
 import { normCdf } from "./axisScales";
 
@@ -54,7 +55,7 @@ export function fmt4(v: number): string {
 }
 
 /** The text lines of `rows` (drawn in the canonical order) for the finite sample `obs` against `dist`. */
-export function qqStatsLines(obs: readonly number[], rows: readonly QQStatRow[], dist: string): string[] {
+export function qqStatsLines(obs: readonly number[], rows: readonly QQStatRow[], dist: string, log = false): string[] {
   const v = obs.filter(Number.isFinite);
   const n = v.length;
   const want = QQ_STAT_ROWS.filter((r) => rows.includes(r));
@@ -71,10 +72,11 @@ export function qqStatsLines(obs: readonly number[], rows: readonly QQStatRow[],
     else if (n < AD_MIN_N) out.push(`A-D, p: need N >= ${AD_MIN_N}`);
     else if (!(sd > 0)) out.push("A-D, p: all values are equal");
     else {
-      const a2 = andersonDarlingA2(v);
+      const a2 = andersonDarlingA2(log ? v.map(Math.log) : v);
       const p = adPValue(a2, n);
-      if (want.includes("ad")) out.push(`A-D = ${fmt4(a2)}`);
-      if (want.includes("p")) out.push(p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`);
+      const of = log ? " (ln x)" : "";
+      if (want.includes("ad")) out.push(`A-D${of} = ${fmt4(a2)}`);
+      if (want.includes("p")) out.push(p < 0.001 ? `p${of} < 0.001` : `p${of} = ${p.toFixed(3)}`);
     }
   }
   return out;

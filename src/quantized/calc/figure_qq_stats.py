@@ -10,6 +10,8 @@ same text, pinned by ``tests/fixtures/wire/stat_qq_box.json``:
   of-fit techniques, table 4.9 (case 3, as in R's ``nortest::ad.test``). It needs ``n >= 8``.
 
 The test is the normality test: for another distribution the box says so instead of a number.
+On a log value axis the plot is the log-normal one, so the test is of ln(value) (lognormality) and
+its lines say ``(ln x)``; the mean, SD and N stay those of the values.
 """
 
 from __future__ import annotations
@@ -62,7 +64,9 @@ def _num(v: float) -> str:
     return np.format_float_positional(float(f"{v:.4g}"), trim="-")
 
 
-def qq_stats_lines(obs: Sequence[float], rows: Sequence[str], dist: str) -> list[str]:
+def qq_stats_lines(
+    obs: Sequence[float], rows: Sequence[str], dist: str, log: bool = False
+) -> list[str]:
     """The text lines of ``rows`` (a subset of ``QQ_STAT_ROWS``, drawn in this order)."""
     v = [float(o) for o in obs if math.isfinite(float(o))]
     n = len(v)
@@ -85,10 +89,11 @@ def qq_stats_lines(obs: Sequence[float], rows: Sequence[str], dist: str) -> list
         elif not sd > 0:
             out.append("A-D, p: all values are equal")
         else:
-            a2 = anderson_darling_a2(v)
+            a2 = anderson_darling_a2([math.log(o) for o in v] if log else v)
             p = ad_p_value(a2, n)
+            of = " (ln x)" if log else ""
             if "ad" in want:
-                out.append(f"A-D = {_num(a2)}")
+                out.append(f"A-D{of} = {_num(a2)}")
             if "p" in want:
-                out.append("p < 0.001" if p < 0.001 else f"p = {p:.3f}")
+                out.append(f"p{of} < 0.001" if p < 0.001 else f"p{of} = {p:.3f}")
     return out
