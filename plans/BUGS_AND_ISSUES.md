@@ -9494,7 +9494,7 @@ have the browser open the file instead of importing it.
 ## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
 
 **Priority:** P2 — a basic comparison task  
-**State:** Fixed on branch `claude/gui-library-rows` (not on main). The plain plot already took a Library drop; the stacked, polar, statistics, map and frozen views of the main graph did not, and now add the data or say why not. Left: a drag started from the Details view, before any Tree drag, gets no message over those views  
+**State:** Fixed on branch `claude/reviewed-gui-library-rows` (not on main). The plain plot already took a Library drop; the stacked, polar, statistics, map and frozen views of the main graph did not, and now add the data or say why not. Left: a drag started from the Details view, before any Tree drag, gets no message over those views  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** Library multi-select context menu; Plot menu; `components/windows/PlotWindowFrame.tsx`, `components/windows/WindowCanvas.tsx`.
