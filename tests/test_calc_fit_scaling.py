@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from quantized.calc.fit_convolve import convolution_fit
+from quantized.calc.fit_convolve import convolution_fit, convolve_model
 from quantized.calc.fit_implicit import fit_ellipse
 from quantized.calc.fit_piecewise import piecewise_fit
 from quantized.calc.fit_quantile import quantile_fit
@@ -161,3 +161,12 @@ def test_geometric_ellipse_is_similarity_equivariant(s: float, off: float) -> No
         assert got[key] / s == pytest.approx(ref[key], rel=1e-5, abs=0.0), key
     assert (got["center_x"] - off) / s == pytest.approx(ref["center_x"], rel=1e-5)
     assert got["angle_deg_se"] == pytest.approx(ref["angle_deg_se"], rel=1e-5)
+
+
+@pytest.mark.parametrize("centre", [5.0, 5.037, 4.9941])
+def test_measured_resolution_does_not_shift_the_peak(centre: float) -> None:
+    x = np.linspace(0.0, 10.0, 101)
+    res = np.exp(-0.5 * ((x - centre) / 0.5) ** 2)
+    out = convolve_model(_gauss, x, [1.0, 4.2, 0.8], resolution=res)
+    # A symmetric profile keeps the peak's centroid wherever its own centre is.
+    assert float((out * x).sum() / out.sum()) == pytest.approx(4.2, abs=5e-5)

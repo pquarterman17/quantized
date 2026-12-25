@@ -76,9 +76,13 @@ def _measured_kernel(x: F64, res: F64, step: float) -> tuple[F64, int]:
     if not rs.sum() > 0:
         raise ValueError("resolution is zero everywhere")
     centroid = float(np.trapezoid(rs * xs, xs) / np.trapezoid(rs, xs))
-    grid = np.arange(xs[0] - centroid, xs[-1] - centroid + step / 2, step)
+    # The centroid (offset 0) must be a grid node, or the whole curve shifts by
+    # the fraction of a step between it and the node taken as the centre.
+    first = math.ceil((xs[0] - centroid) / step - 1e-9)
+    last = math.floor((xs[-1] - centroid) / step + 1e-9)
+    grid = step * np.arange(first, last + 1, dtype=float)
     k = np.interp(grid, xs - centroid, rs, left=0.0, right=0.0)
-    ic = int(round(-grid[0] / step))
+    ic = -first
     return _norm_kernel(k), ic
 
 
