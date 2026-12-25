@@ -6,7 +6,7 @@ import { massInGrams, type MassUnit } from "../../../lib/sampleGeometry";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { analysisSeries, ROW_POLICY } from "../../../lib/analysisInputs";
 import { rowStateIdentity } from "../../../lib/rowstate";
-import type { DataStruct, Dataset } from "../../../lib/types";
+import type { DataStruct } from "../../../lib/types";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
@@ -20,6 +20,7 @@ import {
   responseBasis,
   type CurieWeissBasisChoice,
 } from "./curieWeissData";
+import { finiteRange, scatter, swappedSide, yErrorRoles } from "./curieWeissSeries";
 import {
   currentRequestDataset,
   requestView,
@@ -63,50 +64,6 @@ const EMPTY: FitReadout = {
   warning: null, notes: null, error: null, run: null,
 };
 
-function finiteRange(values: readonly number[]): [number, number] {
-  let lo = Number.POSITIVE_INFINITY;
-  let hi = Number.NEGATIVE_INFINITY;
-  const top = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
-  for (const value of values) {
-    if (!Number.isFinite(value)) continue;
-    lo = Math.min(lo, value);
-    hi = Math.max(hi, value);
-    if (value >= top[2]) [top[0], top[1], top[2]] = [top[1], top[2], value];
-    else if (value >= top[1]) [top[0], top[1]] = [top[1], value];
-    else if (value > top[0]) top[0] = value;
-  }
-  if (!Number.isFinite(lo)) return [0, 0];
-  // Curie--Weiss behaviour is normally assessed in the high-temperature
-  // paramagnetic regime. Start with the upper 40% of the measured span, while
-  // keeping both endpoints explicit and editable rather than silently using
-  // the legacy backend's auto-range fallback.
-  const highTemperatureStart = lo + 0.6 * (hi - lo);
-  // A tiny worksheet still starts with the minimum three candidate rows
-  // visible to the backend, rather than immediately failing its n>=3 guard.
-  return [Math.min(highTemperatureStart, top[0]), hi];
-}
-
-function swappedSide(side: ErrorBinding["side"]): ErrorBinding["side"] {
-  // d(1/chi)/dchi is negative: upper chi uncertainty is lower inverse-chi.
-  return side === "+" ? "-" : side === "-" ? "+" : "both";
-}
-
-function scatter(values: readonly (number | null)[], keep: readonly number[], n: number): number[] {
-  if (values.length !== keep.length) {
-    throw new Error(`backend returned ${values.length} rows for ${keep.length} sent — cannot align the fit`);
-  }
-  const out = new Array<number>(n).fill(Number.NaN);
-  for (let index = 0; index < keep.length; index++) out[keep[index]] = values[index] ?? Number.NaN;
-  return out;
-}
-
-function yErrorRoles(dataset: Dataset, yKey: number): ErrorBinding[] {
-  return (dataset.errorRoles ?? []).filter((role) =>
-    role.axis === "y" && role.target === yKey && role.channel >= 0 &&
-    role.channel < dataset.data.labels.length,
-  );
-}
-
 export function useCurieWeiss() {
   const active = useActiveDataset();
   const xKey = useApp((state) => state.xKey);
@@ -145,6 +102,7 @@ export function useCurieWeiss() {
     },
     [active, xKey, yKeys, seriesOrder],
   );
+  const [rangeLo, rangeHi] = sourceRange;
   const holdSeedRef = useRef(holdSeed);
   holdSeedRef.current = holdSeed;
   // What the file's header states (sample mass, molar mass, the field reading): defaults the user can overwrite.
@@ -153,24 +111,51 @@ export function useCurieWeiss() {
     [active, yKey],
   );
   const headerKey = JSON.stringify(header);
-  const lastSheet = useRef<string | null>(null);
+  // A reopen starts on its recorded sheet: a later channel change there must not reset the restored masses.
+  const lastSheet = useRef<string | null>(seed ? (active?.id ?? null) : null);
   const sampleMassRef = useRef(sampleMass);
   sampleMassRef.current = sampleMass;
   const molarMassRef = useRef(molarMass);
   molarMassRef.current = molarMass;
+  // Typed inputs belong to their worksheet; a fit's output answers for its source.
+  const fitOf = active?.data.metadata?.curie_weiss_fit as { source_dataset_id?: string } | undefined;
+  const sampleKey = fitOf?.source_dataset_id ?? active?.id ?? "";
+  const typed = useRef(new Map<string, { sample?: [number, MassUnit]; molar?: number }>());
+  const remember = (patch: { sample?: [number, MassUnit]; molar?: number }): void => {
+    typed.current.set(sampleKey, { ...typed.current.get(sampleKey), ...patch });
+  };
+  // A typed range also belongs to the temperatures it was typed over: another X column or new data drops it.
+  const rangeKey = JSON.stringify([sampleKey, active ? magColumns(active, xKey, yKeys, seriesOrder).xKey : null, rangeLo, rangeHi]);
+  const typedRange = useRef(new Map<string, { fitMin?: number; fitMax?: number }>());
+  const rememberRange = (patch: { fitMin?: number; fitMax?: number }): void => {
+    typedRange.current.set(rangeKey, { ...typedRange.current.get(rangeKey), ...patch });
+  };
+  useEffect(() => {
+    // A reopen's recorded range, not the default, until the source or plot changes.
+    if (holdSeedRef.current()) return;
+    setFitMin(typedRange.current.get(rangeKey)?.fitMin ?? rangeLo);
+    setFitMax(typedRange.current.get(rangeKey)?.fitMax ?? rangeHi);
+    // By value: a row-state or name change keeps a typed range.
+  }, [active?.id, xKey, yKey, rangeLo, rangeHi, rangeKey]);
   useEffect(() => {
     // A reopen's recorded range and field column, not the defaults, until the source or plot changes.
     if (holdSeedRef.current()) return;
-    setFitMin(sourceRange[0]);
-    setFitMax(sourceRange[1]);
     setFieldKeyState(header?.fieldIndex ?? null);
-    // A new worksheet takes its header's masses; on the same one a value the user typed stays.
+    // A new worksheet takes what was typed for it, else its header's masses, else nothing (never another file's).
     const fresh = lastSheet.current !== (active?.id ?? null);
     lastSheet.current = active?.id ?? null;
-    if (header?.massMg != null && (fresh || sampleMassRef.current <= 0)) { setSampleMass(header.massMg); setMassUnit("mg"); }
-    if (header?.molarMass != null && (fresh || molarMassRef.current <= 0)) setMolarMass(header.molarMass);
+    const own = typed.current.get(sampleKey);
+    if (fresh) {
+      const [mass, unit] = own?.sample ?? [header?.massMg ?? 0, "mg" as const];
+      setSampleMass(mass);
+      setMassUnit(unit);
+      setMolarMass(own?.molar ?? header?.molarMass ?? 0);
+    } else {
+      if (header?.massMg != null && sampleMassRef.current <= 0) { setSampleMass(header.massMg); setMassUnit("mg"); }
+      if (header?.molarMass != null && molarMassRef.current <= 0) setMolarMass(header.molarMass);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `header` is carried by `headerKey`
-  }, [active?.id, xKey, yKey, sourceRange, headerKey]);
+  }, [active?.id, xKey, yKey, headerKey]);
 
   const fields = active ? fieldColumns(active.data, yKey, (active.errorRoles ?? []).map((r) => r.channel)) : [];
   // A recorded applied-field column that is gone is not swapped for another one.
@@ -214,6 +199,7 @@ export function useCurieWeiss() {
     busyRef.current = true;
     const request = requestView(active.id, xKey, yKeys, seriesOrder);
     const runParams = { ...paramsRef.current };
+    remember({ sample: [sampleMass, massUnit], molar: molarMass }); // a reopened record's values too
     const owners = [request.sourceId];
     setBusy(true);
     setReadout(EMPTY);
@@ -459,8 +445,14 @@ export function useCurieWeiss() {
   return {
     active, yKey, fields, selectedField, fieldKey, setFieldKey,
     basisChoice, setBasisChoice, basis: basis as CurieWeissResponseBasis | null,
-    sampleMass, setSampleMass, massUnit, setMassUnit, molarMass, setMolarMass,
-    fitMin, setFitMin, fitMax, setFitMax, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
+    sampleMass,
+    setSampleMass: (v: number) => { remember({ sample: [v, massUnit] }); setSampleMass(v); },
+    massUnit,
+    setMassUnit: (u: MassUnit) => { remember({ sample: [sampleMass, u] }); setMassUnit(u); },
+    molarMass,
+    setMolarMass: (v: number) => { remember({ molar: v }); setMolarMass(v); },
+    fitMin, setFitMin: (v: number) => { rememberRange({ fitMin: v }); setFitMin(v); },
+    fitMax, setFitMax: (v: number) => { rememberRange({ fitMax: v }); setFitMax(v); }, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
     theta: visible.theta, curie: visible.curie, moment: visible.moment,
     r2: visible.r2, nFit: visible.nFit, thetaErr: visible.thetaErr, curieErr: visible.curieErr, chi0: visible.chi0,
     reportSource: visible.run && visible.theta != null && !stale ? (): WindowReportSource => curieWeissReportSource(

@@ -16,7 +16,7 @@ let w: OtherWin;
 let off: () => void;
 
 beforeEach(() => {
-  w = new JSDOM("<!doctype html><body><button id=plot>plot</button><input id=field></body>").window as unknown as OtherWin;
+  w = new JSDOM("<!doctype html><body><div id=plot tabindex=0>plot</div><input id=field></body>").window as unknown as OtherWin;
   off = trackDocument(w.document);
   useApp.setState({ datasets: [ds("d1"), ds("d2")], activeId: "d1", selectedIds: ["d1"], confirmRemove: false, plotTool: "pointer", annotations: [], shapes: [], selectedAnnotationId: null, selectedShapeId: null });
   renderHook(() => useGlobalShortcuts());

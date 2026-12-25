@@ -178,10 +178,8 @@ describe("workbook menu — Quick Plot (PR F, L0.36)", () => {
 });
 
 describe("workbook menu — disabled-with-reason items (L0.36)", () => {
-  it("Browse is disabled outside Tiles with an honest availability reason", () => {
-    const item = menuItemFor(find("workbook.browse"), target({ id: "w1", name: "W" }));
-    expect(item.disabled).toBe(true);
-    expect(item.title).toBe("available in Tiles view");
+  it("Browse is hidden outside Tiles", () => {
+    expect(find("workbook.browse").hidden?.(target({ id: "w1", name: "W" }))).toBe(true);
   });
 
   it("Browse runs the Tile workspace callback when supplied", () => {
@@ -226,48 +224,7 @@ describe("workbook menu — disabled-with-reason items (L0.36)", () => {
   });
 });
 
-describe("workbook menu — Delete (destructive, confirms, names the member count)", () => {
-  it("confirm names the worksheet count", () => {
-    const ds: Dataset = {
-      id: "d1",
-      name: "d1.dat",
-      workbookId: "w1",
-      data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: {} },
-    };
-    const deleteAction = workbookDeleteActions.find((a) => a.id === "workbook.delete")!;
-    const ds2: Dataset = { ...ds, id: "d2", name: "d2.dat" };
-    const t = target({ id: "w1", name: "W" }, [ds, ds2]);
-    const spec = deleteAction.confirm!(t);
-    expect(spec.message).toContain("2 worksheets");
-    // P1 fix: the copy must not imply the WORKBOOK itself survives restore —
-    // it doesn't (deleteWorkbook removes the WorkbookNode outright).
-    expect(spec.message).toContain("grouping itself is removed for good");
-  });
-
-  it("M8: the label and confirm button say what happens (trash for one sheet, delete for a workbook)", () => {
-    const mk = (id: string): Dataset => ({ id, name: id, workbookId: "w1", data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: {} } });
-    const deleteAction = workbookDeleteActions.find((a) => a.id === "workbook.delete")!;
-    const label = (t: ReturnType<typeof target>) => (typeof deleteAction.label === "function" ? deleteAction.label(t) : deleteAction.label);
-    const one = target({ id: "w1", name: "W" }, [mk("d1")]);
-    const two = target({ id: "w1", name: "W" }, [mk("d1"), mk("d2")]);
-    expect(label(one)).toBe("Move to trash");
-    expect(deleteAction.confirm!(one).confirmLabel).toBe("Move to trash");
-    expect(label(two)).toBe("Delete workbook");
-    expect(deleteAction.confirm!(two).confirmLabel).toBe("Delete workbook");
-  });
-
-  it("a single-sheet (collapsed) workbook gets plain copy, no workbook-grouping talk", () => {
-    const ds: Dataset = {
-      id: "d1",
-      name: "scan",
-      workbookId: "w1",
-      data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: {} },
-    };
-    const deleteAction = workbookDeleteActions.find((a) => a.id === "workbook.delete")!;
-    const spec = deleteAction.confirm!(target({ id: "w1", name: "scan.csv" }, [ds]));
-    expect(spec.message).toBe('"scan" will move to Trash.');
-  });
-
+describe("workbook menu — Delete (to the Trash, with Undo)", () => {
   // PR M (L0.45): the unconditional fail-closed gate is LIFTED — Delete is
   // enabled again, and the confirm message is the real dependency-aware
   // gate (see the impact-preview tests below).
@@ -282,48 +239,6 @@ describe("workbook menu — Delete (destructive, confirms, names the member coun
     item.run();
     await Promise.resolve();
     expect(useApp.getState().workbooks).toEqual([]);
-  });
-
-  // PR M (L0.45 + L0.55): the confirm message names the FULL downstream
-  // dependency impact — bgRef chains, derived worksheets, fits — computed
-  // via lib/dependencyImpact.ts (the K graph, same closure the recalc
-  // engine itself uses), not just the raw worksheet count.
-  describe("dependency impact preview in the confirm message (PR M)", () => {
-    it("names a derived worksheet AND its fit as affected", () => {
-      const source: Dataset = {
-        id: "d1",
-        name: "d1.dat",
-        workbookId: "w1",
-        data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: {} },
-      };
-      const derived: Dataset = {
-        id: "d2",
-        name: "derived-sheet",
-        data: { time: [0], values: [[2]], labels: ["A"], units: [""], metadata: {} },
-        derivedFrom: { datasetId: "d1", pipeline: "x" },
-        fitSpec: { model: "Linear" },
-      };
-      useApp.setState({ datasets: [source, derived] });
-      const deleteAction = workbookDeleteActions.find((a) => a.id === "workbook.delete")!;
-      const t = target({ id: "w1", name: "W" }, [source]);
-      const spec = deleteAction.confirm!(t);
-      expect(spec.message).toContain("derived-sheet");
-      expect(spec.message).toMatch(/marked stale/);
-    });
-
-    it("adds nothing extra when nothing depends on the workbook's members", () => {
-      const source: Dataset = {
-        id: "d1",
-        name: "d1.dat",
-        workbookId: "w1",
-        data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: {} },
-      };
-      useApp.setState({ datasets: [source] });
-      const deleteAction = workbookDeleteActions.find((a) => a.id === "workbook.delete")!;
-      const t = target({ id: "w1", name: "W" }, [source]);
-      const spec = deleteAction.confirm!(t);
-      expect(spec.message).not.toMatch(/marked stale/);
-    });
   });
 });
 

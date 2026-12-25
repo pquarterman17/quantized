@@ -271,7 +271,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
       // background, painting over the `--axes-bg` the CSS class supplies.
       style={winBg && winBg !== "theme" ? { background: axesBg } : undefined}
       onContextMenu={onStageContextMenu}
-      onAxisDrop={onAxisDrop}
+      onAxisDrop={onAxisDrop} axisPlots={plotRef}
     >
       <PlotViewport
         plotRef={plotRef}
