@@ -15,6 +15,7 @@ import { multiYLayerGroup } from "../lib/originMultiYLayers";
 import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs, otherHalf } from "../lib/originPanelPairs";
+import { tooManyAxesNotice } from "../lib/originLeftOutLayers";
 import { isMapLayer } from "../lib/originSpatialPanels";
 import { refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
@@ -177,7 +178,7 @@ export function applySpatialPanels(
   const pool = [...get().datasets.filter((d) => !stagedIds.has(d.id)), ...staged];
   const spatialResult = libs.resolveSpatialPanels(family, pool);
   if (!spatialResult) return false;
-  const { panels: placedAll, layout, droppedOverlays } = spatialResult;
+  const { panels: placedAll, layout, droppedOverlays, dropped } = spatialResult;
   // a legend Origin places outside its frame, under a layer that stands over that frame, is left out (lib/originLegendCovered)
   const covered = coveredLegendPanels(placedAll, new Map(family.map((e) => [e.id, e.figure] as const)));
   const placed = covered.size ? placedAll.map((p, i) => (covered.has(i) ? { ...p, showLegend: false } : p)) : placedAll;
@@ -230,7 +231,7 @@ export function applySpatialPanels(
   });
   recordPageShown(get().focusedWindowId, family[0].id, get().activeId);
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
-  for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");
+  for (const msg of libs.spatialApplyNotices(layout, placed.length, tooManyAxesNotice(figName, dropped))) toast(msg, "info");
   // a statistics panel draws its own axes: a line across its plot is missing there (one on the frame's edge is not)
   const across = new Set(family.filter((e) => e.figure.ref_lines?.some((ln) => !ln.edge)).map((e) => e.id));
   const statLines = placed.filter((p) => p.stat && p.sourceFigureIds?.some((fid) => across.has(fid))).length;

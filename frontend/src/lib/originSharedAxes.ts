@@ -18,7 +18,7 @@ type Loose = OriginFigure & { axes_exchanged?: boolean; stack_percent?: boolean;
 /** What a layer may carry and still join another: axis state (equal, or taken from the layer that draws the axis), lists that
  *  are appended, and facts about the page. */
 const JOINS = new Set([
-  "name", "layer", "frame", "page", "n_curves", "source_hint", "fidelity", "saved_preview", "axes_exchanged", "element_scale",
+  "name", "layer", "layers_not_read", "map_plot_not_decoded", "frame", "page", "n_curves", "source_hint", "fidelity", "saved_preview", "axes_exchanged", "element_scale",
   "x_from", "x_to", "x_log", "y_from", "y_to", "y_log", "x_step", "y_step", "x_scale_type", "y_scale_type", "axis_scale_not_drawn",
   "scale_marks_not_drawn", "x_title", "y_title", "y2_title", "x_title_hidden", "y_title_hidden", "y2_title_hidden", "x_title_auto",
   "y_title_auto", "y2_title_auto", "text_pt", "axis_sides", "tick_sides", "tick_marks", "tick_decimals", "tick_label_divide", "minor_ticks",
@@ -106,6 +106,7 @@ function joined(parts: Loose[]): OriginFigure {
     ...axesOf(parts),
     ...legendOf(parts),
     layer: host.layer,
+    layers_joined: parts.map((p) => p.layer ?? 1),
     frame: host.frame,
     n_curves: parts.reduce((n, p) => n + p.n_curves, 0),
     curves: all((p) => p.curves),

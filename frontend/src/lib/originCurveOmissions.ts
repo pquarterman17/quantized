@@ -46,6 +46,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   column_id_unresolved: () => "its data is in the file but belongs to no workbook column the project records (a fit curve or other analysis result), so it is not bound",
   loose_dataset: (r) => `${r} is a dataset no workbook owns (Origin lists it as [??]); loose data is not imported as a book`,
   // no longer written by the importer (F-1040 `.opj`, F-1068 `.opju` draw the sticks); kept for notes in older saved sessions
+  function_not_read: (r) => `it is a function plot (y = ${r}) that this app does not read as Origin does`,
   drop_lines_not_drawn: () => "Origin draws it as vertical drop lines (sticks) only, with no line or symbol of its own; drop lines are not drawn here",
   no_line_no_symbol: () => "it has no line and no symbol, so Origin draws nothing for it",
   data_not_saved: (r) => `${r} is linked to an external file (Origin Data Connector) and its data was not saved in the project`,
@@ -57,7 +58,7 @@ const WHY: Record<string, (recorded: string) => string> = {
 export function omittedCurveLines(figure: OriginFigure): string[] {
   return ((figure.curve_sheet_omitted ?? []) as OriginCurveSheetOmission[]).filter((o) => !(figure.stat_layer && o.reason === "stat_layer_in_multi_layer_page")).map((o) => { // a violin panel draws that one
     const why = WHY[o.reason]?.(o.recorded) ?? o.reason.replaceAll("_", " ");
-    const who = o.book ? `${o.book} column ${o.y}${o.x ? ` (X ${o.x})` : ""}` : "A graph";
+    const who = o.book ? `${o.book} column ${o.y}${o.x ? ` (X ${o.x})` : ""}` : o.y || "A graph";
     return `${who}: ${why}`;
   });
 }

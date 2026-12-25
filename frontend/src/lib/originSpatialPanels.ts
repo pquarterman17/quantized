@@ -351,6 +351,8 @@ export function resolveSpatialPanels(
    *  layer fit. Provenance for these still lands in the merged panel's
    *  `sourceFigureIds`. */
   droppedOverlays: number;
+  /** Those layers, to be named (lib/originLeftOutLayers). */
+  dropped: OriginFigure[];
 } | null {
   const all = resolveFigurePanels(family, datasets);
   if (!all) return null;
@@ -358,7 +360,7 @@ export function resolveSpatialPanels(
   const { family: kept, resolved } = foldEmptyOverlays(family, all);
   family = kept;
   const groups = coincidentOverlayGroups(family);
-  let droppedOverlays = 0;
+  const gone: OriginFigure[] = [];
   const reducedIndices: number[] = [];
   const reducedPanels: Omit<SpatialPanel, "row" | "col">[] = [];
   for (const { indices } of groups) {
@@ -375,7 +377,7 @@ export function resolveSpatialPanels(
       reducedPanels.push(merged);
       continue;
     }
-    droppedOverlays += dropped.length;
+    gone.push(...dropped.map((i) => family[i].figure));
     reducedPanels.push({
       ...merged,
       sourceFigureIds: [...(merged.sourceFigureIds ?? []), ...dropped.map((i) => family[i].id)],
@@ -424,7 +426,7 @@ export function resolveSpatialPanels(
   // the ordinal fallback there is no layout to keep, so the caller's
   // single-layer apply stands, as before.
   if (layoutKind === "ordinal" && panels.some((p) => p.emptyNote)) return null;
-  return { panels, spatial: layout.spatial, layout: layoutKind, droppedOverlays };
+  return { panels, spatial: layout.spatial, layout: layoutKind, droppedOverlays: gone.length, dropped: gone };
 }
 
 /** An EMPTY layer (`emptyNote`) drawn in the SAME frame as a layer that
@@ -456,25 +458,20 @@ function foldEmptyOverlays(
 /** Info-toast wording for `applyOriginFigure`'s spatial branch (#54
  *  residual) — one line per condition the apply couldn't render exactly as
  *  decoded: the ordinal fallback (page geometry not decoded, unchanged
- *  wording) and/or coincident overlay layers a native 2-axis panel couldn't
- *  also carry (`resolveSpatialPanels`'s `droppedOverlays`) — pointing the
- *  user at the figure's saved preview/Graph Builder fallback for those.
+ *  wording) and/or `leftOut`, the line that names the coincident layers a
+ *  2-axis panel can't also carry (`lib/originLeftOutLayers.tooManyAxesNotice`).
  *  Both can fire together; `[]` means the apply rendered cleanly. Pulled out
  *  of `useApp.applyOriginFigure` so the store's per-condition toast wiring
  *  stays a one-line loop (store-size ratchet). */
 export function spatialApplyNotices(
   layout: "tiled" | "page" | "ordinal",
   panelCount: number,
-  droppedOverlays: number,
+  leftOut: string | null,
 ): string[] {
   const out: string[] = [];
   if (layout === "ordinal") {
     out.push(`applied ${panelCount} panels stacked in layer order — page geometry not decoded`);
   }
-  if (droppedOverlays > 0) {
-    out.push(
-      `${droppedOverlays} overlay layer(s) exceed the 2-axis native renderer — open the figure's saved preview for the original`,
-    );
-  }
+  if (leftOut) out.push(leftOut);
   return out;
 }

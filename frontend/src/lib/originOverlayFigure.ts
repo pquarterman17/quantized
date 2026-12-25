@@ -29,9 +29,10 @@ import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
 import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
 import { excludedOverlayRows, windowOverlay } from "./originOverlayWindow";
 import { hasRowNumbers, rowNumberView } from "./originRowNumbers";
+import { functionSheet } from "./originFunctionPlot";
 import { needsOwnColumns, plotsXColumn, withXAsColumn } from "./originXAsY";
 import type { AxisFormat, TopAxis } from "./axisFormat";
-import type { Dataset, DataStruct, OriginFigure, SeriesStyle } from "./types";
+import type { Dataset, DataStruct, OriginCurve, OriginFigure, SeriesStyle } from "./types";
 
 /** Construct regenerated overlay geometry without carrying row/column-dependent
  * state from the previous derivation. User organization and annotations are
@@ -146,7 +147,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
   // itself). Same "book:channel" resolution the main loop below repeats to
   // build each Bound entry; kept as a light separate pass for that reason.
   const curveNames: (string | undefined)[] = (figure.curves ?? []).map((c) => {
-    const ds = books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
+    const ds = functionSheet(c) ?? books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
     if (!ds) return undefined;
     const yCh = channelOf((ds.data.metadata ?? {}) as Record<string, unknown>, c.y);
     // Comment-first (curveDisplayName): Origin's %(n) auto text substitutes
@@ -161,14 +162,14 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
   // curveIdx tracks this curve's position among ALL of figure.curves (even
   // ones skipped below for an unresolved book/channel) — the SAME "\l(n)"
   // numbering Origin's legend uses across the whole layer, not per-book.
-  const bookOf = (c: { book: string }) =>
-    books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
+  const bookOf = (c: OriginCurve) =>
+    functionSheet(c) ?? books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
   // A recorded TEXT X (category positions 1..N, `textXLetter`) holds only when
   // EVERY curve of the layer sits on one with the SAME cells: across books, a
   // text-X curve beside a numeric-X one (or two books' differing text columns
   // under one letter) is not one axis, so its text curves are left out
   // (no channel -> dropped below), never drawn at positions on a guess.
-  const textKey = (c: { book: string; x?: string }): string | null => {
+  const textKey = (c: OriginCurve): string | null => {
     const d = bookOf(c);
     return d && c.x && textXLetter(figure, d) === c.x ? JSON.stringify(textColumnLabels(d.data, c.x)) : null;
   };
@@ -204,7 +205,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       xCh,
       ...(xText ? { xText } : {}),
       yCh,
-      label: `${bookKey(c.book, ds)}: ${label}`,
+      label: c.function ? label : `${bookKey(c.book, ds)}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
       style: withOriginPage(originCurveSeriesStyle(c, figure), figure), // Origin's page rides with the sizes (F-530)
       designation: cd && !plotsXColumn(book!, c) ? String(cd[c.y] ?? "Y") : "Y", // a plotted X column is a curve here

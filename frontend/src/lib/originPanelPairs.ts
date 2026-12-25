@@ -7,6 +7,7 @@
 
 import type { SpatialPanel } from "./multipanel";
 import { figureLayerFamily, type OriginFigureEntry } from "./originFigures";
+import { layerName } from "./originLeftOutLayers";
 import { overlayDoubleYPair, overlayY2Columns } from "./originOverlayFigure";
 import { framesCoincide } from "./originPanels";
 import type { DataStruct, OriginFigure } from "./types";
@@ -79,7 +80,7 @@ export function coveredLayerNotice(panels: readonly { sourceFigureIds?: string[]
   const figs = panels.map((p) => family.find((e) => e.id === p.sourceFigureIds?.[0])?.figure);
   const under = figs.flatMap((low, i) => {
     const over = figs.slice(i + 1).filter((up) => low?.frame && up?.frame && framesCoincide(low.frame, up.frame)).at(-1);
-    return over ? [`layer ${over.layer ?? 1} covers layer ${low!.layer ?? 1}`] : [];
+    return over ? [`${layerName(over)} ${over.layers_joined ? "cover" : "covers"} ${layerName(low!)}`] : [];
   });
   return under.length ? `${figs[0]?.name || "this page"}: ${under.join(", ")}.` : null;
 }

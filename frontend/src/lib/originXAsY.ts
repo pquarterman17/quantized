@@ -17,12 +17,15 @@ export function plotsXColumn(book: Dataset, curve: { x?: string; y: string; xRec
     !(book.data.metadata?.origin_column_names as string[] | undefined)?.includes(curve.y);
 }
 
-/** Must `figures` be drawn through the overlay for one of the two reasons above? */
+/** Must `figures` be drawn through the overlay for one of the two reasons above, or for a function plot? */
 export function needsOwnColumns(books: Dataset[], ...figures: (OriginFigure | undefined)[]): boolean {
   return figures.some((fig) => {
     const seen = new Set<string>();
     return (fig?.curves ?? []).some((c) => {
+      if (c.function) return true; // no book holds its points (F-1667)
       const book = books.find((d) => String(d.data.metadata?.origin_book ?? "") === c.book);
+      const letters = (book?.data.metadata?.origin_column_names as string[] | undefined) ?? [];
+      if (c.x && book && c.x !== xLetterOf(book) && !letters.includes(c.x)) return false; // its X did not import: not drawn at all
       const key = `${c.book}|${c.y}`;
       const again = seen.has(key);
       seen.add(key);
@@ -50,6 +53,7 @@ export function withXAsColumn(book: Dataset): Dataset {
         units: [...data.units, String(meta.x_column_unit ?? "")],
         metadata: {
           ...meta,
+          x_column_name: "", // here the letter names the value column: a curve of this view has its own X
           origin_column_names: [...((meta.origin_column_names as string[] | undefined) ?? []), letter],
           ...(Array.isArray(meta.origin_column_labels) ? { origin_column_labels: [...meta.origin_column_labels, label] } : {}),
         },
