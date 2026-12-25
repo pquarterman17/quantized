@@ -82,6 +82,13 @@ def test_offset_28_two_is_a_filled_band() -> None:
     assert error_link(_record(band=2)) == (7, 3, "y", True)
 
 
+def test_bit_0x40_with_both_ways_is_the_same_symmetric_bar() -> None:
+    """F-1673: Origin draws the 8 such plots of the corpus at the curve -+ the column."""
+    assert error_link(_record(flags=0x43)) == (7, 3, "y", False)
+    for unseen in (0x40, 0x41, 0x42, 0x53):
+        assert error_link(_record(flags=unseen)) is None  # NEG
+
+
 def test_bit_0x10_of_offset_23_is_an_x_error_plot() -> None:
     assert error_link(_record(kind=_X_ERR, flags=0x13)) == (7, 3, "x", False)
     # byte 76 0xe7 with the X bit: Origin reads plot 233 (X error), not 231
