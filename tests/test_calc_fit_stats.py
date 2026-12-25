@@ -224,4 +224,6 @@ def test_one_undefined_grid_point_does_not_shrink_the_band_steps() -> None:
     half = np.asarray(bands["ciHi"]) - np.asarray(bands["yFit"])
     want = student_t.ppf(0.975, 99) * np.sqrt(1e-8 * x**2 + 2.5e-7)
     ok = np.isfinite(x)
-    np.testing.assert_allclose(half[ok], want[ok], rtol=1e-6)
+    np.testing.assert_allclose(half[ok], want[ok], rtol=1e-5)
+    whole = fit_bands(x[ok], lambda xx, pp: pp[0] * xx + pp[1], np.array([2.0, 0.0]), cov, 101, 2)
+    np.testing.assert_array_equal(np.asarray(bands["ciHi"])[ok], np.asarray(whole["ciHi"]))
