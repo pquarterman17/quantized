@@ -180,3 +180,10 @@ def test_surface_net_of_a_very_skewed_cell() -> None:
     assert r["u"] == pytest.approx(np.hypot(*u))
     assert r["v"] == pytest.approx(np.hypot(*second))
     assert r["area"] == pytest.approx(10.0 * np.sin(g))
+
+
+@pytest.mark.parametrize("c", [190.0, 200.0, 1000.0])
+def test_surface_net_of_a_long_c_axis_cell(c: float) -> None:
+    """An orthogonal 3 x 3 x c cell: the (100) net is the 3 x c rectangle."""
+    r = surface_net(3.0, (1, 0, 0), b=3.0, c=c)
+    assert (r["u"], r["v"], r["gamma"]) == pytest.approx((3.0, c, 90.0))
