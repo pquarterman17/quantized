@@ -3,11 +3,14 @@
 // askParams (Move/Tag's prompts) and the CSV exporter are mocked exactly like
 // folderOps.test.ts — these ops are the SAME primitives it already covers.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MultiSelectBar from "./MultiSelectBar";
 import { exportConsolidated } from "../../lib/api";
+import { datasetCombineSeparateActions } from "../../lib/combineSeparateActions";
+import { resolveLabel } from "../../lib/contextActions";
+import { datasetActions } from "../../lib/datasetContextActions";
 import type { Dataset, DataStruct, FolderNode } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { useToasts } from "../../store/toasts";
@@ -49,11 +52,11 @@ describe("MultiSelectBar visibility", () => {
 });
 
 describe("MultiSelectBar actions dispatch the existing bulk operations", () => {
-  // UX8-C: Plot is "Overlay in one plot" -- a live graph with a legend, not
+  // UX8-C: this is "Overlay in one plot" -- a live graph with a legend, not
   // the legend-less composite panel window it used to open.
-  it("Plot lands ONE live graph over the selection: legend by file stem, unit on the Y title", async () => {
+  it("Overlay lands ONE live graph over the selection: legend by file stem, unit on the Y title", async () => {
     render(<MultiSelectBar />);
-    fireEvent.click(screen.getByText("Plot"));
+    fireEvent.click(screen.getByText("Overlay"));
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(4));
     const s = useApp.getState();
     const graph = s.datasets.find((d) => d.linkedCurves)!;
@@ -77,9 +80,6 @@ describe("MultiSelectBar actions dispatch the existing bulk operations", () => {
     expect(useApp.getState().datasets.find((d) => d.id === "c")!.folderId).toBeUndefined();
   });
 
-  it("Move to top level clears folderId", async () => {
-    useApp.setState({ datasets: [{ ...ds("a"), folderId: "grp" }, { ...ds("b"), folderId: "grp" }, ds("c")] });
-    vi.mocked(askParams).mockResolvedValue({ folder: "(top level)" });
   it("Move takes the workbooks along, so the rows really move, as one undo step", async () => {
     const book = (id: string, workbookId: string): Dataset => ({ ...ds(id), workbookId });
     useApp.setState({
@@ -108,6 +108,9 @@ describe("MultiSelectBar actions dispatch the existing bulk operations", () => {
     expect(vi.mocked(askParams).mock.calls[0]![1]).toEqual([expect.objectContaining({ options: ["(top level)", "Grp", "Grp › Runs", "Grp (2)"] })]);
   });
 
+  it("Move to top level clears folderId", async () => {
+    useApp.setState({ datasets: [{ ...ds("a"), folderId: "grp" }, { ...ds("b"), folderId: "grp" }, ds("c")] });
+    vi.mocked(askParams).mockResolvedValue({ folder: "(top level)" });
     render(<MultiSelectBar />);
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => {
@@ -183,10 +186,34 @@ describe("MultiSelectBar actions dispatch the existing bulk operations", () => {
     }, expect.any(AbortSignal));
   });
 
+  it("takes each command's name and on/off rule from the row menu's registry", () => {
+    render(<MultiSelectBar />);
+    const target = { dataset: ds("a"), active: false, selected: true, selectedIds: ["a", "b"], canMoveUp: false, canMoveDown: false, onRename: () => {}, onAddTag: () => {} };
+    const named = (id: string) => resolveLabel(datasetActions.concat(datasetCombineSeparateActions).find((a) => a.id === id)!, target);
+    expect(screen.getByRole("group", { name: "Selected rows" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Overlay" })).toHaveAttribute("title", named("dataset.plotSelectedTogether"));
+    expect(screen.getByRole("button", { name: "Combine into workbook" })).toHaveAttribute("title", named("dataset.combine"));
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute("title", named("dataset.removeSelected"));
+    expect(screen.getByRole("button", { name: "Add to graph" })).toHaveAttribute("title", "Add 2 to current graph");
+    // No graph: the row menu greys "Add to current graph" with a reason, and so does the bar, at once.
+    act(() => useApp.setState({ activeId: null, focusedWindowId: null }));
+    const add = screen.getByRole("button", { name: "Add to graph" });
+    expect(add).toHaveAttribute("aria-disabled", "true");
+    expect(add).toHaveAccessibleDescription(/No graph is open/);
+  });
+
   it("Clear empties the multi-selection", () => {
     render(<MultiSelectBar />);
     fireEvent.click(screen.getByText("Clear"));
     expect(useApp.getState().selectedIds).toEqual([]);
+  });
+
+  it("Clear hands the keyboard focus to the list's current row", () => {
+    render(<aside className="qzk-library"><div role="treeitem" tabIndex={-1} /><div role="treeitem" tabIndex={0}>row</div><MultiSelectBar /></aside>);
+    screen.getByText("Clear").focus();
+    fireEvent.click(screen.getByText("Clear"));
+    expect(screen.queryByText("Clear")).toBeNull();
+    expect(screen.getByText("row")).toHaveFocus();
   });
 
   // LIBRARY_WORKBOOK_UX_PLAN PR J slice 2 (L0.32-L0.34): seeds the Combine

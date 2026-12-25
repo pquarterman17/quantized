@@ -47,7 +47,8 @@ import { askParams } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 
-const addToGraphItem = (ids: readonly string[]): ContextMenuItem => {
+/** Also the selection bar's (MultiSelectBar.tsx). */
+export const addToGraphItem = (ids: readonly string[]): ContextMenuItem => {
   const why = addToGraphBlock(ids);
   return { label: ids.length > 1 ? `Add ${ids.length} to current graph` : "Add to current graph", run: () => addToCurrentGraph(ids), disabled: why !== null, title: why ?? undefined };
 };
