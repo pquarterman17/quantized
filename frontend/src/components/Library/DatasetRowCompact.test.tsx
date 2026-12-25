@@ -79,7 +79,7 @@ describe("DatasetRow — Tree (treeMode) compact worksheet row (UX-001)", () => 
     expect(add).toHaveTextContent("＋ tag"); // a bare "+" read as "add to plot"
     expect(add).toHaveAttribute("title", "Add tag");
     expect(screen.getByRole("button", { name: "Show preview" })).toHaveAttribute("title", "Show preview");
-    expect(screen.getByRole("button", { name: "Drag to move" })).toHaveAttribute("title", "Drag to move");
+    expect(screen.queryByRole("button", { name: "Drag to move" })).toBeNull(); // the whole row drags; the grip is a mark
   });
 
   it("carries an explicit, tooltipped Worksheet type glyph", () => {

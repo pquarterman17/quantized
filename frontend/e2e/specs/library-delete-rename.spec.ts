@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, waitForDatasetCount, newFolder } from "../utils/harness";
 
 const trashRow = (page: Page) => page.locator(".qzk-lib-trash");
 
@@ -54,7 +54,7 @@ test.describe("Library delete and rename @core", () => {
 
   test("New folder opens in rename mode, F2 renames the focused folder, Escape in the filter clears it", async ({ page }) => {
     await load(page, ["dataset-a.csv"]);
-    await page.getByRole("button", { name: "New folder", exact: true }).click();
+    await newFolder(page);
     const box = page.locator(".qzk-folder-rename");
     await expect(box).toBeFocused();
     await page.keyboard.type("Runs"); // the name is selected: typing replaces it

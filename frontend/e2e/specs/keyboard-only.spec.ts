@@ -51,8 +51,8 @@ test("import via the Command Palette, then open + act on a row's context menu, a
   await expect(page.locator(".qzk-stage .u-over")).toBeVisible();
 
   // ── Open the row's context menu via Shift+F10 (no right-click) ─────────
-  const handle = page.locator("[data-ds-id] .qzk-drag-handle");
-  await handle.focus();
+  // The row is the keyboard's target; its grip is only a mark.
+  await page.locator(".qzk-lib-tree [data-ds-id]").focus();
   await page.keyboard.press("Shift+F10");
 
   // GUI_INTERACTION #8 gave every plain-action menu row an explicit
