@@ -32,6 +32,12 @@ describe("the row order of a panel's legend", () => {
     const spec = buildSpatialPageRequest(panels, new Map([["d1", ds.data]]), { width: 11, height: 6, unit: "in" } as never)!;
     expect(spec.panels.map((p) => (p.figure?.text_fonts?.legend as { rows?: number[] }).rows)).toEqual([[1, 0, 2], undefined]);
   });
+  it("follows it where the panel's curves have their own X columns (one overlay sheet for the layer)", () => {
+    const over = (columns: number) => ({ ...ds, id: "o1", data: { ...ds.data, values: ds.data.values.map((v) => v.slice(0, columns)), labels: ds.data.labels.slice(0, columns), metadata: { origin_overlay: true } } }) as unknown as Dataset;
+    const open = (columns: number) => resolveSpatialPanels([{ ...layer(1, 100, { legend_order: [1, 0, 2] }), datasetId: "o1" }, layer(2, 600, {})], [ds, over(columns)])!.panels[0];
+    expect(open(3).legendOrder).toEqual([1, 0, 2]);
+    expect(open(4).legendOrder).toBeUndefined(); // a column more than the layer has curves: which is which is not proven
+  });
   it("is the drawing order when the text states none", () => {
     const [p] = panelsOf({});
     expect(p.legendOrder).toBeUndefined();

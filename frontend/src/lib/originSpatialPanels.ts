@@ -21,6 +21,7 @@ import { mergedRefLines, panelRefLines } from "./originRefLines";
 import { rightTitleLabel, titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import { strayMarkMoves } from "./originStrayMarks";
+import { overlayLegendChannels } from "./originOverlayLegendChannels";
 import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./originOverlayFigure";
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
@@ -59,7 +60,7 @@ export function resolveFigurePanels(
     const ds = datasets.find((d) => d.id === entry.datasetId);
     // B1: a layer re-pointed at its own overlay (`store/originApplyPanels`)
     // plots every overlay column; book letters do not apply there.
-    const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds, entry.id) : figureChannelSelection(entry.figure, ds);
+    const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds, entry) : figureChannelSelection(entry.figure, ds);
     const statPicks = statLayerPicks(entry.figure, ds); // a violin layer: a statistics panel (F-560)
     const empty = !found && !statPicks && figureHasCurveEvidence(entry.figure);
     const datasetId = ds?.id ?? (empty ? fallbackId : undefined);
@@ -151,13 +152,15 @@ const EMPTY_SELECTION: NonNullable<ReturnType<typeof figureChannelSelection>> = 
 
 /** An overlay dataset's panel selection: every column (of a pair's overlay the layer's own, `pairColumns`), its stamped looks and
  *  captions, error columns as whiskers (`buildOverlayDataset`). */
-function overlaySelection(ds: Dataset, id: string): NonNullable<ReturnType<typeof figureChannelSelection>> | null {
+function overlaySelection(ds: Dataset, { id, figure }: OriginFigureEntry): NonNullable<ReturnType<typeof figureChannelSelection>> | null {
   const errs = overlayErrorState(ds.data);
   const yKeys = ds.data.labels.map((_, i) => i).filter((i) => !errs.errorColumns.includes(i) && (pairColumns(ds.data, id)?.(i) ?? true));
   if (!yKeys.length) return null;
+  const curveChannels = overlayLegendChannels(yKeys.length, 0, figure.curves?.length); // plot p is the layer's column p, or not proven
   return {
     xKey: null,
     yKeys,
+    ...(curveChannels ? { curveChannels: Object.fromEntries(yKeys.map((c, p) => [p, c])) } : {}),
     styles: overlayCurveStyles(ds.data),
     labels: overlayCurveLabels(ds.data),
     errKeys: errs.errKeys,
