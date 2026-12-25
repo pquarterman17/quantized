@@ -32,12 +32,15 @@ import {
   overlayErrorState,
   overlayBooks,
   overlayTopXPair,
+  topHasOwnY,
   overlayY2Columns,
   topXAxis,
   topXMap,
   topAxisPatch,
 } from "../lib/originOverlayFigure";
 import { figureOnHostY, hostedLayerGroup } from "../lib/originHostedLayers";
+import { mixedX } from "../lib/originDoubleY";
+import { sharedAxesPage } from "../lib/originSharedAxes";
 import { extraYOf, multiYLayerGroup, overlayHostedCount, overlayYnColumns } from "../lib/originMultiYLayers";
 import { overlayLegendChannels, withoutUnnamedRight } from "../lib/originOverlayLegendChannels";
 import { withResolvedAxisTitles } from "../lib/originAxisTitles";
@@ -171,6 +174,9 @@ export function runOriginFigureApply(
   // resolved from each layer's own curve columns (A6).
   const prepare = (member: OriginFigureEntry) =>
     withResolvedAxisTitles(originFigureWithSourceMappings(member, siblings), siblings);
+  // layers on one frame with the same X and Y range are one plot (F-1661): read as one layer from here on
+  const shared = sharedAxesPage(entry, get().originFigures, prepare);
+  entry = shared.entry;
   const resolvedEntry = prepare(entry);
   const fig = resolvedEntry.figure;
   // Cross-book figures (curves spanning ≥2 workbooks) materialize as an
@@ -183,8 +189,7 @@ export function runOriginFigureApply(
   // books. Reuse is keyed on the import-scoped graph-window family id (not
   // the clicked layer id or display name), so every layer and entry point
   // rebuilds the same overlay without colliding across imports.
-  const allFigures = get().originFigures;
-  const layerFamily = applyFamily(entry, allFigures, prepare, siblings, get().datasets, libs);
+  const layerFamily = applyFamily(entry, shared.all, prepare, siblings, get().datasets, libs);
   const familyIds = new Set(layerFamily.map((member) => member.id));
   const noteLines = (drawn: OriginFigure[]) => { const note = refLinesLeftOut(fig.name, layerFamily.map((m) => prepare(m).figure), drawn); if (note) toast(note, "info"); };
   // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
@@ -203,25 +208,27 @@ export function runOriginFigureApply(
   // A8: a double-Y window whose layers do not share one dataset builds ONE
   // overlay -- the lower layer's curves on y, the upper layer's on y2 --
   // instead of dropping the right-axis layer (Absorption-D3 Cys_Cu).
-  const y2Pair = overlayDoubleYPair(layerFamily.map(prepare));
+  const members = layerFamily.map(prepare);
+  const sameBook = libs.doubleYPartner(resolvedEntry, members);
+  const y2Pair = overlayDoubleYPair(members) ?? (sameBook && mixedX(members) ? ([members[0], members[1]] as const) : null); // each curve on its own X
   // B2, the mirror: the upper layer shares the frame and the Y axis but has
   // its own X, drawn on top (SerialCore Bqqbar Graph2). Its curves join the
   // overlay mapped onto the lower layer's X, and the top axis labels them.
-  const topPair = y2Pair ? null : overlayTopXPair(layerFamily.map(prepare));
+  const topPair = y2Pair ? null : overlayTopXPair(members);
   // F-1173: three or more coincident layers, every one above the first with no Y axis of its own: all drawn on the first's Y
-  const hostedGroup = y2Pair || topPair ? null : hostedLayerGroup(layerFamily.map(prepare));
+  const hostedGroup = y2Pair || topPair ? null : hostedLayerGroup(members);
   // F-1174: three or more coincident layers each with its own Y numbers: layer 2 on Y2, layer 3 on Y3, ...
-  const multiYAll = y2Pair || topPair || hostedGroup ? null : multiYLayerGroup(layerFamily.map(prepare));
+  const multiYAll = y2Pair || topPair || hostedGroup ? null : multiYLayerGroup(members);
   const multiY = multiYAll && [multiYAll.host, multiYAll.right, ...multiYAll.extras].every((m) => overlayBooks(m.figure, siblings).length > 0) ? multiYAll : null; // a layer whose books did not import: the old apply
   const main = hostedGroup?.host.figure ?? multiY?.host.figure ?? (y2Pair ?? topPair)?.[0].figure ?? fig;
-  const right = y2Pair?.[1].figure ?? multiY?.right.figure;
+  const right = y2Pair?.[1].figure ?? multiY?.right.figure ?? (topPair && topHasOwnY(topPair[0].figure, topPair[1].figure) ? topPair[1].figure : undefined);
   const yExtra = multiY?.extras.map((m) => m.figure);
   const top = topPair?.[1].figure;
   // B1: a >=2-layer window whose layers each plot several books keeps every
   // layer as its own panel, each on its own overlay, when the page geometry
   // is trusted; otherwise the clicked layer's overlay below, as before.
   if (layerFamily.length >= 2 && !y2Pair && !topPair && !hostedGroup && !multiY) {
-    const staged = layerOverlays(layerFamily.map(prepare), siblings, get().datasets);
+    const staged = layerOverlays(members, siblings, get().datasets);
     if (staged && applySpatialPanels(set, get, entry, id, fig.name, staged.family, libs, staged.datasets)) return;
   }
   // A2 (owner decision 2026-11-20): a curve's RECORDED X wins over the
@@ -325,7 +332,7 @@ export function runOriginFigureApply(
   // primary Y axis, layer-2 curves on the secondary (y2) axis — instead
   // of just the clicked layer's own curves. Axis range/log come from the
   // LOWER layer number (Origin draws layer 1's axis as the "main" one).
-  const partner = libs.doubleYPartner(resolvedEntry, layerFamily.map(prepare));
+  const partner = sameBook;
   const dsForPartner = partner ? get().datasets.find((d) => d.id === entry.datasetId) : null;
   if (partner && dsForPartner) {
     const resolvedPartner = prepare(partner);
@@ -401,7 +408,7 @@ export function runOriginFigureApply(
   // to a dataset + plotted channels (all-or-nothing). Falls through to the
   // clicked layer's own single-layer apply below, with a status note, when
   // any layer doesn't resolve.
-  const family = layerFamily.map(prepare);
+  const family = members;
   // F-480: a layer with a plot range draws only through its own overlay (`layerOverlays`); plain panels have no window
   if (family.length >= 2 && family.some((member) => member.figure.row_range)) {
     toast(`${fig.name}: a layer's plot range cannot be drawn on the panels here — showing this layer only`, "info");

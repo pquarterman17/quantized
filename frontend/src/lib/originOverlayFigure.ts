@@ -23,6 +23,7 @@ import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type Overlay
 import { stampFillBetween } from "./originOverlayFill";
 import { framesCoincide } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
+import { ownsYAxis } from "./originSharedAxes";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
 import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
@@ -299,7 +300,7 @@ export function buildOverlayDataset(
   const extra: Record<string, unknown> = {};
   const excluded = excludedOverlayRows(allBound);
   if (excluded.length) extra.origin_overlay_excluded = excluded;
-  if (right.bound.length && !topX) extra.origin_overlay_y2 = right.bound.map((_, i) => n + i);
+  if (right.bound.length && (!topX || topX.ownY)) extra.origin_overlay_y2 = right.bound.map((_, i) => n + i);
   if (Object.keys(errorCols).length) extra.origin_overlay_errors = errorCols;
   if (roles.length) extra.origin_overlay_error_roles = roles;
   if (extraBound.length) extra.origin_overlay_yn = yAxisColumns(n + right.bound.length, extraBound);
@@ -327,11 +328,17 @@ export function overlayDoubleYPair<T extends { figure: OriginFigure }>(family: T
   const [a, b] = [lower.figure, upper.figure];
   if (!(a.curves ?? []).length || !(b.curves ?? []).length) return null;
   if (!sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
-  if (sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log)) return null;
-  // Frames must be DECODED and coincide: two stacked panels with undecoded
-  // frames keep the spatial multi-panel apply (fail closed toward it).
-  if (!a.frame || !b.frame || !framesCoincide(a.frame, b.frame)) return null;
-  return [lower, upper];
+  // the same Y range is one scale, unless the upper layer draws an axis of its own on the right (F-1661: glass Graph5)
+  if (sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log) && !ownsYAxis(a, b)) return null;
+  return onOneFrame(a, b) ? [lower, upper] : null;
+}
+
+/** Two layers on one frame. Frames must be DECODED and coincide: two stacked panels with undecoded frames keep the spatial
+ *  multi-panel apply (fail closed toward it). An upper layer whose axes the file puts on the top and the right only stands on
+ *  the lower one's frame whether or not the frames decoded: a panel of its own has a bottom or a left axis (F-1662). */
+function onOneFrame(a: OriginFigure, b: OriginFigure): boolean {
+  if (a.frame && b.frame) return framesCoincide(a.frame, b.frame);
+  return !a.frame && !b.frame && !!b.axis_sides?.length && b.axis_sides.every((s) => s === "top" || s === "right");
 }
 
 /** An overlay's Origin error-bar columns (`origin_overlay_errors` and
@@ -360,13 +367,14 @@ export function overlayErrorState(data: DataStruct | null | undefined): {
 export interface TopXMap {
   scale: number;
   shift: number;
+  /** The layer has its own Y scale too: its curves go on the right axis (F-1662). */
+  ownY?: true;
 }
 
 /** [host, top] when `family` (one graph window's layers) is a top-X window:
- *  the mirror of `overlayDoubleYPair` -- exactly two layers, both with
- *  curves, whose decoded frames coincide, with the SAME Y range and Y scale
- *  but a DIFFERENT X range (SerialCore Bqqbar Graph2: mu on the bottom, 1/mu
- *  on top). Both X axes must be linear with a non-zero span, so the upper
+ *  the mirror of `overlayDoubleYPair` -- exactly two layers on one frame, both
+ *  with curves, with a DIFFERENT X range (SerialCore Bqqbar Graph2: mu on the
+ *  bottom, 1/mu on top); `topHasOwnY` says whether the Y scales differ too. Both X axes must be linear with a non-zero span, so the upper
  *  layer's X maps onto the host's by one exact linear map (`topXMap`); a log
  *  X would need a different map, so it fails closed to the panel apply. */
 export function overlayTopXPair<T extends { figure: OriginFigure }>(family: T[]): [T, T] | null {
@@ -374,19 +382,23 @@ export function overlayTopXPair<T extends { figure: OriginFigure }>(family: T[])
   const [lower, upper] = [...family].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
   const [a, b] = [lower.figure, upper.figure];
   if (!(a.curves ?? []).length || !(b.curves ?? []).length) return null;
-  if (a.x_log || b.x_log || a.y_log !== b.y_log) return null;
+  if (a.x_log || b.x_log) return null;
   if (!(a.x_to !== a.x_from && b.x_to !== b.x_from)) return null;
-  if (!sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log)) return null;
   if (sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
-  if (!a.frame || !b.frame || !framesCoincide(a.frame, b.frame)) return null;
-  return [lower, upper];
+  return onOneFrame(a, b) ? [lower, upper] : null;
+}
+
+/** Does the upper layer of a top-X window (`overlayTopXPair`) read its own Y scale as well: another range, or an axis on the right?
+ *  Its curves then go on the right axis AND the top one (Battery Graph4: an EIS curve of 0.025 to 0.25 over one of 0.02 to 0.12). */
+export function topHasOwnY(host: OriginFigure, top: OriginFigure): boolean {
+  return ownsYAxis(host, top) || !sameAxisRange(host.y_from, host.y_to, host.y_log, top.y_from, top.y_to, top.y_log);
 }
 
 /** The linear map from `top`'s X onto `host`'s X: both axes span the same
  *  frame width, so their ranges' ends line up. */
 export function topXMap(host: OriginFigure, top: OriginFigure): TopXMap {
   const scale = (host.x_to - host.x_from) / (top.x_to - top.x_from);
-  return { scale, shift: host.x_from - scale * top.x_from };
+  return { scale, shift: host.x_from - scale * top.x_from, ...(topHasOwnY(host, top) ? { ownY: true as const } : {}) };
 }
 
 /** The top axis that labels the host's X in `top`'s own units: the inverse

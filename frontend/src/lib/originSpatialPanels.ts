@@ -26,6 +26,7 @@ import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
+import { ownsYAxis } from "./originSharedAxes";
 import { barsBeneath, pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
@@ -194,7 +195,7 @@ function isFrameCoincidentY2Overlay(host: OriginFigureEntry, candidate: OriginFi
   if (!framesCoincide(hf.frame, cf.frame)) return false;
   if (!host.datasetId || !candidate.datasetId || host.datasetId !== candidate.datasetId) return false;
   if ((hf.curves ?? []).length === 0 || (cf.curves ?? []).length === 0) return false;
-  if (sameAxisRange(hf.y_from, hf.y_to, hf.y_log, cf.y_from, cf.y_to, cf.y_log)) return false; // must DIFFER
+  if (sameAxisRange(hf.y_from, hf.y_to, hf.y_log, cf.y_from, cf.y_to, cf.y_log) && !ownsYAxis(hf, cf)) return false; // must DIFFER, or be its own right axis
   return sameAxisRange(hf.x_from, hf.x_to, hf.x_log, cf.x_from, cf.x_to, cf.x_log); // must MATCH
 }
 

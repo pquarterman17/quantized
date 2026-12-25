@@ -11,6 +11,7 @@ import type { SpatialComposition } from "../lib/composition";
 import { spatialComposition } from "../lib/compositionSpatial";
 import { figureLayerFamily } from "../lib/originFigures";
 import { withResolvedAxisTitles } from "../lib/originAxisTitles";
+import { joinSharedAxes } from "../lib/originSharedAxes";
 import { originFigureWithSourceMappings } from "../lib/originSources";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { layerOverlays } from "./originApplyPanels";
@@ -28,7 +29,9 @@ export function rebuildPage(s: Pick<AppState, "originFigures" | "datasets">, fig
   const family = figureLayerFamily(entry, s.originFigures);
   const siblings = s.datasets.filter((d) => entry.siblingIds.includes(d.id));
   const prepare = (m: typeof entry) => withResolvedAxisTitles(originFigureWithSourceMappings(m, siblings), siblings);
-  const prepared = family.map(prepare);
+  const each = family.map(prepare);
+  const joined = joinSharedAxes(each); // as the apply reads the page (F-1661); a page saved with one panel per layer keeps them
+  const prepared = joined.length > 1 ? joined : each;
   if (family.length < 2) return { reason: "its figure no longer draws as a page" };
   // Two ways an apply makes a page (store/originApplyRun.ts): layers that each plot several books get an overlay book per
   // layer (`staged`) and must lay out on a TRUSTED page; otherwise each layer's own book is its panel. Which one applies
