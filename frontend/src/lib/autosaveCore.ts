@@ -19,7 +19,7 @@
 // (newest wins), and the next real save folds it into the rotation and only
 // then removes it — never a stash newer than the state that save wrote.
 
-import { PENDING_RECOVERY_KEY, type AutosaveState } from "./autosave";
+import { writeMarker, type AutosaveState } from "./autosave";
 import { defaultBackend, LEGACY_KEY, type AutosaveBackend } from "./autosaveBackend";
 import { workflowPrefsSlot } from "./workflowPrefs";
 import { autosaveErrorText } from "./autosaveSizeHint";
@@ -379,7 +379,8 @@ async function wipe(live: () => boolean): Promise<string | null> {
     dropStash();
     ctx.state.pins.length = 0; // nothing is waiting any more
     ctx.state.pinBefore = ctx.state.restoreError = null;
-    localStorage.removeItem(PENDING_RECOVERY_KEY);
+    ctx.state.restoreKept = false;
+    writeMarker([]);
     ctx.state.health = { savedAt: null, error: null, count: 0 };
     return null;
   } catch (e) {

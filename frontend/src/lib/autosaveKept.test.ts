@@ -166,6 +166,22 @@ describe("what is kept stays bounded", () => {
     expect(kept).toContain("L8-2"); // the session before this one
   });
 
+  it("clearing reports success when only the browser's small storage is blocked", async () => {
+    const { memoryBackend } = await import("./autosaveBackend");
+    const { serializeWorkspace } = await import("./workspace");
+    const backend = memoryBackend([{ at: Date.now() - 1000, text: serializeWorkspace({ datasets: [ds("A")] }) }]);
+    const p = await page(backend);
+    const blocked = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      expect(await p.autosave.clearAutosave()).toBeNull();
+    } finally {
+      blocked.mockRestore();
+    }
+    expect(await backend.read()).toEqual([]);
+  });
+
   it("reports an unreadable autosave once, not at every launch", async () => {
     const { memoryBackend } = await import("./autosaveBackend");
     const { serializeWorkspace } = await import("./workspace");
