@@ -92,6 +92,8 @@ export function installCloseGuard(): () => void {
     refocus = dialog.focus;
     const choice = await dialog.choice;
     refocus = null;
+    // Work that arrived behind a prompt with no save question was never asked about.
+    if (choice === "discard" && !unsaved && needsCloseQuestion()) return answer();
     if (choice === "discard" || (choice === "save" && (await save()))) return leave();
     await stay();
   }

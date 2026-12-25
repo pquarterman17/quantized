@@ -15,8 +15,8 @@ import "../store/moreActionsReady";
 
 vi.mock("../useWorkspaceAutosave", () => ({ autosaveBusy: () => false }));
 
-const CONVERT: RunningJob = { id: "c1", status: "running", progress: 7 / 40, label: "Quick Convert", total: 40, unit: "files" };
-const SENTENCE = "Quick Convert is still running (7 of 40 files). Closing stops it.";
+const CONVERT: RunningJob = { id: "c1", status: "running", progress: 7 / 40, label: "Convert files", total: 40, unit: "files" };
+const SENTENCE = "Convert files is still running (7 of 40 files). Closing stops it.";
 
 let jobs: RunningJob[] = [];
 let listFails = false;
@@ -117,13 +117,30 @@ describe("closing while a job runs", () => {
   });
 });
 
+describe("work that arrives behind a prompt with no save question", () => {
+  it("is asked about before the window is let go", async () => {
+    useApp.getState().setCurrentProject({ name: "a.dwk", path: "/p/a.dwk" });
+    await requestClose();
+    await text();
+    // The result lands behind the prompt (the mocked autosave hook would mark it dirty).
+    await act(async () => useApp.getState().markProjectDirty());
+    jobs = [];
+    await screen.findByText("The job has finished.", undefined, { timeout: 3000 });
+    await press("Close");
+    expect(await screen.findByText("Save changes to a.dwk?")).toBeTruthy();
+    expect(sent).toEqual([]);
+    await press("Cancel");
+    await said(["decision false"]);
+  });
+});
+
 describe("the sentence", () => {
   it.each([
     [[{ id: "a", status: "running", progress: 0.45, label: "Reflectivity fit" }], "Reflectivity fit is still running (45%). Closing stops it."],
     [[{ id: "a", status: "pending", progress: 0, label: "Peak batch" }], "Peak batch is still waiting to start. Closing stops it."],
     [
       [CONVERT, { id: "b", status: "running", progress: 0, label: "Global fit" }],
-      "2 jobs are not finished: Quick Convert (7 of 40 files), Global fit. Closing stops them.",
+      "2 jobs are not finished: Convert files (7 of 40 files), Global fit. Closing stops them.",
     ],
   ])("names %#", (list, line) => expect(jobsLine(list)).toBe(line));
 });
