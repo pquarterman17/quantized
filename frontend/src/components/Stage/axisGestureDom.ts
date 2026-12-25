@@ -110,7 +110,10 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     if (el.getAttribute("aria-label") !== text) el.setAttribute("aria-label", text);
   };
 
-  const flush = () => {
+  const settleBurst = (drop?: boolean) => {
+    pendingViews.delete(settleBurst);
+    if (drop && burst) window.clearTimeout(burst.timer);
+    if (drop) burst = null;
     if (!burst) return;
     const { a, verb, range, timer } = burst;
     burst = null;
@@ -118,6 +121,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     const said = adapter.commit(a.u, a.key, range, verb);
     adapter.announce(said ?? `${adapter.name(a.u, a.key)}, ${valueText(a.u, a.key, range[0])} to ${valueText(a.u, a.key, range[1])}`);
   };
+  const flush = () => settleBurst();
   /** One step of a wheel / key burst. A step on another axis commits the previous burst first. */
   const step = (a: Axis, verb: "pan" | "zoom", px: PxSpan) => {
     if (burst && (burst.a.u !== a.u || burst.a.key !== a.key || burst.verb !== verb)) flush();
@@ -126,6 +130,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     paint(a, range);
     if (burst) window.clearTimeout(burst.timer);
     burst = { a, verb, range, timer: window.setTimeout(flush, BURST_MS) };
+    pendingViews.add(settleBurst);
     label(a.u, a.key, a.el);
   };
 
@@ -172,7 +177,10 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
       const fixed = zone === "start" ? a.len : zone === "end" ? 0 : null;
       last = fixed === null || Math.abs(at - fixed) >= 8 ? at : last;
     };
-    const held = () => dragging; // Ctrl+Z waits for the release (lib/pendingView)
+    const held = (drop?: boolean) => { // Ctrl+Z waits for the release (lib/pendingView)
+      if (drop) finish();
+      return dragging;
+    };
     pendingViews.add(held);
     const finish = () => {
       pendingViews.delete(held);

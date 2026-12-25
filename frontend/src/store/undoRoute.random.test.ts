@@ -4,8 +4,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { commitViewAxis } from "./axisGestureCommit";
-import { stampOf } from "./historyNav";
+import { ownsNav, stampOf } from "./historyNav";
+import { createPopupSession } from "./popupSession";
 import { redoLast, undoLast } from "./undoRouteLazy";
+import { commitTypedLim } from "./typedLimits";
 import { app, picture, sheet, twoGraphs, zoom, type Range } from "../test/undoGraphs";
 import type { ViewHistoryEntry } from "./viewHistory";
 
@@ -33,6 +35,8 @@ function play(seed: number, steps: number): void {
     zoom: () => zoom(range(), range()),
     zoomRight: () => zoom(range(), range(), range()),
     axisDrag: () => commitViewAxis(any(["x", "y"]), range(), "pan", { xLim: [0, 4], yLim: [0, 40] } as never),
+    typed: () => commitTypedLim(any(["x", "y"] as const), range()),
+    popup: () => createPopupSession(app, "format axis").run(() => (app().setXScale(any(["linear", "log"] as const)), app().setXLim(range()))),
     reset: () => app().recordView({ xLim: app().xLim, yLim: app().yLim }, { xLim: null, yLim: null }),
     title: () => app().setPlotTitle(`t${++n}`),
     scale: () => app().setXScale(any(["linear", "log"] as const)),
@@ -43,7 +47,15 @@ function play(seed: number, steps: number): void {
     focus: () => app().focusWindow(any(app().plotWindows).id),
     show: () => app().datasets.length && app().setActive(any(app().datasets).id),
     close: () => app().plotWindows.length > 1 && app().closeWindow(any(app().plotWindows).id),
-    back: () => app().backView(),
+    back: () => {
+      const [was, n] = [picture(), sizes()[2]];
+      const onAuto = !app().xLim && !app().yLim; // a zoom dropped by showing other data: Redo brings the zoom, not auto
+      app().backView();
+      if (sizes()[2] === n) return expect(picture(), say()).toEqual(was);
+      redoLast();
+      if (!onAuto) expect(picture(), `${say()}: redo did not return what Previous view took`).toEqual(was);
+      app().backView();
+    },
     forward: () => app().forwardView(),
   };
   const log: string[] = [];
@@ -58,13 +70,16 @@ function play(seed: number, steps: number): void {
     if (newer) expect(now.data, `${say()}: data undone under a newer view step`).toEqual(was.data);
     const moved = JSON.stringify(sizes()) !== JSON.stringify(stacks);
     if (!moved) return expect(now, `${say()}: nothing undone, yet the state changed`).toEqual(was);
-    if (sizes()[0] === stacks[0]) { // a view step: the graph in front, and nothing else
+    const edited = sizes()[0] !== stacks[0];
+    if (!edited) { // a view step: the graph in front, and nothing else
       expect(app().focusedWindowId, say()).toBe(front);
       expect(now.data, say()).toEqual(was.data);
       expect(now.graphs.filter((g) => g[0] !== front), say()).toEqual(was.graphs.filter((g) => g[0] !== front));
     }
     redoLast();
-    expect(picture(), `${say()}: redo did not return`).toEqual(was);
+    // An edit that takes its graph's range with it brings that graph to the front, and leaves it there.
+    const brought = edited && top && ownsNav(top.snapshot) && top.snapshot.focusedWindowId !== was.front;
+    expect(picture(), `${say()}: redo did not return`).toEqual(brought ? { ...was, front: top.snapshot.focusedWindowId, active: app().activeId } : was);
     expect(sizes(), `${say()}: a step was lost`).toEqual(stacks);
     undoLast();
     expect(picture(), `${say()}: a second undo went elsewhere`).toEqual(now);

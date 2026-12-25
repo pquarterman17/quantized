@@ -284,3 +284,17 @@ describe("useAnnotationEdit — Escape deselects", () => {
     expect(useApp.getState().selectedAnnotationId).toBeNull();
   });
 });
+
+describe("useAnnotationEdit: a double-click on the empty plot", () => {
+  it("is one view step, which Back returns, and no edit", () => {
+    useApp.setState({ xLim: [1, 2], yLim: [3, 4], y2Lim: [5, 6], history: [], future: [], viewHistory: [], viewFuture: [] });
+    const { result } = renderHook(() => useAnnotationEdit("pointer"));
+    act(() => result.current.bridge!.onResetView!());
+    // The plot's own double-click reports the same reset again.
+    act(() => useApp.getState().recordView({ xLim: [1, 2], yLim: [3, 4], y2Lim: [5, 6] }, { xLim: null, yLim: null, y2Lim: null }));
+    const s = useApp.getState();
+    expect([s.xLim, s.yLim, s.y2Lim, s.history.length, s.viewHistory.length]).toEqual([null, null, null, 0, 1]);
+    act(() => s.backView());
+    expect([useApp.getState().xLim, useApp.getState().y2Lim]).toEqual([[1, 2], [5, 6]]);
+  });
+});

@@ -34,8 +34,9 @@ describe("importing several files", () => {
 
   it("a batch longer than the undo depth neither splits nor pushes older steps out", async () => {
     app().setPlotTitle("older");
+    const older = app().history[0].label;
     await app().importPaths(paths(60));
-    expect(app().history.map((e) => e.label)).toEqual(["change plot title", "add dataset"].map((l, i) => (i ? l : app().history[0].label)));
+    expect(app().history.map((e) => e.label)).toEqual([older, "add dataset"]);
     undoLast();
     expect(app().datasets).toHaveLength(2);
     undoLast();
@@ -69,5 +70,16 @@ describe("importing several files", () => {
     undoLast();
     expect(app().datasets).toHaveLength(2);
     expect(useApp.getState().history).toHaveLength(0);
+  });
+
+  it("undoing it leaves alone a zoom made meanwhile on a graph that stays", async () => {
+    app().setPlotTitle("styled"); // so the files open in a window of their own
+    zoom([1, 3]);
+    vi.mocked(importFile).mockResolvedValueOnce(payload).mockImplementationOnce(async () => (app().focusWindow("B"), zoom([1, 2]), payload));
+    await app().importPaths(paths(2));
+    undoLast();
+    expect([app().focusedWindowId, app().datasets.length, app().xLim]).toEqual(["B", 2, [1, 2]]);
+    undoLast();
+    expect(app().xLim).toEqual([1, 3]);
   });
 });

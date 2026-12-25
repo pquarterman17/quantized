@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pendingViews } from "../lib/pendingView";
 import { commitViewAxis } from "./axisGestureCommit";
 import { scrollAxisTo } from "./graphBrowserActions";
+import { createPopupSession } from "./popupSession";
 import { scrubDatasetsFromHistory } from "./removeDatasets";
 import { smartScale } from "./smartScale";
 import { useToasts } from "./toasts";
@@ -92,6 +93,17 @@ describe("the guarantee: no import, delete or data edit is undone while a newer 
     expect(app().history).toHaveLength(2);
   });
 
+  it("the button refuses after a newer zoom too, which the notice did not name", () => {
+    app().setCellValue("a", 0, 0, 99);
+    app().focusWindow("A");
+    zoom([1, 2]);
+    app().focusWindow("B");
+    undoLast();
+    zoom([1, 3]);
+    button();
+    expect(app().datasets[0].data.values[0][0]).toBe(99);
+  });
+
   it("a zoom that showing other data dropped is not jumped back into, and still holds the import back", () => {
     app().addDataset(sheet("c"));
     zoom([1, 3]);
@@ -142,6 +154,19 @@ describe("one order per graph", () => {
     expect(app().xLim).toEqual([1, 2]);
     app().backView();
     expect(app().xLim).toEqual([0, 4]);
+  });
+
+  it("two graphs of the same data have their own steps", () => {
+    app().focusWindow("A");
+    app().setActive("b");
+    zoom([1, 2]);
+    app().focusWindow("B");
+    app().backView();
+    undoLast();
+    expect(app().viewHistory).toHaveLength(1);
+    expect(app().xLim).toBeNull();
+    app().focusWindow("A");
+    expect(app().xLim).toEqual([1, 2]);
   });
 
   it("a closed graph's zoom waits: it returns with the graph", () => {
@@ -212,6 +237,48 @@ describe("exactness", () => {
     expect([app().plotTitle, app().y2Lim]).toEqual(["t", [5, 6]]);
     undoLast();
     expect([app().plotTitle, app().y2Lim]).toEqual(["", [5, 6]]);
+  });
+
+  it("a right range set after a zoom that never moved it survives the zoom being taken back and brought again", () => {
+    commitTypedLim("x", [1, 2]);
+    app().setY2Lim([2, 8]);
+    app().backView();
+    redoLast();
+    expect([app().xLim, app().y2Lim]).toEqual([[1, 2], [2, 8]]);
+    app().backView();
+    app().setY2Lim([3, 9]);
+    app().forwardView();
+    undoLast();
+    expect([app().xLim, app().y2Lim]).toEqual([null, [3, 9]]);
+  });
+
+  it("Next view brings a zoom back even when showing other data had dropped it before Previous view", () => {
+    zoom([1, 2]);
+    app().setActive("a");
+    app().setActive("b");
+    app().backView();
+    app().forwardView();
+    expect(app().xLim).toEqual([1, 2]);
+  });
+
+  it("an edit undone after Previous view took the zoom before it does not bring that zoom's right range back", () => {
+    zoom([1, 2], [3, 4], [5, 6]);
+    app().setY2Lim([7, 8]);
+    app().backView();
+    undoLast();
+    expect([app().xLim, app().y2Lim, app().history.length, app().viewHistory.length]).toEqual([[0, 4], null, 0, 0]);
+  });
+
+  it("one set after a zoom that did move it returns too", () => {
+    zoom([1, 2], [3, 4], [5, 6]);
+    app().setY2Lim([2, 8]);
+    const was = picture();
+    app().backView();
+    redoLast();
+    expect(picture()).toEqual(was);
+    app().backView();
+    app().forwardView();
+    expect(picture()).toEqual(was);
   });
 
   it("an edit that set the right range itself still takes it back past a later zoom", () => {
@@ -292,6 +359,28 @@ describe("steps in both stacks (a drag on an axis strip)", () => {
     expect(app().xLim).toBeNull();
   });
 
+  it("so does an edit from the Axis popup, whose limits go with it", () => {
+    createPopupSession(app, "format axis").run(() => (app().setXScale("log"), app().setXLim([5, 6])));
+    app().focusWindow("A");
+    undoLast();
+    expect([app().focusedWindowId, app().xScale, app().xLim]).toEqual(["B", "linear", null]);
+    app().focusWindow("A");
+    redoLast();
+    expect([app().focusedWindowId, app().xScale, app().xLim]).toEqual(["B", "log", [5, 6]]);
+  });
+
+  it("is brought again once, also after its zoom was dropped", () => {
+    commitViewAxis("x", [1, 2], "pan", held);
+    commitViewAxis("x", [1.2, 1.8], "zoom", held);
+    undoLast();
+    app().setActive("a");
+    app().setActive("b");
+    redoLast();
+    expect(app().xLim).toEqual([1.2, 1.8]);
+    redoLast();
+    expect(notices().at(-1)).toBe("nothing to redo");
+  });
+
   it("a plain zoom on one graph leaves another graph's axis drags whole", () => {
     app().focusWindow("A");
     commitViewAxis("x", [1, 2], "pan", held);
@@ -331,6 +420,10 @@ describe("what counts as a step", () => {
     expect([app().xLim, app().yStep]).toEqual([[1, null], 2]);
     undoLast();
     expect([app().xLim, app().datasets.length]).toEqual([null, 1]);
+    redoLast();
+    app().backView();
+    app().forwardView();
+    expect([app().xLim, app().yStep]).toEqual([[1, null], 2]);
   });
 
   it("smart auto-scale is one, its cleared limits included", () => {
@@ -373,6 +466,28 @@ describe("the notice", () => {
     undoLast();
     expect(useToasts.getState().toasts).toHaveLength(1);
     expect(useToasts.getState().toasts[0].id).not.toBe(id);
+  });
+
+  it("a run that outlasts a notice keeps it, counting on, until the run is over", () => {
+    for (let i = 0; i < 9; i++) zoom([1, 10 + i * 3]);
+    undoLast();
+    const { id } = useToasts.getState().toasts[0];
+    for (let i = 0; i < 7; i++) {
+      vi.advanceTimersByTime(BURST_MS - 100);
+      undoLast();
+    }
+    expect(useToasts.getState().toasts.map((t) => [t.id, t.msg])).toEqual([[id, "Undid: zoom (8 steps)"]]);
+    // Turning round starts a run, and a notice, of its own, which lasts as long.
+    vi.advanceTimersByTime(300);
+    redoLast();
+    const back = useToasts.getState().toasts[0].id;
+    for (let i = 0; i < 7; i++) {
+      vi.advanceTimersByTime(300);
+      redoLast();
+    }
+    expect(useToasts.getState().toasts.map((t) => [t.id, t.msg])).toEqual([[back, "Redid: zoom (8 steps)"]]);
+    vi.advanceTimersByTime(5000);
+    expect(notices()).toEqual([]);
   });
 
   it("says when there is nothing", () => {

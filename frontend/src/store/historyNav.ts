@@ -17,6 +17,7 @@ import { navigationView, type NavigationView } from "../lib/plotview";
 import type { HistoryEntry } from "./history";
 import type { HistorySnapshot } from "./historySnapshot";
 import type { AppState } from "./useApp";
+import type { ViewHistoryEntry } from "./viewHistory";
 
 const expected = new WeakMap<HistorySnapshot, NavigationView>();
 /** A gesture recorded in BOTH stacks (Ctrl+Z and Previous view) is one step. The pairing lives in the lazy
@@ -26,6 +27,8 @@ export interface ViewPairing {
   stacks: (s: AppState, snap: HistorySnapshot, dir: "undo" | "redo") => Partial<AppState>;
   /** The right (Y2, Y3+) ranges a zoom made after the edit `top` leaves live: they sit in edit snapshots. */
   keepExtraY: (s: AppState, top: HistoryEntry, patch: Partial<AppState>) => Partial<AppState>;
+  /** A step Previous / Next view is moving: note what is live, and for Next view what it returns to when that was noted. */
+  walked: (s: AppState, step: ViewHistoryEntry, next?: boolean) => Partial<AppState>;
   through: (get: () => AppState, set: (p: Partial<AppState>) => void, dir: "back" | "forward") => boolean;
 }
 export const viewPairing: { current?: ViewPairing } = {};
@@ -56,6 +59,9 @@ export function endRun({ history }: Pick<AppState, "history">): Partial<AppState
 export function markNavUndoable(snap: HistorySnapshot, after: NavigationView): void {
   expected.set(snap, after);
 }
+
+/** Does the entry of `snap` take the X / Y range with it? */
+export const ownsNav = (snap: HistorySnapshot): boolean => expected.has(snap);
 
 /** Carry the mark from the entry being undone/redone (`from`) to its
  *  counterpart (`to`, the snapshot of the state being left). Returns `to`. */

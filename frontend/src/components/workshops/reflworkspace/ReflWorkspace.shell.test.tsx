@@ -239,6 +239,15 @@ describe("Undo and Reset in the header", () => {
     expect(model().data.some((d) => d.off)).toBe(false);
   });
 
+  it("claims the undo and redo keys pressed on its controls, so they never reach the plot behind", async () => {
+    await open();
+    const control = screen.getByRole("switch", { name: "R3 on" });
+    for (const key of [{ key: "z" }, { key: "Z", shiftKey: true }, { key: "y" }]) expect(fireEvent.keyDown(control, { ...key, ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(control, { key: "s", ctrlKey: true })).toBe(true);
+    // A click on its bare surface puts the focus in it, so the keys stay there too.
+    expect(control.closest("section.qzk-wsw")).toHaveAttribute("tabindex", "-1");
+  });
+
   it("binding the data is not a step: Undo does not take the data away", async () => {
     await open();
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();

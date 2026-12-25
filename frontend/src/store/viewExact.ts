@@ -7,10 +7,16 @@ import type { AppState } from "./useApp";
 
 export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-// What was live when Ctrl+Shift+Z / Ctrl+Z last moved a step: it replaces what the recording can only derive.
+// What was live when a step was last brought back / taken away: it replaces what the recording can only derive.
 const redoneFrom = new WeakMap<ViewHistoryEntry, StoredView>();
 const undoneFrom = new WeakMap<ViewHistoryEntry, StoredView>();
-export const noteUndone = (step: ViewHistoryEntry, s: AppState): void => void undoneFrom.set(step, storedView(s));
+export const wasUndoneFrom = (step: ViewHistoryEntry): StoredView | undefined => undoneFrom.get(step);
+/** The zoom is no longer on screen: the window showed other data since, which put its axes back on auto unrecorded. */
+export const isDropped = (s: AppState, { after }: ViewHistoryEntry): boolean => !s.xLim && !s.yLim && !!(after.xLim || after.yLim);
+export const noteUndone = (step: ViewHistoryEntry, s: AppState): void => {
+  if (isDropped(s, step)) undoneFrom.delete(step); // then `after` is the zoom to bring back, not the auto axes
+  else undoneFrom.set(step, storedView(s));
+};
 export const noteRedone = (step: ViewHistoryEntry, s: AppState): void => {
   redoneFrom.set(step, storedView(s));
   undoneFrom.delete(step);
@@ -44,7 +50,13 @@ export function stateAfter(step: ViewHistoryEntry): StoredView {
   };
 }
 
-/** The patch that puts `to` on the live plot. Only the ranges of the Y3+ axes are a view's: the axes themselves stay. */
-export function showStored(s: AppState, to: StoredView): Partial<AppState> {
-  return { ...to, yAxes: s.yAxes.map((a, i) => (to.yAxes[i] ? { ...a, lim: to.yAxes[i].lim, step: to.yAxes[i].step } : a)) };
+/** The patch that puts one side of `step` on the live plot. The right axes it never moved keep their ranges: those are
+ *  edits, which may have come since. */
+export function showStored(s: AppState, { after }: ViewHistoryEntry, to: StoredView): Partial<AppState> {
+  const { y2Lim, y2Step, yAxes, ...xy } = to;
+  return {
+    ...xy,
+    ...(after.y2Lim === undefined ? {} : { y2Lim, y2Step }),
+    ...(after.yN ? { yAxes: s.yAxes.map((a, i) => (yAxes[i] && i + 3 in after.yN! ? { ...a, lim: yAxes[i].lim, step: yAxes[i].step } : a)) } : {}),
+  };
 }

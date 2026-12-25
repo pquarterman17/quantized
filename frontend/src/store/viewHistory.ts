@@ -69,7 +69,7 @@ export function createViewHistorySlice(set: SliceSet, get: () => AppState): View
   const walk = (next?: boolean) =>
     viewPairing.current?.through(get, set, next ? "forward" : "back") || set((s) => {
       const step = ownStep(s, next);
-      if (!step) return {};
+      if (!step) return { status: `No ${next ? "later" : "earlier"} view of this graph` };
       const to = next ? step.after : step.before;
       return {
         ...endRun(s),
@@ -79,6 +79,7 @@ export function createViewHistorySlice(set: SliceSet, get: () => AppState): View
         xStep: next ? null : step.live.xStep,
         yStep: next ? null : step.live.yStep,
         ...y2Patch(to, s),
+        ...viewPairing.current?.walked(s, step, next),
         status: next ? "Forward to next plot view" : "Back to previous plot view",
       };
     });

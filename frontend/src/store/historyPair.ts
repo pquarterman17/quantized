@@ -7,7 +7,7 @@ import type { PlotView, PlotWindow } from "../lib/plotview";
 import { endRun, stampOf, takesNav, viewPairing } from "./historyNav";
 import type { HistorySnapshot } from "./historySnapshot";
 import { useApp, type AppState } from "./useApp";
-import { same, stateAfter, stateBefore } from "./viewExact";
+import { noteRedone, noteUndone, same, showStored, stateAfter, stateBefore, wasUndoneFrom } from "./viewExact";
 import { movedStep, ownStep, type StoredView } from "./viewHistory";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
 
@@ -62,6 +62,17 @@ function keptExtraY(back: ExtraY, live: ExtraY, edge: ExtraY): ExtraY {
   };
 }
 
+/** The right ranges of a snapshot taken under zooms that Previous view has since taken back (`undone`, in that order). */
+function withoutUndone(view: ExtraY, undone: ViewHistoryEntry[]): ExtraY {
+  let { y2Lim, y2Step, yAxes } = view;
+  for (const e of undone) {
+    const was = stateBefore(e);
+    if (e.after.y2Lim !== undefined && same(y2Lim, e.after.y2Lim)) ({ y2Lim, y2Step } = was);
+    yAxes = yAxes.map((a, i) => (e.after.yN && i + 3 in e.after.yN && was.yAxes[i] && same(a.lim, e.after.yN[i + 3]) ? { ...a, lim: was.yAxes[i].lim, step: was.yAxes[i].step } : a));
+  }
+  return { y2Lim, y2Step, yAxes };
+}
+
 function withExtraY(w: PlotWindow, kept: ExtraY): PlotWindow {
   const view = plotWindowView(w);
   return same([view.y2Lim, view.y2Step, view.yAxes], [kept.y2Lim, kept.y2Step, kept.yAxes]) ? w : syncPlotWindow(w, { ...view, ...kept });
@@ -92,12 +103,17 @@ viewPairing.current = {
       const first = steps.find((e) => e.win === w.id && e.ds === ds);
       if (!was || !first || plotWindowDatasetId(was) !== ds) return w;
       const isFront = w.id === patch.focusedWindowId;
-      const back = isFront ? (patch as PlotView) : plotWindowView(w);
+      const back = withoutUndone(isFront ? (patch as PlotView) : plotWindowView(w), steps.filter((e) => e.win === w.id && e.ds === ds && s.viewFuture.includes(e)));
       const kept = keptExtraY(back, w.id === s.focusedWindowId ? s : plotWindowView(was), s.viewHistory.includes(first) ? stateBefore(first) : stateAfter(first));
       if (isFront) front = kept;
       return withExtraY(w, kept);
     });
     return { ...front, plotWindows };
+  },
+  walked: (s, step, next) => {
+    const back = next && wasUndoneFrom(step);
+    (next ? noteRedone : noteUndone)(step, s);
+    return back ? showStored(s, step, back) : {};
   },
   // Previous / Next view arriving at a paired step: true when undo / redo has done it (the entry is on top of the edit
   // stack). A step buried under later edits drops its edit entry instead: there would be nothing left to undo.
@@ -113,6 +129,7 @@ viewPairing.current = {
       return true;
     }
     if (dir === "back" && s.history.some(mine)) set({ history: s.history.filter((e) => !mine(e)) });
+    if (dir === "forward" && s.future.some(mine)) set({ future: s.future.filter((e) => !mine(e)) });
     return false;
   },
 };

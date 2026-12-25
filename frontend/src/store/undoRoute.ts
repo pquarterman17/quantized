@@ -20,25 +20,24 @@
 //  * A burst still waiting for its idle time is settled first; while a pan is held the key does nothing.
 //  * Both stacks are capped by "Undo steps" and last for the session; an evicted step no longer exists.
 
+import { flushSync } from "react-dom";
+
 import { listenEachDocument } from "../lib/focusedDoc";
 import { namedHistoryLabel } from "../lib/historyLabel";
 import { pendingViews, settleViews } from "../lib/pendingView";
 import { displayedWindowTitle, snapshotView, type PlotView } from "../lib/plotview";
 import type { HistoryEntry } from "./history";
-import { editFloor, endRun, lastSeq, stampOf, viewPairing } from "./historyNav";
+import { editFloor, endRun, lastSeq, ownsNav, stampOf, viewPairing } from "./historyNav";
 import { pairedStep } from "./historyPair"; // and with it the pairing and the right-axis ranges, from the first undo on
 import { snapshotOf, type HistorySnapshot } from "./historySnapshot";
 import { toast, useToasts } from "./toasts";
 import { undoRoute } from "./undoRouteLazy";
 import { useApp, type AppState } from "./useApp";
-import { noteRedone, noteUndone, same, showStored, stateAfter, stateBefore } from "./viewExact";
-import { isOwnStep, movedStep, ownStep, type ViewHistoryEntry } from "./viewHistory";
+import { isDropped, noteRedone, noteUndone, same, showStored, stateAfter, stateBefore } from "./viewExact";
+import { movedStep, ownStep, type ViewHistoryEntry } from "./viewHistory";
 import { plotWindowDatasetId } from "./windowDocuments";
 
 type Next = { edit: HistoryEntry } | { step: ViewHistoryEntry } | null;
-
-/** The zoom is no longer on screen: the window showed other data since, which put its axes back on auto unrecorded. */
-const isDropped = (s: AppState, { after }: ViewHistoryEntry): boolean => !s.xLim && !s.yLim && !!(after.xLim || after.yLim);
 
 /** What Undo (or Redo) takes next, before asking whether it may. */
 function next(s: AppState, redo?: boolean): Next {
@@ -106,7 +105,8 @@ function restyledFront(s: AppState, { snapshot }: HistoryEntry): boolean {
     !same(lookOf(snapshot.view), lookOf(snapshotView(s)));
 }
 
-function refuse(s: AppState, edit: HistoryEntry, held: ViewHistoryEntry[]): void {
+function refuse(s: AppState, held: ViewHistoryEntry[]): void {
+  const asked = lastSeq();
   const step = held.reduce((a, b) => (stampOf(b) > stampOf(a) ? b : a));
   const win = s.plotWindows.find((w) => w.id === step.win)!;
   const sheet = s.datasets.find((d) => d.id === step.ds)?.name;
@@ -120,8 +120,8 @@ function refuse(s: AppState, edit: HistoryEntry, held: ViewHistoryEntry[]): void
     action: {
       label: `Undo ${name}`,
       onClick: () => {
+        if (settleViews() || lastSeq() !== asked) return toast("Can't undo that here: something else was done after it. Use Edit ▸ Undo.", "info");
         const now = useApp.getState();
-        if (now.history.at(-1)?.seq !== edit.seq) return toast("Can't undo that here: other edits came after it. Use Edit ▸ Undo.", "info");
         for (const e of held) passed.set(e, stampOf(e));
         stepEdit(now);
         say("Undid", name);
@@ -134,24 +134,40 @@ function refuse(s: AppState, edit: HistoryEntry, held: ViewHistoryEntry[]): void
 
 /** Presses closer together than this are one run, and have one notice. */
 export const BURST_MS = 700;
-let run: { verb: string; id: number; at: number; steps: number } | null = null;
+let run: { verb: string; id: number; at: number; steps: number; left: number } | null = null;
+let kept: { id: number; timer: ReturnType<typeof setTimeout> } | null = null;
+/** Keep notice `id` up until the run is over (null: let go of the last one). */
+function keep(id: number | null): void {
+  const { hold } = useToasts.getState();
+  if (kept) clearTimeout(kept.timer);
+  if (kept && kept.id !== id) hold(kept.id, false);
+  if (id !== null && kept?.id !== id) hold(id, true);
+  kept = id === null ? null : { id, timer: setTimeout(() => keep(null), BURST_MS) };
+}
 
-/** "Undid: zoom". A run of presses keeps its one notice, which follows along. */
+/** "Undid: zoom". A run of presses keeps its one notice, which follows along and stays up while the run lasts. */
 function say(verb: "Undid" | "Redid", name: string): void {
   const at = Date.now();
-  const box = useToasts.getState();
-  const id = run?.id;
-  if (run?.verb === verb && at - run.at < BURST_MS && box.toasts.some((t) => t.id === id)) {
-    run = { ...run, at, steps: run.steps + 1 };
-    const msg = `${verb}: ${name} (${run.steps} steps)`;
-    useToasts.setState({ toasts: box.toasts.map((t) => (t.id === id ? { ...t, msg } : t)) });
+  const { toasts } = useToasts.getState();
+  const id = run?.id ?? -1;
+  const going = run?.verb === verb && at - run.at < BURST_MS;
+  const steps = going ? run!.steps + 1 : 1;
+  const msg = `${verb}: ${name}${going ? ` (${steps} steps)` : ""}`;
+  if (going && toasts.some((t) => t.id === id)) {
+    run = { verb, id, at, steps, left: lastSeq() };
+    keep(id);
+    useToasts.setState({ toasts: toasts.map((t) => (t.id === id ? { ...t, msg } : t)) });
     return;
   }
-  toast(`${verb}: ${name}`, "info", { replaces: "undo" });
-  run = { verb, id: useToasts.getState().toasts.at(-1)?.id ?? -1, at, steps: 1 };
+  toast(msg, "info", { replaces: "undo" });
+  run = { verb, id: useToasts.getState().toasts.at(-1)?.id ?? -1, at, steps, left: lastSeq() };
 }
 
 // ── the two keys ────────────────────────────────────────────────────────────
+
+/** Settle, and let the plot take the recorded range before anything undoes it: with both in one render the store goes from
+ *  auto to auto, and the plot, which the gesture moved by itself, would stay zoomed. */
+const settleDrawn = (): boolean => (pendingViews.size ? flushSync(() => settleViews()) : false);
 
 const set = (patch: Partial<AppState>): void => useApp.setState(patch);
 
@@ -161,13 +177,14 @@ function moveView(step: ViewHistoryEntry, redo?: boolean): void {
   const now = useApp.getState();
   const to = redo ? stateAfter(step) : stateBefore(step);
   (redo ? noteRedone : noteUndone)(step, now);
-  set({ ...endRun(now), ...movedStep(now, step, redo), ...showStored(now, to), status: `${redo ? "Redid" : "Undid"} ${stepName(step)}` });
+  set({ ...endRun(now), ...movedStep(now, step, redo), ...showStored(now, step, to), status: `${redo ? "Redid" : "Undid"} ${stepName(step)}` });
 }
 
-/** Undo or redo the top edit. One that is also a view step (an axis drag) needs its own graph in front to move it. */
+/** Undo or redo the top edit. One that takes the X / Y range with it (an axis drag, the Axis popup) moves the graph in
+ *  front, so its own is brought there first. */
 function stepEdit(s: AppState, redo?: boolean): void {
-  const step = pairedStep((redo ? s.future : s.history).at(-1)!.snapshot);
-  if (step && step.doc === s.docEpoch && !isOwnStep(s, step)) s.focusWindow(step.win!);
+  const { snapshot } = (redo ? s.future : s.history).at(-1)!;
+  if (ownsNav(snapshot) && snapshot.docEpoch === s.docEpoch && snapshot.focusedWindowId) s.focusWindow(snapshot.focusedWindowId);
   if (redo) s.redo();
   else s.undo();
 }
@@ -184,13 +201,14 @@ function go(at: number, redo?: boolean): void {
 }
 
 function stepOnce(redo?: boolean): void {
-  if (settleViews()) return; // a pan is held: it is not a step yet
+  if (settleDrawn()) return; // a pan is held: it is not a step yet
+  if (run?.left !== lastSeq()) run = null; // something was done since: the run of presses is over
   const s = useApp.getState();
   const p = next(s, redo);
   if (!p) return toast(redo ? "nothing to redo" : "nothing to undo");
   if ("edit" in p && !redo) {
     const held = newerElsewhere(s, p.edit);
-    if (held.length && !restyledFront(s, p.edit)) return refuse(s, p.edit, held);
+    if (held.length && !restyledFront(s, p.edit)) return refuse(s, held);
   }
   const name = nameOf(s, p, redo);
   if ("step" in p) moveView(p.step, redo);
@@ -207,9 +225,12 @@ const CONTINUES = /^([-+=_]|Shift|Control|Alt|Meta)$/;
 const settle = (e: Event): void => {
   if (!pendingViews.size) return;
   const k = e as KeyboardEvent;
-  if (e.type === "keydown" && !k.ctrlKey && !k.metaKey && !k.altKey && (CONTINUES.test(k.key) || (k.shiftKey && k.key.startsWith("Arrow")))) return;
+  const plain = e.type === "keydown" && !k.ctrlKey && !k.metaKey && !k.altKey;
+  // The scroller (a range input) and a focused axis end their own key runs (graphBrowserActions, Stage/axisGestureDom).
+  if (plain && (CONTINUES.test(k.key) || (k.shiftKey && k.key.startsWith("Arrow")) || (e.target as Element).closest?.("[type=range], .u-axis"))) return;
   if (e.type === "keydown" && CONTINUES.test(k.key) && k.key.length > 1) return;
-  settleViews();
+  if (e.type === "keydown") settleDrawn();
+  else settleViews();
 };
 if (typeof document !== "undefined") for (const type of ["pointerdown", "keydown", "focusin"]) listenEachDocument(type, settle, true);
 

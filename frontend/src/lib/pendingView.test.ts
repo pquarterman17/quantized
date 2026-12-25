@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { flush, handleKey, type KbCtx } from "../components/Stage/plotKeyboardCore";
 import { undoLast } from "../store/undoRouteLazy";
-import { app, picture, sheet, twoGraphs } from "../test/undoGraphs";
+import { endAxisScroll, scrollAxisTo } from "../store/graphBrowserActions";
+import { app, picture, sheet, twoGraphs, zoom } from "../test/undoGraphs";
 import { pendingViews } from "./pendingView";
 import { viewBounds, viewHistoryPlugin } from "./uplotTools";
 
@@ -76,6 +77,20 @@ describe("a wheel burst", () => {
     vi.runAllTimers();
     expect(app().xLim).toBeNull();
     expect(app().viewHistory).toHaveLength(0);
+  });
+});
+
+describe("the axis scroller", () => {
+  it("held down on a key is one step, not one per repeat", () => {
+    zoom([1, 2]);
+    const slider = document.body.appendChild(Object.assign(document.createElement("input"), { type: "range" }));
+    for (let i = 1; i <= 10; i++) {
+      slider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      scrollAxisTo("x", { min: 0, max: 10 } as never, i / 10);
+    }
+    endAxisScroll();
+    expect(app().viewHistory).toHaveLength(2);
+    slider.remove();
   });
 });
 

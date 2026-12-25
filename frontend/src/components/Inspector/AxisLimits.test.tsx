@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useApp } from "../../store/useApp";
 import AxisLimits from "./AxisLimits";
+import AxisQuickFields from "./AxisQuickFields";
 
 const field = (axis: "X" | "Y", side: "minimum" | "maximum") => screen.getByLabelText(`${axis} axis ${side}`);
 
@@ -101,5 +102,18 @@ describe("AxisLimits: a blank side is auto for that side", () => {
     act(() => useApp.setState({ xLim: [3, null] }));
     expect(field("X", "minimum")).toHaveValue("3");
     expect(field("X", "maximum")).toHaveValue("");
+  });
+});
+
+describe("a typed range is a view change", () => {
+  it.each([
+    ["AxisLimits", <AxisLimits />, "X axis minimum"],
+    ["AxisQuickFields", <AxisQuickFields axis="x" />, "Selected X axis minimum"],
+  ])("%s: one view step and no edit, so Undo takes it rather than what came before", (_name, ui, label) => {
+    useApp.setState({ history: [], viewHistory: [], viewFuture: [] });
+    render(ui);
+    commit(screen.getByLabelText(label), "2");
+    const s = useApp.getState();
+    expect([s.xLim, s.viewHistory.length, s.history.length]).toEqual([[2, null], 1, 0]);
   });
 });

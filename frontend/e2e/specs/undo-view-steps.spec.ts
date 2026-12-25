@@ -88,7 +88,7 @@ test("Ctrl+Z right after the last wheel tick undoes the burst, not the import; i
   await wheelBurst(page);
   await expect.poll(async () => (await read(page)).views).toBe(1);
   const zoomed = await read(page);
-  const search = page.getByRole("searchbox").first();
+  const search = page.getByPlaceholder(/Filter/).first();
   await search.fill("abc");
   await search.press("Control+z");
   expect(await read(page)).toEqual(zoomed);

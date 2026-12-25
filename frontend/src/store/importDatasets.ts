@@ -411,7 +411,7 @@ async function runImport<T>(
   // Only a self-reporting batch (presentOutcome) opens a project's first graph.
   const openFirst = presentOutcome ? { opened: false } : undefined;
   // The batch is ONE undo step, folded after every file (a long one evicts nothing). An edit made meanwhile splits it.
-  const asOne = historyToken ? <R>(add: () => R) => add() : createPopupSession(get, "add dataset").run;
+  const asOne = historyToken ? <R>(add: () => R) => add() : createPopupSession(get, "add dataset", false).run;
   const structures: StructurePreset[] = []; // .cif: lattice presets, not datasets
   const noted: { name: string; notes: string[] }[] = []; // parser notes (importNotes.ts)
   try {
