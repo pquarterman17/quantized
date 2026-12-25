@@ -126,3 +126,9 @@ def test_find_x_does_not_report_a_pole_as_a_crossing() -> None:
     assert find_x(lambda x, p: 1.0 / (x - 3.0), [], 0.0, 0.0, 10.0) == []
     # tan x = 0 at pi only; its poles at pi/2 and 3pi/2 are not crossings.
     assert find_x(lambda x, p: np.tan(x), [], 0.0, 1.0, 5.0) == pytest.approx([np.pi])
+
+
+def test_a_flat_crossing_is_found_not_raised() -> None:
+    """(x - 1)^3: brentq ran out of iterations and the route answered 500."""
+    roots = find_x(lambda x, p: (x - p[0]) ** 3, [1.0], 0.0, -10.0, 10.0)
+    assert roots == pytest.approx([1.0], abs=1e-9)

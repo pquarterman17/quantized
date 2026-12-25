@@ -78,7 +78,9 @@ def find_x(
             # brentq's default xtol (2e-12) is absolute: it is the whole range of
             # data whose x is in picoseconds or metres of a wavelength.
             xtol = (x_max - x_min) * 1e-15
-            root = float(brentq(g_at, float(xs[i]), float(xs[i + 1]), xtol=xtol))
+            # A flat crossing, (x-1)**3, cannot reach that: keep brentq's last bracket.
+            root = float(brentq(g_at, float(xs[i]), float(xs[i + 1]), xtol=xtol,
+                                maxiter=200, disp=False))
             # A pole (1/x, tan x) changes sign too, but the curve never reaches
             # the target there: |g| at the bracketed point grows instead.
             if abs(g_at(root)) <= max(abs(g0), abs(g1)):
