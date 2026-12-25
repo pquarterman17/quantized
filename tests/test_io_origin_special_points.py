@@ -56,7 +56,7 @@ def _line(y: str = "C", **more: Any) -> dict[str, Any]:
 
 def _figure(b: bytes, *curves: dict[str, Any], **more: Any) -> dict[str, Any]:
     kept = [dict(c) for c in curves]
-    note = note_special_points(b, 0, len(b), range(len(kept)), set(), kept)
+    note = note_special_points(b, 0, len(b), range(len(kept)), [], kept)
     return draw_special_points([{"curves": kept, **more, **note}])[0]
 
 
@@ -97,7 +97,7 @@ def test_the_marks_colour_is_its_own_then_its_lines_then_the_plots(
 
 def test_a_hidden_point_is_neither_drawn_nor_named() -> None:
     b = _object(hidden=True)
-    assert note_special_points(b, 0, len(b), [0], set(), [_line()]) == {}
+    assert note_special_points(b, 0, len(b), [0], [], [_line()]) == {}
     assert _figure(b, _line()) == {"curves": [_line()]}
 
 
@@ -122,7 +122,7 @@ def test_a_symbol_the_app_would_draw_differently_is_named(look: dict[str, int]) 
 
 def test_a_plot_number_that_is_not_known_is_never_guessed() -> None:
     b = _object(plot=0)
-    for numbers, left in (([], set()), ([1], set()), ([0, 1], {0})):
+    for numbers, left in (([], []), ([1], []), ([0, 1], [(0, {})])):
         curves = [_line()]
         assert note_special_points(b, 0, len(b), numbers, left, curves) == {NOT_DRAWN: True}
         assert curves == [_line()]
@@ -131,7 +131,7 @@ def test_a_plot_number_that_is_not_known_is_never_guessed() -> None:
 def test_an_object_whose_record_is_not_read_is_named() -> None:
     b = _object(size=400)
     assert list(special_points(b, 0, len(b))) == [None]
-    assert note_special_points(b, 0, len(b), [0], set(), [_line()]) == {NOT_DRAWN: True}
+    assert note_special_points(b, 0, len(b), [0], [], [_line()]) == {NOT_DRAWN: True}
 
 
 def test_plot_numbers_skip_a_false_match_before_the_first_plot() -> None:

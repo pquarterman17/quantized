@@ -123,18 +123,20 @@ def note_special_points(
     start: int,
     end: int,
     numbers: Sequence[int],
-    left_out: set[int],
+    omitted: Sequence[tuple[int, Any]],
     curves: Sequence[dict[str, Any]],
 ) -> dict[str, bool]:
     """Put each visible special point of the layer window ``b[start:end)`` on its curve
     (:data:`POINTS`), for :func:`draw_special_points`. ``numbers``: the plot number of each curve of
-    the reader's list (``opju_plot_numbers``, empty where not known); ``left_out``: the indices of
-    that list not in ``curves``. ``{NOT_DRAWN: True}`` when a point is not on a line drawn here.
+    the reader's list (``opju_plot_numbers``, empty where not known); ``omitted``: ``(index, note)``
+    of that list's curves not in ``curves``. ``{NOT_DRAWN: True}`` when a point is not on a line
+    drawn here.
     """
     points = [p for p in special_points(b, start, end) if p is None or not p.hidden]
     if not points:
         return {}
-    kept = [n for i, n in enumerate(numbers) if i not in left_out]
+    left = {i for i, _ in omitted}
+    kept = [n for i, n in enumerate(numbers) if i not in left]
     # one plot number per drawn curve, or the numbers are not known here
     base = dict(zip(kept, curves, strict=True)) if len(kept) == len(curves) else {}
     lost = False

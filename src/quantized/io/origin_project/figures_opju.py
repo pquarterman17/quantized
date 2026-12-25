@@ -481,9 +481,7 @@ def extract_figures_opju(
                 **({"curve_sheet_omitted": dropped_notes} if dropped_notes else {}),
                 **second_axis_fields(b, anchor, window_end, curves),  # F-1600
                 **row_range_field(win),
-                **note_special_points(
-                    b, anchor, window_end, num.numbers, {i for i, _ in omitted}, curves
-                ),
+                **note_special_points(b, anchor, window_end, num.numbers, omitted, curves),
             }
         )
         with_scale_types(figures[-1], types)
