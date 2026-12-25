@@ -101,3 +101,19 @@ def test_native_map_with_repeated_axis_values_is_kept_as_stored(y: list[float]) 
     got = map_from_datastruct(_map(z, x, np.array(y)), 0, 1, 2)
     np.testing.assert_array_equal(got.x_axis, x[::1])
     np.testing.assert_array_equal(got.z_grid, z)
+
+
+def test_native_map_with_round_off_in_its_axes_is_shown_cell_for_cell() -> None:
+    x, y = np.arange(5.0) * 0.1, np.arange(4.0)
+    z = np.arange(20.0).reshape(4, 5)
+    ds = _map(z, x, y)
+    values = ds.values.copy()
+    values[:, 0] += 1e-13 * np.arange(20)
+    got = map_from_datastruct(replace(ds, values=values), 0, 1, 2)
+    np.testing.assert_array_equal(got.z_grid, z)
+    np.testing.assert_allclose(got.x_axis, x, atol=1e-11)
+    # a moved column is not round-off: the rows are no longer that grid
+    values = values.copy()
+    values[7, 0] += 0.02
+    moved = map_from_datastruct(replace(ds, values=values), 0, 1, 2)
+    assert moved.z_grid.shape != z.shape

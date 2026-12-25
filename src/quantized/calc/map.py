@@ -420,13 +420,18 @@ def _native_map(ds: DataStruct, xi: int, yi: int, zi: int) -> MapData | None:
 def _grid_order(x: Any, y: Any, ny: int, nx: int) -> Any:
     """Row indices that lay a native map out y-outer, x-inner, or ``None`` when the rows are
     not that grid. A worksheet sort permutes the rows and keeps ``map_grid``, so the stored
-    order cannot be taken on trust."""
+    order cannot be taken on trust. Axis values that differ by round-off only are the same."""
+
+    def same(grid: Any, first: Any) -> bool:
+        step = np.ptp(first) / max(first.size - 1, 1)
+        tol = 1e-6 * float(step) if np.isfinite(step) else 0.0
+        return bool(np.allclose(grid, first, rtol=0.0, atol=tol, equal_nan=True))
 
     def tiled(rows: Any, distinct: bool) -> bool:
         xg, yg = x[rows].reshape(ny, nx), y[rows].reshape(ny, nx)
         return bool(
-            np.array_equal(xg, np.broadcast_to(xg[:1], xg.shape), equal_nan=True)
-            and np.array_equal(yg, np.broadcast_to(yg[:, :1], yg.shape), equal_nan=True)
+            same(xg, xg[:1])
+            and same(yg, yg[:, :1])
             and (not distinct or (np.unique(xg[0]).size == nx and np.unique(yg[:, 0]).size == ny))
         )
 
