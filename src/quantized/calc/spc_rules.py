@@ -61,7 +61,9 @@ _ON_CENTER_ULPS = 4
 def beyond_limits(y: np.ndarray, ucl: np.ndarray, lcl: np.ndarray) -> list[int]:
     """Indices strictly outside their limits (a blank value or limit never is)."""
     with np.errstate(invalid="ignore"):
-        tol = _EDGE * (ucl - lcl)
+        # Limits with no width (constant data) leave only the rounding of the mean.
+        size = np.maximum(np.abs(ucl), np.abs(lcl))
+        tol = _EDGE * (ucl - lcl) + _ON_CENTER_ULPS * np.spacing(size)
         return [i for i in range(len(y)) if y[i] > ucl[i] + tol[i] or y[i] < lcl[i] - tol[i]]
 
 

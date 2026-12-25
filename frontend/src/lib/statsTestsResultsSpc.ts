@@ -123,7 +123,10 @@ function describeChart(r: ControlChartResult, naming?: GroupNaming, trace?: Subg
     const memory = describeMemory(r, name, hits, chartTables(r, undefined, trace));
     return trace ? { ...memory, sentence: `${memory.sentence} ${subgroupNotes(trace).join(" ")}` } : memory;
   }
-  const sentence = hits.length === 0
+  const flat = r.warnings?.length ? ` ${r.warnings.join(" ")}` : ""; // "looks stable" would claim what a chart without spread cannot
+  const sentence = flat
+    ? `${name} chart: ${hits.length === 0 ? "no points beyond the limits" : `points off the center line at ${hits.join("; ")}`}.${flat}`
+    : hits.length === 0
     ? `${name} chart: no points beyond the ±3σ limits or tripping the selected run rules over ${r.n_subgroups} ${r.chart === "imr" ? "observations" : "points"}; the process looks stable on this evidence.`
     : `${name} chart: signals at ${hits.join("; ")}. Investigate those points for an assignable cause before trusting the limits.`;
   const phaseNote = r.limits_mode === "frozen" || r.limits_mode === "baseline"

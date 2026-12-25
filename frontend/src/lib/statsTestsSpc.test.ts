@@ -184,4 +184,11 @@ describe("EWMA / CUSUM tables (UX audit P2-8)", () => {
     const out = describeSpc(result("imr", {}), 0.05);
     expect(out.tables[1].columns).toContain("rules");
   });
+
+  it("a chart without spread shows its warning and is not called stable", () => {
+    const flat = result("imr", {});
+    Object.assign(flat.data, { warnings: ["The control limits have no width."] });
+    const { sentence } = describeSpc(flat, 0.05);
+    expect(sentence).toBe("Individuals and moving range chart: no points beyond the limits. The control limits have no width.");
+  });
 });

@@ -301,13 +301,30 @@ def test_capability_refusals() -> None:
         ("imr", {"values": [0.1] * 3}),
         ("xbar-r", {"subgroups": [[0.1] * 3] * 3}),
         ("xbar-s", {"subgroups": [[0.1] * 3] * 3}),
-        ("xbar-s", {"subgroups": [[0.1] * 3, [0.1] * 3, [0.1] * 2]}),
-        ("xbar-r", {"subgroups": [[1.0, 1.0], [2.0, 2.0]]}),
+        ("imr", {"values": [1e9 + 0.1] * 7}),
     ],
 )
-def test_data_without_spread_is_refused_not_charted(chart: str, kw: dict) -> None:
+def test_constant_data_is_charted_flat_with_a_warning(chart: str, kw: dict) -> None:
+    r = control_chart(chart, rules=["we1", "we2", "we3", "we4"], **kw)
+    assert r["sigma_within"] == 0.0
+    assert r["out_of_control"] == 0
+    assert all(p["beyond_limits"] == [] and p["flagged"] == [] for p in r["panels"])
+    assert "control limits have no width" in r["warnings"][0]
+
+
+def test_subgroups_that_differ_without_inner_spread_are_all_beyond_and_warned() -> None:
+    r = control_chart("xbar-r", subgroups=[[1.0, 1.0], [2.0, 2.0]])
+    assert r["panels"][0]["beyond_limits"] == [0, 1]
+    assert "no subgroup has any spread" in r["warnings"][0]
+
+
+def test_unequal_subgroups_without_spread_have_no_sigma() -> None:
     with pytest.raises(ValueError, match="sigma is 0"):
-        control_chart(chart, **kw)
+        control_chart("xbar-s", subgroups=[[0.1] * 3, [0.1] * 3, [0.1] * 2])
+
+
+def test_ordinary_chart_has_no_warning() -> None:
+    assert "warnings" not in control_chart("imr", values=[1.0, 2.0, 1.5, 1.7])
 
 
 def test_capability_of_constant_subgroups_is_undefined_not_huge() -> None:

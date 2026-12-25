@@ -166,6 +166,19 @@ def control_chart(
     return _attribute(chart, _arr(counts, "counts"), sizes, rules, run_length)
 
 
+def _flat_warning(spread: float, why: str) -> dict[str, list[str]]:
+    """A chart without spread is still drawn (a constant column is common in a log), and
+    says that its limits mean nothing. Capability, a division by sigma, is refused."""
+    if spread > 0:
+        return {}
+    return {
+        "warnings": [
+            f"The estimated sigma is 0 ({why}), so the control limits have no width and "
+            "say nothing about stability."
+        ]
+    }
+
+
 def _xbar(chart: str, g: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
     k, n = g.shape
     xbar = g.mean(axis=1)
@@ -183,10 +196,6 @@ def _xbar(chart: str, g: np.ndarray, rules: list[str], run_length: int) -> dict[
         sigma_w = dbar / const["c4"]
         half = const["A3"] * dbar
         disp_name, lo, hi = "S", const["B3"] * dbar, const["B4"] * dbar
-    if dbar == 0:
-        raise ValueError(
-            "the estimated sigma is 0: no subgroup has any spread, so there are no limits"
-        )
     ones = np.ones(k)
     sig = np.full(k, half / 3.0)
     panels = [
@@ -212,6 +221,7 @@ def _xbar(chart: str, g: np.ndarray, rules: list[str], run_length: int) -> dict[
         "dispersion_mean": dbar,
         "constants": const,
         "out_of_control": _count(panels),
+        **_flat_warning(dbar, "no subgroup has any spread inside it"),
     }
 
 
@@ -220,8 +230,6 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
         raise ValueError("the individuals chart needs at least 3 observations")
     mr = np.abs(np.diff(x))
     mrbar = float(mr.mean())
-    if mrbar == 0:
-        raise ValueError("the data have no variation (sigma is 0), so there are no limits")
     mean = float(x.mean())
     sigma_w = mrbar / _D2_N2
     half = 3.0 * sigma_w  # 3 MRbar / 1.128 = 2.660 MRbar (NIST 6.3.2.2)
@@ -261,6 +269,7 @@ def _imr(x: np.ndarray, rules: list[str], run_length: int) -> dict[str, Any]:
         "dispersion_mean": mrbar,
         "constants": K.published_constants(2),
         "out_of_control": _count(panels),
+        **_flat_warning(mrbar, "every value is the same"),
     }
 
 
