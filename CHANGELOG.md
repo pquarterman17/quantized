@@ -98,7 +98,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The File menu is reorganised: New and Open recent flyouts, one Export data group, and project actions under Project.
 - The Edit menu has Copy as and Paste special (format painter, workbook) and Duplicate.
 - The Data menu is reorganised into Columns, Rows, Reshape, Combine, Summarize, Worksheet and Recalculate, with Sort and Filter at the top.
-- The Insert menu is now inside Plot, which is regrouped (New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
+- The Insert menu is now inside Plot, which is regrouped (Plot type, New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
 - The Analyze menu is reorganised: recent and suggested tools first, general maths, then one group per technique; Calculators and the digitizer moved here from Tools.
 - The View menu is reorganised around panels, Layout and Appearance; Recent hints is now View > Notifications.
 - View lists Show worksheet and Show plot again; the classic layout has Show workflow and Reset window positions; Reset layout also resets tool window positions; Plot > Insert lists Distance annotation.

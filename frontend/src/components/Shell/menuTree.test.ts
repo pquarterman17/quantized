@@ -51,6 +51,12 @@ function ids(entries: readonly MenuEntry[]): string[] {
 describe("menu tree", () => {
   const menus = Object.entries(MENU_TREE);
 
+  // The basic types restyle the focused graph, so no "New …" flyout may hold them.
+  it("lists the plot-type switches under Plot type, not under New plot", () => {
+    const holding = flyouts(MENU_TREE.Plot, "Plot").filter(([, items]) => ids(items).some((id) => id.startsWith("new-plot-") || id === "plot-type"));
+    expect(holding.map(([path]) => path)).toEqual(["Plot > Plot type"]);
+  });
+
   it(`keeps every root at ${ROOT_CAP} rows or fewer`, () => {
     expect(menus.filter(([, t]) => rowCount(t) > ROOT_CAP).map(([m, t]) => `${m}: ${rowCount(t)}`)).toEqual([]);
   });

@@ -176,9 +176,9 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     "legend",
     "-",
     {
-      flyout: "New plot",
+      // These switch the focused graph's type; they create nothing.
+      flyout: "Plot type",
       items: [
-        { header: "Basic" },
         { id: "new-plot-line", as: "Line" },
         { id: "new-plot-scatter", as: "Scatter" },
         { id: "new-plot-lineSymbol", as: "Line + symbol" },
@@ -186,9 +186,12 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         { id: "new-plot-area", as: "Area" },
         { id: "new-plot-doubleY", as: "Double Y" },
         "-",
-        "graph-builder",
-        "function-plot",
+        "plot-type",
       ],
+    },
+    {
+      flyout: "New plot",
+      items: ["graph-builder", "function-plot"],
     },
     {
       flyout: "More plot types",
@@ -229,7 +232,6 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         "panel-fit",
       ],
     },
-    "plot-type",
     "layer-contents",
     "plot-setup",
     "-",

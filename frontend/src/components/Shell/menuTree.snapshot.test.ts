@@ -100,8 +100,7 @@ describe("menu trees", () => {
       Grid lines
       Legend
       ---
-      New plot >
-        [Basic]
+      Plot type >
         Line
         Scatter
         Line + symbol
@@ -109,6 +108,8 @@ describe("menu trees", () => {
         Area
         Double Y
         ---
+        Change plot type…
+      New plot >
         Graph builder…
         Function plot…
       More plot types >
@@ -145,7 +146,6 @@ describe("menu trees", () => {
           [Multi-panel fit]
           Letterbox
           Fill the window
-      Change plot type…
       Graph data…
       Plot setup…
       ---

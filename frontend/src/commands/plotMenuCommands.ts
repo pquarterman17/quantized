@@ -79,7 +79,7 @@ export const plotMenuCommands: Action[] = [
     group: "Plot",
     label,
     description,
-    keywords: "plot type chart new",
+    keywords: "plot type chart",
     run: () => void runLazy("Loading plot types…", () => import("../lib/figureDialogActions")).then((m) => m.applyPlotType(type), onLoadFailure),
   })),
   ...ELEMENTS.map(([id, label, card, description]): Action => ({
