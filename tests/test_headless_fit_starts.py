@@ -127,3 +127,10 @@ def test_a_tied_model_with_default_holds_matches_the_app() -> None:
     headless = _run({"model": HOLDING, "p0": p0, "constraints": ties}, x, y)
     assert headless["nFree"] == in_app["nFree"] == holds.count(False)
     assert headless["params"] == pytest.approx(np.asarray(in_app["params"]), rel=1e-9)
+
+
+def test_the_ecs_model_says_its_area_is_not_a() -> None:
+    x = np.linspace(-12.0, 12.0, 4001)
+    y = np.asarray(evaluate("ECS", x, np.array([0.0, 0.0, 1.0, 1.0, 0.3, 0.2])))
+    assert float(np.trapezoid(y, x)) == pytest.approx(1.0 + 0.2 / 4, rel=1e-9)
+    assert "A(1 + a4/4)" in FIT_MODELS["ECS"]["note"]
