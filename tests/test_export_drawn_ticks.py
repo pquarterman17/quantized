@@ -286,3 +286,21 @@ def test_a_date_axis_keeps_its_own_ticks_when_the_drawn_ones_would_label_fewer(
     hinted = _render(monkeypatch, {**body, "x_ticks_at": drawn})[0]
     assert hinted.drawn[0]["x"] == plain  # type: ignore[attr-defined]
     assert sum(1 for _, t in plain if t) >= 3
+
+
+@pytest.mark.parametrize("connect", ["spline", "bspline", "monotone"])
+@pytest.mark.parametrize("axis", ["x", "y"])
+def test_the_log_note_counts_a_fitted_connectors_rows_not_its_path(
+    monkeypatch: pytest.MonkeyPatch, connect: str, axis: str
+) -> None:
+    x = [float(i - 4) if axis == "x" else float(i + 1) for i in range(20)]
+    y = [float(i + 1) if axis == "x" else float(i - 10) for i in range(20)]
+    body = {
+        "dataset": _data(x, y),
+        "y_keys": [0],
+        "series_styles": [{"connect": connect}],
+        f"{axis}_log": True,
+    }
+    _, warnings = _render(monkeypatch, body)
+    hidden = sum(1 for v in (x if axis == "x" else y) if v <= 0)  # 5 of x, 11 of y
+    assert f"{hidden} non-positive points hidden on the log axis" in warnings, warnings
