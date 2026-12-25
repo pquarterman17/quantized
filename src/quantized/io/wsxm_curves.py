@@ -81,7 +81,7 @@ MAX_BYTES = 1 << 30
 _MAGIC = b"WSxM file copyright"
 _BLOCK = b"FZ curve file"
 _IMAGE_TYPES = {"double": "<f8", "float": "<f4", "short": "<i2", "integer": "<i4"}
-_AXIS_TAG = re.compile(r"\s*\[#[xy]\]\s*$", re.IGNORECASE)
+_AXIS_TAG = re.compile(r"(?<!\s)\s*\[#[xy]\]\s*$", re.IGNORECASE)
 _SECTION = re.compile(r"^\[(.+)\]$")
 _NUMBER = re.compile(r"^\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)")
 

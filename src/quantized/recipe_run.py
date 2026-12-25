@@ -112,6 +112,13 @@ def parse_recipe(text: str) -> Recipe:
     """Parse a template file (``lib/template.ts`` ``parseTemplate``'s rules).
     Raises ``ValueError`` naming what is wrong."""
     try:
+        return _parse_recipe(text)
+    except RecursionError as exc:  # from decoding, or from printing a nested value
+        raise ValueError("template file is nested too deeply to read") from exc
+
+
+def _parse_recipe(text: str) -> Recipe:
+    try:
         doc = json.loads(text)
     except (json.JSONDecodeError, ValueError) as exc:
         raise ValueError("not a valid template file (bad JSON)") from exc

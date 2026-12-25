@@ -90,7 +90,7 @@ async def put_prefs(request: Request) -> PrefsResponse:
     raw = await _read_capped(request)
     try:
         body = json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as exc:
         raise HTTPException(status_code=422, detail="prefs body is not JSON") from exc
     if not isinstance(body, dict) or "slots" not in body:
         raise HTTPException(status_code=422, detail='prefs body must be {"slots": {...}}')

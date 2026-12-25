@@ -30,6 +30,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Histograms of data with one far value.** An automatic bin rule that asked for more than 10,000 bins now uses 10,000, so the bars differ from earlier versions; a note under the plot and in the export says so.
 - **Fit curves of some Origin `.opj` graphs were data columns.** Where a graph plots a column from another sheet of a workbook, earlier versions drew the same column of the first sheet, or nothing: a graph's "fit" could be a data column. Open the graph again from a new import and recheck values read from it. (#2064)
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
 - **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.
@@ -276,6 +277,26 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
+- SQLite query import gives the large value limit only to queries whose functions all run in linear time, including those a table runs for them (computed columns, virtual tables, integrity checks), and shares it between the result columns.
+- NetCDF import skips variable-length array variables, and classic files have the same variable-count limit as NetCDF-4. A classic file whose variables fit within its own size is read whole; otherwise they share the NetCDF-4 read budget, and a negative declared size is refused.
+- MATLAB v5 import limits the total cell and struct entries in one file, and no longer reads top-level variables it does not import (cells, text, sparse matrices, objects, struct arrays), which makes such files faster to import.
+- Excel import checks the size of every part that is read whole, and no longer loads external-link data.
+- Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike, and a note says when it was cut.
+- Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.
+- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), typed histogram bin counts in a drawn figure (10,000), median filter windows that would take about a minute or 512 MB, uniform filter windows over twice the map size, Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
+- The API schema and documentation pages now require the session token, like the rest of the API.
+- Deeply nested request bodies and preference values are refused with a message instead of failing with a server error.
+- Cancelling a job that has not started yet now releases it at once.
+- Exporting or importing very long text cells and column headers is no longer slow.
+- On Windows, network (UNC) and device paths sent to the data import, search and source-watch routes are refused before the system resolves them, unless picked in a file dialog or inside an allowed network folder. The desktop app's own file bridge still resolves the locations you pick, so it can report an offline share.
+- HDF5/NeXus and MATLAB v7.3 import refuses an external link without opening the file it points to.
+- Quick Convert asks for an output folder when an input is in a folder outside your data folders.
+- A working directory that is a drive or filesystem root no longer counts as a data folder.
+- SQLite import limits one value or row to 64 MiB (1 MiB for a query that searches or rewrites text with functions such as instr or replace; JSON reading functions and LIKE filters keep the large limit, and a LIKE or GLOB pattern may be 100 bytes long) and a result to 256 MiB of text, says what to change when a value is too large, and also interrupts a slow query from a timer.
+- **Import limits hold per file, not per part.** The sheets of one workbook share a budget of blank cells, and a sheet over a limit is reported as too large instead of as having no data; NetCDF-4 datasets share one read budget and are limited in number; JCAMP records share one ordinate budget; Bruker force files are limited to 256 channels and a total sample count (never below what their data blocks hold); MATLAB v5 cell, struct and char arrays may not declare far more entries than their bytes hold; XML documents have an element limit; in `.xlsx` only worksheet parts skip the part-size limit.
+- Long runs of one character in imported cells and header lines are read in linear time.
+- Reading accounting-style cells and wrapped ORSO header values takes time in proportion to their length, and a wrapped header value is limited to 1 million characters.
+- A deeply nested recipe file, or a damaged `.xlsx` that raised an internal type error, is reported as a readable error.
 - Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
 - CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets with at least three values import, reading a unit row as the unit. Excel import now reads a date column with blank cells as a date channel, listed after the other channels so their positions do not change.
 - Excel import names the sparse columns it leaves out; file conversion keeps text columns.
