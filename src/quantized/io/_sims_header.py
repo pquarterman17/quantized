@@ -71,11 +71,14 @@ _SIZE_LINE_RE = re.compile(
     r"|\d\s*(?:um|µm|μm|nm)?\s*(?:[x×]|by)\s*\d+\s*(?:um|µm|μm|nm)\b",
     re.IGNORECASE,
 )
-#: A statement of the depth's own unit: kept even from such a line.
+#: A statement of the depth's own unit, or a line that opens with the table's or the x
+#: axis's unit ("Units: um, area 60 %"; not "Raster 250, units: um"): kept even from such
+#: a line.
 _DEPTH_UNIT_RE = re.compile(
-    r"\bdepths?(?:\s+(?:scale|axis|units?|values?|step(?:\s+size)?))?"
-    r"(?:\s*(?:[:=,(\[]|\b(?:is|are|in)\b))*\s*"
-    r"(?:um|µm|μm|nm|microns?|angstroms?|micromet(?:er|re)s?|nanomet(?:er|re)s?)(?![a-z])",
+    r"(?:^\s*(?:x(?:[\s-]?axis)?(?:\s+units?)?|units?|profile)|\bdepths?)"
+    r"(?:\s+(?:scale|axis|units?|values?|step(?:\s+size)?))?"
+    r"(?:\s*(?:[-:=,/(\[]|\b(?:is|are|in)\b))*\s*"
+    r"(?:um|µm|μm|nm|microns?|Å|angstroms?|micromet(?:er|re)s?|nanomet(?:er|re)s?)(?![a-z])",
     re.IGNORECASE,
 )
 
