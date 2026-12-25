@@ -53,9 +53,9 @@ function loadFloating(): Set<string> {
   }
 }
 
-let floating = loadFloating();
-const claimants: string[] = [];
-const widths = new Map<string, number>();
+export let floating = loadFloating();
+export const claimants: string[] = [];
+export const widths = new Map<string, number>();
 const listeners = new Set<() => void>();
 let snapshot: DockState = { owner: null, width: 0 };
 
@@ -79,14 +79,14 @@ function dockFits(id: string): boolean {
 }
 
 /** The most recent claimant that fits, skipping `self`; null when none. */
-function topClaimant(self?: string): string | null {
+export function topClaimant(self?: string): string | null {
   for (let i = claimants.length - 1; i >= 0; i--) {
     if (claimants[i] !== self && dockFits(claimants[i])) return claimants[i];
   }
   return null;
 }
 
-function publish(): void {
+export function publish(): void {
   const owner = topClaimant();
   const width = owner === null ? 0 : (widths.get(owner) ?? 0);
   if (owner === snapshot.owner && width === snapshot.width) return;
@@ -94,7 +94,7 @@ function publish(): void {
   for (const fn of listeners) fn();
 }
 
-function saveFloating(): void {
+export function saveFloating(): void {
   try {
     localStorage.setItem(TOOL_DOCK_KEY, JSON.stringify({ floating: [...floating].sort() }));
   } catch {
@@ -102,30 +102,9 @@ function saveFloating(): void {
   }
 }
 
-function dropClaim(id: string): void {
+export function dropClaim(id: string): void {
   const at = claimants.indexOf(id);
   if (at >= 0) claimants.splice(at, 1);
-}
-
-/** A dock-capable window mounted (`width` px wide). It claims the column
- *  unless the user floated it. Returns the unmount cleanup. */
-export function registerDockable(id: string, width: number): () => void {
-  widths.set(id, width);
-  dropClaim(id);
-  if (!floating.has(id)) claimants.push(id);
-  publish();
-  return () => {
-    dropClaim(id);
-    widths.delete(id);
-    publish();
-  };
-}
-
-/** Keep a mounted window's docked width in step with its layout. */
-export function setDockWidth(id: string, width: number): void {
-  if (!widths.has(id) || widths.get(id) === width) return;
-  widths.set(id, width);
-  publish();
 }
 
 /** Float `id` (remembered across sessions); the column passes to the previous
@@ -134,23 +113,6 @@ export function undockToolWindow(id: string): void {
   floating.add(id);
   saveFloating();
   dropClaim(id);
-  publish();
-}
-
-/** Forget that `id` was floated (it was floated only to go out in a window of its own, and the tool closed there), so
- *  it opens docked again as before. No claim is made: nothing of it is mounted. */
-export function forgetFloat(id: string): void {
-  if (!floating.delete(id)) return;
-  saveFloating();
-}
-
-/** Dock `id` into the side column, displacing (floating) the current owner
- *  for as long as `id` holds it. */
-export function dockToolWindow(id: string): void {
-  floating.delete(id);
-  saveFloating();
-  dropClaim(id);
-  if (widths.has(id)) claimants.push(id);
   publish();
 }
 
@@ -180,13 +142,6 @@ function subscribe(fn: () => void): () => void {
 /** The current dock state, outside React. */
 export function toolDockSnapshot(): DockState {
   return snapshot;
-}
-
-/** The width the column's owner requests once window `self` is out of it
- *  (the claimant it would pass to), or null when the Inspector comes back. */
-export function dockWidthWithout(self: string | undefined): number | null {
-  const next = topClaimant(self);
-  return next === null ? null : (widths.get(next) ?? null);
 }
 
 /** Re-evaluate who fits after the viewport or the Library width changed. */
@@ -221,3 +176,6 @@ export function dockColumnWidth(width: number, libraryCollapsed = false): string
 export function dockColumnPx(width: number, viewport: number, library: number): number {
   return Math.min(width, Math.max(DOCK_MIN_WIDTH, viewport - library - DOCK_STAGE_MIN));
 }
+
+// `registerDockable`, `setDockWidth`, `forgetFloat`, `dockToolWindow`, `dockWidthWithout` live in ./toolDockWindow.ts: no eager module uses them.
+export * from "./toolDockWindow";

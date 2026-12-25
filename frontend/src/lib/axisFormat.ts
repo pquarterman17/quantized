@@ -154,46 +154,13 @@ export interface TopAxis {
   color?: string;
 }
 
-export const MAX_AXIS_BREAKS = 4;
 export interface BreakRow { at: number; gap?: number; share?: number; step?: number }
 export interface BreakLook { one?: boolean; rows?: BreakRow[] }
-
-/** `raw` as a valid break list -- finite `[lo, hi]` pairs with `lo < hi`,
- *  sorted and non-overlapping, at most `MAX_AXIS_BREAKS` -- or `undefined`
- *  when nothing valid is left. An invalid entry is dropped, never repaired. */
-export function normalizeBreaks(raw: unknown): [number, number][] | undefined {
-  if (!Array.isArray(raw)) return undefined;
-  const pairs = raw
-    .filter((b): b is [number, number] => Array.isArray(b) && b.length === 2 && Number.isFinite(b[0]) && Number.isFinite(b[1]) && b[0] < b[1])
-    .map(([lo, hi]) => [lo, hi] as [number, number])
-    .sort((a, b) => a[0] - b[0]);
-  const out: [number, number][] = [];
-  for (const b of pairs) if (out.length < MAX_AXIS_BREAKS && (out.length === 0 || b[0] >= out[out.length - 1][1])) out.push(b);
-  return out.length ? out : undefined;
-}
-
-/** `fmt` without its axis line / tick / opposite-side look: small-multiples and X-break panels, where the export draws none. */
-export const withoutLines = (fmt: AxisFormat): AxisFormat => {
-  const { lines: _l, ...rest } = fmt;
-  void _l;
-  return fmt.lines ? rest : fmt;
-};
 
 /** True when `fmt` carries any Axis-dialog extra (figures-audit #6). */
 export function hasAxisExtras(fmt: AxisFormat | null | undefined): boolean {
   return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length || !!fmt.breakLook
     || !!fmt.reverse || !!fmt.equal || fmt.includeZero === false || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern) || fmt.recipOffset !== undefined || !!fmt.labelFrom);
-}
-
-/** MAIN #24: an export request's `x_fmt`/`y_fmt` wire field — `undefined`
- *  for `auto` (the default; omitting it keeps requests lean and matches
- *  every caller that predates this field) or the format itself for an
- *  explicit fixed/sci/eng override, mirroring `tickFormatter`'s own
- *  `auto` short-circuit. */
-export function axisFmtParam(fmt: AxisFormat): AxisFormat | undefined {
-  // An "auto" format still travels when it carries an Axis-dialog extra
-  // (#6), or the export would silently drop what the screen draws.
-  return fmt.mode === "auto" && !hasAxisExtras(fmt) ? undefined : fmt;
 }
 
 /** The X format a plot actually draws with: `auto` on an X column the parser
@@ -210,3 +177,17 @@ export function dateAwareXFmt(fmt: AxisFormat | undefined, xIsDate: boolean | "c
 
 // `inheritedAxisFormat` lives in ./axisFormatInherit.ts: only lazy modules apply it.
 export * from "./axisFormatInherit";
+
+/** MAIN #24: an export request's `x_fmt`/`y_fmt` wire field — `undefined`
+ *  for `auto` (the default; omitting it keeps requests lean and matches
+ *  every caller that predates this field) or the format itself for an
+ *  explicit fixed/sci/eng override, mirroring `tickFormatter`'s own
+ *  `auto` short-circuit. */
+export function axisFmtParam(fmt: AxisFormat): AxisFormat | undefined {
+  // An "auto" format still travels when it carries an Axis-dialog extra
+  // (#6), or the export would silently drop what the screen draws.
+  return fmt.mode === "auto" && !hasAxisExtras(fmt) ? undefined : fmt;
+}
+
+// `MAX_AXIS_BREAKS`, `normalizeBreaks`, `withoutLines` live in ./axisFormatLazy.ts: no eager module uses them.
+export * from "./axisFormatLazy";

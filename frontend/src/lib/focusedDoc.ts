@@ -63,20 +63,6 @@ export function clipboardHere(): Clipboard {
   return (current?.defaultView?.navigator ?? navigator).clipboard; // no DOM is asked in one window
 }
 
-/** The first match of `selector` in any document the app is shown in, the main one first. */
-export function queryAnywhere<E extends Element = HTMLElement>(selector: string): E | null {
-  for (const d of trackedDocs()) {
-    const el = d.querySelector<E>(selector);
-    if (el) return el;
-  }
-  return null;
-}
-
-/** Every match of `selector` in every document the app is shown in. */
-export function queryAllAnywhere<E extends Element = HTMLElement>(selector: string): E[] {
-  return trackedDocs().flatMap((d) => Array.from(d.querySelectorAll<E>(selector)));
-}
-
 /** Every document the app is shown in, the main one first. */
 export function trackedDocs(): Document[] {
   return [document, ...[...tracked.keys()].filter((d) => d !== document)];
@@ -119,3 +105,5 @@ export function listenEachDocument<E extends Event = Event>(type: string, fn: (e
   });
 }
 
+// `queryAnywhere`, `queryAllAnywhere` live in ./focusedDocQuery.ts: no eager module uses them.
+export * from "./focusedDocQuery";

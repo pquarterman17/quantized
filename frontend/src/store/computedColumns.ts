@@ -14,26 +14,13 @@
 // captured on every write, not just at creation, so an edit that fixes (or
 // breaks) a formula keeps both in sync.
 
-import { applyFormulasWithErrors, baseColumns, channelLetter } from "../lib/formula";
 import { loadFormulaExtension, onFormulaExtension } from "../lib/formulaExt";
 import { FIT_CALL_RE } from "../lib/fitCallPattern";
 import type { DerivedSpec } from "../lib/formulaTypes";
-import type { ComputedColumn, DataStruct, Dataset } from "../lib/types";
-import { LINKED_GRAPH_EDIT_NOTICE } from "../lib/rederived";
-import { PROTECTED_NOTICE } from "../lib/sheetProtection";
 import { moreActions } from "./moreActionsLazy";
 import { createRemoveFormulaProxy } from "./removeFormulaLazy";
 import { failWithRetry } from "./toasts";
 import type { AppState } from "./useApp";
-
-/** A live graph's sheet is rebuilt from its sources, so a formula column added
- *  or edited on it would be silently dropped at the next rebuild (lib/rederived.ts);
- *  a protected sheet (lib/sheetProtection.ts) refuses the same writes. */
-export function refuseLinkedGraph(get: () => AppState, ds: Dataset): boolean {
-  if (ds.linkedCurves == null && !ds.protectedSheet) return false;
-  get().setStatus(ds.protectedSheet ? PROTECTED_NOTICE : LINKED_GRAPH_EDIT_NOTICE);
-  return true;
-}
 
 export interface ComputedColumnsSlice {
   // Append a computed column (formula) to a dataset and evaluate it. The
@@ -60,31 +47,6 @@ export interface ComputedColumnsSlice {
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 export type SliceGet = () => AppState;
 
-/** The channel letter a dataset's `index`-th formula occupies (LIBRARY_
- *  WORKBOOK_UX_PLAN PR K): formulas are appended positionally after every
- *  base column, in list order — see `lib/formula.ts`'s module header.
- *  Exported for tests: the cycle check resolves deps by LETTER, not by a
- *  formula's display `name`, so a regression test must compute the real
- *  letter a new/edited column will occupy rather than guess. */
-export function formulaLetter(baseLabelCount: number, formulaCount: number, index: number): string {
-  const baseCount = Math.max(0, baseLabelCount - formulaCount);
-  return channelLetter(baseCount + index);
-}
-
-/** Recompute a dataset's `data` + `formulaErrors` from a freshly-built
- *  formula list, given its (already stripped) base columns — the one place
- *  this slice folds both together so they can never disagree. Exported for
- *  store/recode.ts (J2): committing a recode column appends to `formulas`
- *  the SAME way addFormula does, so it reuses this instead of re-deriving
- *  the pair by hand. */
-export function withRecomputedFormulas(
-  base: DataStruct,
-  formulas: ComputedColumn[],
-): { data: DataStruct; formulaErrors: Record<string, string> | undefined } {
-  const { data, errors } = applyFormulasWithErrors(base, formulas);
-  return { data, formulaErrors: Object.keys(errors).length ? errors : undefined };
-}
-
 /** P2.5 fitted-value use: after `id`'s saved fit changed, OR an add/edit may
  *  have introduced a fit()/fitval() reference with no snapshot yet (finding
  *  4), re-resolve its columns' fitted values (store/derivedColumnRun, lazy —
@@ -97,11 +59,6 @@ export function refreshFitRefsLater(id: string, get: SliceGet): void {
   void import("./fitRefsRun")
     .then((m) => m.refreshFitRefsFor(id))
     .catch((e) => get().setStatus(`could not refresh fitted-value columns: ${e instanceof Error ? e.message : "error"}`, "danger"));
-}
-
-/** `d` with its computed columns re-evaluated (values + `formulaErrors`). */
-export function recomputeFormulaData(d: Dataset): Dataset {
-  return d.formulas ? { ...d, ...withRecomputedFormulas(baseColumns(d.data, d.formulas.length), d.formulas) } : d;
 }
 
 export function createComputedColumnsSlice(set: SliceSet, get: SliceGet): ComputedColumnsSlice {
@@ -129,3 +86,6 @@ export function createComputedColumnsSlice(set: SliceSet, get: SliceGet): Comput
     ...createRemoveFormulaProxy(set, get), // the removal body loads on demand (slice 35)
   };
 }
+
+// `refuseLinkedGraph`, `formulaLetter`, `withRecomputedFormulas`, `recomputeFormulaData` live in ./computedColumnsData.ts: no eager module uses them.
+export * from "./computedColumnsData";

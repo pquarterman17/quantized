@@ -5,7 +5,7 @@
 // colour bar's maximum. Measuring the dock's real bottom edge is the only
 // value that is right at every width.
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { observeResize } from "../../lib/ownDocument";
 
 /** Gap (px) between the dock's bottom edge and the plot host. */
@@ -37,21 +37,5 @@ export function usePublishDockClearance(dockRef: { readonly current: HTMLElement
   }, [dockRef]);
 }
 
-/** Top inset (px) for a host that must sit below `dock`: the dock's bottom
- *  edge plus `DOCK_GAP`, kept current as the dock wraps or unwraps. `fallback`
- *  while no dock is mounted. */
-export function useDockClearance(dock: HTMLElement | null, fallback = 8): number {
-  const [top, setTop] = useState(fallback);
-  useEffect(() => {
-    if (!dock) {
-      setTop(fallback);
-      return;
-    }
-    const measure = () => setTop(Math.max(fallback, Math.ceil(dock.offsetTop + dock.offsetHeight + DOCK_GAP)));
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = observeResize(dock, measure);
-    return () => ro();
-  }, [dock, fallback]);
-  return top;
-}
+// `useDockClearance` live in ./useDockClearanceHook.ts: no eager module uses them.
+export * from "./useDockClearanceHook";

@@ -7,12 +7,7 @@ import type { AppState } from "../store/useApp";
 
 export const inOpenProject = (s: Pick<AppState, "docEpoch">, e: TrashEntry): boolean => !e.docs || e.docs.includes(s.docEpoch);
 
-type LiveState = Pick<AppState, "trash" | "docEpoch" | "datasets" | "editableFigures" | "figureDocs" | "pages" | "reports" | "analysisResults" | "folders">;
-
-/** Exactly the state `visibleTrash` reads: a view selects these (shallow-compared), so nothing else re-renders it. */
-export const trashSlices = ({ trash, docEpoch, datasets, editableFigures, figureDocs, pages, reports, analysisResults, folders }: LiveState): LiveState => ({
-  trash, docEpoch, datasets, editableFigures, figureDocs, pages, reports, analysisResults, folders,
-});
+export type LiveState = Pick<AppState, "trash" | "docEpoch" | "datasets" | "editableFigures" | "figureDocs" | "pages" | "reports" | "analysisResults" | "folders">;
 
 export function visibleTrash(s: LiveState): TrashEntry[] {
   if (!s.trash.length) return s.trash;
@@ -27,3 +22,6 @@ export function visibleTrash(s: LiveState): TrashEntry[] {
   ]);
   return s.trash.filter((e) => inOpenProject(s, e) && !live.has(trashEntryId(e)));
 }
+
+// `trashSlices` live in ./trashViewSlices.ts: no eager module uses them.
+export * from "./trashViewSlices";
