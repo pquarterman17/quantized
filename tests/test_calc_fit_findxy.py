@@ -120,3 +120,9 @@ def test_find_x_precision_follows_the_range(unit: float) -> None:
     """y = x / unit = 3.3 has the root 3.3 * unit whatever the unit of x."""
     roots = find_x(lambda x, p: x / unit, [], 3.3, 0.0, 10.0 * unit)
     assert roots == pytest.approx([3.3 * unit], rel=1e-9, abs=0.0)
+
+
+def test_find_x_does_not_report_a_pole_as_a_crossing() -> None:
+    assert find_x(lambda x, p: 1.0 / (x - 3.0), [], 0.0, 0.0, 10.0) == []
+    # tan x = 0 at pi only; its poles at pi/2 and 3pi/2 are not crossings.
+    assert find_x(lambda x, p: np.tan(x), [], 0.0, 1.0, 5.0) == pytest.approx([np.pi])
