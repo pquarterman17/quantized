@@ -28,6 +28,8 @@ import { DEFAULT_EDGE, slotBox, slotHidden } from "../lib/windowLayout/visibilit
 import { setStyleWindowToggle } from "./inspectorToggle";
 import { fitOpened } from "./windowLayoutFit";
 import { isToolMounted, layoutTool } from "./layoutTools";
+import { noteBarFocus } from "./actionBar";
+import { restoreFor } from "./layoutMaximize";
 import { useApp } from "./useApp";
 import { isSingleWindow, popOutOf } from "./popouts";
 
@@ -221,6 +223,9 @@ function slotIsHidden(l: WindowLayoutV1, slot: Slot): boolean {
   return slotHidden(slotBox(slot, px, desk), [...plots, ...frames]);
 }
 
+/** A press that focuses or raises itself (a floating plot frame): the Action bar still has to hear it. */
+export const noteBarPress = (ref: WindowRef) => noteBarFocus(ref, useApp.getState());
+
 /** A pointer or keyboard landing in a window: a plot window takes the app's
  *  focus (only `kind: "plot"` can, as in classic), a floating one comes forward. */
 export function focusRef(ref: WindowRef): void {
@@ -234,6 +239,8 @@ export function focusRef(ref: WindowRef): void {
     else s.raiseWindow(win.id);
   }
   applyLayout((l) => focusWindow(l, ref));
+  noteBarFocus(ref, useApp.getState());
+  restoreFor(ref);
 }
 
 /** The focused plot window's ref, when the layout holds it. */

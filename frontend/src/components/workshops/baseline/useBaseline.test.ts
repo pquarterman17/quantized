@@ -88,6 +88,7 @@ describe("useBaseline", () => {
       x: [1, 2, 3, 4],
       y: [10, 12, 11, 13],
       method: "snip",
+      max_window_deg: 2,
     });
   });
 
