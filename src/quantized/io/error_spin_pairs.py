@@ -2,7 +2,9 @@
 
 The Python twin of ``frontend/src/lib/errorSpinPairs.ts``. Exact names only:
 a ``dR<state>`` column pairs with the ONE ``R<state>`` column of the sheet,
-and with nothing when there is none or more than one.
+and with nothing when there is more than one. With NO column of that state
+the name says nothing here (``dR_up`` or "dR mm" beside a plain ``R``), and
+the ordinary label rule applies.
 
 Pure ``io`` layer -- no fastapi/pydantic imports.
 """
@@ -25,7 +27,7 @@ def _squash(label: str) -> str:
 
 def spin_error_pairs(labels: Sequence[str]) -> dict[int, int]:
     """For every ``dR<state>`` column: the index of its ``R<state>`` column, or
-    -1 when the name does not single one out."""
+    -1 when several carry that name; one with no ``R<state>`` is not listed."""
     names = [_squash(x) for x in labels]
     out: dict[int, int] = {}
     for ch, label in enumerate(labels):
@@ -34,5 +36,6 @@ def spin_error_pairs(labels: Sequence[str]) -> dict[int, int]:
             continue
         want = _squash(m.group(1))
         hits = [i for i, n in enumerate(names) if n == want]
-        out[ch] = hits[0] if len(hits) == 1 else -1
+        if hits:
+            out[ch] = hits[0] if len(hits) == 1 else -1
     return out

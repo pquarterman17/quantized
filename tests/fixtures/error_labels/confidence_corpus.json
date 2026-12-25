@@ -944,6 +944,44 @@
       "scored": []
     },
     {
+      "note": "dR_up beside a plain R, no R_up: the ordinary rule",
+      "labels": [
+        "Q",
+        "R",
+        "dR_up"
+      ],
+      "scored": [
+        {
+          "channel": 2,
+          "target": 1,
+          "axis": "y",
+          "side": "+",
+          "header": "name",
+          "unit": "unknown",
+          "confidence": "medium"
+        }
+      ]
+    },
+    {
+      "note": "'dR mm' as a unit beside a plain R",
+      "labels": [
+        "Q",
+        "R",
+        "dR mm"
+      ],
+      "scored": [
+        {
+          "channel": 2,
+          "target": 1,
+          "axis": "y",
+          "side": "both",
+          "header": "position",
+          "unit": "unknown",
+          "confidence": "low"
+        }
+      ]
+    },
+    {
       "note": "never-classify: Kerr beside T,R (no K sibling) -> unbound",
       "labels": [
         "T",
