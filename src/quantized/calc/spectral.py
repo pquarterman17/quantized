@@ -341,7 +341,9 @@ def fft_filter(
     ``q = (f**2 - f1*f2) / (f*(f2 - f1))`` (gain 1 at ``sqrt(f1*f2)``); notch is
     its complement (gain 0 there). ``detrend`` removes a linear fit first; it is
     added back only for low-pass and notch, which pass DC (MATLAB added it back
-    for every type, so its high-pass kept the offset and drift).
+    for every type, so its high-pass kept the offset and drift). With a
+    ``window``, ``yFiltered`` is NaN where the window is below 0.01 (roughly the
+    first and last 3 % of rows for Hann, 5 % for Blackman).
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
@@ -410,7 +412,10 @@ def fft_filter(
     y_filt_freq = spectrum * transfer
     y_filt = np.real(np.fft.ifft(y_filt_freq))
     if window != "none":
-        y_filt = y_filt / np.maximum(win, 0.01)
+        # Where the window is under the floor (Hann, Blackman: both ends) dividing
+        # back cannot restore the signal, so those rows are blank, not wrong.
+        floor = 0.01
+        y_filt = np.where(win < floor, np.nan, y_filt / np.maximum(win, floor))
     if filter_type in ("lowpass", "notch"):
         y_filt = y_filt + trend
 

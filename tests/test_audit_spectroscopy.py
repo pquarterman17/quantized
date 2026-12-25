@@ -84,3 +84,36 @@ def test_modpoly_fit_against_x_by_dataset_handle() -> None:
     res = client.post("/api/baseline/modpoly", json={**body, "order": 1})
     assert res.status_code == 200, res.text
     np.testing.assert_allclose(res.json()["baseline"], y, atol=1e-8)
+
+
+@pytest.mark.parametrize("offset", [0.0, 5.0])
+@pytest.mark.parametrize(
+    ("window", "blanked"),
+    [("none", 0), ("hanning", 64), ("hamming", 0), ("blackman", 106)],
+)
+def test_fft_filter_never_returns_wrong_end_rows(
+    window: str, blanked: int, offset: float
+) -> None:
+    """A pass-band cosine comes back unchanged on every row that has a value;
+    the rows a window cannot be divided back out of are blank, not near zero."""
+    t = np.arange(1000) / 1000.0
+    y = offset + np.cos(2 * np.pi * 5 * t)
+    out = fft_filter(t, y, cutoff=60, window=window)["yFiltered"]
+    kept = np.isfinite(out)
+    assert int((~kept).sum()) == blanked
+    assert kept[60:940].all()
+    np.testing.assert_allclose(out[kept], y[kept], atol=0.01)
+
+
+def test_workbench_filter_output_with_blank_ends_can_be_processed_again() -> None:
+    t = np.arange(1000) / 1000.0
+    ds = DataStruct.create(t, np.cos(2 * np.pi * 5 * t)[:, None] + 5.0, labels=["y"], units=[""])
+    body = {"dataset": ds.to_dict(), "operation": "filter", "channels": [0], "cutoff": [60.0]}
+    res = client.post("/api/spectral/workbench", json={**body, "window": "hanning"})
+    assert res.status_code == 200, res.text
+    out = res.json()
+    values = [row[0] for row in out["values"]]
+    assert values[0] is None and values[-1] is None
+    assert values[500] == pytest.approx(4.0, abs=0.01)  # cos(5 pi) + 5
+    again = client.post("/api/spectral/workbench", json={**body, "dataset": out})
+    assert again.status_code == 200, again.text
