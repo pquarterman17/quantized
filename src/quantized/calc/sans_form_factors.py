@@ -27,6 +27,8 @@ __all__ = ["cylinder_intensity", "shell_intensity", "sphere_intensity", "sphere_
 
 F64 = NDArray[np.float64]
 _UNITS = 1e-4  # (1e-6 1/A^2)^2 * A^3  ->  1/cm
+_PHASE_PER_PANEL = 60.0  # max q * (radius range) one 61-node panel integrates
+_MAX_PANELS = 100  # q * range up to 6000; bounds the cost of a stray trial radius
 
 
 def sphere_amplitude(x: ArrayLike) -> F64:
@@ -64,15 +66,29 @@ def sphere_intensity(
             scale * _UNITS * contrast**2 * v * sphere_amplitude(qa * radius) ** 2 + background,
             dtype=float,
         )
-    # number-weighted Gaussian in R, 3 sigma either side (R > 0), 61 Gauss-Legendre nodes
+    # number-weighted Gaussian in R, 3 sigma either side (R > 0). Gauss-Legendre with 61 nodes per
+    # panel: |F|^2 oscillates in R with period pi/q, and one panel resolves q * (hi - lo) up to ~60
+    # (at 120 it was wrong by 11%), so wider ranges are split.
     lo, hi = max(radius * (1 - 3 * pd), radius * 1e-3), radius * (1 + 3 * pd)
+    flat = qa.ravel()
+    finite = np.abs(flat[np.isfinite(flat)])
+    span = float(finite.max()) * (hi - lo) if finite.size else 0.0
+    panels = int(min(max(math.ceil(span / _PHASE_PER_PANEL), 1), _MAX_PANELS))
     t, wt = np.polynomial.legendre.leggauss(61)
-    rr = 0.5 * (hi - lo) * t + 0.5 * (hi + lo)
-    w = 0.5 * (hi - lo) * wt * np.exp(-0.5 * ((rr - radius) / (pd * radius)) ** 2)
+    edges = np.linspace(lo, hi, panels + 1)
+    ends = list(zip(edges[:-1], edges[1:], strict=True))
+    rr = np.concatenate([0.5 * (b - a) * t + 0.5 * (b + a) for a, b in ends])
+    gl = np.concatenate([0.5 * (b - a) * wt for a, b in ends])
+    w = gl * np.exp(-0.5 * ((rr - radius) / (pd * radius)) ** 2)
     vols = _vol_sphere(rr)
-    num = (w * vols**2 * sphere_amplitude(qa[..., None] * rr) ** 2).sum(axis=-1)
+    num = np.empty(flat.shape)
+    chunk = max(1, int(4e6 // rr.size))
+    for start in range(0, flat.size, chunk):
+        amp = sphere_amplitude(flat[start : start + chunk, None] * rr)
+        num[start : start + chunk] = (w * vols**2 * amp**2).sum(axis=1)
     den = float((w * vols).sum())
-    return np.asarray(scale * _UNITS * contrast**2 * num / den + background, dtype=float)
+    res = scale * _UNITS * contrast**2 * num / den + background
+    return np.asarray(res.reshape(qa.shape), dtype=float)
 
 
 def shell_intensity(
