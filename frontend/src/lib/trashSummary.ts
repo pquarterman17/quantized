@@ -22,7 +22,7 @@ export interface TrashSummary {
  *  `evictTrash`. */
 export function trashSummary(entries: readonly TrashEntry[], now: number): TrashSummary {
   const byKind: Record<TrashEntry["kind"], number> = {
-    dataset: 0, editableFigure: 0, figureDoc: 0, page: 0, report: 0, folder: 0,
+    dataset: 0, editableFigure: 0, figureDoc: 0, page: 0, report: 0, analysisResult: 0, folder: 0,
   };
   let bytes = 0;
   let oldestAt: number | null = null;
@@ -45,10 +45,11 @@ const KIND_LABELS: Record<TrashEntry["kind"], [string, string]> = {
   figureDoc: ["publication figure", "publication figures"],
   page: ["figure page", "figure pages"],
   report: ["report", "reports"],
+  analysisResult: ["result", "results"],
   folder: ["folder", "folders"],
 };
 const TRASH_KIND_ORDER: readonly TrashEntry["kind"][] = [
-  "dataset", "editableFigure", "figureDoc", "page", "report", "folder",
+  "dataset", "editableFigure", "figureDoc", "page", "report", "analysisResult", "folder",
 ];
 
 /** Coarse "3d ago" age, matching the Recent menu's register. Lives here
