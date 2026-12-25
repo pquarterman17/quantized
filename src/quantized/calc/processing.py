@@ -83,6 +83,15 @@ def _matlab_gradient(f: NDArray[np.float64], x: NDArray[np.float64]) -> NDArray[
     return g
 
 
+def _grouped_gradient(f: NDArray[np.float64], x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """``_matlab_gradient`` of group means; where a sweep turns round on a repeated x (the two
+    neighbours are then the same x) the slope is one-sided, never 0/0."""
+    g = _matlab_gradient(f, x)
+    turn = np.flatnonzero(np.diff(np.sign(np.diff(x)))) + 1
+    g[turn] = (f[turn] - f[turn - 1]) / (x[turn] - x[turn - 1])
+    return g
+
+
 def derivative(
     x: NDArray[np.float64],
     y: NDArray[np.float64],
@@ -115,9 +124,9 @@ def derivative(
                 d = _matlab_gradient(d, xv)
         else:
             xm = group_means(xv, gid)
-            d = _matlab_gradient(group_means(mat[:, c], gid), xm)
+            d = _grouped_gradient(group_means(mat[:, c], gid), xm)
             if order == 2:
-                d = _matlab_gradient(d, xm)
+                d = _grouped_gradient(d, xm)
             d = d[gid]
         out[:, c] = d
     return out.ravel() if was_1d else out
@@ -156,11 +165,15 @@ def log_derivative(
     if xv.size != mat.shape[0]:
         raise ValueError(f"x length ({xv.size}) must match y rows ({mat.shape[0]})")
     out = np.full(mat.shape, np.nan)
+    gid = reading_groups(xv)  # repeated readings at one x: as in ``derivative``
     for c in range(mat.shape[1]):
         col = mat[:, c]
-        dydx = _matlab_gradient(col, xv)
-        valid = (xv > 0) & (col > 0)
-        out[valid, c] = (xv[valid] / col[valid]) * dydx[valid]
+        xm, ym = (xv, col) if gid is None else (group_means(xv, gid), group_means(col, gid))
+        dydx = (_matlab_gradient if gid is None else _grouped_gradient)(ym, xm)
+        valid = (xm > 0) & (ym > 0)
+        ratio = np.full(xm.size, np.nan)
+        ratio[valid] = (xm[valid] / ym[valid]) * dydx[valid]
+        out[:, c] = ratio if gid is None else ratio[gid]
     return out.ravel() if was_1d else out
 
 
@@ -232,28 +245,28 @@ def smooth_data(
     return out.ravel() if was_1d else out
 
 
+def savgol_basis(half_width: int, poly_ord: int) -> NDArray[np.float64]:
+    """Orthonormal basis ``Q`` of the polynomials up to ``poly_ord`` on the
+    ``2*half_width + 1`` window rows: ``Q @ Q.T @ y`` is the least-squares fit.
+
+    Legendre columns on [-1, 1] plus QR. The normal equations on raw offsets lose
+    every digit for a wide window or a high order (500 rows, order 5: off by a
+    third of the signal)."""
+    t = np.linspace(-1.0, 1.0, 2 * half_width + 1)
+    q, _ = np.linalg.qr(np.polynomial.legendre.legvander(t, poly_ord))
+    return np.asarray(q, dtype=float)
+
+
 def _savgol_column(col: NDArray[np.float64], hwc: int, poly_ord: int) -> NDArray[np.float64]:
-    """One column of Savitzky-Golay smoothing (interior kernel + polynomial edges)."""
+    """One column of Savitzky-Golay smoothing (interior kernel + polynomial edges).
+
+    The column holds at least one window (:func:`check_savgol_window`)."""
     n = col.size
     w_len = 2 * hwc + 1
-    t = np.arange(-hwc, hwc + 1, dtype=float)
-    vand = np.vander(t, poly_ord + 1, increasing=True)
-    # SG smoothing kernel = first row of the normal-equations pseudoinverse.
-    coeff_mat = np.linalg.solve(vand.T @ vand, vand.T)
-    int_kernel = coeff_mat[0, :]
-
-    out = col.copy()
-    if n > 2 * hwc:
-        out = np.convolve(col, int_kernel[::-1], mode="same")
-
+    q = savgol_basis(hwc, poly_ord)
+    int_kernel = q @ q[hwc]
+    out = np.convolve(col, int_kernel[::-1], mode="same")
     # Edges: one polynomial fit over the boundary window, evaluated per point.
-    n_pts = min(w_len, n)
-    t_local = np.arange(n_pts, dtype=float)
-    vand_local = np.vander(t_local, poly_ord + 1, increasing=True)
-    powers = np.arange(poly_ord + 1)
-    left_coeffs = np.linalg.lstsq(vand_local, col[:n_pts], rcond=None)[0]
-    right_coeffs = np.linalg.lstsq(vand_local, col[n - n_pts : n], rcond=None)[0]
-    for i in range(1, hwc + 1):
-        out[i - 1] = float(np.sum(left_coeffs * (i - 1.0) ** powers))
-        out[n - i] = float(np.sum(right_coeffs * float(n_pts - 1 - (i - 1)) ** powers))
-    return out
+    out[:hwc] = q[:hwc] @ (q.T @ col[:w_len])
+    out[n - hwc :] = q[hwc + 1 :] @ (q.T @ col[n - w_len :])
+    return np.asarray(out, dtype=float)

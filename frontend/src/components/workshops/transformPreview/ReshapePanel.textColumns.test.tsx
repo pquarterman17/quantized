@@ -30,7 +30,7 @@ describe("Unstack by a CSV text column", () => {
     fireEvent.change(category, { target: { value: "t:sub" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Value column" }), { target: { value: "0" } }); // val
     const table = () => screen.getByRole("table", { name: "Preview rows" });
-    await waitFor(() => expect(within(table()).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["X", "x", "y"]));
+    await waitFor(() => expect(within(table()).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["id", "x", "y"]));
     // pandas pivot_table: r1..r3 -> x = 1, 2, 3 (y empty); r4..r6 -> y = 10, 11, 12 (x empty).
     const rows = within(table()).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
     expect(rows.slice(0, 3).map((r) => r[1])).toEqual(["1", "2", "3"]);

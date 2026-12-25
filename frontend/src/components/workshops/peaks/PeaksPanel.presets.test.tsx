@@ -140,7 +140,7 @@ describe("Peaks preset bar", () => {
     await waitFor(() => expect(findCalls()).toBe(1));
     await screen.findByRole("table", { name: "detected peaks" });
     fireEvent.change(shape(), { target: { value: "Gaussian" } });
-    press("Fit all together");
+    press("Fit peaks");
     await screen.findByRole("table", { name: "fitted peaks" });
     await waitFor(() => expect(readLastUsed("peaks")).not.toBeNull());
     expect(readLastUsed("peaks")?.settings).toMatchObject({ shape: "Gaussian", finder: "residual" });
@@ -156,7 +156,7 @@ describe("Peaks preset bar", () => {
     vi.mocked(fitMultiPeak).mockRejectedValue(new Error("boom"));
     await ready();
     await screen.findByRole("table", { name: "detected peaks" });
-    press("Fit all together");
+    press("Fit peaks");
     await screen.findByText(/boom/);
     expect(readLastUsed("peaks")).toBeNull();
   });

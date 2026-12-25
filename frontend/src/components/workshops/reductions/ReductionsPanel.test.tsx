@@ -70,7 +70,7 @@ describe("ReductionsPanel", () => {
 
   it("closes via the ToolWindow close button", () => {
     render(<ReductionsPanel />);
-    screen.getByTitle("Close").click();
+    screen.getByTitle("Close (Esc)").click();
     expect(useApp.getState().reductionsOpen).toBe(false);
   });
 });

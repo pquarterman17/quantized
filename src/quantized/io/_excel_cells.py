@@ -9,10 +9,20 @@ from __future__ import annotations
 import datetime as dt
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Container
 from pathlib import Path
 from typing import IO, Any
 
-__all__ = ["has_formulas", "times_to_seconds", "uncached_formulas"]
+import numpy as np
+from numpy.typing import NDArray
+
+__all__ = [
+    "has_formulas",
+    "is_date_column",
+    "sparse_columns_note",
+    "times_to_seconds",
+    "uncached_formulas",
+]
 
 
 def _elapsed(value: dt.datetime) -> dt.timedelta | None:
@@ -60,6 +70,19 @@ def times_to_seconds(grid: list[list[Any]]) -> set[int]:
     return cols
 
 
+def is_date_column(cells: list[Any]) -> bool:
+    """Is a column of sheet cells a date column? The delimited reader's rule
+    (``_date_column``): at least 80% of its rows are dates, or every filled one
+    is, so a date column with blank cells keeps its dates."""
+    dates = [isinstance(v, dt.date) for v in cells]
+    if not any(dates):
+        return False
+    if sum(dates) >= 0.8 * len(cells):
+        return True
+    blank = [v is None or (isinstance(v, str) and not v.strip()) for v in cells]
+    return all(d or b for d, b in zip(dates, blank, strict=True))
+
+
 def has_formulas(path: Path) -> bool:
     """A cheap byte scan of the worksheet parts for a formula element."""
     if not zipfile.is_zipfile(path):
@@ -96,3 +119,17 @@ def uncached_formulas(sheet_xml: IO[bytes]) -> int:
         if tag in ("c", "row"):
             element.clear()
     return count
+
+
+def sparse_columns_note(
+    headers: list[str], data: NDArray[np.float64], used: set[int], text: Container[str]
+) -> list[str]:
+    """Names the columns with numbers in too few rows to be a channel, so none is dropped silently."""
+    left_out = [
+        f"'{name}'"
+        for c, name in enumerate(headers)
+        if c not in used and name not in text and np.isfinite(data[:, c]).any()
+    ]
+    if not left_out:
+        return []
+    return [f"Not imported (numbers in 10% of rows or fewer): {', '.join(left_out)}."]

@@ -142,10 +142,11 @@ export default function SigopBody({ active, method, onPick, onClose }: {
       </div>
       <WorkbenchMessage refusal={validation} error={run.error} />
       <WorkbenchActions
-        onCancel={() => { run.abort(); onClose(); }}
+        onCancel={run.abort}
         commitLabel="Create worksheet"
         busyLabel="Creating…"
         busy={run.busy}
+        shownReason={validation || run.error}
         disabledReason={problem || (!run.result ? "Waiting for the live preview…" : null)}
         onCommit={() => void create()}
       >

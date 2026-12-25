@@ -1,6 +1,10 @@
 // Lazy lifecycle actions for durable analysis results. Keep static importers
 // off the eager graph enforced by architecture.test.ts's DRAGGED_OUT list.
 
+import { isFitResultForDataset } from "../lib/fitAnalysisResult";
+import { isCurveFitOverlay } from "./curveFitOverlay";
+import { retainedFit } from "./curveFitSession";
+import { rememberDroppedCurve } from "./droppedCurves";
 import { announceDeleted } from "./deleteNotice";
 import { signalAnalysisResult, type AnalysisResult } from "../lib/analysisResult";
 import { analysisFitTableCsv } from "../lib/analysisFitTable";
@@ -87,8 +91,21 @@ export function removeAnalysisResult(id: string, announce?: boolean): void {
   const gone = useApp.getState().analysisResults.find((result) => result.id === id);
   if (!gone) return;
   useApp.getState().recordHistory("delete analysis result");
+  // The curve drawn for this result goes with it (the worksheet's saved fit stays).
+  const { analysisResults, fitOverlay } = useApp.getState();
+  const curveOf = fitOverlay && (fitOverlay.curveFit || isCurveFitOverlay(fitOverlay)) ? fitOverlay.datasetId : null;
+  const dropCurve = curveOf !== null && isFitResultForDataset(gone, curveOf)
+    && !analysisResults.some((result) => result.id !== id && isFitResultForDataset(result, curveOf));
+  if (dropCurve) rememberDroppedCurve(gone, fitOverlay!); // Undo draws it again
+  // ...and the curve Curve Fit kept for a dataset switch stays off too, shown now or not.
+  const kept = retainedFit(gone.settingsRef?.datasetId ?? gone.sources[0]?.datasetId ?? "");
+  if (kept && isFitResultForDataset(gone, kept.fitted.datasetId)) {
+    kept.resultDeleted = true;
+    if (dropCurve && isCurveFitOverlay(fitOverlay)) kept.overlay = fitOverlay; // with its band, for Undo
+  }
   useApp.getState().sendEntriesToTrash([{ kind: "analysisResult", at: Date.now(), bytes: byteSize(gone), result: gone }]);
   useApp.setState((state) => ({
+    ...(dropCurve ? { fitOverlay: null } : {}),
     analysisResults: state.analysisResults.filter((result) => result.id !== id),
     openAnalysisResultId: state.openAnalysisResultId === id ? null : state.openAnalysisResultId,
     librarySelection: state.librarySelection?.kind === "analysis-result" && state.librarySelection.id === id

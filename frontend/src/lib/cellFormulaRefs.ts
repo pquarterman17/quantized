@@ -30,7 +30,7 @@ export interface CellRef {
 export const REF_ERROR = "#REF!";
 const CELL = String.raw`(\$?)([A-Za-z]{1,3})(\$?)(\d+)`;
 const SHEET = String.raw`(?:'([^']+)'|([A-Za-z_][A-Za-z0-9_.]*))!`;
-const SCAN = new RegExp(String.raw`"[^"]*"|'[^']*'(?!!)|(?<![A-Za-z0-9_.$])(?:${SHEET})?${CELL}(?::${CELL})?(?![A-Za-z0-9_(])`, "g");
+const SCAN = new RegExp(String.raw`"[^"]*"|'[^']*'(?!!)|(?<![A-Za-z0-9_.$])(?:${SHEET})?${CELL}(?::${CELL})?(?![A-Za-z0-9_]|\s*\()`, "g"); // a name before "(" is a function: log10 (A1)
 
 /** Column number of a letter run: `x` is X (-1), others the bijective base 26 of the uppercase letters. */
 export function letterToCol(letters: string): number {

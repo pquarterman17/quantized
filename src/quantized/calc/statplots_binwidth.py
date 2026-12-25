@@ -85,12 +85,17 @@ def width_edges(
             f"a bin width of {width:g} makes more than {_HUGE_RATIO:g} bins; "
             f"at most {MAX_WIDTH_BINS}"
         )
-    n = max(1, math.ceil(round(ratio, 9)))
-    if lo + n * width < hi:
+    ratio = round(ratio, 9)
+    n = max(1, math.ceil(ratio))
+    exact = n == ratio  # the width divides the span: the last edge IS the largest value
+    if not exact and lo + n * width < hi:
         n += 1
     if n > MAX_WIDTH_BINS:
         raise ValueError(f"a bin width of {width:g} makes {n} bins; at most {MAX_WIDTH_BINS}")
-    return lo + width * np.arange(n + 1, dtype=float)
+    edges = lo + width * np.arange(n + 1, dtype=float)
+    if exact:
+        edges[-1] = hi
+    return edges
 
 
 def strip_edges(values: NDArray[np.float64], spec: BinSpec | None) -> NDArray[np.float64] | None:

@@ -85,13 +85,14 @@ def _mag() -> DataStruct:
         ({"momentUnit": "emu/cm³", "sampleVolume": 2.0}, "emu/cm³", "K/cm³"),
         ({"momentUnit": "kA/m", "sampleVolume": 2.0}, "kA/m", "K/cm³"),
         ({"momentUnit": "A·m²"}, "A·m²", "1e-3*K"),
-        ({"momentUnit": "emu/g"}, "emu", "K"),  # no mass: values and label unchanged
+        # A replayed older record with no mass: values and label unchanged.
+        ({"momentUnit": "emu/g"}, "emu", "K"),
     ],
 )
 def test_corrections_moment_units_follow_the_values(
     params: dict[str, Any], unit: str, other: str
 ) -> None:
-    out = apply_corrections(_mag(), {"isMag": True, **params})
+    out = apply_corrections(_mag(), {"isMag": True, "momentColumns": "recorded", **params})
     assert list(out.units) == [unit, other]
     assert x_unit_of(out) == "Oe"
 

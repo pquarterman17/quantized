@@ -17,6 +17,7 @@ scipy.special (BSD) is the implementation.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 
 import numpy as np
@@ -25,7 +26,6 @@ from scipy import special
 
 Vec = NDArray[np.float64]
 Mask = NDArray[np.bool_]
-Ints = NDArray[np.int64]
 _NAN = np.asarray(np.nan)
 MAX_ORDER = 500
 
@@ -86,18 +86,25 @@ def _count(f: Callable[[Vec, Vec], Vec]) -> Callable[[Vec, Vec], Vec]:
     return g
 
 
-def _int_pair(f: Callable[[Ints, Ints], Vec]) -> Callable[[Vec, Vec], Vec]:
+def _gcd(a: float, b: float) -> float:
+    """Euclid in floating point, as the app: int64 overflows past 2**63."""
+    while b:
+        a, b = b, math.fmod(a, b)
+    return a
+
+
+def _lcm(a: float, b: float) -> float:
+    return 0.0 if a == 0 or b == 0 else (a / _gcd(a, b)) * b
+
+
+def _whole_pair(f: Callable[[float, float], float]) -> Callable[[Vec, Vec], Vec]:
+    each = np.vectorize(f, otypes=[float])
+
     def g(a: Vec, b: Vec) -> Vec:
         ok = _nonneg_whole(a) & _nonneg_whole(b)
-        ai = np.where(ok, a, 0.0).astype(np.int64)
-        bi = np.where(ok, b, 0.0).astype(np.int64)
-        return np.where(ok, f(ai, bi), np.nan)
+        return np.where(ok, each(np.where(ok, a, 0.0), np.where(ok, b, 0.0)), np.nan)
 
     return g
-
-
-def _lcm(a: Ints, b: Ints) -> Vec:  # whole-number arrays (int64)
-    return np.where((a == 0) | (b == 0), 0.0, np.lcm(a, b).astype(float))
 
 
 def _heaviside(*args: Vec) -> Vec:
@@ -125,7 +132,8 @@ def _wrap(v: Vec, lo: Vec, hi: Vec) -> Vec:
 
 
 def _between(v: Vec, lo: Vec, hi: Vec) -> Vec:
-    return np.where(np.isnan(v + lo + hi), np.nan, ((lo <= v) & (v <= hi)).astype(float))
+    blank = np.isnan(v) | np.isnan(lo) | np.isnan(hi)  # not v + lo + hi: -inf + inf is NaN
+    return np.where(blank, np.nan, ((lo <= v) & (v <= hi)).astype(float))
 
 
 EXTRA_FUNCS: dict[str, Callable[..., Vec]] = {
@@ -161,8 +169,8 @@ EXTRA_FUNCS: dict[str, Callable[..., Vec]] = {
     ),
     "combin": _fixed(2, _count(lambda n, k: special.comb(n, k))),
     "permut": _fixed(2, _count(lambda n, k: special.perm(n, k))),
-    "gcd": _fixed(2, _int_pair(lambda a, b: np.gcd(a, b).astype(float))),
-    "lcm": _fixed(2, _int_pair(_lcm)),
+    "gcd": _fixed(2, _whole_pair(_gcd)),
+    "lcm": _fixed(2, _whole_pair(_lcm)),
     "isnan": _fixed(1, lambda v: np.isnan(v).astype(float)),
     "ifnan": _fixed(2, lambda v, alt: np.where(np.isnan(v), alt, v)),
     "between": _fixed(3, _between),

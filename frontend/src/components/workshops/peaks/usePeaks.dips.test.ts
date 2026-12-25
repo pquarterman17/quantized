@@ -1,4 +1,4 @@
-// Peaks point: the find, "Fit all together" and "Fit each" send the direction of THIS dataset's own Y column.
+// Peaks point: the find, "Fit peaks" and "Fit each" send the direction of THIS dataset's own Y column.
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";

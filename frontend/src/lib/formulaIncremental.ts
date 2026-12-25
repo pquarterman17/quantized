@@ -128,6 +128,7 @@ export function computeFormulasIncremental(
         // empty object is safe and skips building a per-row column snapshot.
         v = fns[i](ctx, { row, rowCount: prevFull.time.length, columns: {}, fits: formulas[i].derived?.fits });
       } catch (e) {
+        if ((e as Error).cause === 1) return null; // a complex result blanks the WHOLE column (C6)
         if (!errors[formulas[i].name]) {
           errors[formulas[i].name] = e instanceof Error ? e.message : "formula evaluation failed";
         }
