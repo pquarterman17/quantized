@@ -8,6 +8,7 @@ Corpus deltas are "drawn curves" unless stated; "0/0" is lost/changed.
 
 | PR | Date | Summary | Corpus delta |
 |---|---|---|---|
+| Lane origin-extras2 (panel titles) | 2026-12-25 | Every panel shows its own title in room the page makes, at its size (F-1614); a legend in the frame's corner keeps its place and row order (F-1615); a heading over no entries stays (F-1616) | 0/0 (10 titles gained) |
 | Lane origin-extras2 (graph after graph) | 2026-12-25 | A graph opened after another one keeps nothing of it: title, legend corner, number formats (F-1613) | 0/0 |
 | Lane origin-extras2 (see-through symbols) | 2026-12-25 | A see-through solid symbol has no opaque edge (F-1612); the statistics stage shows a caption typed above its frame | 0/0 (14 curves) |
 | Lane origin-extras2 (legend lines) | 2026-12-25 | A legend with a heading, a closing line or a two-line caption reads its typed captions instead of column names (F-1611) | 0/0 |
