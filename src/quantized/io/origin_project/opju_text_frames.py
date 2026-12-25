@@ -401,7 +401,11 @@ def with_framed_text(
         return framed._replace(annotations=[*framed.annotations, *extra, *templates])
     return routed._replace(
         legend_labels=routed.legend_labels or framed.legend_labels,
-        legend_title=routed.legend_title if routed.legend_labels else framed.legend_title,
+        legend_title=(
+            routed.legend_title
+            if routed.legend_labels
+            else framed.legend_title or routed.legend_title  # a legend that is only a title
+        ),
         annotations=routed.annotations or framed.annotations,
         annotation_marks=routed.annotation_marks if routed.annotations else framed.annotation_marks,
         page_notes=routed.page_notes if routed.annotations else framed.page_notes,

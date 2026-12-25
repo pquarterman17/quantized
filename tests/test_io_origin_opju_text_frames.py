@@ -325,6 +325,15 @@ def test_a_routed_value_wins_per_bucket() -> None:
     assert got.annotations == ["Framed note"]  # its empty bucket is filled
 
 
+def test_a_routed_legend_that_is_only_a_title_keeps_it() -> None:
+    """``Graph81`` of the stock-commission project: the shown Legend object reads "Tukey"."""
+    b = _direct("Legend", "Tukey") + _obj("Text", "Framed note")
+    routed = routed_figure_text(b, 0, len(b))
+    assert routed is not None and routed.legend_title == "Tukey" and not routed.legend_labels
+    got = with_framed_text(routed, b, 0, len(b))
+    assert got is not None and got.legend_title == "Tukey"
+
+
 def test_a_routed_annotation_is_never_replaced_or_mixed() -> None:
     b = _direct("Text", "Routed note") + _obj("Text1", "Framed note") + _obj("Legend", "\\l(1) F")
     routed = routed_figure_text(b, 0, len(b))
