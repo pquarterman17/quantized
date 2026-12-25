@@ -15,7 +15,7 @@ from scipy.special import beta as _beta
 from scipy.special import betainc
 
 from quantized.calc._constant import exact_mean, is_constant
-from quantized.calc._polyfit_stable import fit_polynomial
+from quantized.calc._polyfit_stable import RANK_DEFICIENT, fit_polynomial
 from quantized.calc.moments import excess_kurtosis_g2
 from quantized.calc.stats_effect_sizes import anova_effect_sizes
 
@@ -209,10 +209,14 @@ def lin_regress(
     f_pvalue = _f_sf(f_stat, order, df)
 
     se = np.sqrt(np.maximum(mse * fit.variances(), 0.0))
+    if fit.rank_deficient:  # the terms are not separately determined: no errors,
+        se = np.full(k, np.nan)  # and no F test, whose dof count the lost terms
+        f_stat = f_pvalue = float("nan")
     t_stats = coeffs / np.maximum(se, _EPS)
     p_values = _t_p2(t_stats, df)
 
     return {
+        **({"warnings": [RANK_DEFICIENT]} if fit.rank_deficient else {}),
         "coeffs": coeffs,
         "se": se,
         "tStats": t_stats,

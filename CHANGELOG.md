@@ -89,6 +89,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
 - The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
 - A spectrogram added after changing the signal range held the previous rows while recording the new range.
+- **Polynomials of degree 4 and above fitted with Curve Fit** could stop short of the best fit, sometimes while marked converged, even on ordinary X ranges such as 20 to 80: refit them.
 - **Region stats, Integrate and FWHM on plots of more than 10,000 points** read a thinned copy of the data. They now use every point, on linear and log axes (a 100,000-point exponential: mean 2.42 was really 0.997, area 242.9 was 99.7).
 - Integrate, FWHM and region statistics on waterfall or offset curves report the data's values, not the shifted ones (decade ×10^n offsets too), and the FWHM marker stays on the measured curve after a rename.
 - Append and Dataset math leave out excluded and filtered rows (a step recorded in a pipeline before this replays with every row, as recorded).
@@ -270,6 +271,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
 - The only graph's close button, which is off, no longer has a dashed box around it.
 - Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
+- Fit polynomials, baselines, detrending and surfaces correctly when X is far from zero (years, timestamps), and fit polynomials of degree 4 and above correctly on ordinary ranges too.
+- Curve Fit, Equation fit and Surface fit now show when the listed parameters cannot rebuild the curve, with a centred form that can.
+- A polynomial that the X values cannot fully determine says so in Fit Y by X and Baseline, and reports no F or p.
+- A Linear fit on timestamp X now reports standard errors.
+- A fit started on a still-loading book is now dropped if you switch dataset before it arrives (standard curve, surface, ellipse, optical gap).
+- A dataset no longer stays marked out of date after your newer corrections replace a running recalculation.
 - Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
 - Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
 - A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.

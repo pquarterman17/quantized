@@ -39,7 +39,7 @@ async function openHysteresis(page: Page, branches: "both" | "desc") {
 }
 
 /** The element is inside its window's visible scroll viewport, and below the window's title (not scrolled out). */
-async function fullyVisible(page: Page, el: ReturnType<Page["locator"]>): Promise<boolean> {
+async function fullyVisible(el: ReturnType<Page["locator"]>): Promise<boolean> {
   return el.evaluate((node) => {
     const r = node.getBoundingClientRect();
     let p = node.parentElement;
@@ -60,7 +60,7 @@ for (const branches of ["both", "desc"] as const) {
     const warn = win.locator("[data-analysis-warnings]");
     await expect(warn).toBeVisible();
     await expect(warn).toContainText(branches === "both" ? "Asymmetric loop" : "No ascending branch");
-    expect(await fullyVisible(page, warn), "the warning is on screen as the panel opens").toBe(true);
+    expect(await fullyVisible(warn), "the warning is on screen as the panel opens").toBe(true);
     // ... and it sits above the table of numbers, so a longer table cannot push it away.
     const [wy, ty] = [(await warn.boundingBox())!.y, (await win.getByText("Hc", { exact: true }).boundingBox())!.y];
     expect(wy).toBeLessThan(ty);

@@ -11,7 +11,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
-import { runPaletteCommand } from "../utils/palette";
 import { exportFromView } from "../utils/exportView";
 
 interface ErrorSpan {

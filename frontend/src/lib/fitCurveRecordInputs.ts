@@ -7,6 +7,7 @@
 
 import type { QuantileFitResult, RobustFitResult } from "./api/fitRobust";
 import { QUICK_FIT_PRODUCER, type FitCurveRecordInput } from "./fitCurveRecord";
+import { polynomialEquation } from "./polyEval";
 import type { Dataset, FitOverlay } from "./types";
 
 type Num = number | null | undefined;
@@ -33,8 +34,6 @@ export function lineFitRecordInput(
   };
 }
 
-const polynomial = (coefficients: readonly number[]): string => coefficients.map((_, k) => (k === 0 ? "c0" : k === 1 ? "c1*x" : `c${k}*x^${k}`)).join(" + ");
-
 /** A robust loss fit: the library model at its fitted parameters. */
 export function robustLossRecordInput(ds: Dataset, overlay: FitOverlay, res: RobustFitResult, loss: string, modelName: string): FitCurveRecordInput | null {
   if (!finiteAll(res.params)) return null;
@@ -44,12 +43,15 @@ export function robustLossRecordInput(ds: Dataset, overlay: FitOverlay, res: Rob
 
 /** A bisquare (`res`) or quantile (`tau` set) polynomial fit: drawn from its equation. */
 export function polynomialFitRecordInput(
-  ds: Dataset, overlay: FitOverlay, res: Pick<RobustFitResult | QuantileFitResult, "coefficients" | "errors">, tau?: number,
+  ds: Dataset, overlay: FitOverlay, res: Pick<RobustFitResult | QuantileFitResult, "coefficients" | "errors">,
+  tau?: number,
+  /** The curve's recipe (`polynomialEquation` over the fitted X); the listed parameters stay powers of x. */
+  curve = polynomialEquation([], { coefficients: res.coefficients }),
 ): FitCurveRecordInput | null {
-  if (!finiteAll(res.coefficients)) return null;
+  if (!finiteAll(res.coefficients) || !curve) return null;
   const label = tau === undefined ? "Robust bisquare" : `Quantile τ=${tau}`;
   return {
-    ...base(ds, overlay, label), recipe: { kind: "model", equation: polynomial(res.coefficients), params: res.coefficients },
+    ...base(ds, overlay, label), recipe: { kind: "model", ...curve },
     parameters: rows(res.coefficients.map((_, k) => `c${k}`), res.coefficients, res.errors),
   };
 }
