@@ -199,3 +199,22 @@ def test_above_is_read_under_every_name_it_is_sent_by(loc: str) -> None:
 @pytest.mark.parametrize("legend", [{"loc": "outside top"}, {"loc": "auto", "anchor": [0.1, 0.2]}])
 def test_other_places_of_those_names_stay_what_they_were(legend: dict[str, Any]) -> None:
     assert usable_legend(legend) is legend
+
+
+def test_a_panel_letter_steps_off_the_numbers_of_a_lower_plot(seen: Seen) -> None:
+    """A legend above leaves the plot lower; its letter then found no place inside, beside the
+    curves, and was printed on the first number of the X axis."""
+    names = [f"Magnetization perpendicular {k}" for k in range(1, 7)]
+    series = [(n, 1e5 * (0.5 * np.sin(X / 2 + k) + 1 + k)) for k, n in enumerate(names)]
+    panels = [
+        PagePanel(x=X / 2.5, series=series, row=r, col=c, x_label="Depth (nm)", y_label="Density",
+                  overrides=_ov((0.5, -1.0), 2))
+        for r in range(3) for c in range(2)
+    ]
+    render_figure_page(panels, rows=3, cols=2, fmt="png", dpi=100, width_in=10.0, height_in=7.0,
+                       label_format="(a)")
+    rend = seen.fig.canvas.get_renderer()
+    legends, texts, _, _ = _measure(seen.fig)
+    letters = [_box(t.get_window_extent(rend)) for a in seen.fig.axes for t in a.texts]
+    assert len(letters) == 6
+    assert not any(_hit(a, b) for a in letters for b in [*texts, *legends])
