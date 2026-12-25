@@ -67,9 +67,17 @@ export function guessForcePicks(columns: readonly PickColumn[], metadata?: Recor
 export const Z_UNITS = ["nm", "\u00b5m", "\u00c5", "m"] as const;
 export const DEFL_UNITS = ["V", "mV", "nm", "\u00b5m", "m", "nN", "pN"] as const;
 
+/** Units some exports spell out. */
+const SPELLED: Record<string, string> = {
+  volt: "V", volts: "V", millivolts: "mV", nanometer: "nm", nanometers: "nm", nanometre: "nm", nanometres: "nm",
+  micron: "\u00b5m", microns: "\u00b5m", micrometer: "\u00b5m", micrometers: "\u00b5m", nanonewton: "nN", nanonewtons: "nN",
+};
+
 /** A unit a picker offers, or "" when the file's unit is not one of them (the panel then asks). */
 export function knownUnit(unit: string, allowed: readonly string[]): string {
   const raw = unit.trim();
+  const word = SPELLED[raw.toLowerCase()];
+  if (word) return allowed.find((a) => a === word) ?? "";
   const u = /^[u\u03bc\u00b5]m$/.test(raw) ? "\u00b5m" : /^(a|ang|angstrom|\u00c5|\u212b)$/i.test(raw) ? "\u00c5" : raw;
   return allowed.find((a) => a === u) ?? allowed.find((a) => a.toLowerCase() === u.toLowerCase()) ?? "";
 }

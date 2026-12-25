@@ -56,3 +56,29 @@ def test_the_indentation_limit_is_measured_from_the_fitted_contact_point(limit: 
 @pytest.mark.parametrize("text", ["5,339 N/m", "1,000 pN/nm"])
 def test_a_comma_in_a_header_number_is_not_cut_off(text: str) -> None:
     assert "spring_constant" not in header_hints({"wsxm_force_constant": text})
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_a_dmt_fit_keeps_to_the_indentation_limit(seed: int) -> None:
+    e_mpa, r_nm, k, fa_nn, limit = 5.0, 100.0, 2.0, 10.0, 20.0
+    es = e_mpa * 1e6 / (1 - NU**2)
+    z = np.linspace(-300.0, 80.0, 2000)
+
+    def bend(p: float) -> float:
+        def balance(ind: float) -> float:
+            f = 4 / 3 * es * np.sqrt(r_nm * 1e-9) * (ind * 1e-9) ** 1.5 * 1e9 - fa_nn  # nN
+            return float(f - k * (p - ind))
+
+        return 0.0 if p <= 0 else float(p - brentq(balance, 0.0, p + fa_nn / k + 1))
+
+    d = np.array([bend(float(p)) for p in z])
+    rng = np.random.default_rng(seed)
+    approach = (z, (d + rng.normal(0, 0.1, len(d))) / SENS)
+    retract = (z[::-1], (d[::-1] + rng.normal(0, 0.1, len(d))) / SENS)
+    st = ForceSettings(
+        spring_constant=k, sensitivity=SENS, model="dmt", tip_radius_nm=r_nm, poisson=NU,
+        fit_max_indent_nm=limit,
+    )  # fmt: skip
+    q = analyze_force_curve(approach, retract, st).q["modulus"]
+    assert q.value == pytest.approx(e_mpa, rel=0.12)
+    assert float(q.source.split("indentation to ")[1].split()[0]) <= limit * 1.1

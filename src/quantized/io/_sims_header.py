@@ -59,12 +59,20 @@ def _length_unit_in(text: str) -> str | None:
 # elsewhere in a header is not a length.
 _DEPTH_HEADER_UNITS = {"a": "A", "ang": "A", "angs": "A", "å": "A", "mm": "mm", "cm": "cm"}
 _DEPTH_HEADER_UNITS |= {"m": "m", "pm": "pm"}
-#: A banner line about the size of something (raster, spot, crater, "250x250 um"):
-#: its length unit says nothing about the depth column.
+#: A banner line about the size of something (raster, spot, crater, "250 x 250 um"):
+#: its length unit says nothing about the depth column -- unless the line is about depth.
 _SIZE_LINE_RE = re.compile(
-    r"raster|area|spot|beam|aperture|diameter|field|crater|size|\d\s*(?:um|µm|μm|nm)?\s*[x×]\s*\d",
+    r"\b(?:raster(?:ed)?|area|region|spot|beam|aperture|diameter|field|crater|size)\b"
+    r"|\d\s*(?:um|µm|μm|nm)?\s*(?:[x×]|by)\s*\d+\s*(?:um|µm|μm|nm)\b",
     re.IGNORECASE,
 )
+
+
+def _is_size_line(line: str) -> bool:
+    low = line.lower()
+    if "depth" in low and "crater" not in low:
+        return False
+    return bool(_SIZE_LINE_RE.search(line))
 
 
 def _depth_header_unit(x_header: str) -> str | None:
@@ -79,7 +87,7 @@ def _detect_depth_unit(col_headers: Sequence[str], header_meta: Sequence[str]) -
     own = _depth_header_unit(col_headers[0]) if col_headers else None
     if own is not None:
         return own
-    banner = " ".join(line for line in header_meta if not _SIZE_LINE_RE.search(line))
+    banner = " ".join(line for line in header_meta if not _is_size_line(line))
     for text in (" ".join(col_headers), banner):
         unit = _length_unit_in(text)
         if unit is not None:

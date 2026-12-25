@@ -146,7 +146,8 @@ def fit_mechanics(
     # The limit is an indentation past the FITTED contact point, and the first guess can lie
     # well off it (a soft foot): choose the points again from each fit until they stay the same.
     seen: set[bytes] = set()
-    for _ in range(MAX_RESELECT if max_indent_nm else 0):
+    last_end: float | None = None
+    for step in range(MAX_RESELECT if max_indent_nm else 0):
         if best is None:
             break
         # base travel at which the fitted model reaches the limit: judging each point by its
@@ -154,7 +155,17 @@ def fit_mechanics(
         deepest = max_indent_nm or 0.0
         fa = float(best.x[2]) if dmt else 0.0
         travel = deepest + (float(best.x[1]) * geom * deepest**power - fa) / k
-        again = base & (pp - float(best.x[0]) <= travel)
+        origin = float(best.x[0])
+        if dmt:
+            # the jump-in lands at the bottom of the dip, at an indentation between zero and
+            # that of zero force: a short window must not carry the origin outside that
+            zero_force = (fa / max(float(best.x[1]) * geom, 1e-12)) ** (1.0 / power)
+            origin = min(max(origin, p0_guess - zero_force), p0_guess)
+        end = origin + travel
+        # half steps once it has gone round a while: a full step can overshoot back and forth
+        end = end if step < 8 or last_end is None else 0.5 * (end + last_end)
+        last_end = end
+        again = base & (pp <= end)
         changed = int(np.count_nonzero(again != sel))
         # noise can make a few points at the limit flip in and out for ever
         if changed == 0 or (again.tobytes() in seen and changed <= max(3, len(pp) // 50)):

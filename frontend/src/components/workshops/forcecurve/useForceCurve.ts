@@ -11,7 +11,7 @@ import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { pickColumns, pickUnit, useLoadColumns, validPick, type PickColumn } from "../analysisextras/columnPicks";
 import { DEFAULT_SETTINGS, forceBody, type ForceSettings } from "./forceRequest";
-import { columnUnit, DEFL_UNITS, guessForcePicks, retractZ, Z_UNITS, type ForcePicks } from "./forceGuess";
+import { columnUnit, DEFL_UNITS, guessForcePicks, knownUnit, ownZ, retractZ, Z_UNITS, type ForcePicks } from "./forceGuess";
 
 const PRODUCER = { id: "force-curve", label: "Force curve", version: 1 } as const;
 
@@ -93,7 +93,7 @@ export function useForceCurve(): ForceState {
       ...DEFAULT_SETTINGS,
       layout: g.layout,
       zUnit: columnUnit(pickUnit(active.data, g.z), Z_UNITS, "nm"),
-      deflUnit: columnUnit(pickUnit(active.data, g.defl), DEFL_UNITS, prev.deflUnit),
+      deflUnit: columnUnit(pickUnit(active.data, g.defl), DEFL_UNITS, knownUnit(prev.deflUnit, DEFL_UNITS) || "V"),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: only a worksheet switch resets the user's settings
   }, [active?.id]);
@@ -160,16 +160,20 @@ export function useForceCurve(): ForceState {
     hasData: !!active && columns.length >= 2,
     columns, picks: { z, defl, retract, layout: picks.layout },
     setPicks: (p) => {
-      setPicksRaw((prev) => ({ ...prev, ...p }));
+      // on a sheet whose lines keep their own Z, another deflection line brings its Z with it
+      const metadata = active?.data.metadata;
+      const followed = p.defl !== undefined && p.z === undefined && ownZ(metadata, columns, defl) === z ? ownZ(metadata, columns, p.defl) : null;
+      const next = followed === null ? p : { ...p, z: followed };
+      setPicksRaw((prev) => ({ ...prev, ...next }));
       if (p.layout) setS((prev) => ({ ...prev, layout: p.layout! }));
-      // another column brings its own unit
-      if (active && p.z !== undefined && p.z !== z) {
-        const unit = pickUnit(active.data, p.z);
-        setS((prev) => ({ ...prev, zUnit: columnUnit(unit, Z_UNITS, prev.zUnit) }));
+      // another column brings its own unit; one that states none keeps a unit the picker lists
+      if (active && next.z !== undefined && next.z !== z) {
+        const unit = pickUnit(active.data, next.z);
+        setS((prev) => ({ ...prev, zUnit: columnUnit(unit, Z_UNITS, knownUnit(prev.zUnit, Z_UNITS) || "nm") }));
       }
-      if (active && p.defl !== undefined && p.defl !== defl) {
-        const unit = pickUnit(active.data, p.defl);
-        setS((prev) => ({ ...prev, deflUnit: columnUnit(unit, DEFL_UNITS, prev.deflUnit) }));
+      if (active && next.defl !== undefined && next.defl !== defl) {
+        const unit = pickUnit(active.data, next.defl);
+        setS((prev) => ({ ...prev, deflUnit: columnUnit(unit, DEFL_UNITS, knownUnit(prev.deflUnit, DEFL_UNITS) || "V") }));
       }
     },
     s, set: (p) => setS((prev) => ({ ...prev, ...p })),
