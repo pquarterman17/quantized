@@ -1,0 +1,68 @@
+"""Wide bounds must not decide where the constrained optimiser stops.
+
+References are the analytic optima. A bound that is far from the answer changes
+nothing about the problem, so the answer must not depend on it.
+"""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from quantized.calc.math_constrained import minimize_constrained
+
+METHODS = ["SLSQP", "trust-constr"]
+
+
+def _box(w: float, *names: str) -> dict[str, tuple[float, float]]:
+    return {n: (-w, w) for n in names}
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("width", [1e3, 1e4, 1e6, 1e9])
+def test_wide_bounds_do_not_move_a_constrained_minimum(method: str, width: float) -> None:
+    # the projection of (3, 2) onto x + y <= 4 is (2.5, 1.5)
+    res = minimize_constrained(
+        "(x-3)^2+(y-2)^2", ["x+y<=4"], bounds=_box(width, "x", "y"), method=method
+    )
+    assert res.converged
+    assert res.point == pytest.approx([2.5, 1.5], abs=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("expr", "bounds", "start", "at"),
+    [
+        ("(1-x)^2+100*(y-x^2)^2", _box(1000, "x", "y"), {"x": -1.2, "y": 1}, [1.0, 1.0]),
+        ("(sqrt(x)-2)^2", {"x": (0.0, 1e8)}, {"x": 1}, [4.0]),
+    ],
+)
+def test_wide_bounds_do_not_stop_a_free_minimum_short(
+    expr: str, bounds: dict[str, tuple[float, float]], start: dict[str, float], at: list[float]
+) -> None:
+    res = minimize_constrained(expr, bounds=bounds, guess=start)
+    assert res.point == pytest.approx(at, abs=1e-4)
+
+
+def test_a_wide_positive_range_reaches_the_minimum_of_x_minus_log_x() -> None:
+    res = minimize_constrained("x-log(x)", bounds={"x": (1e-9, 1e4)})
+    assert res.point[0] == pytest.approx(1.0, abs=1e-3)
+
+
+def test_a_steep_constraint_inside_a_box_stays_feasible() -> None:
+    # by symmetry the stationary point of x + y on exp(x) + exp(y) = 4 is x = y = ln 2
+    res = minimize_constrained(
+        "x+y",
+        ["exp(x)+exp(y)>=4"],
+        bounds=_box(30, "x", "y"),
+        guess={"x": 1, "y": 1},
+        method="trust-constr",
+    )
+    assert res.feasible
+    assert res.point == pytest.approx([math.log(2)] * 2, abs=1e-3)
+
+
+def test_a_distant_start_reaches_the_constrained_minimum() -> None:
+    res = minimize_constrained("x+y", ["x^2+y^2<=2"], guess={"x": 5000, "y": 5000})
+    assert res.converged
+    assert res.point == pytest.approx([-1.0, -1.0], abs=1e-4)

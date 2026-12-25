@@ -121,14 +121,16 @@ def _term_sizes(evaluate: Callable[[_Arr], _Arr], at: _Arr, unit: _Arr) -> _Arr:
 def _variable_scales(x0: _Arr, lo: _Arr, hi: _Arr) -> tuple[_Arr, _Arr]:
     """``(base, unit)`` with ``x = base + unit * u``.
 
-    A bounded unknown runs over [0, 1]; an unbounded one is divided by its
-    starting value when that value is far from order one.
+    An unknown is divided by its starting value when that value is far from order
+    one. A bounded unknown whose range is narrower than that runs over [0, 1]; a
+    wide range says nothing about the size of the answer and is not used.
     """
-    boxed = np.isfinite(lo) & np.isfinite(hi)
     far = (x0 != 0) & ((np.abs(x0) < 1e-3) | (np.abs(x0) > 1e3))
-    with np.errstate(invalid="ignore"):
-        base = np.where(boxed, lo, 0.0)
-        unit = np.where(boxed, hi - lo, np.where(far, np.abs(x0), 1.0))
+    unit = np.where(far, np.abs(x0), 1.0)
+    with np.errstate(invalid="ignore", over="ignore"):
+        narrow = np.isfinite(lo) & np.isfinite(hi) & (hi - lo <= unit)
+        base = np.where(narrow, lo, 0.0)
+        unit = np.where(narrow, hi - lo, unit)
     return np.asarray(base, dtype=float), np.asarray(unit, dtype=float)
 
 
