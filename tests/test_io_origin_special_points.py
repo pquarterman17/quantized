@@ -11,8 +11,11 @@ import pytest
 from origin_corpus import has_project
 from origin_packing import pack_object
 from quantized.io.origin_project.opju_plot_numbers import Key, number_plots
+from quantized.io.origin_project.opju_second_axis import split_second_axis
+from quantized.io.origin_project.opju_second_axis_fields import CURVE_FIELDS
 from quantized.io.origin_project.opju_special_points import (
     NOT_DRAWN,
+    TREATMENT,
     draw_special_points,
     note_special_points,
     special_points,
@@ -79,6 +82,40 @@ def test_a_point_on_a_line_becomes_a_mark_of_one_row() -> None:
     assert fig["legend_unlisted"] == [2] and NOT_DRAWN not in fig
 
 
+def test_every_key_of_a_curve_says_what_a_mark_does_with_it() -> None:
+    """A copied curve lost ``secondY`` because the list of copied keys did not know it."""
+    assert set(TREATMENT) == set(CURVE_FIELDS)
+
+
+def test_the_mark_of_a_right_axis_curve_stays_on_the_right_axis() -> None:
+    more = {
+        "name": "Graph1", "layer": 1, "x_from": 0, "x_to": 10, "x_log": False,
+        "y_from": 0, "y_to": 10, "y_log": False,
+        "frame": {"left": 0, "right": 100, "top": 0, "bottom": 100},
+        "second_y": {"from": 0, "to": 1000, "step": 100, "log": False},
+    }  # fmt: skip
+    fig = _figure(_object(1, 3), _line("B"), _line("C", secondY=True), **more)
+    left, right = split_second_axis([fig])
+    assert [(c["y"], c.get("rows")) for c in left["curves"]] == [("B", None)]
+    assert [(c["y"], c.get("rows")) for c in right["curves"]] == [
+        ("C", None),
+        ("C", {"from": 3, "to": 3}),
+    ]
+    assert right["y_to"] == 1000 and right["legend_unlisted"] == [1]
+
+
+def test_what_a_mark_leaves_to_its_line_is_not_drawn_twice() -> None:
+    fig = _figure(_object(), _line(yErr="E", errBand=True, dropLines="vertical", connect="spline"))
+    assert not {"yErr", "errBand", "dropLines", "connect"} & set(fig["curves"][1])
+
+
+def test_a_mark_is_never_the_plot_a_band_fills_to() -> None:
+    fill = {"above": "#FF0000", "below": "#FF0000", "alpha": 0.5, "offset": 1}
+    assert len(_figure(_object(), _line(), _line("D", fillBetween=fill))["curves"]) == 2
+    named = {**fill, "partner": {"book": "Book1", "y": "C"}}
+    assert len(_figure(_object(), _line(), _line("D", fillBetween=named))["curves"]) == 3
+
+
 def test_the_mark_joins_the_curves_the_legend_already_leaves_out() -> None:
     fig = _figure(_object(), _line(), _line("D"), legend_unlisted=[1])
     assert fig["legend_unlisted"] == [1, 2]
@@ -108,6 +145,10 @@ def test_a_hidden_point_is_neither_drawn_nor_named() -> None:
         _line(style="line_symbol"),
         _line(rowFilter={"column": "B"}),
         _line(rows={"from": 0, "to": 100}),  # Origin plots other rows
+        _line(plotType="stacked_area"),  # drawn on top of the plots before it
+        _line(barStack=True),
+        _line(xStart=1.0, xStep=2.0),
+        _line(someKeyOfTomorrow=1),
         {k: v for k, v in _line().items() if k != "color"},
     ],
 )

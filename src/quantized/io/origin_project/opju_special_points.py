@@ -33,6 +33,7 @@ from quantized.io.origin_project.opju_shape_records import object_blocks
 
 __all__ = [
     "NOT_DRAWN",
+    "TREATMENT",
     "SpecialPoint",
     "draw_special_points",
     "note_special_points",
@@ -49,9 +50,26 @@ _HEADER_REACH = 160  # the packed header is at most this long before the name's 
 _AUTO = 0xFFFFFFF7
 _SOLID = 0
 _PT500_MAX = 50_000
-#: Keys of a base curve that change which rows or positions it draws: the point is only named.
-_OTHER_ROWS = ("rowFilter", "xRows", "function")
-_SHARED = ("book", "x", "y", "xRecorded", "yOffset")
+# What a mark does with each key of its curve. Every key of ``opju_second_axis_fields.CURVE_FIELDS``
+# is in one of the three (tested); a key in none of them leaves the point named, not drawn.
+PLACE = "where the curve is drawn: the mark takes it"
+LOOK = "how the line looks, or drawn once by the line itself: the mark has its own or none"
+MOVES = "the drawn point is not (x, y) of its row: the point is only named"
+TREATMENT: dict[str, str] = {
+    k: how
+    for how, keys in {
+        PLACE: "book x y xRecorded yOffset secondY",
+        LOOK: """color colorBy connect dataLabels dropColor dropLines dropWidth errBand fillBetween
+            lineFillNotDrawn lineStyle lineWidth markerAlpha markerEdge markerEdgeWidth markerFill
+            markerFillColor markerInterior rows sizeBy style symbol symbolSize xErr xErrMinus
+            xErrPlus yErr yErrMinus yErrPlus""",
+        MOVES: """barAlpha barByPoint barCluster barEdge barEdgeWidth barFill barGradient barPattern
+            barPatternColor barPatternWidth barSide barStack boxAlpha boxEdge boxEdgeWidth boxFill
+            function histBins plotGroup plotType rowFilter vector xRows xStart xStep""",
+    }.items()
+    for k in keys.split()
+}
+_ON_THE_DATA = ("area", "step", "step_pre", "step_mid")  # plot types whose points are at (x, y)
 
 
 class SpecialPoint(NamedTuple):
@@ -88,6 +106,22 @@ def _colour(body: bytes, base: object) -> str | None:
     return base if isinstance(base, str) else None
 
 
+def _stays(key: str, value: object) -> bool:
+    """Whether ``key`` of a curve leaves each point at the x and y of its own row."""
+    if key == "plotType":
+        return value in _ON_THE_DATA
+    return TREATMENT.get(key) in (PLACE, LOOK)
+
+
+def _fills_past_the_end(curves: Sequence[Mapping[str, Any]]) -> bool:
+    """Does a band fill to a plot by its place, past the last curve: a mark there would be it?"""
+    fills = ((i, c.get("fillBetween")) for i, c in enumerate(curves))
+    return any(
+        fill and not fill.get("partner") and i + max(fill.get("offset") or 1, 1) >= len(curves)
+        for i, fill in fills
+    )
+
+
 def _mark(point: SpecialPoint, curve: Mapping[str, Any]) -> dict[str, Any] | None:
     """The one-row curve that draws ``point`` on the line ``curve``, or ``None``."""
     body = point.body
@@ -98,7 +132,7 @@ def _mark(point: SpecialPoint, curve: Mapping[str, Any]) -> dict[str, Any] | Non
     rows = curve.get("rows") or {"from": 0, "to": point.row}
     if (
         curve.get("style") != "line"
-        or any(k in curve for k in _OTHER_ROWS)
+        or not all(_stays(k, v) for k, v in curve.items() if k != POINTS)
         or not shape
         or body[15] != _SOLID
         or fill != _AUTO
@@ -108,7 +142,7 @@ def _mark(point: SpecialPoint, curve: Mapping[str, Any]) -> dict[str, Any] | Non
     ):
         return None
     return {
-        **{k: curve[k] for k in _SHARED if k in curve},
+        **{k: v for k, v in curve.items() if TREATMENT.get(k) is PLACE},
         "style": "scatter",
         "symbol": shape,
         "symbolSize": size / 500.0,
@@ -159,7 +193,8 @@ def draw_special_points(figs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             out.append(fig)
             continue
         kept = [{k: v for k, v in c.items() if k != POINTS} for c in curves]
-        tried = [_mark(p, c) for c in curves for p in c.get(POINTS, ())]
+        taken = _fills_past_the_end(kept)
+        tried = [None if taken else _mark(p, c) for c in curves for p in c.get(POINTS, ())]
         marks = [m for m in tried if m]
         fig = {**fig, "curves": [*kept, *marks]}
         if marks:
