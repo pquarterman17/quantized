@@ -1,6 +1,7 @@
 // F-1663, F-1664, F-1667: curves with no channel of their own on the plain path (the sheet's X column as Y, one column against two
 // X columns, a function plot) are drawn through the overlay, each on its own column and its own X.
 import { describe, expect, it } from "vitest";
+import { figureChannelSelection } from "./originFigureSelection";
 import { buildOverlayDataset, overlayCurveStyles } from "./originOverlayFigure";
 import { needsOwnColumns, plotsXColumn } from "./originXAsY";
 import type { Dataset, DataStruct, OriginCurve, OriginFigure } from "./types";
@@ -59,6 +60,9 @@ describe("the overlay of such a layer", () => {
     expect(needsOwnColumns([book], f)).toBe(true);
     const d = buildOverlayDataset(f, [book])!;
     expect(d.values.map((r) => r[0])).toEqual([4, 5, 6]);
+    expect(d.values.map((r) => r[1])).toEqual([NaN, 5, NaN]); // a panel of a page reads no `rows`: only the point's own cell is there
+    const plain = figureChannelSelection(f, book)!; // a thumbnail: the line keeps its look
+    expect([plain.yKeys, plain.styles[1]?.color]).toEqual([[1], "#0000FF"]);
     const styles = overlayCurveStyles(d);
     expect(styles[0].rows).toBeUndefined();
     expect(styles[1].rows).toMatchObject({ from: 1, to: 1 });

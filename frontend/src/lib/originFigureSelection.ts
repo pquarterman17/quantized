@@ -297,7 +297,7 @@ export function figureChannelSelection(
       ? ds.data.values.some((row) => Number.isFinite(row[requestedX]))
       : ds.data.time.some(Number.isFinite);
     if (requireMaterializedData && xCellsExist && !xHasData) continue;
-    if (curve.rowFilter || curve.xRows) { curveIdx++; continue; } // B-37 / F-483: only the overlay draws its kept rows, or its row-number X
+    if (curve.rowFilter || curve.xRows || (curve.rows && yKeys.includes(yIdx))) { curveIdx++; continue; } // B-37 / F-483 / F-1677: only the overlay draws its kept rows, its row-number X, or one point's mark
     if (!yKeys.includes(yIdx)) yKeys.push(yIdx);
     const st = withOriginPage(withMarkerColumns(originCurveSeriesStyle(curve, figure), curve, letters), figure);
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record

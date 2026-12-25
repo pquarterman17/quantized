@@ -346,5 +346,17 @@
       "contains": "",
       "reason": "Book1 column C of Graph1 and Graph3 stands on the sheet its header names (F-1670); sheet, X and Y equal COM's."
     }
+  ],
+  "*.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "point_looks_not_drawn",
+      "reason": "A single point with a look of its own (F-1677) that is drawn with the look of its curve is now said. The 57 changes add this one note and nothing else, in 24 projects where COM lists such points."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "point_looks_not_drawn",
+      "reason": "A single point with a look of its own (F-1677) that is drawn with the look of its curve is now said. The 57 changes add this one note and nothing else, in 24 projects where COM lists such points."
+    }
   ]
 }
