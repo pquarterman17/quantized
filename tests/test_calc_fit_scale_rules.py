@@ -166,3 +166,19 @@ def test_a_band_step_grows_only_as_far_as_round_off_asks() -> None:
     best = np.sqrt(np.finfo(float).eps * np.linalg.norm(y) * np.linalg.norm(y - y.mean()))
     assert best / 2 <= moved < 3 * best
     assert np.array_equal(baseline_steps(model, p - [0, 0, 5e4], sigma, model(p) - 5e4, old), old)
+
+
+@pytest.mark.parametrize("chi", [-1e-5, -0.02])
+def test_one_small_start_does_not_switch_the_units_off(chi: float) -> None:
+    def loop(h: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * np.tanh(h / p[1]) + p[2] * h + p[3], dtype=float)
+
+    h = np.linspace(-1e6, 1e6, 81)
+    truth = np.array([4.8e5, 2e5, chi, 4800])
+    for seed in range(6):
+        noise = 1e4 * np.random.default_rng(seed).standard_normal(81)
+        y = loop(h, truth) + noise
+        best = curve_fit(h, y, loop, list(truth))
+        out = curve_fit(h, y, loop, [4e5, 2.5e5, -1e-5, 0])
+        assert out["exitFlag"] == 1
+        assert out["chiSq"] < 1.001 * best["chiSq"]

@@ -37,7 +37,7 @@ _PROBES = 12
 _ZERO_STEP = 2.0**12  # 1 / 0.00025, the first step of a zero start (fit_simplex)
 _FINEST = 2.0**-16  # of the start's size: a finer unit puts xatol under its float spacing
 _CLOSE = (1 / 8, 8.0)  # a bounded start this near its unit has too small a logarithm
-_FOREIGN = 2.0**14  # a start this far below its unit is not in the data's own units
+_FOREIGN = 2.0**14  # starts all this far below their units are not in those of the data
 _FAR_BOUND = 2.0**10  # units to the nearest bound beyond which log(p - bound) is too coarse
 
 
@@ -227,7 +227,7 @@ def solver_units(
     curve = max(float(np.linalg.norm(about_mean(y_all - r0))), spread)  # at the start
     # A parameter behind an amplitude of 0 has no effect at the start. It is measured in a
     # second pass, with every zero start of a linear parameter moved by its unit.
-    seen, hidden = start.copy(), list[int]()
+    seen, hidden, foreign = start.copy(), list[int](), list[bool]()
     at = start
     for _ in range(2):
         for k in probe:
@@ -243,8 +243,8 @@ def solver_units(
                     hidden.append(k)
                 continue
             probed, linear = got
-            if pk != 0 and linear and abs(pk) * _FOREIGN < probed:
-                return plain  # its first step would be below the tolerance: solve as before
+            if pk != 0 and linear:
+                foreign.append(abs(pk) * _FOREIGN < probed)
             if kept[k]:
                 continue
             if pk == 0 and linear and probed <= hi:
@@ -267,6 +267,8 @@ def solver_units(
                 unit[k] = _power_of_two(room) / _CLOSE[1]
             if math.isfinite(room) and room > _FAR_BOUND * max(float(unit[k]), abs(pk)):
                 return plain
+        if foreign and all(foreign):
+            return plain  # first steps would be below the tolerance: solve as before
         if not hidden or np.array_equal(seen, start):
             break
         try:

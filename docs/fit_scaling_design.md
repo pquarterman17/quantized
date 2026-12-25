@@ -82,8 +82,9 @@ problem has the same minima as the original.
 * A parameter behind an amplitude started at 0 has no effect there. It is measured in a second
   pass, with every zero start of a linear parameter moved by its unit; the rule for starts near a
   bound is not applied to it, since a small first step suits a parameter that has no effect yet.
-* If a parameter the model is linear in starts `2^14` times or more below its unit, the start is not in the
-  data's units, and its first step would be under the tolerance. The whole fit then uses `S = 1` too.
+* If every non-zero start of a parameter the model is linear in lies `2^14` times or more below its unit, the start is
+  not in the data's units, and the first steps would be under the tolerance. The whole fit then uses `S = 1` too.
+  One such start alone (a susceptibility of -1e-5 beside a moment of 5e5 A/m) is a small value, not a foreign one.
 * If a start is more than `2^10` times the larger of its unit and its own size from its
   nearest bound (a width of 1e-9
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
@@ -227,7 +228,7 @@ No guard is removed or relaxed.
   needs its own design;
 * a collapsed fit that ordinary data report as converged (R² of 0 or above) is
   still reported so, now at every scale alike;
-* **a start that is not in the data's own units.** On large data (a parameter the model is linear in starts 2^14 times or
+* **a start that is not in the data's own units.** On large data (every non-zero start of a parameter the model is linear in 2^14 times or
   more below its unit) the whole fit is solved as before. On small data (a start of 1 for y of 1e-9) units are used:
   of 800 fits from catalogue starts at y times 1e-9 and 1e-6, 166 that failed before are right and 30 that were right fail; wrong ones
   called converged fall from 161 to 17. A position or width started at 1 on an axis of 1e-9 does what it does today;
@@ -422,3 +423,7 @@ Round 16, whole pipeline: `Langevin + Background` on M in A/m from its automatic
 Ms = 0.001, called converged (0 of 12 right, 10 to 12 before). So did polynomials started at 1 on y of 1e6: 40 of 800 fits
 from catalogue starts at y times 1e6 and 1e9 were right before and not now. Such starts are now solved as before, and none is lost.
 A mutation run found rules no test noticed; `tests/test_calc_fit_scale_rules.py` holds one test for each.
+
+Round 17: that rule first looked at each parameter alone, so a typed susceptibility of -1e-5 beside a right
+moment switched units off for the whole fit (3 of 12 right, as with the previous engine; 12 of 12 at unit scale). It
+now asks whether any start is in the units of the data; 12 of 12 are right, and the fits of round 16 are unchanged.
