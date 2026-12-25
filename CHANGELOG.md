@@ -284,6 +284,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - `qz --desktop --port N` with a port that is taken now stops at once with a plain message. Before, it took up to 40 seconds to say so. (#2071)
 - `qz --desktop`: after the window closes, the program waits for a project save that is still running and then ends within a few seconds. Before, a slow save could be cut off without a word. A normal close no longer prints error tracebacks. (#2071)
 - Desktop window: closing while a job is running (a Convert files batch, a fit, sampling) asks first, also when the project is saved. Keep open leaves the job running; Close anyway stops it. Before, the installed app cut it off without a word. (#2071)
+- `qz convert --gui --desktop` ends soon after its window closes, like `qz --desktop`. (#2071)
 - Desktop window: “Checking the drive…” stays for as long as the save or open is still waiting for the drive. Before, it faded after 15 seconds. (#2071)
 - Desktop window: a failed save gives the reason first and the file’s name; the whole path is in the tooltip. The message also stays as a notice for 10 seconds. (#2071)
 - Desktop window: after the other window that had a project open is closed, Ctrl+S saves it at once if the file has not changed. If it has changed, the app says so and opens Save As. (#2071)

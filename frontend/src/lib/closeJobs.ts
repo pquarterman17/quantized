@@ -2,6 +2,7 @@
 // (lib/closeGuard.ts): closing stops them, so the close prompt says which. The
 // server's registry is the one list that holds every window's jobs.
 
+import { jobsBeingStarted } from "./jobStarts";
 import { plural } from "./plural";
 
 export interface RunningJob {
@@ -21,7 +22,7 @@ const STOP_POLL_MS = 100;
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** The jobs waiting or running now; null when the server could not be asked. */
+/** The jobs waiting or running now, with those whose start is not answered yet; null when the server could not be asked. */
 export async function runningJobs(): Promise<RunningJob[] | null> {
   try {
     const answer = await Promise.race([
@@ -29,7 +30,10 @@ export async function runningJobs(): Promise<RunningJob[] | null> {
       pause(ASK_LIMIT_MS).then(() => null),
     ]);
     if (!Array.isArray(answer?.jobs)) return null;
-    return (answer.jobs as RunningJob[]).filter((j) => j.status === "pending" || j.status === "running");
+    const listed = (answer.jobs as RunningJob[]).filter((j) => j.status === "pending" || j.status === "running");
+    // One that is listed already, though its own answer is still on the way, is not a second job.
+    const starting = jobsBeingStarted().filter((label) => !listed.some((j) => j.label === label));
+    return [...listed, ...starting.map((label) => ({ id: "", status: "pending", progress: 0, label }))];
   } catch {
     return null;
   }
@@ -58,12 +62,14 @@ export function jobsLine(jobs: RunningJob[] | null): string {
 
 /** Ask every unfinished job to stop, and wait (not for ever) until they have. */
 export async function stopJobs(): Promise<void> {
-  let jobs = await runningJobs();
-  if (!jobs?.length) return;
-  await Promise.allSettled(jobs.map((j) => fetch(`/api/jobs/${encodeURIComponent(j.id)}/cancel`, { method: "POST" })));
+  const asked = new Set<string>();
   for (let waited = 0; waited < STOP_LIMIT_MS; waited += STOP_POLL_MS) {
-    jobs = await runningJobs();
+    const jobs = await runningJobs();
     if (!jobs?.length) return;
+    // A job still being started has no id yet: it is asked once it is listed.
+    const fresh = jobs.filter((j) => j.id && !asked.has(j.id));
+    fresh.forEach((j) => asked.add(j.id));
+    await Promise.allSettled(fresh.map((j) => fetch(`/api/jobs/${encodeURIComponent(j.id)}/cancel`, { method: "POST" })));
     await pause(STOP_POLL_MS);
   }
 }

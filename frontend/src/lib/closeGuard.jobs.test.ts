@@ -8,7 +8,8 @@ import { shellCookie } from "../test/fakeShell";
 import { useApp } from "../store/useApp";
 import { useToasts } from "../store/toasts";
 import { CLOSE_REQUESTED, installCloseGuard } from "./closeGuard";
-import { jobsLine, type RunningJob } from "./closeJobs";
+import { jobsLine, runningJobs, type RunningJob } from "./closeJobs";
+import { startConvert } from "./api/convertQuick";
 import { memoryBackend } from "./autosaveBackend";
 import { setAutosaveBackend } from "./autosave";
 import "../store/moreActionsReady";
@@ -20,6 +21,8 @@ const SENTENCE = "Convert files is still running (7 of 40 files). Closing stops 
 
 let jobs: RunningJob[] = [];
 let listFails = false;
+/** Answers a held POST /api/convert/run; the job is listed only then. */
+let answerStart: (() => void) | null = null;
 /** `cancel <id>` and `decision <close>`, in the order the guard sent them. */
 let sent: string[] = [];
 const realFetch = globalThis.fetch;
@@ -38,6 +41,11 @@ beforeEach(() => {
     const url = String(input);
     const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
     if (url === "/api/jobs") return listFails ? new Response("", { status: 500 }) : reply({ jobs });
+    if (url === "/api/convert/run") {
+      await new Promise<void>((resolve) => (answerStart = resolve));
+      jobs = [{ ...CONVERT, progress: 0 }];
+      return reply({ job_id: "c1" });
+    }
     const cancel = /^\/api\/jobs\/(\w+)\/cancel$/.exec(url)?.[1];
     if (cancel) {
       sent.push(`cancel ${cancel}`);
@@ -70,6 +78,35 @@ function dirty(): void {
   useApp.getState().setCurrentProject({ name: "a.dwk", path: "/p/a.dwk" });
   useApp.getState().markProjectDirty();
 }
+
+describe("closing before the server has answered a job's start", () => {
+  const RUN = {} as Parameters<typeof startConvert>[0];
+
+  it("asks, and Close anyway stops the job once it is listed", async () => {
+    jobs = [];
+    const started = startConvert(RUN); // held behind the previews
+    await requestClose();
+    expect(await text()).toContain("Convert files is still waiting to start. Closing stops it.");
+    await press("Close anyway");
+    expect(sent).toEqual([]); // not closed: there is no job to stop yet
+    await act(async () => answerStart!());
+    await started;
+    await said(["cancel c1", "decision true"]);
+  });
+
+  it("does not count it twice while its own answer is on the way, nor after a failed start", async () => {
+    const started = startConvert(RUN);
+    expect((await runningJobs())!.map((j) => j.id)).toEqual(["c1"]);
+    answerStart!();
+    await started;
+    jobs = [];
+    globalThis.fetch = vi.fn(async (url: RequestInfo | URL) =>
+      String(url) === "/api/jobs" ? new Response(JSON.stringify({ jobs }), { status: 200 }) : new Response("{}", { status: 500 }),
+    ) as typeof fetch;
+    await expect(startConvert(RUN)).rejects.toThrow();
+    expect(await runningJobs()).toEqual([]);
+  });
+});
 
 describe("closing while a job runs", () => {
   it("asks, with the work saved, and Keep open leaves the job alone", async () => {

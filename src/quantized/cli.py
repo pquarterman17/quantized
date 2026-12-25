@@ -90,7 +90,10 @@ def main(argv: list[str] | None = None) -> None:
     if args and args[0] == "convert":
         from quantized.cli_convert import convert_command
 
-        sys.exit(convert_command(args[1:]))
+        status = convert_command(args[1:])
+        if as_program and status == 0 and "webview" in sys.modules:  # --gui --desktop
+            _end_after_window()
+        sys.exit(status)
     if args and args[0] == "run":
         with heavy_imports("quantized.cli_run"):
             from quantized.cli_run import run_command
@@ -132,6 +135,17 @@ def _line_buffer_output() -> None:
             reconfigure(line_buffering=True)
         except (OSError, ValueError):  # a closed or replaced stream: leave it
             pass
+
+
+def _end_after_window() -> None:
+    """The window has closed: do not linger on threads that were still serving
+    a request. A running job (a conversion writing files) is finished first; a
+    project write already was (the bridge)."""
+    with heavy_imports("quantized.jobs"):
+        from quantized.jobs import jobs
+
+    wait_for_jobs(jobs)
+    end_process_soon()
 
 
 def _serve(argv: list[str], as_program: bool = False) -> None:
@@ -233,14 +247,7 @@ def _serve(argv: list[str], as_program: bool = False) -> None:
         else:
             launch(args.host, port)
         if as_program:
-            # The window has closed: do not linger on threads that were still
-            # serving a request. A running job (a conversion writing files) is
-            # finished first; a project write already was (the bridge).
-            with heavy_imports("quantized.jobs"):
-                from quantized.jobs import jobs
-
-            wait_for_jobs(jobs)
-            end_process_soon()
+            _end_after_window()
         return
 
     if shell_streams is not None:

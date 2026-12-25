@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from types import ModuleType
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -195,6 +196,33 @@ def test_only_the_program_itself_ends_the_process(monkeypatch: pytest.MonkeyPatc
         cli.main(["--desktop"])
         end.assert_not_called()
     assert cli._AS_PROGRAM is False
+
+
+def test_the_converter_window_ends_like_the_app_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``qz convert --gui --desktop`` ran pywebview's slow teardown (14 s)."""
+    monkeypatch.setitem(sys.modules, "webview", ModuleType("webview"))
+    with (
+        patch("quantized.cli_convert.convert_command", return_value=0) as run,
+        patch("quantized.cli.end_process_soon") as end,
+    ):
+        monkeypatch.setattr(sys, "argv", ["qz", "convert", "--gui", "--desktop"])
+        with pytest.raises(SystemExit) as done:
+            cli.main()
+        assert done.value.code == 0
+        end.assert_called_once_with()
+
+        end.reset_mock()
+        run.return_value = 2  # refused: its own exit status is kept
+        with pytest.raises(SystemExit) as done:
+            cli.main()
+        assert done.value.code == 2
+        run.return_value = 0
+        with pytest.raises(SystemExit):
+            cli.main(["convert", "--gui", "--desktop"])  # a caller, not the program
+        monkeypatch.delitem(sys.modules, "webview")
+        with pytest.raises(SystemExit):
+            cli.main()  # no window was opened
+        end.assert_not_called()
 
 
 def test_the_program_is_not_ended_while_it_serves_a_browser(
