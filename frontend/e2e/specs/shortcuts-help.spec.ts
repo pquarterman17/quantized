@@ -30,8 +30,15 @@ test("the new chords run their commands, and never while typing @core", async ({
 
   await chooseFiles(page, () => page.keyboard.press("Control+i"), fixturePath("linear-ramp.csv"));
   await waitForDatasetCount(page, 1);
-  // Ctrl+O is Open…, and takes a data file too.
-  await chooseFiles(page, () => page.keyboard.press("Control+o"), fixturePath("linear-ramp.csv"));
+  // Ctrl+O is Open…, and takes a data file too. The first import is in no file yet, so it asks first.
+  await chooseFiles(
+    page,
+    async () => {
+      await page.keyboard.press("Control+o");
+      await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
+    },
+    fixturePath("linear-ramp.csv"),
+  );
   await waitForDatasetCount(page, 2);
 
   await page.keyboard.press("Control+d");
