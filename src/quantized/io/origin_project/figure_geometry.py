@@ -193,8 +193,8 @@ def opju_layer_frame(
     """The ``.opju`` layer frame quad for the axis record at ``anchor``, or
     ``None`` when the marker isn't in range (composite/embedded layers).
 
-    The record is run-packed: a frame that starts at the page's corner stores its four zero
-    bytes as one run token, so the eight bytes after the marker are no quad. Where they are
+    The record is run-packed: a frame with three equal bytes in a row (zeros at the page's edge,
+    ``01 01 01``) stores them as one token, so the eight bytes after the marker are no quad. Where they are
     none, the expanded record gives the frame at its ``.opj`` offset, 113, if the marker
     stands right before it (F-1666)."""
     j = b.find(_OPJU_FRAME_MARK, anchor, min(end, anchor + _OPJU_FRAME_SCAN))
