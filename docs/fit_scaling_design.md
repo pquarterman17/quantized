@@ -80,7 +80,10 @@ problem has the same minima as the original.
   about its spread. For a pure offset it is as far as the data lie from the start:
   it has a baseline to cover. Swept over 2310 fits, any shorter step does worse.
 * A parameter behind an amplitude started at 0 has no effect there. It is measured in a second
-  pass, with every zero start of a linear parameter moved by its unit.
+  pass, with every zero start of a linear parameter moved by its unit; the rule for starts near a
+  bound is not applied to it, since a small first step suits a parameter that has no effect yet.
+* If a parameter the model is linear in starts `2^14` times or more below its unit, the start is not in the
+  data's units, and its first step would be under the tolerance. The whole fit then uses `S = 1` too.
 * If a start is more than `2^10` times the larger of its unit and its own size from its
   nearest bound (a width of 1e-9
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
@@ -211,7 +214,7 @@ wide, as before, because the bound cannot tell it from the right band of a quart
 | non-finite model at the solution | tested on the unscaled curve |
 | wall handling (NaN, inf, exceptions) | in the cost, unchanged |
 | `nudge_inside` | same code, given `u`: a 1e-9 start above a zero bound is 2 units above it |
-| start fallbacks, pole collapse, peak-range notes | see only the returned result |
+| start fallbacks, pole collapse, peak-range notes | see only the returned result (one constant there is absolute, see section 6) |
 | under-determined / exactly determined | count points, no scale |
 
 No guard is removed or relaxed.
@@ -224,9 +227,15 @@ No guard is removed or relaxed.
   needs its own design;
 * a collapsed fit that ordinary data report as converged (R² of 0 or above) is
   still reported so, now at every scale alike;
-* **a start of order 1 on data of 1e-9 or 1e9** (a catalogue start used on such
-  data): only parameters the model is linear in get a unit. A position or width
-  started at 1 on an axis of 1e-9 does what it does today;
+* **a start that is not in the data's own units.** On large data (a parameter the model is linear in starts 2^14 times or
+  more below its unit) the whole fit is solved as before. On small data (a start of 1 for y of 1e-9) units are used:
+  of 800 fits from catalogue starts at y times 1e-9 and 1e-6, 166 that failed before are right and 30 that were right fail; wrong ones
+  called converged fall from 161 to 17. A position or width started at 1 on an axis of 1e-9 does what it does today;
+* **the note that an automatic start fitted poorly** (`fit_start_fallback.RUNAWAY`) calls any parameter
+  above 1e6 times its catalogue start a runaway, so a right fit with an amplitude of 1e9 can carry the note, and
+  `exitFlag` 0 from the second fit. The predicate is unchanged; it is met more often now that such fits succeed;
+* **a non-linear tie between parameters of 1e-9** (`tied_curve_fit`): the tie is differentiated with a step of
+  at least 1e-9, so the errors of the tied parameters are wrong there, as before;
 * **an unweighted global fit mixing data sets of very different size**: the small
   set is below the round-off of the pooled cost, so its parameters are not
   determined by it. Its R² now says so; weights are the remedy;
@@ -253,9 +262,11 @@ No guard is removed or relaxed.
 * **a start that fails at unit scale now fails in other units too**, even where the previous
   engine was lucky there, and like at unit scale the fit can be called converged. Seen
   with an offset started at 0 on x outside the ordinary range, for a logistic bounded at 0 whose
-  amplitude also starts at 0 or 5 or more times too small (8 of 8 before, 1 to 4 now), and on y of
+  amplitude starts 5 or more times too small (8 of 8 before, 1 to 4 now), and on y of
   1e-6 for a decay on a baseline of 5000 amplitudes (6 of 6 before, 3 to 4 now). Starting the
   offset at the mean of y avoids them, as the registry's automatic starts of these models do;
+* **the model `y = c` with c typed as 0 on small or large data** finds c but can report `exitFlag` 0: its R² is
+  0 less round-off, and the guard asks for 0 or above. From any other start it is flagged as at unit scale;
 * **a parameter without effect on ordinary data** (a decay over before the first point)
   can still get a small invented error, because its difference step grows past the
   parameter. Checking those steps too changed one registered model's errors and cost
@@ -401,3 +412,13 @@ behind it, which then kept unit 1 on an axis of 1e6. With the step taken from th
 pass, 89 to 92 % of three sets of 2310 fits with zero-started offsets (12 models, baselines of -30 to 40 amplitudes,
 amplitudes from 0 to right, 7 pairs of units) reach the optimum; 76 % did before (one set),
 41 to 44 % with the previous engine, 31 % at unit scale. The entry on baselines of 100 amplitudes is gone.
+
+Round 16, solve: fits with an amplitude started at exactly 0 on its bound of 0 were right in 1464 of 1792
+(8 models, 4 baselines, 7 pairs of units); 1026 with the previous engine, 1603 at unit scale. Parameters
+measured in the second pass were also moved away from a small first step, which suited them. Without that it is
+1590, and the fits of round 15 are unchanged.
+
+Round 16, whole pipeline: `Langevin + Background` on M in A/m from its automatic start (0.001, 0.001, 0) stopped at
+Ms = 0.001, called converged (0 of 12 right, 10 to 12 before). So did polynomials started at 1 on y of 1e6: 40 of 800 fits
+from catalogue starts at y times 1e6 and 1e9 were right before and not now. Such starts are now solved as before, and none is lost.
+A mutation run found rules no test noticed; `tests/test_calc_fit_scale_rules.py` holds one test for each.

@@ -37,6 +37,7 @@ _PROBES = 12
 _ZERO_STEP = 2.0**12  # 1 / 0.00025, the first step of a zero start (fit_simplex)
 _FINEST = 2.0**-16  # of the start's size: a finer unit puts xatol under its float spacing
 _CLOSE = (1 / 8, 8.0)  # a bounded start this near its unit has too small a logarithm
+_FOREIGN = 2.0**14  # a start this far below its unit is not in the data's own units
 _FAR_BOUND = 2.0**10  # units to the nearest bound beyond which log(p - bound) is too coarse
 
 
@@ -145,7 +146,7 @@ def _probe_unit(
         got = norm(moved)
         if _EFFECT[0] * size <= got <= _EFFECT[1] * size:
             left = norm(shape(np.asarray(moved)))
-            if left <= 100 * _EPS * size:  # an offset, to round-off
+            if left <= 100 * _EPS * max(size, norm(r0)):  # an offset, to round-off
                 left = got
                 if p[k] == 0:  # it has a baseline to cover, not only the spread
                     target = max(size, norm(r0))
@@ -198,8 +199,9 @@ def solver_units(
     band_lo, band_hi = _START_BAND
     boxed = (lower > -math.inf) | (upper < math.inf)
     in_band = (np.abs(start) >= band_lo) & (np.abs(start) <= band_hi)
-    probe = [k for k in free if not (boxed[k] and in_band[k])]
-    if not probe or not math.isfinite(q) or not bool(np.all(np.isfinite(start))):
+    kept = boxed & in_band
+    probe = list(free)
+    if bool(np.all(kept[probe])) or not math.isfinite(q) or not bool(np.all(np.isfinite(start))):
         return plain
     try:
         with np.errstate(all="ignore"):
@@ -237,9 +239,14 @@ def solver_units(
             got = _probe_unit(resid, at, k, lo, hi, r0, size,
                               curve if boxed[k] else spread, own_unit, about_mean)
             if got is None:
-                hidden.append(k)
+                if not kept[k]:
+                    hidden.append(k)
                 continue
             probed, linear = got
+            if pk != 0 and linear and abs(pk) * _FOREIGN < probed:
+                return plain  # its first step would be below the tolerance: solve as before
+            if kept[k]:
+                continue
             if pk == 0 and linear and probed <= hi:
                 seen[k] = probed
             if pk == 0 or (linear and not boxed[k]):
@@ -253,8 +260,10 @@ def solver_units(
                 unit[k] = max(min(max(probed, min(1.0, own_unit)), max(1.0, own_unit)),
                               0.0 if boxed[k] else _FINEST * own_unit)
             room = min(pk - lo, hi - pk)
-            if math.isfinite(room) and _CLOSE[0] < room / unit[k] < _CLOSE[1]:
+            if (at is start and math.isfinite(room)
+                    and _CLOSE[0] < room / unit[k] < _CLOSE[1]):
                 # Solved as log(room / unit): near 0 the first step, 5 % of it, is nothing.
+                # That suits what is still hidden behind an amplitude of 0.
                 unit[k] = _power_of_two(room) / _CLOSE[1]
             if math.isfinite(room) and room > _FAR_BOUND * max(float(unit[k]), abs(pk)):
                 return plain

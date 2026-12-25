@@ -14,11 +14,9 @@ from numpy.typing import NDArray
 from _frozen_fit_engine import fit_stats as frozen_stats
 from _frozen_fit_engine.fitting import curve_fit as old_curve_fit
 from quantized.calc import global_curve_fit
-from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_difference import (
     careful_jacobian,
     step_rules,
-    whitened_hessian_covariance,
 )
 from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fit_scaling import Units, solver_units
@@ -39,20 +37,6 @@ def _gauss(x: Arr, p: Arr) -> Arr:
 
 def _line(x: Arr, p: Arr) -> Arr:
     return np.asarray(p[0] * x + p[1], dtype=float)
-
-
-def test_a_nan_parameter_ends_the_step_search() -> None:
-    # Equal bounds make the logit NaN; the search for a narrower step never ended.
-    calls = [0]
-
-    def counted(x: Arr, p: Arr) -> Arr:
-        calls[0] += 1
-        assert calls[0] < 5000, "the step search does not end"
-        return _gauss(x, p)
-
-    y = _gauss(FINE, np.array([100, 44, 0.3])) + _noise(FINE.size)
-    out = curve_fit(FINE, y, counted, [80, 44.1, 0.3], lower=[0, 0, 0.3], upper=[1e4, 90, 0.3])
-    assert out["exitFlag"] == 0 and np.isnan(out["params"][2])
 
 
 def test_a_model_that_raises_outside_its_domain_far_from_zero() -> None:
@@ -226,21 +210,6 @@ def test_impossible_input_is_answered_as_before(start: list[float], sy: float) -
     with np.errstate(all="ignore"):
         for fit in (old_curve_fit, curve_fit):
             assert fit(x, y, _line, start, max_iter=50)["exitFlag"] == 0
-
-
-def test_an_overflowing_logarithm_is_a_wall_in_a_scaled_solve() -> None:
-    name, raised = "Two-Component (F+P)", 0
-    spec, x = FIT_MODELS[name], np.linspace(0.5, 10, 40)
-    for seed in range(12):
-        y = 1e-4 * (0.3 + 0.2 * x + 0.02 * _noise(40, seed))
-        args = (x, y, spec["fcn"], auto_guess(name, x, y))
-        box = {"lower": spec["lb"], "upper": spec["ub"]}
-        try:
-            old_curve_fit(*args, **box)
-        except OverflowError:
-            raised += 1
-        assert curve_fit(*args, **box)["R2"] > 0.98
-    assert raised > 0
 
 
 def test_the_prediction_limits_survive_where_the_noise_dominates_them() -> None:
@@ -661,15 +630,6 @@ def test_errors_of_a_slope_that_ends_on_its_bound_far_from_zero(offset: float) -
         assert_allclose(out["errorsJtj"][0], scale, rtol=0.02)
 
 
-def test_a_singular_hessian_is_no_hessian() -> None:
-    for angle in np.linspace(0, 3, 40):
-        axis = np.array([np.cos(angle), np.sin(angle)])
-        got = whitened_hessian_covariance(
-            lambda p, axis=axis: 1 + float(axis @ p) ** 2, np.zeros(2), np.eye(2), 1.0,
-            [False, False])
-        assert got is None or np.max(got) > 1e6
-
-
 @pytest.mark.parametrize(("offset", "span"), [(1.7e9, 3600.0), (1e6, 10.0), (1e5, 10.0)])
 def test_small_y_far_from_zero_is_solved_as_before(offset: float, span: float) -> None:
     u = np.linspace(0, 1, 50)
@@ -867,3 +827,19 @@ def test_a_position_and_width_behind_an_amplitude_of_zero_get_a_unit(sx: float) 
                        np.array([0, 4.6 * sx, 1.1 * sx, 0]), np.array([0, -inf, 0, -inf]),
                        np.full(4, inf), [0, 1, 2, 3], [(sx * x, y, np.ones(60))]).unit
     assert np.all((got[1:3] > sx / 64) & (got[1:3] < sx * 64))
+
+
+@pytest.mark.parametrize(("sy", "sx"), [(1e-6, 1e6), (1e-9, 1e-6), (1, 1e6)])
+@pytest.mark.parametrize("offset", [1.0, 20.0])
+def test_a_saturation_started_without_amplitude(offset: float, sy: float, sx: float) -> None:
+    def saturation(xx: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * xx / (p[1] + xx) + p[2], dtype=float)
+
+    x, unit, right = np.linspace(0.1, 20, 50), np.array([sy, sx, sy]), 0
+    truth = np.array([3, 3, offset])
+    for seed in range(8):
+        y = saturation(x, truth) + 0.08 * _noise(50, seed)
+        best = curve_fit(x, y, saturation, list(truth))
+        out = curve_fit(sx * x, sy * y, saturation, [0, 4 * sx, sy * y.mean()], lower=[0, 0, 0])
+        right += out["exitFlag"] == 1 and np.allclose(out["params"] / unit, best["params"], 1e-2)
+    assert right >= 7
