@@ -74,7 +74,14 @@ def _fit_centred(data: LifeData, dist: str, xt: NDArray[np.float64]) -> MLFit:
     """``mu = b0 + b1 xt``, maximised with ``xt`` standardised (a regressor far
     from zero, or spread over a large range, does not converge otherwise) and
     mapped back."""
-    mean, sd = float(np.mean(xt)), float(np.std(xt))
+    if float(np.ptp(xt)) == 0.0:
+        raise ValueError("the stress levels coincide after the transform: no slope to estimate")
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        mean, sd = float(np.mean(xt)), float(np.std(xt))
+    if not 1e-100 < sd < 1e100:
+        raise ValueError(
+            "the stress values are too large or too small to fit a slope: change their unit"
+        )
     fit = fit_ml(data, dist, np.column_stack([np.ones(data.n), (xt - mean) / sd]))
     back = np.array([[1.0, -mean / sd, 0.0], [0.0, 1.0 / sd, 0.0], [0.0, 0.0, 1.0]])
     return replace(fit, beta=back[:2, :2] @ fit.beta, cov=back @ fit.cov @ back.T)
