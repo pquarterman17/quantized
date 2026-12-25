@@ -113,7 +113,29 @@ def test_stepwise_no_signal_selects_nothing() -> None:
     y = np.full(n, 5.0) + 0.001 * np.cos(31.0 * t)  # essentially constant
     out = stepwise_regression([np.cos(3.0 * t)], y, criterion="bic")
     assert out["selected"] == []
-    assert out["model"] is None
+    assert out["model"]["coeffs"][0] == pytest.approx(float(y.mean()))
+
+
+@pytest.mark.parametrize("direction", ["forward", "backward", "both"])
+def test_stepwise_keeping_nothing_reports_the_intercept_only_model(direction: str) -> None:
+    from scipy import stats
+
+    rng = np.random.default_rng(3)
+    cols = [rng.normal(size=30) for _ in range(3)]
+    y = 4.0 + rng.normal(size=30)
+    out = stepwise_regression(cols, y, criterion="bic", direction=direction)
+    assert out["selected"] == []
+    m = out["model"]
+    ref = stats.ttest_1samp(y, 0.0)
+    ci = ref.confidence_interval(0.95)
+    assert m["coeffs"] == pytest.approx([y.mean()])
+    assert m["se"] == pytest.approx([stats.sem(y)])
+    assert m["tStats"] == pytest.approx([ref.statistic])
+    assert m["pValues"] == pytest.approx([ref.pvalue], rel=1e-6)
+    assert m["ciLow"] == pytest.approx([ci.low])
+    assert m["ciHigh"] == pytest.approx([ci.high])
+    assert m["RMSE"] == pytest.approx(y.std(ddof=1))
+    assert (m["R2"], m["fStat"], m["N"], m["df"]) == (0.0, None, 30, 29)
 
 
 def test_errors() -> None:

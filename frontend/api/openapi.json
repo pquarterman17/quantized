@@ -6710,6 +6710,17 @@
             ],
             "title": "Isneutron"
           },
+          "momentColumns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Momentcolumns"
+          },
           "momentUnit": {
             "anyOf": [
               {
@@ -11392,6 +11403,21 @@
             ],
             "title": "X Step Hint"
           },
+          "x_ticks_at": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Ticks At"
+          },
           "x_time": {
             "anyOf": [
               {
@@ -11488,6 +11514,21 @@
               }
             ],
             "title": "Y2 Step Hint"
+          },
+          "y2_ticks_at": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y2 Ticks At"
           },
           "y2_time": {
             "anyOf": [
@@ -11606,6 +11647,21 @@
               }
             ],
             "title": "Y Step Hint"
+          },
+          "y_ticks_at": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Ticks At"
           },
           "y_time": {
             "anyOf": [
