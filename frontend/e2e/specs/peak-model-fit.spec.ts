@@ -113,7 +113,7 @@ test.describe("Peak analyzer mixed-shape model fit", () => {
 
     // publish to the durable peak table (audit P2.1 uncertainties): one row
     // per peak with its shape, value and standard error, producer model_fit
-    await panel.getByRole("button", { name: "Publish to peak table" }).click();
+    await panel.getByRole("button", { name: "Save to peak table" }).click();
     await expect(panel.getByRole("status").filter({ hasText: /published 2 peaks/ })).toBeVisible();
     const table = await readPeakTable(page);
     expect(table?.producer).toBe("model_fit");
@@ -127,7 +127,7 @@ test.describe("Peak analyzer mixed-shape model fit", () => {
 
     // ⑤ report through the peak_model_fit emitter
     await panel.locator(".qzk-wizard-step", { hasText: "Report" }).click();
-    await panel.getByRole("button", { name: "→ Report" }).click();
+    await panel.getByRole("button", { name: "Add to report" }).click();
     await expect.poll(async () => (await readStore(page)).reports.length).toBe(1);
     const report = (await readStore(page)).reports[0];
     expect(report).toContain("± area");

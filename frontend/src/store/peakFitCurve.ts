@@ -1,4 +1,4 @@
-// The Peaks workshop's "Fit all together" model curve on the plot.
+// The Peaks workshop's "Fit peaks" model curve on the plot.
 //
 // The curve is the fit's RESULT: it lives and dies with the dataset's peak table (the record the
 // fit publishes), not with the panel. History snapshots the table but not the `fitOverlay` slot, so a

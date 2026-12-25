@@ -52,3 +52,13 @@ describe("useCurveFitByLevel stale results", () => {
     expect(result.current.stale).toBe(false);
   });
 });
+
+describe("useCurveFitByLevel hold flags", () => {
+  it("sends all-free flags, so a model that holds by default is not held again", async () => {
+    vi.mocked(fitModel).mockResolvedValue({ params: [1, 2] } as unknown as CalcResult);
+    const start = { p0: [1, 0], lower: [-Infinity, -Infinity], upper: [Infinity, Infinity], fixed: [false, false] };
+    const { result } = renderHook(() => useCurveFitByLevel(ACTIVE, DATA, COLUMNS, "Linear", null, 1, start, undefined, 0));
+    await waitFor(() => expect(result.current.current).toBe(true));
+    expect(vi.mocked(fitModel).mock.calls.map(([r]) => r.fixed)).toEqual([[false, false], [false, false]]);
+  });
+});

@@ -17,6 +17,7 @@ import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { loadPrefs, PREFS_KEY } from "../../../store/prefs";
 import { useApp } from "../../../store/useApp";
 import { WindowLayoutPref } from "../../overlays/WindowLayoutPref";
+import { pickLayout } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -125,7 +126,7 @@ describe("tile below a width", () => {
     render(<LayoutHost />);
     const mine = L();
     resizeTo(1024);
-    fireEvent.click(screen.getByRole("button", { name: "Float all" })); // a rearrangement while narrow
+    pickLayout("Float all"); // a rearrangement while narrow
     expect(L().tiled).toBeDefined();
     expect(windowLayoutForSave(s())).toEqual(mine);
     // The template is written through the layout chunk (a dynamic import): load it, then let its write run.
@@ -142,7 +143,7 @@ describe("tile below a width", () => {
     const before = localStorage.getItem("qz.windowLayout");
     render(<LayoutHost />);
     expect(L().tiled).toBeDefined(); // 1440 < 1500
-    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
+    pickLayout("Float all");
     await import("../../../store/windowLayoutRun");
     await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
     expect(localStorage.getItem("qz.windowLayout")).toBe(before);
@@ -151,7 +152,7 @@ describe("tile below a width", () => {
   it("a window opened while narrow joins the tile and is still open after widening, where it was saved", () => {
     render(<LayoutHost />);
     resizeTo(1024);
-    fireEvent.click(screen.getByRole("button", { name: "Data" }));
+    pickLayout("Data window");
     expect(L().placements.data).toMatchObject({ open: true, slot: "centre" });
     resizeTo(1440);
     expect(L().placements.data).toMatchObject({ open: true, slot: "right" });

@@ -1,4 +1,4 @@
-// The ONE column comparison every multi-sheet path uses (recipe batches, analysis batches, Fit all together): a
+// The ONE column comparison every multi-sheet path uses (recipe batches, analysis batches, Fit peaks): a
 // wanted column (name and unit) is looked up in another sheet by name, or taken by position, and its unit is
 // checked. Units are never converted; a unit one side does not state cannot disagree. A leaf with type-only
 // imports, so the eager analysis-selection code can use it. Pure.
@@ -30,7 +30,7 @@ export interface WantedColumn {
 
 /** One column of `d` for `want`: by NAME (once, in the unit asked for) or by POSITION `position` (names not
  *  compared; the unit still is). The one comparison every multi-sheet path uses (recipe batches, analysis
- *  batches, Fit all together): a refusal is the plain-words reason. Units are never converted; a unit one side
+ *  batches, Fit peaks): a refusal is the plain-words reason. Units are never converted; a unit one side
  *  does not state cannot disagree. */
 export function bindColumn(want: WantedColumn, d: DataStruct, matchBy: MatchBy, position: number, compareUnits = true): { col: number } | { refusal: string } {
   const have = fileColumnsText(d);

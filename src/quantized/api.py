@@ -98,6 +98,7 @@ from quantized.calc.column_formula import add_formula_columns, evaluate_formula
 
 # ── Corrections ────────────────────────────────────────────────────────────
 from quantized.calc.corrections import apply_corrections
+from quantized.calc.count_scale import sqrt_error_formula
 from quantized.calc.curve_average import average_curves
 
 # ── Publication rendering (matplotlib) ─────────────────────────────────────
@@ -367,6 +368,7 @@ __all__ = [
     # formula columns (gap audit 5 #6: what the exported script replays)
     "evaluate_formula",
     "add_formula_columns",
+    "sqrt_error_formula",
     # smoothing / derivative / normalize (MATLAB +utilities ports, golden)
     "smooth",
     "derivative",

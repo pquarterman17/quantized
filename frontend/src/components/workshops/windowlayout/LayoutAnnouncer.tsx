@@ -29,7 +29,7 @@ function refocusAfterClose(layout: WindowLayoutV1): void {
   // The floating window in front first, then the docked ones in reading order.
   const shown = (r: WindowRef) => isShown(layout, r);
   for (const ref of [...[...layout.z].reverse().filter(shown), ...readingOrder(layout, shown)]) if (focusTitleBar(ref)) return;
-  document.querySelector<HTMLElement>(".qzk-wl-toolbar button")?.focus();
+  document.querySelector<HTMLElement>(".qzk-actionbar [data-bar-stop]")?.focus();
 }
 
 export default function LayoutAnnouncer({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: WindowRef) => string }) {

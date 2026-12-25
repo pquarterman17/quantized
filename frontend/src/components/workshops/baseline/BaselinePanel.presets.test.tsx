@@ -104,9 +104,9 @@ describe("Baseline preset bar", () => {
     render(<BaselinePanel />);
     await bar();
     fireEvent.change(method(), { target: { value: "rollingball" } });
-    fireEvent.change(field("Radius"), { target: { value: "0" } });
+    fireEvent.change(field("Radius (points)"), { target: { value: "0" } });
     fireEvent.change(method(), { target: { value: "snip" } });
-    expect(screen.queryByText("Radius")).toBeNull();
+    expect(screen.queryByText("Radius (points)")).toBeNull();
     savePreset("Snip only");
     expect(status()).toBe("Saved preset 'Snip only'");
     pick("Snip only");

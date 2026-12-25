@@ -40,7 +40,7 @@ async function twoSheets() {
   fireEvent.click(screen.getByLabelText("One column from each of two worksheets"));
   fireEvent.change(screen.getByLabelText("Second worksheet"), { target: { value: REF.id } });
   await screen.findByTestId("secondary-window");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled()); // the first preview has resolved
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled()); // the first preview has resolved
 }
 
 beforeEach(() => {
@@ -92,7 +92,7 @@ describe("Signal Processing, cross-worksheet correlation: a row window per sheet
     expect(screen.getByTestId("second-window-status")).toHaveTextContent("Second worksheet reference: rows 31 – 50 · 20 of 80 rows read");
     // Create hands the recipe with BOTH windows to the commit.
     createSignalMock.mockResolvedValue("correlation-output");
-    fireEvent.click(screen.getByRole("button", { name: "Create new worksheet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
     await waitFor(() => expect(useApp.getState().activeId).toBe("correlation-output"));
     const recipe = createSignalMock.mock.calls[0]![1] as { fitRange: unknown; inputRows: string; secondarySource: { fitRange: unknown } };
     expect(recipe.fitRange).toEqual({ rows: [10, 19] });
@@ -105,7 +105,7 @@ describe("Signal Processing, cross-worksheet correlation: a row window per sheet
     type("Second worksheet first row", "70");
     type("Second worksheet last row", "95");
     await waitFor(() => expect(alerts()).toMatch(/Second worksheet "reference"/));
-    expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
     expect(screen.getByTestId("second-window-status")).toHaveTextContent(/Second worksheet "reference"/);
     expect(spectralMock).not.toHaveBeenCalled();
   });
@@ -117,7 +117,7 @@ describe("Signal Processing, cross-worksheet correlation: a row window per sheet
     type("Row from", "50");
     type("Row to", "70");
     await waitFor(() => expect(alerts()).toMatch(/First worksheet "scan"/));
-    expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
   });
 
   it("one box filled, or a backwards window, is refused with the reason", async () => {
@@ -126,7 +126,7 @@ describe("Signal Processing, cross-worksheet correlation: a row window per sheet
     await waitFor(() => expect(alerts()).toContain("Enter both the first and the last row of the second worksheet's window"));
     type("Second worksheet last row", "2");
     await waitFor(() => expect(alerts()).toContain("first row (5) must not be after its last row (2)"));
-    expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
   });
 
   it("'Whole sheet' clears the second window; picking another second worksheet starts it on the whole sheet", async () => {

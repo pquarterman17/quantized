@@ -8,6 +8,7 @@ import { dropGapRows } from "../../../lib/api/finitePairs";
 import { FIT_SUBSET_MISMATCH, fitDataForSpec } from "../../../lib/fitselection";
 import { replayStarts } from "../../../lib/fitAutoStart";
 import { fitReplayRefusal } from "../../../lib/fitReplayRefusal";
+import { missingNormalisation } from "../../../lib/correctionRecorded";
 import { fitSpecFromStepParams } from "../../../lib/fitStepDecode";
 import { templateFitRequest } from "../../../lib/fitTemplateReplay";
 import { sanitizeFitTemplate } from "../../../lib/fitTemplates";
@@ -209,7 +210,8 @@ export async function executeSteps(
           const applied = await store().applyCorrections(target, params, bg);
           if (!applied) throw new Error(applied === null ? "a newer corrections request on this dataset replaced this step" : store().status);
           throwIfCancelled();
-          log[step.id] = { status: "ok" };
+          const skipped = missingNormalisation(params);
+          log[step.id] = { status: "ok", ...(skipped ? { note: skipped } : {}) };
           break;
         }
         case "reset": {
@@ -290,7 +292,7 @@ export async function executeSteps(
             // Curve Fit sent them (useCurveFit), so this run and the exported
             // script fit the same thing (tests/test_pipeline_fit_parity.py).
             ...(spec.p0
-              ? { p0: await replayStarts(spec, pairs.x, pairs.y), lower: spec.lower, upper: spec.upper, ...(spec.fixed?.some(Boolean) || spec.constraints ? { fixed: spec.fixed } : {}), ...(spec.constraints ? { constraints: spec.constraints } : {}) }
+              ? { p0: await replayStarts(spec, pairs.x, pairs.y), lower: spec.lower, upper: spec.upper, ...(spec.fixed ? { fixed: spec.fixed } : {}), ...(spec.constraints ? { constraints: spec.constraints } : {}) }
               : {}),
             // A step recorded under the old statistics replays under them.
             ...statsVersionField(spec),

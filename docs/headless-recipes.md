@@ -41,7 +41,7 @@ pins all three on one pipeline):
 | Step | Replayed as |
 | --- | --- |
 | import | the input file |
-| correction | `apply_corrections` on the uncorrected base, formula columns recomputed after; a background subtraction needs `--background` |
+| correction | `apply_corrections` on the uncorrected base, formula columns recomputed after; a background subtraction needs `--background`. A mass or volume moment unit converts every numeric column, as recorded, unless the step's `params` set `momentColumns` (`"moment"` or `"all"`) |
 | reset | back to the base |
 | expression | a formula column, for the element-wise formula subset (below) |
 | fit | `fit_model` on the recorded channels, X window, starts, bounds, held and tied parameters |
@@ -113,7 +113,7 @@ categorical columns are never transformed): `smooth`, `derivative`,
 Resample transform; `.data` plus `.warnings`), `run_signal_op` and the filters
 `median_filter`, `despike`, `lowess`, `hilbert_envelope`, Reduce XY
 (`bin_average`, `average_duplicates`, `keep_every_nth`), `dataset_algebra`,
-`average_curves`, the formula columns `evaluate_formula` / `add_formula_columns`,
+`average_curves`, the formula columns `evaluate_formula` / `add_formula_columns` / `sqrt_error_formula`,
 and `seed_error_roles`. The maths is the app's own (smoothing, derivative,
 normalize and resample are golden-tested against MATLAB).
 

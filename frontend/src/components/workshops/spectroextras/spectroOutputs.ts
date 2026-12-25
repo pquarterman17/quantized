@@ -54,11 +54,11 @@ export function seFigures(r: SeResult, input: SeInput): SeFigure[] {
   }
 }
 
-function struct(time: number[], cols: [string, number[]][], xName: string, meta: Record<string, unknown>): DataStruct {
+function struct(time: number[], cols: [string, number[], string][], input: SeInput, meta: Record<string, unknown>): DataStruct {
   return {
     time, values: time.map((_, i) => cols.map(([, c]) => c[i])),
-    labels: cols.map(([n]) => n), units: cols.map(() => ""),
-    metadata: { x_column_name: xName, technique: "spectroscopy-extras", ...meta },
+    labels: cols.map(([n]) => n), units: cols.map(([, , u]) => u),
+    metadata: { x_column_name: input.xLabel, x_column_unit: input.xUnit, technique: "spectroscopy-extras", ...meta },
   };
 }
 
@@ -66,7 +66,7 @@ function struct(time: number[], cols: [string, number[]][], xName: string, meta:
 export function seOutputs(r: SeResult, input: SeInput, sourceName: string): { name: string; data: DataStruct }[] {
   switch (r.tab) {
     case "fsd":
-      return [{ name: `${sourceName} · FSD`, data: struct([...input.x], r.runs.map((run) => [`${run.label} · FSD`, run.res.y.map(nan)]), input.xLabel, {
+      return [{ name: `${sourceName} · FSD`, data: struct([...input.x], r.runs.map((run, i) => [`${run.label} · FSD`, run.res.y.map(nan), input.channels[i]?.unit ?? ""]), input, {
         spectroExtras: { tool: "fsd", info: r.runs[0]?.res.info },
       }) }];
     case "corr2d":
@@ -75,12 +75,13 @@ export function seOutputs(r: SeResult, input: SeInput, sourceName: string): { na
         { name: `${sourceName} · 2D asynchronous`, data: r.data.asynchronous },
       ];
     case "onset": {
-      const cols: [string, number[]][] = [];
+      const cols: [string, number[], string][] = [];
       r.runs.forEach((run, i) => {
-        cols.push([run.label, onWindow(input, input.channels[i], run.res.x)], [`${run.label} · baseline`, run.res.baseline_line], [`${run.label} · tangent`, run.res.tangent_line]);
+        const unit = input.channels[i]?.unit ?? "";
+        cols.push([run.label, onWindow(input, input.channels[i], run.res.x), unit], [`${run.label} · baseline`, run.res.baseline_line, unit], [`${run.label} · tangent`, run.res.tangent_line, unit]);
       });
       const first = r.runs[0]?.res;
-      return [{ name: `${sourceName} · onset`, data: struct(first ? [...first.x] : [], cols, input.xLabel, {
+      return [{ name: `${sourceName} · onset`, data: struct(first ? [...first.x] : [], cols, input, {
         spectroExtras: { tool: "onset", channels: r.runs.map((run) => ({ label: run.label, tangent: run.res.tangent, threshold: run.res.threshold, baseline: run.res.baseline, top: run.res.top })) },
       }) }];
     }

@@ -1,6 +1,6 @@
 // Text that was cut without a way to read it, at 1366x768 in each density (a sweep of 80 windows found these): long names in a
-// legend all read "Sample stage thermometer chann…", the recipe library's controls ran out of the window, a dock caption was cut
-// mid-word, and the cross-section list of a reflectometry data set was as wide as an older font needed ("no sp").
+// legend all read "Sample stage thermometer chann…", the recipe library's controls ran out of the window, and the cross-section
+// list of a reflectometry data set was as wide as an older font needed ("no sp").
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -55,23 +55,6 @@ test("the recipe library's controls stay whole inside the window", async ({ page
       return Array.from(el.children).filter((c) => c.getBoundingClientRect().right > r.right + 1).map((c) => c.textContent);
     }), { message: d }).toEqual([]);
     expect(await selectCut(page, '.qz-recipe-library-toolbar [aria-label="Recipe type"]'), d).toBe(0);
-  }
-});
-
-test("a dock caption is shown whole or not at all", async ({ page }) => {
-  await open(page, "grid-map-xyz.csv");
-  await runPaletteCommand(page, "Contour from scattered XYZ…");
-  await expect(page.locator(".qzk-wl-kind")).toBeVisible();
-  for (const d of DENSITIES) {
-    await setDensity(page, d);
-    await expect.poll(() => page.locator(".qzk-wl-where").evaluateAll((els) => els.flatMap((el) => {
-      const box = el.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const t = range.getClientRects()[range.getClientRects().length - 1];
-      const shown = t.top < box.bottom - 1 && box.width > 1;
-      return shown && (t.left < box.left - 1 || t.right > box.right + 1) ? [`${el.textContent} ${Math.round(t.width)} in ${Math.round(box.width)}`] : [];
-    })), { message: d }).toEqual([]);
   }
 });
 

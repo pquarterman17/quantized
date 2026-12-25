@@ -32,6 +32,8 @@
 
 import { blanksToNaN } from "./blankCells";
 import { isCategoricalChannel } from "./categorical";
+import { cellTextAt } from "./cellText";
+import { imagColumn } from "./complexColumn";
 import { originTextColumnNames, textColumnCells } from "./originTextColumnCells";
 import { sliceRowMetadata } from "./rowSidecars";
 import type { TransformWarning } from "./transformWarnings";
@@ -144,7 +146,9 @@ function dedupe(p: DedupeParams, name: string, src: DataStruct): CleanComputed {
   }
   const part = (r: number, k: JoinKey): string => {
     if (typeof k === "string") return `t${String(texts.get(k)?.[r] ?? "").trim()}`;
-    return `n${k < 0 ? src.time[r] ?? Number.NaN : cell(src, r, k)}`;
+    if (k < 0) return `n${src.time[r] ?? Number.NaN}`;
+    // A Text column's cells are NaN in `values`, and a complex column's imaginary part sits beside them: both are the row's data.
+    return `n${cell(src, r, k)}|${imagColumn(src, k)?.[r] ?? ""}|${cellTextAt(src, r, k)?.trim() ?? ""}`;
   };
   const sig = (r: number, cols: readonly JoinKey[]): string => JSON.stringify(cols.map((k) => part(r, k)));
   const groups = new Map<string, number[]>();
