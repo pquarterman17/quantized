@@ -51,19 +51,18 @@ const silentlyDisabled = (tag: string, dialog: boolean) =>
   /\sdisabled(?=[\s=/>])/.test(tag) && !/\s(disabledReason|loading)=/.test(tag) && (dialog || ACTION.test(tag));
 
 const RATCHETS: [string, number, (src: string, path: string) => number][] = [
-  ["raw <button> elements", 248, (src, p) => (p.endsWith(".tsx") ? openingTags(src, "button").length : 0)],
-  ["hand-typed qz-btn / qz-icon-btn class strings", 14, matches(/\bqz-(?:icon-)?btn(?![-\w])/g)],
+  ["raw <button> elements", 247, (src, p) => (p.endsWith(".tsx") ? openingTags(src, "button").length : 0)],
+  ["hand-typed qz-btn / qz-icon-btn class strings", 13, matches(/\bqz-(?:icon-)?btn(?![-\w])/g)],
   [
     "primary chosen by a condition (a selected state is `pressed`, not primary)",
-    // 5, not 4: Phase identification was written before this ratchet reached it. Its
-    // "Identify phases" hands the one primary to "Accept" once there is something to
-    // accept: which action is next, not a selected state.
-    5,
+    // Phase identification hands the one primary to "Accept" once there is something
+    // to accept: which action is next, not a selected state.
+    4,
     matches(/variant=\{[^}]*\?[^}]*["']primary["'][^}]*\}|\?\s*["'`][^"'`]*\bqz-primary\b|&&\s*["'`]qz-primary/g),
   ],
   [
     "disabled buttons without a reason in dialogs and tool footers",
-    46,
+    44,
     (src, p) =>
       DIALOG.test(p) || TOOL.test(p)
         ? openingTags(src, "button|Button|IconButton").filter((t) => silentlyDisabled(t, DIALOG.test(p))).length

@@ -64,7 +64,7 @@ export default function PointFormatDialog({ datasetId, channel, row: at, onClose
       <div className="qzk-helptext">Kept with the row, so it follows sorting and deleted rows. The curve draws it through "Use row states", which this turns on.</div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between" }}>
         <Button type="button" variant="ghost" onClick={reset}>Reset this point</Button>
-        <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={() => { apply(); }} onCancel={onClose} disabled={!sizeOk} />
+        <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={() => { apply(); }} onCancel={onClose} disabledReason={!sizeOk && "A size is 0.5 to 40 points."} />
       </div>
     </div>
   );

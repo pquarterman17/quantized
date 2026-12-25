@@ -84,16 +84,17 @@ describe("Recent and suggested", () => {
   const flyout = () => (find("Recent and suggested") as Extract<Leaf, { submenu: ContextMenuItem[] }> | undefined)?.submenu ?? [];
   const names = () => flyout().map((i) => ("header" in i ? `[${i.header}]` : "label" in i ? i.label : "-"));
 
-  it("is absent with nothing to show, then lists three recent tools newest first and the technique's", () => {
+  it("is absent with nothing to show, then lists the last five tools newest first and the technique's", () => {
     expect(find("Recent and suggested")).toBeUndefined();
     useApp.setState({ datasets: [sheet("d1", ["A", "B"])], activeId: "d1" });
     const actions = buildAppActions(useApp.getState);
     for (const label of ["Distribution…", "Find peaks…", "Baseline…", "Outlier screening…"]) {
       runAction(actions.find((a) => a.label === label)!);
     }
-    expect(names().slice(0, 4)).toEqual(["[Recent]", "Outlier screening…", "Baseline…", "Find peaks…"]);
-    expect(names()[4]).toMatch(/^\[For /);
-    expect(names().length).toBeLessThanOrEqual(1 + 3 + 1 + 4);
+    expect(names().slice(0, 5)).toEqual(["[Recent]", "Outlier screening…", "Baseline…", "Find peaks…", "Distribution…"]);
+    expect(names()[5]).toMatch(/^\[For /);
+    expect(names()).toContain("Set technique");
+    expect(names().length).toBeLessThanOrEqual(1 + 5 + 1 + 4 + 2); // headers, five recent, four suggested, a rule and Set technique
     expect(JSON.parse(localStorage.getItem("qz.analysis-center.v1")!).recent[0]).toBe("outlier-screening");
     expect(useAnalysisCenter.getState().recent).toHaveLength(4);
   });

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync("src/styles/shell.css", "utf8");
 
 describe("Library hit targets (UX-021)", () => {
-  it.each([".qzk-drag-handle", ".qzk-menu-btn", ".qzk-lib-view-option", '.qzk-group-caret[role="button"]', ".qzk-details-caret", ".qzk-tag-add"])(
+  it.each([".qzk-drag-handle", ".qzk-menu-btn", ".qzk-lib-browse", '.qzk-group-caret[role="button"]', ".qzk-details-caret", ".qzk-tag-add"])(
     "%s carries a 24px-tall ::after target",
     (selector) => {
       const rule = css.match(/([^{}]*)\{\s*content: ""; position: absolute;[^}]*height: 24px;[^}]*\}/);
@@ -20,7 +20,7 @@ describe("Library hit targets (UX-021)", () => {
     expect(reveal).toMatch(/\{\s*opacity: 1;\s*\}/);
   });
 
-  it("does not clip the view switch's targets", () => {
-    expect(css.match(/^\.qzk-lib-view-switch \{ display: grid;[^}]*\}/m)?.[0]).not.toContain("overflow");
+  it("does not clip the Browse button's target", () => {
+    expect(css.match(/^\.qzk-lib-browse \{[^}]*\}/m)?.[0]).not.toContain("overflow");
   });
 });

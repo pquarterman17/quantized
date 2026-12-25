@@ -8,15 +8,15 @@
 // plugin still captures the CLICK on this same gesture path (so it doesn't
 // fall through to whatever tool is active), but this hook is what actually
 // creates an ANNOTATION with a default frame at that point AND immediately
-// opens the text dialog — discoverability: you asked for a text box, you
+// opens the box to type it in, at the click: you asked for a text box, you
 // get a cursor ready to type.
 
 import { useEffect, useMemo } from "react";
 
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { listenEachDocument } from "../../lib/focusedDoc";
 import type { BuildOptsArgs } from "../../lib/uplotOpts";
 import type { Shape } from "../../lib/types";
-import { resolveTemplate } from "../../lib/plotTemplates";
 import { useApp } from "../../store/useApp";
 import { preloadObjectMenus, withObjectMenus } from "./objectMenusLoader";
 import { refusalMessage } from "./shapeToolGate";
@@ -36,21 +36,14 @@ const DRAW_HINTS: Partial<Record<DrawShapeKind, string>> = {
   scalebar: "draw a scale bar",
 };
 
-/** A fresh text box's default frame — a faint solid-ish backing so it reads
- *  as "a box", not a bare label, the instant it lands (MAIN #27's flyout
- *  discoverability requirement). */
-const DEFAULT_TEXTBOX_FRAME = { opacity: 0.9 };
-
-/** A fresh text box's font size: the active template's axis-title size (its
- *  tick px + 2, see `uplotOpts.buildOpts`' `titlePx`), not the small
- *  tick-label default. Screen px; the view->override mappers convert to pt. */
-export const textBoxSizeFor = (template: string): number => resolveTemplate(template).fontSize + 2;
-
 export interface ShapeDrawResult {
   /** Pass straight through to <PlotViewport shapeDraw={...}>; null when no
    *  drawing mode is active. */
   shapeDraw: NonNullable<BuildOptsArgs["shapeDraw"]> | null;
 }
+
+/** Where the armed text-box tool was pressed, in client pixels: the text is typed there. */
+let pressAt: { x: number; y: number } | undefined;
 
 /** A finished draw gesture. Auto-return to pointer (MAIN #27 spec): clears the mode AND flips the toolbar tool to "pointer" so the
  *  just-placed object is immediately selected + directly manipulable, not left stranded under whatever tool was active before drawing.
@@ -62,17 +55,13 @@ export function commitDrawn(
   const st = useApp.getState();
   st.setDrawShapeKind(null);
   st.setPlotTool("pointer");
-  const look = pin ? { pin } : undefined;
   if (kind === "textbox") {
-    // Bug 4 fix: create the annotation ONLY after the dialog resolves non-BLANK (B3: the guarded pattern AnnotationsCard.tsx already uses),
-    // so cancelling leaves no orphaned blank dot. Shared with PlotContextMenu's "Add text here…" (B4) via createAnnotationFromDialog; the
-    // tool flip is part of the draw-commit gesture itself (B1's ruling), so `flipToPointer` is omitted. The helper loads with the object
-    // menus (bundle diet slice 30), warmed once the text-box tool is armed. A statistics plot sizes the note itself (`pin`).
-    const size = look ? {} : { size: textBoxSizeFor(st.plotTemplate) };
-    withObjectMenus((m) => void m.createAnnotationFromDialog({ x: x1, y: y1, title: "Text box", frame: DEFAULT_TEXTBOX_FRAME, ...size, ...(look ? { look } : {}) }));
+    // Created once its text is typed (annotationShapeActions). That module loads with the object menus (bundle diet slice 30),
+    // warmed once the text-box tool is armed.
+    withObjectMenus((m) => m.placeTextBox(x1, y1, pressAt, pin));
     return;
   }
-  st.setSelectedShapeId(st.addShape({ kind, x1, y1, x2, y2, ...extra, ...(look ? { look } : {}) }));
+  st.setSelectedShapeId(st.addShape({ kind, x1, y1, x2, y2, ...extra, ...(pin ? { look: { pin } } : {}) }));
 }
 
 /** `block` says why the stage on screen takes no Insert tool (`shapeToolBlock`), read AFTER each render (it closes over
@@ -119,10 +108,13 @@ export function useShapeDraw(block: (kind: DrawShapeKind) => string | null = () 
     Boolean(drawShapeKind),
   );
 
-  // A placed text box opens its text dialog through ./objectMenus: warm it
+  // A placed text box is typed through ./objectMenus: warm it
   // while the tool is armed, so the placement finds it loaded.
   useEffect(() => {
-    if (drawShapeKind === "textbox") preloadObjectMenus();
+    if (drawShapeKind !== "textbox") return;
+    preloadObjectMenus();
+    pressAt = undefined;
+    return listenEachDocument("pointerdown", (e) => void (pressAt = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }), true);
   }, [drawShapeKind]);
 
   const shapeDraw = useMemo<NonNullable<BuildOptsArgs["shapeDraw"]> | null>(

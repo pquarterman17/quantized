@@ -73,7 +73,7 @@ export default function PrefsGeneralPane() {
       <Toggle
         k="confirmReplaceWorkspace"
         label="Confirm before replacing the project"
-        hint="opening a project over a non-empty project asks first"
+        hint="opening a project over unsaved work asks Save, Don’t save or Cancel"
       />
       <Num k="autosaveDebounceSec" label="Autosave delay" unit="s" hint="wait after the last edit before saving a recovery copy (default 0.8)" />
       <Num k="autosaveGenerations" label="Recovery copies kept" hint="autosave generations (default 3)" />

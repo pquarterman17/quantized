@@ -18,6 +18,8 @@ import {
   type BrowserSave,
 } from "../lib/browserFileHandle";
 import { saveBlob } from "../lib/download";
+import { dwkNameFrom } from "../lib/projectSaveName";
+import { askParams } from "./paramDialog";
 import { toast } from "./toasts";
 
 interface Report {
@@ -105,9 +107,16 @@ export async function quickSave(
   }
 }
 
-/** The download fallback, named after the opened / saved file; the workspace is then known by that name. */
-export function browserDownload(content: string, projectName: string | null, docEpoch?: number): void {
-  const name = defaultSaveName(projectName);
+/** The download fallback, named after the opened / saved file; the workspace is then known by that name.
+ *  `ask` (a first Save) lets the user name it; false = they cancelled and nothing was written. */
+export async function browserDownload(content: string, projectName: string | null, docEpoch?: number, ask = false): Promise<boolean> {
+  let name = defaultSaveName(projectName);
+  if (ask) {
+    const answer = await askParams("Save project", [{ key: "name", label: "Name", type: "text", default: name }], { confirmLabel: "Save", message: "The file goes to your downloads folder." });
+    if (!answer) return false;
+    name = dwkNameFrom(String(answer.name)) ?? name;
+  }
   saveBlob(new Blob([content], { type: "application/json" }), name);
   noteDownloaded(name, docEpoch);
+  return true;
 }

@@ -21,7 +21,7 @@ drawing it.
 | **Query a database** | **File ▸ Import ▸ From SQLite database…** |
 | **Recent** | **File ▸ Open recent** reopens a recent file (in a browser, which cannot keep file paths, it reopens the picker instead). |
 
-Projects (`.dwk`) are opened with **File ▸ Open project…**, not
+Projects (`.dwk`) are opened with **File ▸ Open…**, not
 imported; see [[Projects and Reproducibility|Workspaces-and-Reproducibility]].
 
 ## Supported formats

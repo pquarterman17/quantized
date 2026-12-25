@@ -457,7 +457,7 @@ describe("startup recovery choice (P1.2 box 5)", () => {
 //
 // The bug this guards against: a field lib/workspace.ts genuinely persists
 // (round-trips through `.dwk`) but is missing from BOTH `AutosaveState`'s
-// `Pick<AppState, ...>` list and `shouldAutosave`'s equality chain — so an
+// `Pick<AppState, ...>` list and `shouldAutosave`'s SAVED_KEYS list — so an
 // edit to ONLY that field never schedules an autosave and never flips the
 // dirty marker (misleading-clean UI, crash-only data loss). `workbooks`/
 // `savedRois` were an earlier instance of exactly this; `collections`/
@@ -487,12 +487,15 @@ function workspaceDocFields(): string[] {
   return [...block[1].matchAll(/^\s*(\w+)\??:/gm)].map((m) => m[1]);
 }
 
-/** Field names `shouldAutosave` actually compares, read from ITS OWN
- *  `.toString()` — so a Pick-list entry with no matching equality-chain
- *  line (or vice versa) shows up as a real gap, not just an assumption. */
-function shouldAutosaveComparedFields(): string[] {
-  const body = shouldAutosave.toString();
-  return [...new Set([...body.matchAll(/state\.(\w+) ===/g)].map((m) => m[1]))];
+/** The fields among `candidates` that `shouldAutosave` actually compares, found by
+ *  CHANGING each one alone and asking it (it compares a key list now, so its source
+ *  text no longer names them): a Pick-list entry that is not compared, or a persisted
+ *  field that is not, shows up as a real gap, not just an assumption. */
+function shouldAutosaveComparedFields(candidates: readonly string[]): string[] {
+  const prev = {} as Parameters<typeof shouldAutosave>[0];
+  // A baseline preview is not saved; a fitted background is.
+  const changedValue = (field: string) => (field === "baselineOverlay" ? { fitOf: "fit" } : {});
+  return candidates.filter((field) => shouldAutosave({ ...prev, [field]: changedValue(field) }, prev));
 }
 
 // `serializeWorkspace` writes these itself — document metadata, never app
@@ -547,11 +550,11 @@ describe("AutosaveState completeness sweep (P2-1)", () => {
     const persisted = workspaceDocFields()
       .filter((f) => !DOC_METADATA_FIELDS.has(f))
       .map((f) => WORKSPACE_DOC_RENAMES[f] ?? f);
-    const tracked = new Set(shouldAutosaveComparedFields());
+    const tracked = new Set(shouldAutosaveComparedFields(persisted));
     const uncovered = persisted.filter((f) => !tracked.has(f) && !(f in AUTOSAVE_EXCLUDED));
     expect(
       uncovered,
-      "add each field to shouldAutosave's Pick<AppState,...> list AND its equality chain, " +
+      "add each field to shouldAutosave's Pick<AppState,...> list AND its SAVED_KEYS list, " +
         "or document it in AUTOSAVE_EXCLUDED with why a standalone change can't happen",
     ).toEqual([]);
   });

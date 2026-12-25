@@ -19,13 +19,14 @@ export interface LibraryDetailsColumnDef {
 }
 
 export const LIBRARY_DETAILS_COLUMNS: readonly LibraryDetailsColumnDef[] = [
-  { key: "type", label: "Type", defaultVisible: true },
-  { key: "location", label: "Folder / workbook", className: "qzk-details-wide", defaultVisible: true },
-  { key: "dimensions", label: "Rows × cols", className: "qzk-details-medium", defaultVisible: true },
-  { key: "dataType", label: "Data type", className: "qzk-details-wide", defaultVisible: true },
-  { key: "source", label: "Source", className: "qzk-details-medium", defaultVisible: true },
-  { key: "modified", label: "Imported / modified", className: "qzk-details-wide", defaultVisible: true },
+  { key: "type", label: "Kind", defaultVisible: true },
+  { key: "dataType", label: "Technique", className: "qzk-details-wide", defaultVisible: true },
+  // One toggle and one saved key; the table shows it as Rows and Columns.
+  { key: "dimensions", label: "Rows and columns", className: "qzk-details-medium", defaultVisible: true },
+  { key: "modified", label: "Modified", className: "qzk-details-wide", defaultVisible: true },
   { key: "tags", label: "Tags", className: "qzk-details-wide", defaultVisible: true },
+  { key: "location", label: "Folder", className: "qzk-details-wide", defaultVisible: true },
+  { key: "source", label: "Source", className: "qzk-details-medium", defaultVisible: true },
   { key: "sample", label: "Sample", className: "qzk-details-wide", defaultVisible: false },
   { key: "notes", label: "Notes", className: "qzk-details-wide", defaultVisible: false },
   { key: "group", label: "Group", className: "qzk-details-medium", defaultVisible: false },

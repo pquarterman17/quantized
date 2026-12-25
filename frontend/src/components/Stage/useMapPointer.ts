@@ -58,7 +58,7 @@ export interface MapPointerOptions {
    *  the marks the user has been placing. */
   onSlice: (kind: "h" | "v" | "seg", a: CutPoint, b: CutPoint | null) => void;
   /** P2.8: double-click on an idle map — pin an annotation here. */
-  onAnnotate: (x: number, y: number) => void;
+  onAnnotate: (x: number, y: number, at: { x: number; y: number }) => void;
 }
 
 export interface MapPointerState {
@@ -129,7 +129,7 @@ export function useMapPointer(opts: MapPointerOptions): MapPointerState {
       }
       if (cuts.mode !== "off") return;
       const { r } = hitAt(ev);
-      if (r) opts.onAnnotate(r.x, r.y);
+      if (r) opts.onAnnotate(r.x, r.y, { x: ev.clientX, y: ev.clientY });
     },
     onDown: (ev) => {
       // Defense in depth for callers: only a primary-button press can begin

@@ -4,7 +4,9 @@
 
 import { useState } from "react";
 
+import { loadFirstRunExample } from "../../../store/firstRunExample";
 import { SAMPLES, openSample } from "../../../store/learningSamples";
+import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import LearningModal from "./LearningModal";
 import SampleThumb from "./SampleThumb";
@@ -12,6 +14,7 @@ import SampleThumb from "./SampleThumb";
 export default function SampleGallery({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const empty = useApp((s) => s.datasets.length === 0);
   const open = async (id: string) => {
     setBusy(id);
     setError(null);
@@ -34,6 +37,14 @@ export default function SampleGallery({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
+      {empty && (
+        <div role="group" aria-label="Quick examples" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginTop: 10 }}>
+          <span className="qzk-helptext">Quick examples:</span>
+          {([["line", "Plot a curve"], ["grouped", "Compare groups"], ["map", "Inspect a map"]] as const).map(([kind, label]) => (
+            <Button key={kind} size="sm" onClick={() => (loadFirstRunExample(kind), onClose())}>{label}</Button>
+          ))}
+        </div>
+      )}
       {error && <p role="alert" style={{ color: "var(--danger)" }}>{error}</p>}
     </LearningModal>
   );

@@ -1,34 +1,46 @@
+// The start page: the centre of an empty project (GUI redesign 6.3). It offers
+// Open…, Import data…, Sample data… and recent projects, nothing else. Paste
+// (Ctrl+V), Import with options and the rest stay in the menus and the palette.
+
+import { useRef } from "react";
+
 import { buildFileCommands } from "../../commands/fileCommands";
+import { openRecentProject } from "../../commands/recentProjectsCommands";
+import { relativeTime } from "../../lib/recentLabels";
 import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
 import { runAction } from "../../store/commands";
+import { useLearningDialogs } from "../../store/learningDialogs";
+import { useRecentProjects } from "../../store/recentProjects";
 import { useApp } from "../../store/useApp";
 import { useVisiblePendingOps } from "../../store/useVisiblePendingOps";
-import RestoreSessionCard from "./RestoreSessionCard";
 import { Button } from "../primitives/ButtonSelect";
+import RestoreSessionCard from "./RestoreSessionCard";
 
-/** Lightweight center workspace used after Remove all and on a fresh project.
- *  The primary actions ARE the File-menu commands (same run bodies, labels and
- *  guards -- built from `buildFileCommands`, not a second copy), each showing
- *  the shortcut that reaches it (⌘/Ctrl localized like the menus). The whole
- *  window is the file drop target (components/Shell/WindowFileDrop). */
+/** The actions ARE the File-menu commands (same run bodies and guards, built
+ *  from `buildFileCommands`). The whole window is the file drop target
+ *  (components/Shell/WindowFileDrop). */
 export default function EmptyProjectStage() {
-  const pasteData = useApp((s) => s.pasteDataFromClipboard);
-  const setImportWizardOpen = useApp((s) => s.setImportWizardOpen);
   const mac = isMacPlatform();
-  // an import that is running (the status bar's label, "Importing x · Reading figures 12 of 49 · 45%"): the stage says so
-  // instead of inviting a drop while the file is on its way in
+  const recentProjects = useRecentProjects((s) => s.recentProjects);
+  // A double-click on a project row must not start a second reopen: the second
+  // would find the first's workspace applied and ask to replace it.
+  const reopening = useRef(false);
+  // an import that is running: the stage says so instead of inviting a drop while the file is on its way in
   const importing = useVisiblePendingOps().find((o) => o.label.startsWith("Importing"));
   const runCommand = (id: string): void => {
     const cmd = buildFileCommands(useApp.getState).find((a) => a.id === id);
     if (cmd) runAction(cmd);
   };
+  const reopenProject = async (name: string, path: string): Promise<void> => {
+    if (reopening.current) return;
+    reopening.current = true;
+    try {
+      await openRecentProject(name, path); // the one missing/offline-aware path
+    } finally {
+      reopening.current = false;
+    }
+  };
 
-  const actions: { label: string; keys: string; run: () => void; primary?: boolean }[] = [
-    { label: "Import data…", keys: "⌘O", run: () => runCommand("import"), primary: true },
-    { label: "Paste from clipboard", keys: "⌘V", run: () => void pasteData() },
-    { label: "Open project…", keys: "", run: () => runCommand("open-workspace") },
-    { label: "Add demo dataset", keys: "", run: () => runCommand("demo") },
-  ];
   return (
     <section className="qzk-stage-cell qzk-empty-project" aria-label="Empty project">
       <div>
@@ -41,31 +53,38 @@ export default function EmptyProjectStage() {
         ) : (
           <>
             <h2>No data loaded</h2>
-            <p>Drop a data file here, or use Import data… ({formatShortcut("⌘O", mac)}). The whole window accepts drops.</p>
+            <p>Drop a data file anywhere in the window, or:</p>
           </>
         )}
         <div className="qzk-empty-actions">
-          {actions.map((a) => (
-            <button
-              key={a.label}
-              className={`qz-btn${a.primary ? " qz-primary" : ""}`}
-              type="button"
-              onClick={a.run}
-              aria-keyshortcuts={a.keys ? a.keys.replace("⌘", mac ? "Meta+" : "Control+") : undefined}
-            >
-              <span>{a.label}</span>
-              {a.keys && <kbd aria-hidden="true">{formatShortcut(a.keys, mac)}</kbd>}
-            </button>
-          ))}
-        </div>
-        <p className="qzk-empty-hint">
-          <Button size="sm" type="button" onClick={() => setImportWizardOpen(true)}>
-            Import with options…
+          <Button type="button" onClick={() => runCommand("open-workspace")}>
+            Open…
           </Button>
-          <span>
-            <kbd aria-hidden="true">{formatShortcut("⌘K", mac)}</kbd> command palette
-          </span>
-        </p>
+          <Button type="button" variant="primary" aria-keyshortcuts={mac ? "Meta+O" : "Control+O"} onClick={() => runCommand("import")}>
+            <span>Import data…</span>
+            <kbd aria-hidden="true">{formatShortcut("⌘O", mac)}</kbd>
+          </Button>
+          <Button type="button" onClick={() => useLearningDialogs.getState().show("gallery")}>
+            Sample data…
+          </Button>
+        </div>
+        {recentProjects.length > 0 && (
+          <section className="qzk-empty-recent" aria-label="Recent projects">
+            <h3>Recent projects</h3>
+            {recentProjects.slice(0, 5).map((project) => (
+              <button
+                key={project.path}
+                type="button"
+                className="qzk-menu-item"
+                title={project.path}
+                onClick={() => void reopenProject(project.name, project.path)}
+              >
+                <span className="qzk-menu-trunc">{project.name}</span>
+                <span className="qz-shortcut">{relativeTime(project.at, Date.now())}</span>
+              </button>
+            ))}
+          </section>
+        )}
       </div>
     </section>
   );

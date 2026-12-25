@@ -6,17 +6,15 @@ import type uPlot from "uplot";
 
 import PlotContextMenu from "./PlotContextMenu";
 import type { PlotPayload } from "../../lib/plotdata";
-import { askAnnotationText } from "../../store/annotationTextDialog";
+import { typeNewText } from "../../store/inPlaceNewText";
 import { usePeakFitRange } from "../../store/peakFitRange";
 import { useApp } from "../../store/useApp";
 import type { PlotStageActions } from "./usePlotStageActions";
 
-vi.mock("../../store/annotationTextDialog", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../store/annotationTextDialog")>()),
-  askAnnotationText: vi.fn(),
-}));
+// The text is typed in place at the click (GUI redesign 5.3); the box itself is annotationShapeActions.inPlace.test.tsx.
+vi.mock("../../store/inPlaceNewText", () => ({ typeNewText: vi.fn() }));
 
-const mockAskAnnotationText = vi.mocked(askAnnotationText);
+const mockTypeNewText = vi.mocked(typeNewText);
 
 // A minimal fake uPlot: the plot rect is [100,100]→[500,400] and posToVal /
 // valToPos are identity, so a click at client (300,250) probes localX=200
@@ -80,7 +78,7 @@ const actions: PlotStageActions = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockAskAnnotationText.mockResolvedValue(null);
+  mockTypeNewText.mockResolvedValue({ text: null, more: false });
   useApp.setState({
     seriesStyles: {},
     seriesLabels: {},
@@ -217,12 +215,12 @@ describe("PlotContextMenu — Fit peaks in this range (audit P2.4)", () => {
 // toolbar's "Text box" tool already write to).
 describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () => {
   it("creates exactly one annotation at the clicked DATA position, with one undo entry", async () => {
-    mockAskAnnotationText.mockResolvedValue("Tc onset");
+    mockTypeNewText.mockResolvedValue({ text: "Tc onset", more: false });
     open(vi.fn(), 150, 350);
     clickMenuItem("Add text here…");
     // fakePlot's rect is [100,100]→[500,400] and posToVal is identity, so a
     // click at client (150,350), far from both curves, is data (50, 250) — see the module doc.
-    expect(mockAskAnnotationText).toHaveBeenCalledWith("Add text", "");
+    expect(mockTypeNewText).toHaveBeenCalledWith({ x: 150, y: 350 }, "Add text", expect.anything());
     await waitFor(() => expect(useApp.getState().annotations).toHaveLength(1));
     const ann = useApp.getState().annotations[0];
     expect(ann).toMatchObject({ x: 50, y: 250, text: "Tc onset" });
@@ -233,21 +231,21 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
     expect(useApp.getState().history[0]?.label).toBe("add annotation");
   });
 
-  it("closes the menu immediately (single-shot) without waiting for the dialog", () => {
+  it("closes the menu immediately (single-shot) without waiting for the text", () => {
     const onClose = open(vi.fn(), 150, 350);
     clickMenuItem("Add text here…");
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("creates NO annotation and records no undo entry when the dialog is cancelled", async () => {
-    mockAskAnnotationText.mockResolvedValue(null);
+  it("creates NO annotation and records no undo entry when the typing is cancelled", async () => {
+    mockTypeNewText.mockResolvedValue({ text: null, more: false });
     open(vi.fn(), 150, 350);
     clickMenuItem("Add text here…");
-    // askAnnotationText is called SYNCHRONOUSLY inside the click handler —
+    // typeNewText is called SYNCHRONOUSLY inside the click handler —
     // no waitFor needed for the call itself (weak-wait ratchet,
     // architecture.test.ts: wait on RESOLVED STATE, not the mock call).
     // Flush the resolved-null `.then()` microtask, then assert on state.
-    expect(mockAskAnnotationText).toHaveBeenCalled();
+    expect(mockTypeNewText).toHaveBeenCalled();
     await act(async () => {
       await Promise.resolve();
     });
@@ -262,7 +260,7 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   // selection under any non-pointer tool), but a CANCELLED dialog must leave
   // the user's active tool untouched.
   it("B1: flips the plot tool to pointer after a successful create", async () => {
-    mockAskAnnotationText.mockResolvedValue("Tc onset");
+    mockTypeNewText.mockResolvedValue({ text: "Tc onset", more: false });
     useApp.setState({ plotTool: "zoom" });
     open(vi.fn(), 150, 350);
     clickMenuItem("Add text here…");
@@ -270,8 +268,8 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
     expect(useApp.getState().plotTool).toBe("pointer");
   });
 
-  it("B1: leaves the plot tool unchanged when the dialog is cancelled", async () => {
-    mockAskAnnotationText.mockResolvedValue(null);
+  it("B1: leaves the plot tool unchanged when the typing is cancelled", async () => {
+    mockTypeNewText.mockResolvedValue({ text: null, more: false });
     useApp.setState({ plotTool: "zoom" });
     open(vi.fn(), 150, 350);
     clickMenuItem("Add text here…");
@@ -286,7 +284,7 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   // Cancel — no annotation, no undo entry, no selection, no tool flip — the
   // same guard AnnotationsCard.tsx already applies (`text.trim()`).
   it("B3: an empty-string 'Done' creates no annotation and no undo entry", async () => {
-    mockAskAnnotationText.mockResolvedValue("");
+    mockTypeNewText.mockResolvedValue({ text: "", more: false });
     useApp.setState({ plotTool: "zoom" });
     open(vi.fn(), 150, 350);
     clickMenuItem("Add text here…");
@@ -300,7 +298,7 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   });
 
   it("B3: a whitespace-only 'Done' creates no annotation and no undo entry", async () => {
-    mockAskAnnotationText.mockResolvedValue("   ");
+    mockTypeNewText.mockResolvedValue({ text: "   ", more: false });
     useApp.setState({ plotTool: "zoom" });
     open(vi.fn(), 150, 350);
     clickMenuItem("Add text here…");
@@ -319,7 +317,7 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   // re-autoscaling plot (store/liveWindowDocument.ts) that re-ranges WHILE
   // the menu is open makes the same pixel map to a different data point.
   it("B2: pins the pixel→data conversion at menu-open time, not item-click time", async () => {
-    mockAskAnnotationText.mockResolvedValue("pinned");
+    mockTypeNewText.mockResolvedValue({ text: "pinned", more: false });
     const { plot, scale } = fakePlotWithMutableScale();
     render(
       <PlotContextMenu

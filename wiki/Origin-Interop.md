@@ -42,7 +42,7 @@ qz convert "archive/**/*.opj" "archive/**/*.opju" --to xlsx --out converted/
 |---|---|
 | `csv` | one file per sheet |
 | `xlsx` | one workbook per Origin book, a tab per sheet |
-| `dwk` | one Quantized project file per Origin project (names, folders, books, error-bar roles, figures, fidelity summary); open with **File ▸ Open project…** |
+| `dwk` | one Quantized project file per Origin project (names, folders, books, error-bar roles, figures, fidelity summary); open with **File ▸ Open…** |
 
 It **fails closed**: a book that lost data is reported and not written (a project with an unplaceable dataset writes nothing) unless you pass `--allow-partial`. It never overwrites existing outputs unless you pass `--overwrite`, and never writes into an input project. A `convert-report.json` lists every book, output and problem; the exit status is 0 only when everything converted completely. The same is available from Python (`quantized.api.convert_origin_project`).
 

@@ -29,10 +29,15 @@ export interface InPlaceSpec {
   font?: { family?: string; size?: number; weight?: string | number; italic?: boolean; color?: string };
   /** A title turned on its side is typed horizontally, in a box centred on the title; the rest stand at the text's left edge. */
   align?: "left" | "center";
+  /** A point inside the plot window the box belongs to, where the box itself may hang outside it (new text typed at a click near
+   *  the window's edge). Defaults to the middle of `box`. */
+  within?: { x: number; y: number };
   /** Runs once, with the typed text, only when it differs; the caller makes it ONE undo step. */
   onCommit: (text: string) => void;
   /** The object's full popup: the "More…" button commits the typed text, then calls this. Absent: no button. */
   onMore?: () => void;
+  /** Runs last, however the box went away (Enter, Escape, a click elsewhere, More…). */
+  onDone?: () => void;
 }
 
 interface State {

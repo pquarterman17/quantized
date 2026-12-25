@@ -32,7 +32,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 3.1 Vocabulary pass 2 | merged (PR #2067) |
 | 3.2 Menu tree | merged (PR #2067) |
 | 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
-| 3.4 Project model | not started as a step; PR #2067 renamed the document to "project" and regrouped File |
+| 3.4 Project model | merged (PR #2094): New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
 | 3.5 Delete model | merged (PR #2044) |
 | 3.6 Export | not started as a step; PR #2067 made one Export data group |
 | 4.1 Action bar | merged (PR #2052) |
@@ -43,12 +43,16 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 4.6 Top bar merge | not started |
 | 5.1 Axis drag and wheel | merged (PR #2046) |
 | 5.2 Legend and title | merged (PR #2046) |
-| 5.3 Mini-bars and live Format | not started |
+| 5.3 Mini-bars and live Format | merged (PR #2091): popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
 | 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | the row part is merged (PR #2082): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
+| 5.5 Library | merged (PRs #2082, #2090): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
-| 6.3 to 6.7 | not started |
+| 6.3 Technique guidance | in this pull request. Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
+| 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
+| 6.5 Format tab order | not started |
+| 6.6 Shortcuts, Help, Preferences | not started |
+| 6.7 Icons | not started |
 
 ## Design decision
 
@@ -717,3 +721,36 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 5.3** (reviewed independently before its pull request): figure popups read [Apply] …… [Cancel] [OK]
+  through the shared footer; the Format panel edits the selected object live, one undo step per completed edit
+  (`store/liveEditRun.ts`); a mini-bar beside a selected curve or axis (`Stage/minibar/`), placed off the object; new text
+  is typed at the click. Decided on the way: where no free spot exists the bar goes over the title or the axis numbers, and
+  a graph with no room shows none; More… on an empty text box opens the old dialog, which has the symbol palette.
+  Review: text typed at a click by the graph's edge now keeps its box
+  and More… inside that graph; a browser test holds the plot's own gestures with a bar up (data cursor, double-click,
+  right-click, legend drag onto the bar, click on empty plot). Known limits: on a graph full of curve the bar lies over
+  the X axis numbers, so that part of the axis is not draggable until Escape; a range typed end by end from automatic
+  is two view steps (each end is a completed edit).
+- 2026-12-25 **Step 5.5, the remaining part** (reviewed independently before its pull request). Decisions taken:
+  search results in the column stay the flat table (L0.26); the browser starts closed each launch and an old Tiles or
+  Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
+  "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
+  a folder or workbook row in the table now deletes it, as in the Tree.
+- 2026-12-25 **Step 6.4** (reviewed independently before its pull request): Import with options opens the file picker
+  first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
+  Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
+  can still dock); the card is not modal; Cancel stays in the footer.
+- 2026-12-25 **Step 3.4** (reviewed independently before its pull request): project model. What counts as an
+  edit is written in `store/autosaveTrigger.ts`; unsaved means a named project with edits, or an unnamed one
+  holding anything (`lib/saveGuard.ts`). The Preferences switch "Confirm before replacing the project" still
+  turns the question off for opens, never for New or Close. The autosave and recovery storage is unchanged, so the
+  limits of BUG-051 are as before.
+  Review: the question is shared with the
+  window-close guard (`UnsavedCloseDialog`), a Save still waiting always asks, and the eager bundle fits its
+  budget again. Known limits: bringing back recovered work from the status bar still asks "Replace the current
+  project?"; the restore notice floats over the top of the stage until dismissed; in a browser tab, undoing an
+  Open keeps the opened file's name in the title bar (older than this step).
+- 2026-12-25 **Step 6.3** (reviewed independently before its pull request): status-bar technique chip, "What is this?"
+  row, Recent and suggested (five recent, Set technique), links on disabled commands, start page. Decided: the
+  correction is the existing `technique_override` (guide and suggestions only, no plot defaults); the quick
+  examples moved into Sample data; "file kind" doubts are covered through the technique suggestions.
