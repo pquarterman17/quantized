@@ -44,6 +44,7 @@ export const OPENS_INPUT = ids(`
 /** Commands that open a panel or view with nothing to answer first. */
 export const OPENS_VIEW = ids(`
   analysis-center graph-browser help recent-hints tip-of-the-day waterfall plot-polar-map
+  plot-parallel plot-hexbin plot-kde2d plot-pareto plot-blandAltman
 `);
 
 export function withDialogFlag(actions: Action[]): Action[] {

@@ -79,6 +79,12 @@ describe("command label rules", () => {
     expect([...OPENS_INPUT, ...OPENS_VIEW].filter((id) => !ids.has(id))).toEqual([]);
   });
 
+  // These open a view with no "…", so only this list can say they are reopenable.
+  it.each(["waterfall", "plot-polar-map", "plot-parallel", "plot-hexbin", "plot-kde2d", "plot-pareto", "plot-blandAltman"])(
+    "%s is remembered by Reopen last dialog",
+    (id) => expect(COMMANDS.find((c) => c.id === id)?.opensDialog).toBe(true),
+  );
+
   it("marks every command that opens a dialog or view, whatever its label says", () => {
     const unmarked = COMMANDS.filter((c) => (c.label.endsWith("…") || OPENS_VIEW.has(c.id)) && !c.opensDialog);
     expect(unmarked.map((c) => c.id)).toEqual([]);
