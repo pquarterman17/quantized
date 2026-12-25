@@ -447,3 +447,34 @@ def test_a_run_without_one_finite_chi_squared_still_returns() -> None:
             out = _run(model, chans, 1, samples=200, burn=2)
         assert out["map_chi2"] is None and out["misfit"] is None
         assert out["convergence"]["converged"] is False
+
+
+class _Clock:
+    """``time.monotonic`` one second later at every reading: time passes per model evaluation."""
+
+    now = 0.0
+
+    def monotonic(self) -> float:
+        self.now += 1.0
+        return self.now
+
+
+def test_a_slow_screen_leaves_half_the_time_limit_to_sample(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(refl_dream, "time", _Clock())
+    out = _run(_model(180.0, 0.0), _data(180.0), 1, deadline_s=70.0)
+    assert out["convergence"]["stopped"] == "deadline"
+    assert out["convergence"]["n_generations"] >= 1 and not out["convergence"]["converged"]
+    assert any("other orientations" in w for w in out["warnings"])
+
+
+def test_a_cancel_during_the_screen_is_a_cancel() -> None:
+    calls = [0]
+
+    def abort() -> bool:
+        calls[0] += 1
+        return calls[0] > 20
+
+    with pytest.raises(refl_dream.DreamCancelled):
+        _run(_model(180.0, 0.0), _data(180.0), 1, abort_check=abort, deadline_s=1e6)

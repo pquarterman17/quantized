@@ -60,7 +60,8 @@ best draw is far from the data (``calc.refl_dream_check.misfit``), or that part 
 the draws are far from the best one (``stray``), and is the first warning.
 
 With a free magnetic angle, part of the population starts at the other
-orientations that fit (``calc.refl_dream_start``).
+orientations that fit (``calc.refl_dream_start``). Finding them may take half the deadline;
+a run that needs longer starts without them and says so.
 """
 
 from __future__ import annotations
@@ -289,6 +290,7 @@ def sample_reflectivity(
         return True
 
     state: Any = None
+    unscreened = False
     with seeded_dream(seed, while_waiting=waiting) as stream:
         # The budget starts once this run holds the sampler, not while it waits.
         clock["end"] = None if deadline_s is None else time.monotonic() + deadline_s
@@ -300,9 +302,19 @@ def sample_reflectivity(
             return exact_jacobian(params, chans, masks, stack, x)
 
         try:
-            start = seed_orientations(
-                params, x0, start_ball(target, x0, n_chains, stream), target.residuals,
-                jacobian)
+            start = start_ball(target, x0, n_chains, stream)
+            if screening_cost(params):
+                # At most half the budget: a run always has time left to sample.
+                end = clock["end"]
+                if end is not None:
+                    clock["end"] = end - 0.5 * (end - time.monotonic())
+                try:
+                    start = seed_orientations(params, x0, start, target.residuals, jacobian)
+                except DreamStop:
+                    if stopped["why"] != "deadline":
+                        raise
+                    stopped["why"], unscreened = "completed", True
+                clock["end"] = end
             # bumps counts the start population as n_chains draws toward
             # `draws + burn`, so it goes in the burn-in: sized without it, a
             # run ends a generation short (and keeps burn-in draws).
@@ -333,6 +345,10 @@ def sample_reflectivity(
             f"({n_chains:,} chains); lower the chains per parameter or the points"
         )
     warnings: list[str] = []
+    if unscreened:
+        warnings.append("the time limit left no time to try the other orientations of the free "
+                        "magnetic angles: every chain started near the given one, and a better "
+                        "one can have been missed")
     keep = gen > burn
     burn_incomplete = not keep.any()
     if burn_incomplete:
