@@ -13,6 +13,7 @@ import { resolveDrawColor } from "./contrastColor";
 import { seriesColor } from "./seriesStyleCycle";
 import { floatIsLow, floatLowColumn, shown, stackBase, stackedAreaPaths, stackedBelow, stackSignedOf } from "./uplotStack";
 import type { SeriesColors } from "./uplotSeries";
+import { orientPaths } from "./uplotOrient";
 
 type Col = readonly (number | null | undefined)[];
 type Scale = "linear" | "log" | "reciprocal";
@@ -105,9 +106,13 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
   };
 
 /** A 100 % stacked area: the line at the share's top, the fill between the two shares; a row with no share breaks both. */
-const areaShare = (all: number[], below: number[]): uPlot.Series.PathBuilder => (u, sidx, i0, i1) => {
+const areaShare = (all: number[], below: number[]): uPlot.Series.PathBuilder => {
+  const shares = orientPaths(areaShareUpright(all, below)); // written upright; mirrored onto a turned plot
+  const stacked = stackedAreaPaths(below); // the log fallback mirrors itself
+  return (u, sidx, i0, i1) => (isLog(u, u.series[sidx].scale ?? "y") ? stacked : shares)(u, sidx, i0, i1);
+};
+const areaShareUpright = (all: number[], below: number[]): uPlot.Series.PathBuilder => (u, sidx, i0, i1) => {
   const scale = u.series[sidx].scale ?? "y";
-  if (isLog(u, scale)) return stackedAreaPaths(below)(u, sidx, i0, i1);
   const [every, under] = [shown(u, all), shown(u, below)]; // a curve hidden from the legend leaves the stack and the share
   const stroke = new Path2D();
   const fill = new Path2D();

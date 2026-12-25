@@ -10,6 +10,7 @@
 // Lazy: the region-decor startup chunk (`uplotPointClip.loopPoints`).
 
 import type uPlot from "uplot";
+import { glyphCentre } from "./markers";
 import { plotRatio } from "./plotRatio";
 
 /** Rows (markers) in all shown, marker-drawing series from which a series is thinned. */
@@ -47,8 +48,9 @@ export function thinPoints(p: uPlot.Series.Points): uPlot.Series.Points {
       const x = xs[i];
       const y = ys[i];
       if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) continue;
-      const cx = Math.round(u.valToPos(x, "x", true) - left + margin);
-      const cy = Math.round(u.valToPos(y, scale, true) - top + margin);
+      const [gx, gy] = glyphCentre(u, x, y, scale); // on the canvas, turned plot or not
+      const cx = Math.round(gx - left + margin);
+      const cy = Math.round(gy - top + margin);
       if (!(cx >= 0 && cx < w && cy >= 0 && cy < h)) continue;
       const cell = cy * w + cx;
       if (seen[cell]) continue;
