@@ -21,7 +21,7 @@ import { activeCorrectionNames, fitSpecFrom, fullPlottedX } from "../../../lib/f
 import { bindFitRowIdentity } from "../../../lib/fitRowIdentity";
 import { autoStartRows, boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
-import { fitResolution, smearingSentence } from "../../../lib/fitResolution";
+import { fitResolution, sansQRefusal, smearingSentence } from "../../../lib/fitResolution";
 import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { rememberCurveFitOverlay } from "../../../store/curveFitOverlay";
 import { recordRecentModel } from "../../../lib/fitModelPicker";
@@ -39,7 +39,7 @@ import { fittedWeighting, retainFitted, type Fitted } from "../../../store/curve
 export { FitRefusal };
 
 /** Resolved inputs for one run: what both Guess and Fit read. */
-async function prepare(activeId: string) {
+async function prepare(activeId: string, modelName: string) {
   // #38 deferred edge: never guess/fit against the small preview — resolve the
   // dataset's full data first (no-op if it isn't pending), then re-derive x/y
   // from the RESOLVED dataset and the selection as it is NOW (the user may
@@ -63,6 +63,8 @@ async function prepare(activeId: string) {
     }
   }
   const fitXKey = localXy.xKey; // recorded X = the one the points came from (the Y's own X)
+  const badQ = sansQRefusal(ds, modelName, fitXKey);
+  if (badQ) throw new FitRefusal(badQ);
   const pairs = dropGapRows(localXy.x, localXy.y);
   if (pairs.x.length === 0) throw new FitRefusal("no finite X/Y pairs are available to fit");
   if (!pairs.complete) toast(`${pairs.n - pairs.keep.length} of ${pairs.n} rows are gaps; they were excluded from the fit.`);
@@ -76,7 +78,7 @@ async function prepare(activeId: string) {
 
 /** Auto-guess starting values (no statistics: a "guess only" result). */
 export async function guessFit(activeId: string, modelName: string): Promise<Fitted | null> {
-  const p = await prepare(activeId);
+  const p = await prepare(activeId, modelName);
   if (!p) return null;
   const g = await autoGuessFor(modelName, p.pairs.x, p.pairs.y, p.source, p.rows);
   return { result: { params: g.p0 }, fitData: null, datasetId: p.ds.id, model: modelName, xKey: p.fitXKey, yKey: p.localXy.yKey };
@@ -101,7 +103,7 @@ export interface FitRunArgs {
  *  commit paths are unchanged by the workbench. Resolves null when the
  *  dataset is gone. */
 export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
-  const p = await prepare(a.activeId);
+  const p = await prepare(a.activeId, a.modelName);
   if (!p) return null;
   const { ds, localXy, fitXKey, pairs, n, kept, rows, source } = p;
   const { modelName, model } = a;

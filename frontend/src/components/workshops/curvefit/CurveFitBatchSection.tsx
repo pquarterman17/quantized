@@ -1,4 +1,4 @@
-import { fitResolution, smearingSentence } from "../../../lib/fitResolution";
+import { fitResolution, sansQRefusal, smearingSentence } from "../../../lib/fitResolution";
 import { useCallback, useRef, useState } from "react";
 
 import { fitModel } from "../../../lib/api";
@@ -114,6 +114,8 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
       for (const level of partition.levels) {
         const yKey = selection.yKeys[0];
         const fitX = ownXKey(dataset, selection.xKey, yKey); // a secondary-X Y fits against its own X
+        const badQ = sansQRefusal(dataset, modelName, fitX);
+        if (badQ) throw new Error(badQ);
         xRan.current[dataset.id] = fitX;
         const x = fitX === null ? level.data.time : level.data.values.map((row) => row[fitX]);
         const y = level.data.values.map((row) => row[yKey]);
@@ -139,6 +141,8 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
     const selected = selectedFitData(dataset, selection.xKey, selection.yKeys, null, selection, "read");
     if (!selected) throw new Error(fitSelectionRefusal(dataset, selection.xKey, selection.yKeys, null, selection, "read") ?? "No response column is available to fit.");
     xRan.current[dataset.id] = selected.xKey;
+    const badQ = sansQRefusal(dataset, modelName, selected.xKey);
+    if (badQ) throw new Error(badQ);
     const pairs = dropGapRows(selected.x, selected.y);
     if (pairs.x.length === 0) throw new Error("No finite X/Y pairs are available to fit.");
     const tooFew = fitRangeRefusal(selection, dataset.data.time.length, { points: pairs.x.length, free: names.length - paramRows.filter((r) => r.fixed || r.tie?.trim()).length });

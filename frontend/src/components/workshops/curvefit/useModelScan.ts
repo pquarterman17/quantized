@@ -26,6 +26,7 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { trackJob } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal, type Failure, failureOf } from "../workbench/refusal";
@@ -120,6 +121,8 @@ export function useModelScan(): ModelScanState {
         if (why) throw new Refusal(why);
         return;
       }
+      const badQ = sansQRefusal(ds, scope?.models ?? [], d.xKey);
+      if (badQ) throw new Refusal(badQ);
       const pairs = dropGapRows(d.x, d.y);
       if (pairs.x.length === 0) throw new Refusal("no finite X/Y pairs are available to scan");
       if (!pairs.complete) {

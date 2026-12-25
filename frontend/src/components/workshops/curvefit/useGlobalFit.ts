@@ -24,7 +24,7 @@
 // the recalc graph refits a spec on its own, which would silently replace a
 // shared-parameter result with an independent fit.
 
-import { fitResolution } from "../../../lib/fitResolution";
+import { fitResolution, sansQRefusal } from "../../../lib/fitResolution";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import {
@@ -308,6 +308,8 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
         if (limited) throw new Refusal(`${m.label}: ${limited}`);
         const d = ds ? memberData(ds, m, use) : null;
         if (!ds || !d || d.x.length === 0) throw new Refusal(`${m.label} has no finite X/Y pairs to fit`);
+        const badQ = sansQRefusal(ds, modelList[data.length]?.name ?? model.name, d.xKey); // data.length: this member's place
+        if (badQ) throw new Refusal(`${m.label}: ${badQ}`);
         const tooFew = fitRangeRefusal(use, ds.data.time.length, { points: d.x.length, free });
         if (tooFew) throw new Refusal(`${m.label}: ${tooFew}`);
         data.push({ ds, d });
