@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { deep, find, fullCtx, makeCtx, name, names, rows, series, sub } from "../test/plotMenuCtx";
+import type { ContextMenuItem } from "../components/overlays/ContextMenu";
 import { buildPlotMenu } from "./plotMenu";
 import { legendBoxMenu } from "../components/Stage/plotmenu/legendMenu";
 
@@ -166,8 +167,8 @@ describe("curve", () => {
     const style = sub(buildPlotMenu(ctx), "Style");
     find(style, "Line").run();
     expect(ctx.setStyle).toHaveBeenLastCalledWith(2, { marker: false, explicit: true, width: undefined });
-    find(style, "Scatter").run();
-    expect(ctx.setStyle).toHaveBeenLastCalledWith(2, { marker: true, explicit: true, width: 0 });
+    find(style, "Line + symbol").run();
+    expect(ctx.setStyle).toHaveBeenLastCalledWith(2, { marker: true, explicit: true, width: undefined });
     find(style, "Dashed ╌╌").run();
     expect(ctx.setLine).toHaveBeenCalledWith(2, "dashed");
     // None stores `explicit`, so a Scatter default trace cannot draw the symbols again.
@@ -241,6 +242,28 @@ describe("axis", () => {
     for (const spy of [ctx.autoscaleAxis, ctx.setLimits, ctx.toggleReverse, ctx.linkAxis, ctx.breakAxis, ctx.axisSettings]) {
       expect(spy).toHaveBeenCalledWith("y");
     }
+  });
+});
+
+describe("the row of a choice that is already checked", () => {
+  // The setters record an undo step, and drop the redo history, even for no change.
+  const checkedRadios = (items: ContextMenuItem[]): (() => void)[] =>
+    items.flatMap((i) => ("submenu" in i ? checkedRadios(i.submenu) : "radio" in i && i.radio && i.checked ? [i.run] : []));
+
+  it("does nothing on the axis, curve and legend menus", () => {
+    const axis = fullCtx({ zone: "x" });
+    const curve = fullCtx({ series: SERIES });
+    const legend = { legendPos: "nw" as const, legendStatic: false, setLegendPos: vi.fn(), setLegendStatic: vi.fn(), hide: vi.fn() };
+    const runs = [...checkedRadios(buildPlotMenu(axis)), ...checkedRadios(buildPlotMenu(curve)), ...checkedRadios(legendBoxMenu(legend))];
+    expect(runs).toHaveLength(5); // scale, tick format, draw as, line style, position
+    for (const run of runs) run();
+    for (const spy of [axis.setScale, axis.setTickMode, curve.setStyle, curve.setLine, legend.setLegendPos]) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("still keeps a dash the auto cycle drew when that row is picked", () => {
+    const ctx = makeCtx({ series: series({ drawn: { style: { line: "dashed" }, autoLine: true, autoMarkerShape: false } }) });
+    find(sub(buildPlotMenu(ctx), "Style"), "Dashed ╌╌ (auto)").run();
+    expect(ctx.setLine).toHaveBeenCalledWith(2, "dashed");
   });
 });
 

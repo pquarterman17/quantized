@@ -2,6 +2,7 @@
 // components/Stage/LegendRowMenu.tsx).
 
 import type { ContextMenuItem } from "../../overlays/ContextMenu";
+import { choice } from "../../Library/rowMenuGroups";
 import type { LegendCorner } from "../../../lib/plotMenu";
 
 const CORNERS: readonly [LegendCorner, string][] = [
@@ -26,7 +27,7 @@ export function legendBoxMenu(ctx: LegendBoxMenuContext): ContextMenuItem[] {
     { header: "Legend" },
     {
       label: "Position",
-      submenu: CORNERS.map(([value, label]): ContextMenuItem => ({ label, radio: true, checked: ctx.legendPos === value, run: () => ctx.setLegendPos(value) })),
+      submenu: CORNERS.map(([value, label]) => choice(label, ctx.legendPos === value, () => ctx.setLegendPos(value))),
     },
     { label: "Hide legend", run: ctx.hide },
     // decode #52: a clean read-only block (Origin apply) vs the full interactive legend.

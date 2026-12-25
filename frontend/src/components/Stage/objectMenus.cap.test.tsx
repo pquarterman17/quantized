@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useApp } from "../../store/useApp";
-import { names, rows } from "../../test/plotMenuCtx";
+import { names, rows, sub } from "../../test/plotMenuCtx";
 import { annotationMenuItems, shapeMenuItems } from "./objectMenus";
 
 const conv = { toPage: { x: 0, y: 0 }, toData: { x: 0, y: 0 } };
@@ -36,5 +36,14 @@ describe("shape menu", () => {
     const items = shapeMenuItems(useApp.getState().shapes[0]!.id, shapeConv)!;
     expect(names(items)).toEqual(["#Rect", "#Stroke", "@swatches", "#Fill", "@swatches", "Width", "Opacity", "Dashed", "Pin to page", "—", "Format shape…", "Delete"]);
     expect(rows(items)).toBeLessThanOrEqual(14);
+  });
+
+  it("picking the width or opacity it already has records nothing", () => {
+    useApp.getState().addShape({ kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, width: 2, opacity: 0.5 });
+    useApp.setState({ history: [] });
+    const items = shapeMenuItems(useApp.getState().shapes[0]!.id, shapeConv)!;
+    for (const list of ["Width", "Opacity"]) sub(items, list).forEach((i) => "checked" in i && i.checked && "run" in i && i.run());
+    expect(useApp.getState().history).toHaveLength(0);
+    expect(sub(items, "Width").some((i) => "checked" in i && i.checked)).toBe(true);
   });
 });

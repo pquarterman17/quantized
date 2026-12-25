@@ -2,7 +2,7 @@
 // own commands are on the empty area, the axes' on the axes).
 
 import type { ContextMenuItem, Swatch } from "../../overlays/ContextMenu";
-import { joinGroups, submenuItem } from "../../Library/rowMenuGroups";
+import { choice, joinGroups, submenuItem } from "../../Library/rowMenuGroups";
 import { curveActions, orderActions } from "../../../lib/curveContextActions";
 import { buildMenuItems } from "../../../lib/contextActions";
 import { MARKER_SHAPES } from "../../../lib/markerShapes";
@@ -43,18 +43,18 @@ function styleRows(s: MenuSeries, ctx: PlotMenuContext, overridden: boolean): Co
   return joinGroups(
     [
       { header: "Draw as" },
-      { label: "Line", radio: true, checked: mode === "line", run: set(false, true) },
-      { label: "Scatter", radio: true, checked: mode === "scatter", run: set(true, false) },
-      { label: "Line + symbol", radio: true, checked: mode === "both", run: set(true, true) },
+      choice("Line", mode === "line", set(false, true)),
+      choice("Scatter", mode === "scatter", set(true, false)),
+      choice("Line + symbol", mode === "both", set(true, true)),
     ],
     [
       { header: "Line style" },
-      ...LINE_OPTS.map((o): ContextMenuItem => ({
-        label: auto(o.label, o.value === line && s.drawn?.autoLine),
-        radio: true,
-        checked: line === o.value,
-        run: () => ctx.setLine(s.channel, o.value),
-      })),
+      // An "(auto)" dash is checked but not chosen yet: picking it keeps it, whatever the cycle does later.
+      ...LINE_OPTS.map((o): ContextMenuItem => {
+        const pin = () => ctx.setLine(s.channel, o.value);
+        const isAuto = o.value === line && !!s.drawn?.autoLine;
+        return isAuto ? { ...choice(auto(o.label, true), true, pin), run: pin } : choice(o.label, line === o.value, pin);
+      }),
       {
         label: "Marker",
         submenu: [

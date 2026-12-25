@@ -1,7 +1,7 @@
 // The right-click menu of one axis.
 
 import type { ContextMenuItem } from "../../overlays/ContextMenu";
-import { joinGroups } from "../../Library/rowMenuGroups";
+import { choice, joinGroups } from "../../Library/rowMenuGroups";
 import type { MenuAxis, PlotMenuContext } from "../../../lib/plotMenu";
 import type { AxisScale, TickMode } from "../../../lib/types";
 
@@ -14,7 +14,7 @@ export function axisMenu(ctx: PlotMenuContext, axis: MenuAxis): ContextMenuItem[
   return joinGroups(
     [
       { header: NAMES[axis] },
-      ...SCALES.map(([value, label]): ContextMenuItem => ({ label, radio: true, checked: ctx.scale[axis] === value, run: () => ctx.setScale(axis, value) })),
+      ...SCALES.map(([value, label]) => choice(label, ctx.scale[axis] === value, () => ctx.setScale(axis, value))),
     ],
     [
       { label: "Autoscale this axis", run: () => ctx.autoscaleAxis(axis) },
@@ -22,7 +22,7 @@ export function axisMenu(ctx: PlotMenuContext, axis: MenuAxis): ContextMenuItem[
       { label: "Reverse", checked: ctx.reversed[axis], run: () => ctx.toggleReverse(axis) },
       {
         label: "Tick format",
-        submenu: TICKS.map(([value, label]): ContextMenuItem => ({ label, radio: true, checked: ctx.tickMode[axis] === value, run: () => ctx.setTickMode(axis, value) })),
+        submenu: TICKS.map(([value, label]) => choice(label, ctx.tickMode[axis] === value, () => ctx.setTickMode(axis, value))),
       },
       // The right axis has neither: it follows X links and breaks through its own dialog.
       ...(axis === "y2"

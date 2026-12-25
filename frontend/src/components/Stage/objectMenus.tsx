@@ -19,6 +19,7 @@ import { DEFAULT_SHAPE_WIDTH, resolveShapeOpacity } from "../../lib/uplotShapes"
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem, Swatch } from "../overlays/ContextMenu";
+import { choice } from "../Library/rowMenuGroups";
 import {
   annotationActions,
   duplicateAnnotation,
@@ -159,21 +160,11 @@ export function shapeMenuItems(id: string, conv: ShapeConv): ContextMenuItem[] |
     ...(canFill ? ([{ header: "Fill" }, { swatches: fillSwatches }] as ContextMenuItem[]) : []),
     {
       label: "Width",
-      submenu: WIDTH_STEPS.map((w) => ({
-        label: `${w} pt`,
-        radio: true,
-        checked: width === w,
-        run: () => updateShape(id, { width: w }),
-      })),
+      submenu: WIDTH_STEPS.map((w) => choice(`${w} pt`, width === w, () => updateShape(id, { width: w }))),
     },
     {
       label: "Opacity",
-      submenu: OPACITY_STEPS.map((pct) => ({
-        label: `${Math.round(pct * 100)}%`,
-        radio: true,
-        checked: Math.abs(opacity - pct) < 1e-6,
-        run: () => updateShape(id, { opacity: pct }),
-      })),
+      submenu: OPACITY_STEPS.map((pct) => choice(`${Math.round(pct * 100)}%`, Math.abs(opacity - pct) < 1e-6, () => updateShape(id, { opacity: pct }))),
     },
     ...buildMenuItems(shapeToggleActions, target),
     { separator: true },

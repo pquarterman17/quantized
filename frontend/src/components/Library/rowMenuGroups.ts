@@ -45,6 +45,17 @@ export function joinGroups(...groups: readonly (readonly ContextMenuItem[])[]): 
 export const keyed = (items: ContextMenuItem[], key: string): ContextMenuItem[] =>
   items.map((i) => ("run" in i ? { ...i, shortcutLabel: key } : i));
 
+/** One row of a choice that shows the current value. Picking the checked row does nothing: the setters record an undo
+ *  step, and drop the redo history, even for no change (the menu bar's radios follow the same rule). */
+export const choice = (label: string, checked: boolean, pick: () => void): ContextMenuItem => ({
+  label,
+  radio: true,
+  checked,
+  run: () => {
+    if (!checked) pick();
+  },
+});
+
 /** How many entries a menu shows at its top level. */
 export const topLevelCount = (items: readonly ContextMenuItem[]): number => items.filter((i) => !isSeparator(i)).length;
 
