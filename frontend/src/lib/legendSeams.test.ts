@@ -12,6 +12,8 @@ import { buildDecorBlock, validateDecorBlock } from "./plotspec2";
 import { defaultPlotView, type PlotView } from "./plotview";
 import { sanitizePlotView } from "./plotviewRead";
 import { polarLegendWire } from "./polarLegendWire";
+import { figureBlockFromSpec } from "./reportBlocks";
+import { encodePersistedCells } from "./nonFiniteCells";
 import { parseWorkspace, serializeWorkspace } from "./workspace";
 
 type Place = Pick<PlotView, "legendXY" | "legendFrameXY">;
@@ -55,6 +57,13 @@ describe.each(Object.entries(WIRES))("%s", (_name, wire) => {
   it("sends a hand place as its pinned point", () => expect(wire(HAND)).toEqual({ show: true, loc: "axes", anchor: [0.95, 0.05], pin: [1, 0] }));
   // under a place v0.61.0 draws whole without reading the anchor: a report keeps its request, and that release may open it
   it("sends above the frame under a place every release knows", () => expect(wire(ABOVE)).toEqual({ show: true, loc: _name.startsWith("polar") ? "auto" : "outside top", anchor: [0.5, -1] }));
+});
+
+// a report keeps the export request it was sent with, and saves it as it is: v0.61.0 took `axes` and -1 for a point two frames up
+it("a figure sent to a report holds no place an older release would misread", () => {
+  const spec = { overrides: viewOverrides({ ...view(ABOVE) } as unknown as Parameters<typeof viewOverrides>[0]) } as never;
+  const saved = JSON.parse(JSON.stringify(figureBlockFromSpec(spec, "Fig", ""), encodePersistedCells)) as { spec: { overrides: { legend: unknown } } };
+  expect(saved.spec.overrides.legend).toEqual({ show: true, loc: "outside top", anchor: [0.5, -1] });
 });
 
 describe("the box on screen", () => {
