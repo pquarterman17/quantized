@@ -159,7 +159,7 @@ def test_hitmap_refuses_an_oversized_raster_before_drawing(facet: bool) -> None:
 
     with pytest.raises(_Drawn):  # 200 x 200 in at 100 dpi is exactly the limit
         run(200.0)
-    with pytest.raises(ValueError, match="megapixels"):
+    with pytest.raises(ValueError, match="megapixels.*or export PDF/SVG"):
         run(200.1)
 
 

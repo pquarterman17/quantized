@@ -292,7 +292,7 @@ def check_raster_size(w_in: float, h_in: float, dpi: float) -> None:
         raise ValueError(
             f"a {w_in:g} x {h_in:g} in figure at {dpi:g} dpi is "
             f"{w_in * h_in * dpi * dpi / 1e6:,.0f} megapixels; the limit is "
-            f"{MAX_RASTER_PIXELS / 1e6:,.0f}. Lower the dpi or the page size."
+            f"{MAX_RASTER_PIXELS / 1e6:,.0f}. Lower the dpi or the page size, or export PDF/SVG."
         )
 
 
