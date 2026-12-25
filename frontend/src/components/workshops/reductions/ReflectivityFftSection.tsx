@@ -172,7 +172,7 @@ export default function ReflectivityFftSection() {
         )}
       </div>
 
-      <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => { reveal.arm(); void compute(); }}>
+      <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} disabledReason={busy && "Still working; wait for it to finish."} onClick={() => { reveal.arm(); void compute(); }}>
         {busy ? "Computing…" : "Compute"}
       </Button>
 

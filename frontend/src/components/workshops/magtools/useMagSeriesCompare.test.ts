@@ -48,6 +48,16 @@ describe("useMagSeriesCompare", () => {
     expect(result.current.shown?.error).toBeNull();
   });
 
+  it("marks the summary out of date once a source's data changes", async () => {
+    const { result } = renderHook(() => useMagSeriesCompare());
+    await act(async () => { await result.current.compare(); });
+    act(() => { useApp.setState({ activeId: "a", selectedIds: ["a", "b"] }); });
+    expect(result.current.stale).toBe(false);
+    act(() => { useApp.setState({ datasets: useApp.getState().datasets.map((d) => (d.id === "b" ? loop("b", "T", "emu") : d)) }); });
+    expect(result.current.stale).toBe(true);
+    expect(result.current.shown).toBeNull();
+  });
+
   it("is blocked until two worksheets including the active one are selected", () => {
     useApp.setState({ selectedIds: ["a"] });
     expect(renderHook(() => useMagSeriesCompare()).result.current.problem).toMatch(/at least two/);

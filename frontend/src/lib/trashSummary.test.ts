@@ -18,7 +18,7 @@ describe("trashSummary", () => {
   it("is all-zero/null for an empty trash", () => {
     expect(trashSummary([], 1000)).toEqual({
       count: 0, bytes: 0,
-      byKind: { dataset: 0, editableFigure: 0, figureDoc: 0, page: 0, report: 0, folder: 0 },
+      byKind: { dataset: 0, editableFigure: 0, figureDoc: 0, page: 0, report: 0, analysisResult: 0, folder: 0 },
       oldestAt: null, oldestAgeMs: null,
     });
   });

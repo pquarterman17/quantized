@@ -97,7 +97,7 @@ function AlignPeaksBody({ seedPeaks, point = "auto", onClose }: {
       </div>
 
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
-        <Button size="sm" variant="primary" disabled={a.busy || a.block !== null} title={a.block ?? undefined}
+        <Button size="sm" variant="primary" disabled={a.busy || a.block !== null} disabledReason={a.block ?? (a.busy && "Still working; wait for it to finish.")} title={a.block ?? undefined}
           onClick={() => void a.start()}>
           {a.busy ? "Measuring…" : "Measure"}
         </Button>
@@ -130,7 +130,7 @@ function AlignPeaksBody({ seedPeaks, point = "auto", onClose }: {
             </tbody>
           </table>
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
-            <Button size="sm" variant="primary" disabled={!a.canAdd} onClick={() => a.addAligned()}>
+            <Button size="sm" variant="primary" disabled={!a.canAdd} disabledReason={!a.canAdd && "Measure the shifts first."} onClick={() => a.addAligned()}>
               Add aligned datasets
             </Button>
             {a.target !== null && <span className="qzk-ds-meta" style={{ ...faint, margin: 0 }}>target {num(a.target)}</span>}

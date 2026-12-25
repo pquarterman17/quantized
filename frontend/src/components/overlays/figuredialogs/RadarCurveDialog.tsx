@@ -22,6 +22,7 @@ import { tabRow } from "./curve/curveTabProps";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
 import DialogSubject from "./DialogSubject";
+import { Button } from "../../primitives/ButtonSelect";
 
 const SHAPE_ICONS = symbolOptions(MARKER_SHAPES);
 const PALETTE = [
@@ -95,7 +96,7 @@ export default function RadarCurveDialog({ channel, fill = true, onClose }: { ch
       {fill && <h3 style={{ margin: "4px 0" }}>Fill</h3>}
       {fill && <Checkbox checked={style.fill === "under"} onChange={(c) => setSeriesStyle(channel, { fill: c ? "under" : undefined })}>Fill the polygon (a missing cell leaves a gap)</Checkbox>}
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>Reset style</button>
+        <Button type="button" variant="ghost" title="Back to the default style (applies on Apply)" onClick={reset}>Reset style</Button>
         <span style={{ display: "flex", gap: 6 }}>
           <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />
         </span>

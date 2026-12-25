@@ -67,6 +67,8 @@ export async function magBackgroundBatchItem(
     const r = await subtractHysteresisBackground({ h: pairs.x, m: pairs.y, hi_fraction: hiFraction, ...(fitFlags ? { fit_rows: fitFlags } : {}) });
     if (r.slope === 0 && r.offset === 0) {
       warnings.push("No high-field background found (too few saturated-tail points, or the field span is degenerate); the moment would be unchanged.");
+    } else if (r.slope === 0) {
+      warnings.push("No high-field slope found: only the vertical offset would be removed.");
     } else if (r.offset === 0) {
       warnings.push("High field on one side only: the slope is estimated without a centring offset.");
     }

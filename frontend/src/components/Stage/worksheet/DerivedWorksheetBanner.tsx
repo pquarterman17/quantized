@@ -1,5 +1,6 @@
 import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
+import { Button } from "../../primitives/ButtonSelect";
 
 /** PR K (L0.50): the derived-worksheet identity banner + Freeze Copy action.
  *  Its own file since WorksheetPane reached the component ceiling. */
@@ -12,13 +13,12 @@ export default function DerivedWorksheetBanner({ ds }: { ds: Dataset }) {
       <span title={`Pipeline: ${ds.derivedFrom.pipeline}`}>
         Derived worksheet — source: {sourceName ?? ds.derivedFrom.datasetId}
       </span>
-      <button
-        className="qz-btn"
+      <Button
         title="Create a permanent, independent snapshot of this worksheet's current data (link severed)"
         onClick={() => freezeCopy(ds.id)}
       >
         Freeze Copy
-      </button>
+      </Button>
     </div>
   );
 }

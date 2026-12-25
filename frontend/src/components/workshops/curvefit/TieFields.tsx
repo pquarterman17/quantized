@@ -5,15 +5,16 @@
 import { useState } from "react";
 
 import type { FitParamRow } from "../../../lib/fitParams";
+import { Button } from "../../primitives";
 
 export default function TieFields({ rows, setRow }: { rows: FitParamRow[]; setRow: (index: number, patch: Partial<FitParamRow>) => void }) {
   const tied = rows.filter((r) => r.tie?.trim()).length;
   const [open, setOpen] = useState(tied > 0);
   return (
     <div style={{ marginTop: 6 }}>
-      <button type="button" className="qz-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Compute a parameter from the others instead of fitting it">
+      <Button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Compute a parameter from the others instead of fitting it">
         {open ? "▾" : "▸"} Ties{tied ? ` · ${tied}` : ""}
-      </button>
+      </Button>
       {open && (
         <div style={{ marginTop: 4 }}>
           {rows.map((row, i) => (

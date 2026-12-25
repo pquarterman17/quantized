@@ -189,7 +189,7 @@ function BaselinePanelBody() {
       )}
 
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={!active || busy} onClick={() => void compute()}>
+        <Button variant="primary" size="sm" disabled={!active || busy} disabledReason={!active ? "Select a dataset first." : busy && "Still working; wait for it to finish."} onClick={() => void compute()}>
           {busy ? "Estimating…" : "Estimate"}
         </Button>
         {method === "anchor" ? (

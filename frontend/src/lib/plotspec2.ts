@@ -155,27 +155,17 @@ export interface AxesBlock {
 
 // ── Decor block (annotations/shapes/legend — "part C") ───────────────────
 
-/** Free legend PLACEMENT (`pos`/`xy`) + its Origin-decode TITLE header — the
- *  subset of the store's SIX legend-adjacent fields (`legendPos`/
- *  `legendXY`/`legendFrameXY`/`legendStatic`/`legendTitle`/`legendSize`) a Graph Builder
- *  save can meaningfully capture/reapply. `legendFrameXY` (Origin's
- *  frame-anchored placement) and `legendStatic` (Origin's read-only legend
- *  chrome) are deliberately OUT of this block: both are decode-only
- *  artifacts `applyOriginFigure` writes with a direct `set()` call — no
- *  setter exists for either at all (unlike `legendPos`/`legendXY`'s real
- *  `setLegendPos`/`setLegendXY` actions), so there is nothing for
- *  `plotspecApply.ts` to push even if they were captured here. A
- *  hand-styled Graph Builder plot never has either field set, so this gap
- *  only ever touches an Origin-imported legend's exact frame anchor — a
- *  fidelity concern of the Origin import path itself, not the canonical
- *  spec. `legendSize` is interactive CSS-pixel geometry: recipes preserve it,
- *  while Graph Builder/export fit contents. `title` mirrors `axes.*.step`: captured for
- *  round-trip fidelity even though `plotspecApply.ts` currently has no
- *  `setLegendTitle` action to push it back through (documented there, not
- *  silently dropped). */
+/** Legend placement (`pos` / `xy` / `frameXY`) + its title header: the subset of the store's legend fields
+ *  (`legendPos`/`legendXY`/`legendFrameXY`/`legendStatic`/`legendTitle`/`legendSize`) a Graph Builder save captures
+ *  and reapplies. `frameXY` is where a legend dragged inside the plot stands (also how an Origin import places one).
+ *  `legendStatic` (Origin's read-only legend chrome) is deliberately out: decode-only, with no setter. `legendSize` is
+ *  interactive CSS-pixel geometry: recipes preserve it, while Graph Builder/export fit contents. `title` mirrors
+ *  `axes.*.step`: captured for round-trip fidelity even though `plotspecApply.ts` has no `setLegendTitle` action to
+ *  push it back through (documented there, not silently dropped). */
 export interface LegendBlock {
   pos?: LegendPos;
   xy?: [number, number];
+  frameXY?: [number, number];
   title?: string;
 }
 
@@ -341,6 +331,8 @@ function validateLegendBlock(v: unknown): LegendBlock | null {
   }
   const xy = legendXYOrNull(o.xy);
   if (xy) out.xy = xy;
+  const frameXY = legendXYOrNull(o.frameXY);
+  if (frameXY) out.frameXY = frameXY;
   if (typeof o.title === "string") out.title = o.title;
   return out;
 }
@@ -555,11 +547,12 @@ export function buildAxesBlock(args: AxesBlockArgs): AxesBlock | undefined {
 }
 
 /** The live legend-placement fields `buildDecorBlock` reads — the store's
- *  `legendPos`/`legendXY`/`legendTitle` (see `LegendBlock`'s doc for why
- *  `legendFrameXY`/`legendStatic`/`legendSize` aren't part of v2). */
+ *  `legendPos`/`legendXY`/`legendFrameXY`/`legendTitle` (see `LegendBlock`'s
+ *  doc for why `legendStatic`/`legendSize` aren't part of v2). */
 export interface DecorLegendArgs {
   pos: LegendPos;
   xy: [number, number] | null;
+  frameXY?: [number, number] | null;
   title: string | null;
 }
 
@@ -585,6 +578,7 @@ export function buildDecorBlock(
   // xScale/yScale "captured only when it differs from default" rule.
   if (legend.pos !== "auto") legendBlock.pos = legend.pos;
   if (legend.xy != null) legendBlock.xy = legend.xy;
+  if (legend.frameXY != null) legendBlock.frameXY = legend.frameXY;
   if (legend.title) legendBlock.title = legend.title;
   if (Object.keys(legendBlock).length > 0) block.legend = legendBlock;
   return decorBlockHasContent(block) ? block : undefined;

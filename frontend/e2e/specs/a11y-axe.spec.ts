@@ -114,7 +114,7 @@ const DIALOGS: [string, (page: Page) => Locator][] = [
   ["Export worksheet…", dialog("Export worksheet")],
   ["Preferences…", dialog("Preferences")],
   ["Keyboard shortcuts", dialog("Keyboard & mouse shortcuts")],
-  ["Remove all…", dialog("Remove everything?", "alertdialog")],
+  ["Delete all…", dialog("Delete everything?", "alertdialog")],
 ];
 
 for (const [command, surface] of DIALOGS) {

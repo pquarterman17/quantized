@@ -197,7 +197,7 @@ describe("rendered controls are named in words (U6)", () => {
     const entries = screen.getAllByRole("checkbox");
     expect(entries.map((e) => [computeAccessibleName(e), e.getAttribute("aria-checked"), e.tabIndex])).toEqual([
       ["Moment", "true", 0],
-      ["Field", "false", 0],
+      ["Field", "false", -1], // one tab stop: the arrows move between rows
     ]);
   });
 

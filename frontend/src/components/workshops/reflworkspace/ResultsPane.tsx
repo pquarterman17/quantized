@@ -17,6 +17,7 @@ import StatusChip from "./StatusChip";
 import { BADGE_TEXT, resultGroups, type ResultsContext, type WsParamResult } from "./reflWsResults";
 import { wsMessages, wsStatusChip } from "./reflWsStatus";
 import "./reflWsPanes.css";
+import { Button } from "../../primitives/ButtonSelect";
 
 const NOT_DETERMINED = "The data do not determine this parameter (its error would exceed its allowed range): no error is shown, and the other errors were computed with it held at its fitted value.";
 
@@ -90,14 +91,14 @@ export default function ResultsPane({
       {/* The last fit, in one line: the verdict, then what is behind it and where it can go. */}
       {(result || messages.length > 0) && (
       <div className="qzk-wsr-line" role="group" aria-label="last fit">
-        <button type="button" className="qz-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           Details
-        </button>
+        </Button>
         {result && live && (
           <>
-            <button type="button" className="qz-btn" aria-expanded={sendOpen} onClick={() => setSendOpen((o) => !o)}>
+            <Button type="button" aria-expanded={sendOpen} onClick={() => setSendOpen((o) => !o)}>
               Send to
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -105,9 +106,9 @@ export default function ResultsPane({
       {result && live && sendOpen && (
         <div className="qzk-wsr-actions" role="group" aria-label="send the fit to">
           {sendTo.map((t) => (
-            <button key={t.label} type="button" className="qz-btn" disabled={!t.on || t.off} title={t.tip} onClick={t.on}>
+            <Button key={t.label} type="button" disabled={!t.on || t.off} title={t.tip} onClick={t.on}>
               {t.label}
-            </button>
+            </Button>
           ))}
         </div>
       )}
