@@ -68,6 +68,8 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.recent",
   "qz.recipeIndex",
   "qz.reflWsLayout", // the reflectometry workspace's tab, left width and folding (store/reflWsLayout.ts); numbers and one word
+  "qz.lock.page", // sessionStorage: this tab's earlier lock ids (lib/deadPageLock.ts); random ids
+  "qz.presence.page", // sessionStorage: this tab's last page id (lib/tabs.ts); a random id
   "qz.recentProjects",
   "qz.session.active",
   "qz.toolbarPrefs",

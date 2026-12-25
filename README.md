@@ -120,8 +120,11 @@ uv run diraculator        # the materials calculators, standalone
 ```
 
 The default mode behaves like an app: closing the last browser tab shuts
-the server down (a page refresh doesn't). Set `QZ_AUTO_SHUTDOWN=0` to opt
-out, use `--no-browser` for a persistent/headless server, or stop any mode
+the server down (a page refresh doesn't). A tab that goes away without
+closing (put to sleep or discarded by the browser, a crash, a suspended
+computer) keeps the server for 24 hours of awake time; change that with
+`QZ_AUTO_SHUTDOWN_IDLE_HOURS`. A running job is never cut off. Set
+`QZ_AUTO_SHUTDOWN=0` to never shut down, use `--no-browser` for a persistent/headless server, or stop any mode
 with **Ctrl+C** in its window. A busy port falls back to a free one
 automatically, so the app and a standalone DiraCulator coexist.
 
