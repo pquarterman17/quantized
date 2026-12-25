@@ -25,6 +25,7 @@ import math
 import re
 import struct
 from collections.abc import Mapping
+from itertools import count
 from typing import Any, NamedTuple
 
 from quantized.calc.axis_expr import compile_expr
@@ -140,11 +141,14 @@ def bind_functions(
     x_range: XRange | None,
 ) -> list[dict[str, Any]]:
     """``curves`` with every function plot given its points (``function``) in place of a book; one
-    that is not read moves to ``omitted``. ``x_range``: the layer's X limits and whether its
+    that is not read moves to ``omitted``, whose first member is the place in the reader's whole
+    list, the curves already left out included. ``x_range``: the layer's X limits and whether its
     X axis is log10; ``None`` for another scale."""
     by_name = {f.name: f for f in functions.values()}
+    left = {i for i, _ in omitted}
+    places = (i for i in count() if i not in left)
     out = []
-    for i, c in enumerate(curves):
+    for c, i in zip(curves, places, strict=False):  # places never end
         if c.get("book") != FUNCTION_BOOK:
             out.append(c)
             continue

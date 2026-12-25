@@ -15,6 +15,7 @@ from quantized.io.origin_project import opju_ordinal_ids as oi
 from quantized.io.origin_project import opju_sheet_segments as segments
 from quantized.io.origin_project.figures_opju import extract_figures_opju
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable
+from quantized.io.origin_project.opju_plot_numbers import Key, number_plots
 
 ORIGIN_MISSING = -1.23456789e-300
 
@@ -93,6 +94,25 @@ def test_what_is_not_read_as_origin_reads_it_is_left_out_and_said(
     assert drawn == []
     assert [n["reason"] for _, n in omitted] == [fp.FUNCTION_NOT_READ]
     assert omitted[0][1]["y"] == "F3" and omitted[0][1]["recorded"] == formula
+
+
+@pytest.mark.parametrize("hidden", [(), (0,), (0, 1), (3,)])
+def test_an_unread_function_is_left_out_at_its_place_among_all_plots(
+    hidden: tuple[int, ...],
+) -> None:
+    """Counted among the curves still there, it took the caption of a drawn one after a plot that
+    was already left out (review of F-1667)."""
+    names = [("Book1", "B"), ("Book1", "C"), (fp.FUNCTION_BOOK, "F3"), ("Book1", "D")]
+    omitted = [(i, {"book": names[i][0], "y": names[i][1], "reason": "hidden"}) for i in hidden]
+    kept = [{"book": b, "x": "", "y": y} for i, (b, y) in enumerate(names) if i not in hidden]
+    fn = fp.FunctionPlot("F3", "sin(q)", 3, 0.0, 1.0)
+    curves = fp.bind_functions(kept, omitted, {9: fn}, None)
+    assert [i for i, _ in omitted] == [*hidden, 2]
+    plots = [Key((b, y, "")) for b, y in names]
+    captions = ["one", "two", "the function", "four"]
+    got = number_plots(plots, omitted, captions, curves)
+    drawn = [i for i in (0, 1, 3) if i not in hidden]
+    assert got.labels == [captions[i] for i in drawn]
 
 
 def test_every_header_takes_an_id_also_one_that_is_no_column(

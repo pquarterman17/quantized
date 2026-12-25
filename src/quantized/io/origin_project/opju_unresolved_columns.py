@@ -162,7 +162,7 @@ def _layer_curves(
     notes = [_note(None) for c in left]
     if curves:  # a layer that draws names only what it proved (F-910 stays for empty layers)
         notes = []
-    base = len(omitted)
+    base = 1 + max((i for i, _ in omitted), default=-1)  # past every plot already left out
     omitted.extend((base + i, n) for i, n in enumerate(notes))
     return curves
 
