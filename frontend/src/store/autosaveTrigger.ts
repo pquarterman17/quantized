@@ -130,6 +130,22 @@ function liveViewChanged(state: object, prev: object): boolean {
   return LIVE_VIEW_KEYS.some((k) => s[k] !== p[k]);
 }
 
+// WHAT COUNTS AS AN EDIT (the unsaved dot and the Save / Don't save / Cancel
+// prompt). Every .dwk field is autosaved; all of them except pure navigation
+// also mark the project edited:
+//   edit:     data, masks, corrections, names, folders, workbooks, notes,
+//             results, reports, figures, pages, recipes, templates, saved fits,
+//             window layout, and every view (axis ranges, styles, titles,
+//             which dataset a graph shows).
+//   not edit: which Library rows are selected, and which folders and workbooks
+//             are expanded. Theme, panels and preferences are not in the file.
+// Unsure whether something is work -> it is an edit.
+const NAVIGATION = ["selectedIds", "librarySelection", "workbookLastChild", "expandedFolders", "expandedWorkbookIds"] as const;
+
+export function isProjectEdit(state: AutosaveState, prev: AutosaveState): boolean {
+  return shouldAutosave({ ...state, ...Object.fromEntries(NAVIGATION.map((k) => [k, prev[k]])) }, prev);
+}
+
 export function shouldAutosave(state: AutosaveState, prev: AutosaveState): boolean {
   if (liveViewChanged(state, prev)) return true;
   return !(
