@@ -8,14 +8,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildFileCommands } from "./fileCommands";
-import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { openFilePicker } from "../lib/openFilePicker";
 import type { Dataset } from "../lib/types";
 import { WORKSPACE_FORMAT } from "../lib/workspace";
 import { useImportBatch } from "../store/importBatch";
 import { useApp } from "../store/useApp";
+import { openUnsavedCloseDialog as asked } from "../test/saveQuestion";
 
-vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../lib/openFilePicker", async (orig) => ({
   ...(await orig<typeof import("../lib/openFilePicker")>()),
   openFilePicker: vi.fn(),
@@ -33,13 +33,14 @@ const ds = (id: string): Dataset => ({
 });
 const WS = JSON.stringify({ format: WORKSPACE_FORMAT, version: 3, datasets: [], folders: [] });
 
-function run(id: string): void {
+async function run(id: string): Promise<void> {
   const cmd = buildFileCommands(useApp.getState).find((c) => c.id === id);
   if (!cmd) throw new Error(`${id} not registered`);
   cmd.run();
-  const pick = vi.mocked(openFilePicker).mock.calls.at(-1)?.[0];
-  if (!pick) throw new Error("openFilePicker was never called");
-  pick([{ text: () => Promise.resolve(WS) } as unknown as File]);
+  await vi.dynamicImportSettled(); // a replace asks about unsaved work before the picker
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  // With the half unloadable the question cannot be asked, so no picker opens at all.
+  vi.mocked(openFilePicker).mock.calls.at(-1)?.[0]([{ text: () => Promise.resolve(WS) } as unknown as File]);
 }
 
 const failHalf = () =>
@@ -48,7 +49,7 @@ const failHalf = () =>
   });
 
 beforeEach(() => {
-  vi.mocked(askConfirm).mockReset();
+  asked.mockClear();
   vi.mocked(openFilePicker).mockReset();
   useImportBatch.setState({ running: false });
   useApp.setState({
@@ -70,29 +71,27 @@ afterEach(() => {
 describe("open/append project: the replace half will not load", () => {
   it("reports open failed, asks nothing and keeps the library", async () => {
     failHalf();
-    vi.mocked(askConfirm).mockResolvedValue(true);
-    run("open-workspace");
+        await run("open-workspace");
 
     await vi.waitFor(() => expect(useApp.getState().status).toMatch(/^open failed: .+/));
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a", "b"]);
     expect(useApp.getState().history).toEqual([]);
   });
 
   it("reports open failed for Open without layout too", async () => {
     failHalf();
-    vi.mocked(askConfirm).mockResolvedValue(true);
-    run("open-workspace-safe");
+        await run("open-workspace-safe");
 
     await vi.waitFor(() => expect(useApp.getState().status).toMatch(/^open failed: .+/));
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a", "b"]);
   });
 
   it("reports append failed and appends nothing", async () => {
     failHalf();
     const append = vi.spyOn(useApp.getState(), "appendWorkspace");
-    run("append-workspace");
+    await run("append-workspace");
 
     await vi.waitFor(() => expect(useApp.getState().status).toMatch(/^append failed: .+/));
     expect(append).not.toHaveBeenCalled();
@@ -101,17 +100,19 @@ describe("open/append project: the replace half will not load", () => {
 
   it("retries the load on the next open instead of staying broken", async () => {
     failHalf();
-    vi.mocked(askConfirm).mockResolvedValue(true);
-    run("open-workspace");
+        await run("open-workspace");
     await vi.waitFor(() => expect(useApp.getState().status).toMatch(/^open failed: /));
 
     // A rejected dynamic import is not cached, so the next open refetches.
     vi.doUnmock("../lib/openWorkspaceReplace");
     vi.resetModules();
-    run("open-workspace");
+    // The reloaded save question reads the reloaded store (the app has only one): give it the same unsaved work.
+    (await import("../store/useApp")).useApp.setState({ datasets: [ds("a")] });
+    await run("open-workspace");
 
     await vi.waitFor(() => expect(useApp.getState().datasets).toEqual([]));
-    expect(askConfirm).toHaveBeenCalledOnce();
+    // resetModules gave the mocked dialog a fresh instance.
+    expect((await import("../test/saveQuestion")).openUnsavedCloseDialog).toHaveBeenCalledOnce();
     expect(useApp.getState().history.at(-1)?.label).toBe("open project");
   });
 });

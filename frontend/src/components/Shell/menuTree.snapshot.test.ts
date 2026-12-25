@@ -438,7 +438,7 @@ describe("menu trees", () => {
   it("File", () => {
     expect(tree("File")).toMatchInlineSnapshot(`
       "New >
-        Project…
+        Project
         Workbook
         Graph window
         Note
@@ -490,6 +490,7 @@ describe("menu trees", () => {
         Trash…
       Preferences…
       ---
+      Close project
       Delete all…"
     `);
   });

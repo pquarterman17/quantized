@@ -35,7 +35,7 @@ export const OPENS_INPUT = ids(`
   link-x-axis link-y-axis axis-dialog y-axis-settings plot-type graph-template-save
   graph-template-apply graph-template-default graph-template-apply-many paste-format-parts
   paste-format-many error-bars insert-inset insert-image insert-table insert-sheet-graph
-  new-project copy-as combine-scans refl-map dataset-math resample meta-factors transpose stack-columns unstack-columns
+  copy-as combine-scans refl-map dataset-math resample meta-factors transpose stack-columns unstack-columns
   remove-duplicate-rows fill-missing-values standardize-columns join-by-key tabulate row-statistics
   frequency-count sort-worksheet data-filter merge split set-column-values mirror-column named-ranges
   column-list time-series-pivot insert-column-similar rename-dataset reopen-last-dialog  reductions-identify peak-track relaxation error-propagation

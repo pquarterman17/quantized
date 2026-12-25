@@ -28,7 +28,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { setAxisTitle } from "../utils/objectPopup";
-import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { classicLayout, gotoApp, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { clickMenuPath } from "../utils/menu";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
@@ -232,13 +232,14 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
 
   // ── Reload it through the real "Open workspace" file picker ────────────
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(
-    page,
-    () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
-    savedPath!,
+  await untilProjectReplaced(page, () =>
+    chooseFiles(
+      page,
+      () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
+      savedPath!,
+    ),
   );
-  // Replacing a non-empty workspace confirms first (hasWorkspaceContent).
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  // Just saved, so nothing is unsaved: no question before the picker.
 
   await expect.poll(() => page.evaluate(() => (window as unknown as QzWindow).__qz.useApp.getState().datasets.length)).toBe(1);
   await expect.poll(() => editableFigures(page).then((figs) => figs.some((f) => f.id === docId))).toBe(true);

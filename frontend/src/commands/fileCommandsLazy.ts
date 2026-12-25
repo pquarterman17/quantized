@@ -50,13 +50,11 @@ import type { LoadedWorkspace } from "../lib/workspace";
 import { loadSampleDataset } from "../lib/sampleDataset";
 import {
   hasWorkspaceContent,
-  needsReplaceConfirm,
   recordNativeOpen,
-  replaceConfirmMessage,
   replaceWorkspace,
   replaceWorkspaceSafely,
-  skipLayoutNote,
 } from "../lib/openWorkspaceReplace";
+import { mayReplace, type Ticket } from "../lib/saveGuard";
 import { importPathsAppended } from "../store/importPathsAppended";
 import { useImportBatch } from "../store/importBatch";
 import { runCancellable } from "../store/pendingOpActions";
@@ -208,14 +206,10 @@ export async function runExportConsolidated(
 }
 
 /** File ▸ Delete all… — confirm, then clear the whole session. Undoable, and the Library items go to the Trash. */
-export async function runNewProject(s: StoreGet): Promise<void> {
-  if (!rejectIfImportRunning()) await runRemoveAll(s, true);
-}
-
-export async function runRemoveAll(s: StoreGet, fresh = false): Promise<void> {
+export async function runRemoveAll(s: StoreGet): Promise<void> {
   const n = s().datasets.length;
   if (!hasWorkspaceContent(s)) {
-    s().setStatus(fresh ? "this is already a new, empty project" : "library is already empty");
+    s().setStatus("library is already empty");
     return;
   }
   const subject =
@@ -223,9 +217,9 @@ export async function runRemoveAll(s: StoreGet, fresh = false): Promise<void> {
       ? `${n === 1 ? "the dataset" : `all ${n} datasets`}, plus every folder, report, and imported figure`
       : "every folder, workbook, report, page, and saved figure in this dataset-free project";
   const ok = await askConfirm(
-    fresh ? "Start a new project?" : "Delete everything?",
-    `${fresh ? "Changes you have not saved are lost. This closes the project and" : "This"} deletes ${subject}. The items go to the Trash. Edit ▸ Undo brings them back while this delete is still in the undo history.`,
-    fresh ? "New project" : "Delete all",
+    "Delete everything?",
+    `This deletes ${subject}. The items go to the Trash. Edit ▸ Undo brings them back while this delete is still in the undo history.`,
+    "Delete all",
     true,
   );
   if (!ok) return;
@@ -238,8 +232,7 @@ export async function runRemoveAll(s: StoreGet, fresh = false): Promise<void> {
   trashAll();
   void closeProjectLockAwaitable(); // after the clear: a throwing clear keeps the loaded project's lock
   const lost = takeTrashNotice();
-  const done = fresh ? "Started a new project" : "Deleted everything";
-  toastWithUndo(lost ? `${done}. ${lost}` : done, "ok", historyTop(), removeAllUndoBlock);
+  toastWithUndo(lost ? `Deleted everything. ${lost}` : "Deleted everything", "ok", historyTop(), removeAllUndoBlock);
 }
 
 /** File ▸ Import & append as one dataset… — marks the import batch running
@@ -294,25 +287,30 @@ export async function runClearAutosave(s: StoreGet): Promise<void> {
   toast(`couldn't clear the autosaved project — ${failed}`, "danger");
 }
 
+export { closeProject } from "../lib/closeProject";
+
 type Native = Parameters<typeof replaceWorkspace>[2];
 
-/** "Open workspace (.dwk)…" once the file has parsed: replace-and-confirm. */
-export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  const load = (ok: boolean): void => {
-    if (!(ok && replaceWorkspace(s, ws, native))) declineProjectRead(native?.path);
-  };
-  if (!needsReplaceConfirm(s)) return load(true);
-  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(load);
+/** "Open…" once the file has parsed: replace, asking first when `accepted` (the
+ *  answer given before the picker) no longer describes the project. A read that
+ *  is not loaded after all is handed back to the bridge. */
+export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
+  let loaded = false;
+  try {
+    loaded = (await mayReplace({ opening: true }, accepted)) && replaceWorkspace(s, ws, native);
+  } finally {
+    if (!loaded) declineProjectRead(native?.path);
+  }
 }
 
 /** "Open without layout…": the same flow through replaceWorkspaceSafely. */
-export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  const load = (ok: boolean): void => {
-    if (!(ok && replaceWorkspaceSafely(s, ws, native))) declineProjectRead(native?.path);
-  };
-  if (!needsReplaceConfirm(s)) return load(true);
-  const extra = skipLayoutNote(s().layoutMode === "windows");
-  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(load);
+export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
+  let loaded = false;
+  try {
+    loaded = (await mayReplace({ opening: true, skipsLayout: true }, accepted)) && replaceWorkspaceSafely(s, ws, native);
+  } finally {
+    if (!loaded) declineProjectRead(native?.path);
+  }
 }
 
 /** "Append workspace (.dwk)…": merge, and record the Recent Projects entry at the merge. */

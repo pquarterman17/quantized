@@ -24,14 +24,14 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     {
       flyout: "New",
       items: [
-        { id: "new-project", as: "Project…" },
+        { id: "new-project", as: "Project" },
         { id: "new-workbook", as: "Workbook" },
         { id: "window-new", as: "Graph window" },
         { id: "new-note", as: "Note" },
         { id: "new-folder", as: "Folder" },
       ],
     },
-    "open-workspace",
+    { id: "open-workspace", as: "Open…" },
     { rows: "openRecent" },
     "-",
     "save-workspace-quick",
@@ -99,6 +99,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     },
     "preferences",
     "-",
+    "close-project",
     "remove-all",
   ],
   Edit: [

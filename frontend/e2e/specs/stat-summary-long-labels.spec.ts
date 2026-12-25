@@ -18,7 +18,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, restoreLastSession, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, restoreLastSession, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
 interface StatplotBody {
@@ -94,17 +94,21 @@ test("a grouped box plot's summary table stays open across a reload", async ({ p
 
   await gotoApp(page);
   // The launch shows the welcome screen (owner decision 2026-11-26); restoring
-  // the import's own autosave makes the workspace non-empty, so opening a file
-  // confirms with Replace, deterministically.
+  // the import's own autosave leaves work that is in no file, so Open asks first,
+  // deterministically.
   await restoreLastSession(page);
   await waitForDatasetCount(page, 1);
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(
-    page,
-    () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
-    savedPath!,
+  await untilProjectReplaced(page, () =>
+    chooseFiles(
+      page,
+      async () => {
+        await page.getByRole("menuitem", { name: "Open…", exact: true }).click();
+        await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
+      },
+      savedPath!,
+    ),
   );
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
   await waitForDatasetCount(page, 1);
   await expect(page.getByTestId("stat-summary-dock")).toBeVisible();
   expect(await showSummaryInStore(page)).toBe(true);

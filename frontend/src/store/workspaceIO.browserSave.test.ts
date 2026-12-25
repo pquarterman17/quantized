@@ -9,6 +9,7 @@ import { checkHandle, commitOpened, defaultSaveName, hasSaveHandle, resetBrowser
 import { saveBlob } from "../lib/download";
 import { useApp } from "./useApp";
 import { useToasts } from "./toasts";
+import { answerNameDialog } from "../test/nameDialog";
 
 vi.mock("../lib/download", () => ({ saveBlob: vi.fn() }));
 
@@ -485,10 +486,22 @@ describe("browser Save with no File System Access API (download fallback)", () =
     expect(vi.mocked(saveBlob).mock.calls[0][1]).toBe("Fe3O4_series.dwk");
   });
 
-  it("Ctrl+S downloads again each time (no handle to reuse)", async () => {
+  it("Ctrl+S downloads again each time (no handle to reuse), naming the project only the first time", async () => {
+    const asked = answerNameDialog("sweep 1");
     await useApp.getState().saveWorkspace();
     await useApp.getState().saveWorkspace();
     expect(saveBlob).toHaveBeenCalledTimes(2);
+    expect(asked).toEqual(["Save project"]);
+    expect(vi.mocked(saveBlob).mock.calls.map((c) => c[1])).toEqual(["sweep 1.dwk", "sweep 1.dwk"]);
+  });
+
+  it("cancelling the name writes nothing and leaves the project unsaved", async () => {
+    answerNameDialog(null);
+    useApp.setState({ projectDirty: true });
+    await useApp.getState().saveWorkspace();
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(useApp.getState().projectDirty).toBe(true);
+    expect(useApp.getState().browserFileName).toBeNull();
   });
 });
 

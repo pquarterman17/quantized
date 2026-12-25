@@ -63,6 +63,7 @@ let demoCounter = 0;
 const lazyHalf = () => import("./fileCommandsLazy");
 /** A command whose body is in the lazy half (runLazy reports a chunk that will not load). */
 const viaLazy = (label: string, act: (m: Awaited<ReturnType<typeof lazyHalf>>) => unknown) => () => void runLazy(label, lazyHalf).then(act, onLoadFailure);
+const endProject = (label: "new project" | "close project") => viaLazy("Loading…", (m) => m.closeProject(label));
 
 /** Build the File-group curated palette actions against the live store
  *  handle (`useApp.getState`) — store setters are stable, so callers build
@@ -74,14 +75,6 @@ export function buildFileCommands(s: StoreGet): Action[] {
       group: "File",
       label: "New workbook",
       run: () => void runLazy("Opening a new workbook…", () => import("../store/newWorkbook")).then((m) => m.newWorkbook(), onLoadFailure),
-    },
-    {
-      // Ctrl+N in the installed app: Delete all's confirm and undo under its own words.
-      id: "new-project",
-      group: "File",
-      label: "New project…",
-      run: viaLazy("Loading…", (m) => m.runNewProject(s)),
-      shortcut: "⌘N",
     },
     {
       id: "import",
@@ -194,6 +187,9 @@ export function buildFileCommands(s: StoreGet): Action[] {
       label: "Convert files…",
       run: () => import("./quickConvertCommand").then((m) => m.runQuickConvert()),
     },
+    // Ctrl+N in the installed app (lib/chords). Both ask Save / Don't save / Cancel when work is unsaved.
+    { id: "new-project", group: "File", label: "New project", shortcut: "⌘N", run: endProject("new project") },
+    { id: "close-project", group: "File", label: "Close project", run: endProject("close project") },
     {
       id: "open-workspace",
       group: "File",
@@ -205,7 +201,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // restore, which must never prompt). P3.4 slice 4: `replaceWorkspace`
       // stages every restored window except the active/linked ones behind a
       // placeholder until its drain turn, instead of mounting all at once.
-      run: openWorkspaceCommand(s, "open", (ws, native) => lazyHalf().then((m) => m.confirmReplaceWorkspace(s, ws, native))),
+      run: openWorkspaceCommand(s, "open", (ws, native, ok) => lazyHalf().then((m) => m.confirmReplaceWorkspace(s, ws, native, ok)), {}),
     },
     {
       id: "open-workspace-safe",
@@ -213,7 +209,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       label: "Open without window layout…",
       // Same replace-and-confirm flow as "open-workspace" above, via
       // replaceWorkspaceSafely (skipLayout: true).
-      run: openWorkspaceCommand(s, "open", (ws, native) => lazyHalf().then((m) => m.confirmReplaceWorkspaceSafely(s, ws, native))),
+      run: openWorkspaceCommand(s, "open", (ws, native, ok) => lazyHalf().then((m) => m.confirmReplaceWorkspaceSafely(s, ws, native, ok)), { skipsLayout: true }),
     },
     {
       id: "append-workspace",

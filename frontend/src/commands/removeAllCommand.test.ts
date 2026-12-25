@@ -6,9 +6,11 @@ import { useImportBatch } from "../store/importBatch";
 import { usePendingOps } from "../store/pendingOps";
 import { createInMemoryLockProvider, useProjectLock } from "../store/projectLock";
 import { useApp } from "../store/useApp";
+import { answer, openUnsavedCloseDialog } from "../test/saveQuestion";
 import { buildFileCommands } from "./fileCommands";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 
 /** Run the command, then let its lazy body (commands/fileCommandsLazy.ts)
  *  load (the "Loading Remove all…" busy op ends) and run up to its first
@@ -121,37 +123,40 @@ describe("File ▸ Remove all", () => {
   });
 });
 
-// Redesign 6.6: Ctrl+N / File ▸ New ▸ Project is the same confirmed, undoable clear under its own words.
+// Redesign 6.6 + 3.4: Ctrl+N and File ▸ New ▸ Project are one command, behind the project model's
+// Save / Don't save / Cancel question.
 describe("File ▸ New ▸ Project", () => {
   const run = async () => {
     buildFileCommands(useApp.getState).find((item) => item.id === "new-project")!.run();
     await vi.waitFor(() => expect(usePendingOps.getState().ops).toHaveLength(0));
+    await vi.dynamicImportSettled();
     await settle();
   };
   const one = { id: "d1", name: "data", data: { time: [], values: [], labels: [], units: [], metadata: {} } };
 
   beforeEach(() => {
-    vi.mocked(askConfirm).mockReset();
+    vi.mocked(openUnsavedCloseDialog).mockClear();
     useImportBatch.setState({ running: false });
     usePendingOps.setState({ ops: [] });
-    useApp.setState({ datasets: [one], history: [], future: [], currentProject: { name: "p.dwk", path: "/p.dwk" } });
+    useApp.setState({ datasets: [one], history: [], future: [], currentProject: { name: "p.dwk", path: "/p.dwk" }, projectDirty: true });
   });
 
-  it("asks first, and keeps everything when declined", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+  it("asks first, and keeps everything on Cancel", async () => {
+    vi.mocked(openUnsavedCloseDialog).mockReturnValueOnce(answer("cancel"));
     await run();
-    expect(vi.mocked(askConfirm).mock.calls[0][0]).toBe("Start a new project?");
-    expect(vi.mocked(askConfirm).mock.calls[0][1]).toContain("Changes you have not saved are lost");
+    expect(openUnsavedCloseDialog).toHaveBeenCalledOnce();
+    expect(vi.mocked(openUnsavedCloseDialog).mock.calls[0][0].name).toBe("p.dwk");
     expect(useApp.getState().datasets).toHaveLength(1);
+    expect(useApp.getState().currentProject).not.toBeNull();
   });
 
   it("empties the project, unbinds its file, and Undo brings both back", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
-    await run();
+    await run(); // the stand-in answers "Don't save"
     await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(0));
     // Save must not write the empty project over the old file.
     expect(useApp.getState().currentProject).toBeNull();
     useApp.getState().undo();
     expect(useApp.getState().datasets).toHaveLength(1);
+    await vi.waitFor(() => expect(useApp.getState().currentProject?.path).toBe("/p.dwk"));
   });
 });

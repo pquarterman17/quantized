@@ -60,6 +60,11 @@ export interface ProjectSlice {
   markProjectClean: (savedRevision?: number) => void;
 }
 
+/** Cheap pre-check for "could replacing the project lose work?" (rules: the
+ *  header of store/autosaveTrigger.ts). lib/saveGuard.ts has the exact answer. */
+export const maybeUnsaved = (s: Pick<AppState, "currentProject" | "browserFileName" | "projectDirty" | "datasets">): boolean =>
+  s.currentProject || s.browserFileName ? s.projectDirty : s.projectDirty || s.datasets.length > 0;
+
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 
 const changedSince = (s: AppState, savedRevision?: number): boolean =>
