@@ -70,7 +70,7 @@ SPECS: dict[str, Spec] = {}
 # (which imports the family modules that call define()), so importing it first
 # cannot re-enter a half-built registry; fit_models calls register_all() itself.
 _PENDING: list[tuple[str, str, Callable[..., FloatArray], list[str], list[float],
-                     list[float], list[float]]] = []
+                     list[float], list[float], tuple[int, ...], bool, tuple[int, ...], str]] = []
 # Every name declared through define(), in declaration order. Tests that pin
 # the pre-existing Origin library exclude these; the default model scan lists
 # them as "not in the default scan".
@@ -109,7 +109,7 @@ def define(
     ``lb/ub``   Origin's default bounds that are switched on (sparse by name).
     ``p0``      registry default start values (sparse by name; 1.0 otherwise).
     ``positive_x``  the guess uses only the x > 0 points.
-    ``note``    a convention a user must know, appended to the model's description.
+    ``note``    a convention a user must know, shown with the model (and in its docstring).
     ``guess``   a hand-written ``(x, y) -> params`` guess that replaces the generic
                 grid (equation-error linearisations of rational forms).
     ``start_ok``  ``(x, p) -> bool`` vetoing grid points the automatic start may not use
@@ -146,7 +146,8 @@ def define(
 
     fcn.__doc__ = f"Origin ``{name}``: parameters ({', '.join(names)})." + (
         f" {note}" if note else "")
-    _PENDING.append((name, category, fcn, list(names), start, list(lo), list(hi)))
+    _PENDING.append(
+        (name, category, fcn, list(names), start, list(lo), list(hi), (), True, (), note))
     SPECS[name] = Spec(name, category, names, fn, lin_names, kind_map, lo, hi, positive_x,
                        polish, guess, start_ok, _pairs(alt_kinds) if alt_kinds else None,
                        columns, fused)

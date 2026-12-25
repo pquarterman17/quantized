@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from scipy.integrate import quad
 
+from quantized.calc.fit_model_formulas import model_catalog
 from quantized.calc.fit_models import evaluate
 from quantized.calc.sans_form_factors import cylinder_intensity, sphere_intensity
 
@@ -58,3 +59,9 @@ def test_giddings_at_time_zero_is_its_limit() -> None:
 
 def test_pearson_vii_has_no_area_form_below_m_half() -> None:
     assert np.isnan(evaluate("PearsonVII", [0.0, 1.0], [0.0, 0.0, 1.0, 1.0, 0.3])).all()
+
+
+@pytest.mark.parametrize("name", ["Beta", "Weibull3"])
+def test_support_convention_reaches_the_model_catalog(name: str) -> None:
+    note = next(m["note"] for m in model_catalog() if m["name"] == name)
+    assert "baseline y0" in note
