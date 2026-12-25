@@ -128,8 +128,14 @@ describe("one order per graph", () => {
     step(() => app().setPlotTitle("t"));
     step(() => zoom([1, 2]));
     step(() => app().setCellValue("b", 0, 0, 99));
-    for (let i = seen.length - 2; i >= 0; i--) (undoLast(), expect(picture()).toEqual(seen[i]));
-    for (let i = 1; i < seen.length; i++) (redoLast(), expect(picture()).toEqual(seen[i]));
+    for (let i = seen.length - 2; i >= 0; i--) {
+      undoLast();
+      expect(picture()).toEqual(seen[i]);
+    }
+    for (let i = 1; i < seen.length; i++) {
+      redoLast();
+      expect(picture()).toEqual(seen[i]);
+    }
   });
 
   it("a restyling of the graph in front is undone past a newer zoom elsewhere, which keeps its ranges, right axis included", () => {
@@ -290,7 +296,7 @@ describe("exactness", () => {
 
   it("Next view keeps a range that an edit still in force had set, other edits made since or not", () => {
     zoom([1, 2], [3, 4], [5, 6]);
-    createPopupSession(app, "format axis").run(() => app().setXLim([5, 6]));
+    createPopupSession(app, "format axis").run(() => (app().setXScale("log"), app().setXLim([5, 6])));
     app().setY2Lim([20, 30]);
     app().backView();
     app().setPlotTitle("t");
@@ -306,6 +312,21 @@ describe("exactness", () => {
     undoLast();
     undoLast();
     expect([app().datasets[1].data.values[0][0], app().y2Lim]).toEqual([10, null]);
+  });
+
+  it("after Previous view, undoing an Axis popup range or a smart auto-scale still takes the limits back", () => {
+    createPopupSession(app, "format axis").run(() => (app().setXScale("log"), app().setXLim([5, 6]))); // Y stays on auto
+    zoom([5.2, 5.8], [1, 2]);
+    app().backView();
+    undoLast();
+    expect([app().xLim, app().yLim, app().history.length]).toEqual([null, null, 0]);
+    expect(app().xScale).toBe("linear");
+    zoom([1, 2]);
+    smartScale([[1, 10, 1000], [1, 2, 3]]);
+    zoom([10, 20]);
+    app().backView();
+    undoLast();
+    expect([app().xScale, app().xLim]).toEqual(["linear", [1, 2]]);
   });
 
   it("Previous view and Redo over a smart auto-scale return to its auto axes", () => {

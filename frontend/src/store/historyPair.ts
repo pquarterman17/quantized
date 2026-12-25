@@ -4,7 +4,7 @@
 
 import type { HistoryEntry, ViewHistoryEntry } from "./history";
 import type { PlotView, PlotWindow } from "../lib/plotview";
-import { endRun, stampOf, takesNav, viewPairing } from "./historyNav";
+import { endRun, markNavUndoable, stampOf, takesNav, viewPairing } from "./historyNav";
 import type { HistorySnapshot } from "./historySnapshot";
 import { useApp, type AppState } from "./useApp";
 import { editMade, madeAt, noteMade, noteRedone, noteUndone, same, showStored, stateAfter, stateBefore, wasUndoneFrom } from "./viewExact";
@@ -88,6 +88,17 @@ function withExtraY(w: PlotWindow, kept: ExtraY): PlotWindow {
   return same([view.y2Lim, view.y2Step, view.yAxes], [kept.y2Lim, kept.y2Step, kept.yAxes]) ? w : syncPlotWindow(w, { ...view, ...kept });
 }
 
+/** Previous view leaves the ranges as DRAWN, where the store before `step` may have held auto. An edit whose undo takes the
+ *  limits with it, but only while they are as it left them, is told what they will be instead. */
+function expectDrawn(s: AppState, step: ViewHistoryEntry): void {
+  const { before, live } = step;
+  const was = { ...s, ...stateBefore(step) };
+  for (const e of s.history) {
+    if (editMade(e) < (madeAt(step) ?? 0) && e.snapshot.focusedWindowId === step.win && takesNav(was, e.snapshot))
+      markNavUndoable(e.snapshot, { xLim: before.xLim, yLim: before.yLim, xStep: live.xStep, yStep: live.yStep });
+  }
+}
+
 viewPairing.current = {
   // The redo (or undo) counterpart of a paired entry stands for the same view step.
   mirror: (from, to) => {
@@ -130,6 +141,7 @@ viewPairing.current = {
     return { ...front, plotWindows };
   },
   walked: (s, step, next) => {
+    if (!next) expectDrawn(s, step);
     const back = next && wasUndoneFrom(step, s);
     (next ? noteRedone : noteUndone)(step, s);
     return back ? showStored(s, step, back) : {};

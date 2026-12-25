@@ -123,8 +123,14 @@ function unwind(seed: number): void {
     if (app().history.length + app().viewHistory.length === seen.length - 1) { i--; continue; }
     seen.push(picture());
   }
-  for (let i = 29; i >= 0; i--) (undoLast(), expect(picture(), `seed ${seed}, undo to ${i}`).toEqual(seen[i]));
-  for (let i = 1; i <= 30; i++) (redoLast(), expect(picture(), `seed ${seed}, redo to ${i}`).toEqual(seen[i]));
+  for (let i = 29; i >= 0; i--) {
+    undoLast();
+    expect(picture(), `seed ${seed}, undo to ${i}`).toEqual(seen[i]);
+  }
+  for (let i = 1; i <= 30; i++) {
+    redoLast();
+    expect(picture(), `seed ${seed}, redo to ${i}`).toEqual(seen[i]);
+  }
 }
 
 describe("undo and redo over random sequences", () => {
