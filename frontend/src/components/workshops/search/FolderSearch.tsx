@@ -11,6 +11,7 @@ import { hasDesktopShell, pickNativeDirectory } from "../../../lib/desktopBridge
 import { plural } from "../../../lib/plural";
 import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives/ButtonSelect";
+import { dialogStartFolder } from "../../../store/dialogStartFolder";
 
 const baseName = (p: string): string => p.split(/[\\/]/).pop() ?? p;
 
@@ -42,7 +43,7 @@ export default function FolderSearch({ query }: { query: string }) {
     await openRecentProject(baseName(path), path);
   };
   const browse = async () => {
-    const picked = await pickNativeDirectory(folder || undefined);
+    const picked = await pickNativeDirectory(await dialogStartFolder(folder));
     if (picked) setFolder(picked);
   };
   const ready = folder.trim() !== "" && query.trim() !== "" && !busy;

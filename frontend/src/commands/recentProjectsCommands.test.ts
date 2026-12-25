@@ -236,6 +236,28 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
     expect(useToasts.getState().toasts.some((t) => /not available right now/.test(t.msg))).toBe(true);
   });
 
+  it("a drive that is slow to answer: says it is checking after a second, then says offline", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let answer!: (state: "offline") => void;
+      let asked!: () => void;
+      const asking = new Promise<void>((resolve) => (asked = resolve));
+      vi.mocked(pathState).mockImplementation(() => (asked(), new Promise((resolve) => (answer = resolve))));
+      const opening = openRecentProject("run.dwk", "/mnt/share/run.dwk");
+      await asking;
+      vi.advanceTimersByTime(999);
+      expect(useApp.getState().status).not.toBe("Checking the drive…");
+      vi.advanceTimersByTime(1);
+      expect(useApp.getState().status).toBe("Checking the drive…");
+      answer("offline");
+      expect(await opening).toBe("failed");
+      expect(useApp.getState().status).toBe(""); // the toast says the rest
+      expect(useToasts.getState().toasts.at(-1)?.msg).toMatch(/not available right now/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("permission denied: says the file is present but unreadable — never 'not found', no read, no dialog", async () => {
     vi.mocked(pathState).mockResolvedValue("permission_denied");
     useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");

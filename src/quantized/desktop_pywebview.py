@@ -236,7 +236,9 @@ def attach_window(api: DesktopApi, window: Any) -> None:
 
 
 def detach(app: Any, api: DesktopApi) -> None:
-    """The window has gone: drop the bridge, then release its locks and consent."""
+    """The window has gone: drop the bridge, then release its locks and consent.
+    A project write still running is waited for: ending the process would cut
+    the save, and the person asked for it."""
     app.state.desktop_bridge = None
     app.state.shell_window_key = None
-    api._close_session()
+    api._close_session(write_wait=None)

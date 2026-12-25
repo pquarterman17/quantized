@@ -17496,6 +17496,19 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** OpenProjectBody */
+        OpenProjectBody: {
+            /**
+             * Append
+             * @default false
+             */
+            append?: boolean;
+            /**
+             * Directory
+             * @default
+             */
+            directory?: string;
+        };
         /** OpjItem */
         OpjItem: {
             /**
@@ -26936,7 +26949,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DirectoryBody"];
+                "application/json": components["schemas"]["OpenProjectBody"];
             };
         };
         responses: {
