@@ -214,6 +214,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
 - The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
 - The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
+- Rise/fall time no longer fails when a given reference level is reached but never passed.
 
 ## [0.61.0] - 2026-12-24
 
