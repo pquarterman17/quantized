@@ -285,6 +285,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Equation system solver:** a system whose equations or unknowns differ greatly in size (for example `1e-9*(a+b) = 3e-9` with `1e6*(a-b) = 1e6`) is no longer warned as dependent when it has one solution.
 - Export: the automatic place of a reference-line label keeps off the curves of every Y axis, not only its own, as on screen. (#2068)
 - Export: a region shade on the right axis lies under the left axis' curves too, as on screen. (#2068)
 - Detector map to reflectivity: saving a second curve no longer repeats a name in the Library; the new one is named by what differs (sample, map file or setting), or numbered. (#2068)

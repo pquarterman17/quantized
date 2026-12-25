@@ -14,6 +14,13 @@ A root-finder is local: another starting point can reach another root.
 When the Jacobian at the solution is rank deficient (central differences, SVD),
 the equations do not pin the point down (``x + y = 3`` with ``2x + 2y = 6``): the
 point is still reported, with a warning that the solution is not unique.
+The rank is judged after the rows and columns of the Jacobian are scaled to
+comparable size, so ``1e-9*(a+b) = 3e-9`` with ``1e6*(a-b) = 1e6`` is not
+dependent. The line: a smallest singular value of the scaled Jacobian at or
+below 1e-7 of the largest counts as dependent (for ``x + y``, ``x + (1+d)y``
+that is ``d`` up to about 4e-7). Derivatives that are only rounding, or that
+vanish at the point (a tangent or double root), count as 0; the unknown's size
+for the latter comes from the point and the starting value (1 if both are 0).
 A solver that stops where every derivative is zero (``x^2 + 1 = 0`` at ``x = 0``)
 says the Jacobian is singular there and that the system may have no real solution.
 
@@ -50,29 +57,99 @@ class SystemResult:
     warnings: list[str] = field(default_factory=list)
 
 
+def _derivative(
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    point: NDArray[np.float64],
+    k: int,
+) -> NDArray[np.float64]:
+    """Column ``k`` of the Jacobian, with rounding noise reported as 0.
+
+    A central difference is believed when a second, 2.7 times longer step agrees
+    with it to 1 %: rounding does not. Of three step lengths the one that agrees
+    best is used: one relative to the unknown (so its units do not matter), and
+    two longer ones for an unknown near zero or a derivative small beside the
+    equation's terms. NaN where no step gave a finite pair.
+    """
+    at = abs(float(point[k]))
+    column = np.zeros(point.size)
+    best = np.full(point.size, np.inf)
+    seen = np.zeros(point.size, dtype=bool)
+    for h in (1e-6 * at, 1e-6 * max(1.0, at), 1e-3 * max(1.0, at)):
+        if h == 0.0:
+            continue
+        pair = []
+        for step in (h, 2.7 * h):
+            up, down = point.copy(), point.copy()
+            up[k] += step
+            down[k] -= step
+            high, low = evaluate(up), evaluate(down)
+            finite = (np.abs(high) < BIG) & (np.abs(low) < BIG)
+            pair.append(np.where(finite, (high - low) / (up[k] - down[k]), np.nan))
+        near, far = pair
+        usable = np.isfinite(near) & np.isfinite(far)
+        peak = np.maximum(np.abs(near), np.abs(far))
+        off = np.where(
+            usable & (peak > 0), np.abs(near - far) / np.where(peak > 0, peak, 1), np.inf
+        )
+        take = (off <= 1e-2) & (off < best)
+        column = np.where(take, near, column)
+        best = np.where(take, off, best)
+        seen |= usable
+    return np.where(seen, column, np.nan)
+
+
+def _equilibrate(matrix: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Scale rows and columns so the non-zero entries are all as near 1 as they can be
+    (least squares on their logarithms, Curtis and Reid). The result is the same
+    whatever each row and column was multiplied by to begin with."""
+    n = matrix.shape[0]
+    i, j = np.nonzero(matrix)
+    terms = np.zeros((i.size, 2 * n))
+    terms[np.arange(i.size), i] = 1.0
+    terms[np.arange(i.size), n + j] = 1.0
+    size = np.log(np.abs(matrix[i, j]))
+    shift = np.linalg.lstsq(terms, -size, rcond=None)[0]
+    out = np.zeros_like(matrix)
+    out[i, j] = np.sign(matrix[i, j]) * np.exp(size + terms @ shift)
+    return out
+
+
 def _rank_warning(
-    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]], point: NDArray[np.float64]
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    point: NDArray[np.float64],
+    x0: NDArray[np.float64],
 ) -> str | None:
-    """Warn when the Jacobian at ``point`` has fewer independent rows than unknowns."""
+    """Warn when the Jacobian at ``point`` has fewer independent rows than unknowns.
+
+    The rank is judged after equilibration, so the size of an equation or of an
+    unknown does not count.
+    """
     n = point.size
-    jac = np.empty((n, n))
-    for k in range(n):
-        h = 1e-6 * max(1.0, abs(float(point[k])))
-        up, down = point.copy(), point.copy()
-        up[k] += h
-        down[k] -= h
-        jac[:, k] = (evaluate(up) - evaluate(down)) / (2 * h)
+    jac = np.column_stack([_derivative(evaluate, point, k) for k in range(n)])
     if not np.all(np.isfinite(jac)):
         return None
-    sv = np.linalg.svd(jac, compute_uv=False)
-    if sv[0] == 0.0:
+    if not np.any(jac):
         return (
             "the Jacobian is singular at the end point (every derivative is zero there), "
             "so the solver cannot step on from it; the system may have no real solution"
         )
-    if sv[-1] > 1e-7 * sv[0]:
+    if n == 1:
         return None
+    # Equilibration would magnify a derivative that is vanishing (a tangent or a
+    # double root): one that grows 100-fold when an unknown moves by 1e-4 of its
+    # size is counted as 0.
+    size = np.maximum(np.abs(point), np.abs(x0))
+    size = np.where(size == 0, 1.0, size)
+    flat = np.zeros((n, n), dtype=bool)
+    for m in range(n):
+        moved = point.copy()
+        moved[m] += 1e-4 * size[m]
+        near = np.column_stack([_derivative(evaluate, moved, k) for k in range(n)])
+        flat |= np.abs(near) > 100 * np.abs(jac)
+    sv = np.linalg.svd(_equilibrate(np.where(flat, 0.0, jac)), compute_uv=False)
     rank = int(np.sum(sv > 1e-7 * sv[0]))
+    if rank == n:
+        return None
     return (
         f"the equations are dependent at this point (Jacobian rank {rank} of {n}): "
         "the solution is not unique; other points satisfy them too"
@@ -203,7 +280,7 @@ def solve_system(
     ok = bool(res.success) and bool(np.all(np.isfinite(point))) and norm < BIG
     ok = ok and bool(np.all(np.abs(resid) <= tol))
     ok = ok and _settled(comp.evaluate, point, x0, resid)
-    warning = _rank_warning(comp.evaluate, point) if np.all(np.isfinite(point)) else None
+    warning = _rank_warning(comp.evaluate, point, x0) if np.all(np.isfinite(point)) else None
     return SystemResult(
         names,
         [float(v) for v in point],

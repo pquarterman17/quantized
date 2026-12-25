@@ -1,0 +1,89 @@
+"""The "dependent equations" warning of the system solver does not depend on units.
+
+Each system is written down with its analytic answer; only the sizes of the
+equations and of the unknowns differ between the cases.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from quantized.calc.math_system import solve_system
+
+SIZES = [1e-12, 1e-9, 1.0, 1e6, 1e12]
+
+
+def _dependent(warnings: list[str]) -> bool:
+    return any("dependent" in w or "singular" in w for w in warnings)
+
+
+@pytest.mark.parametrize("guess", [0.0, 1.0, 10.0])
+def test_equations_of_very_different_size_with_one_solution(guess: float) -> None:
+    r = solve_system(["1e-9*(a+b) = 3e-9", "1e6*(a-b) = 1e6"], {"a": guess, "b": guess})
+    assert r.point == pytest.approx([2.0, 1.0], abs=1e-6)
+    assert r.warnings == []
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_unknowns_of_very_different_size_with_one_solution(size: float) -> None:
+    # u = a/size: u + b = 3, u - b = 1
+    r = solve_system([f"{1 / size!r}*a + b = 3", f"{1 / size!r}*a - b = 1"], {"a": size, "b": 0.0})
+    assert r.point == pytest.approx([2 * size, 1.0], rel=1e-6, abs=0.0)
+    assert r.warnings == []
+
+
+def test_nonlinear_equations_in_a_tiny_unknown() -> None:
+    r = solve_system(["(1e12*a)^3 + b = 9", "(1e12*a)^3 - b = 7"], {"a": 1.5e-12, "b": 0.5})
+    assert r.point == pytest.approx([2e-12, 1.0], rel=1e-6, abs=0.0)
+    assert r.warnings == []
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_dependent_system_warns_at_every_size(size: float) -> None:
+    eqs = [f"{size!r}*(x + y) = {3 * size!r}", f"{2 * size!r}*x + {2 * size!r}*y = {6 * size!r}"]
+    r = solve_system(eqs, {"x": 1.0, "y": 1.0})
+    assert "rank 1 of 2" in r.warnings[0]
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_dependent_equations_of_different_size_and_unknown_warn(size: float) -> None:
+    u = f"{1 / size!r}*a"
+    r = solve_system([f"1e-9*({u} + b) = 3e-9", f"1e6*({u} + b) = 3e6"], {"a": size, "b": 1.0})
+    assert "rank 1 of 2" in r.warnings[0]
+
+
+@pytest.mark.parametrize("start", [0.0, 0.7, 1234.567])
+def test_an_unknown_that_cancels_out_is_dependent_not_rounding(start: float) -> None:
+    # y is in no equation once x + y - y is worked out; differencing leaves only rounding
+    r = solve_system(["x + y - y = 1", "2*x = 2"], {"x": 0.0, "y": start})
+    assert "rank 1 of 2" in r.warnings[0]
+
+
+@pytest.mark.parametrize("size", [1e-9, 1.0, 1e9])
+def test_an_inconsistent_system_is_not_solved_and_says_dependent(size: float) -> None:
+    r = solve_system([f"{size!r}*(x + y) = {size!r}", "x + y = 2"], {"x": 0.0, "y": 0.0})
+    assert not r.converged
+    assert "rank 1 of 2" in r.warnings[0]
+
+
+@pytest.mark.parametrize("size", [1e-9, 1.0, 1e9])
+def test_where_a_near_dependent_system_is_called_dependent(size: float) -> None:
+    # [[1, 1], [1, 1+d]] has smallest/largest singular value d/4: the line is 1e-7
+    def warnings(d: float) -> list[str]:
+        second = f"{size!r}*(x + {1 + d!r}*y) = {size * (2 + d)!r}"
+        return solve_system(["x + y = 2", second], {"x": 0.0, "y": 0.0}).warnings
+
+    assert _dependent(warnings(1e-8))
+    assert not _dependent(warnings(1e-5))
+
+
+@pytest.mark.parametrize(
+    "equations",
+    [["x^2 + y^2 = 4", "x = 2"], ["(x - y)^2 = 0", "x + y = 2"], ["x*y = 0", "x = y"]],
+)
+def test_a_root_where_the_derivatives_vanish_still_warns(equations: list[str]) -> None:
+    assert _dependent(solve_system(equations, {"x": 1.0, "y": 1.0}).warnings)
+
+
+def test_one_equation_with_a_double_root_has_no_warning() -> None:
+    assert solve_system(["(x - 1)^2 = 0"], {"x": 3.0}).warnings == []
