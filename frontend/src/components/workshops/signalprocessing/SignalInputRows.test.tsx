@@ -62,10 +62,10 @@ beforeEach(() => {
 describe("Signal Processing row option", () => {
   it("on: every row is sent, the line says so, the recipe has no row key", async () => {
     render(<SignalProcessingPanel />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
     fireEvent.click(checkbox());
     expect(checkbox()).toBeChecked();
-    const create = screen.getByRole("button", { name: "Create new worksheet" });
+    const create = screen.getByRole("button", { name: "Create worksheet" });
     await waitFor(() => expect(lastRequestRows()).toEqual([1, 2, 3, 4]));
     await waitFor(() => expect(create).toBeEnabled());
     const line = screen.getByLabelText("Analysis input");
@@ -79,7 +79,7 @@ describe("Signal Processing row option", () => {
   it("defaults to off: the single run uses the analysis view, the summary and note say so, and the recipe records it", async () => {
     render(<SignalProcessingPanel />);
     expect(checkbox()).not.toBeChecked();
-    const create = screen.getByRole("button", { name: "Create new worksheet" });
+    const create = screen.getByRole("button", { name: "Create worksheet" });
     await waitFor(() => expect(lastRequestRows()).toEqual([1, 3]));
     await waitFor(() => expect(create).toBeEnabled());
     const line = screen.getByLabelText("Analysis input");
@@ -92,7 +92,7 @@ describe("Signal Processing row option", () => {
 
   it("toggling changes the commit key: the old preview is dropped and a new one is required", async () => {
     render(<SignalProcessingPanel />);
-    const create = screen.getByRole("button", { name: "Create new worksheet" });
+    const create = screen.getByRole("button", { name: "Create worksheet" });
     await waitFor(() => expect(create).toBeEnabled());
     const gate: { release: (() => void) | null } = { release: null };
     correctionMock.mockImplementationOnce(({ dataset }: { dataset: Dataset["data"] }) =>
@@ -122,10 +122,10 @@ describe("Signal Processing row option", () => {
     useApp.setState({ datasets: [{ ...SHEET, excludedRows: [0, 1, 2, 3] }] });
     render(<SignalProcessingPanel />);
     expect(screen.getByRole("alert")).toHaveTextContent("No rows remain after excluded and filtered-out rows are left out.");
-    expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
     expect(correctionMock).not.toHaveBeenCalled();
     fireEvent.click(checkbox()); // the user can still ask for them
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
     expect(lastRequestRows()).toEqual([1, 2, 3, 4]);
   });
 });

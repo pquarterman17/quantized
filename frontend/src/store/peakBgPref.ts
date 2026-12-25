@@ -1,4 +1,4 @@
-// The Peaks workshop's "choose the background degree from the data" option for "Fit all together". ON by
+// The Peaks workshop's "choose the background degree from the data" option for "Fit peaks". ON by
 // default: a line cannot follow a scan with a falling low-angle background (La2NiO4), and the user rarely knows
 // the degree to ask for; the fit then SHOWS the degree it used ("background degree 4, chosen from the data").
 // Unticked, the degree typed in the box is used as typed and never changed. A device preference in

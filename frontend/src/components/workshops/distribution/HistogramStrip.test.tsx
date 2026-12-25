@@ -98,4 +98,9 @@ describe("HistogramStrip", () => {
     for (const tick of ["20", "40", "60"]) expect(within(x).getByText(tick)).toBeInTheDocument();
     expect(screen.getByText("Moment (emu)")).toBeInTheDocument();
   });
+
+  it("shows the server's note under the plot", () => {
+    render(<HistogramStrip hist={{ ...HIST, note: "10,000 used" }} fitCurve={null} brushedBins={null} onBrush={vi.fn()} />);
+    expect(screen.getByText("10,000 used")).toBeInTheDocument();
+  });
 });

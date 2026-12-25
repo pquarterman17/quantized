@@ -1,6 +1,7 @@
 import { CELL_GRAPHS_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
 import { stackLooks, transposeLooks } from "./looksReshape";
 import type { DataStruct } from "./types";
+import { X_AXIS_KEYS, xAxisOf, xFromColumn } from "./xAxisMeta";
 import { cellPair, complexChannels, complexLabel, stackComplex, stackRefusal, transposeComplex, transposeRefusal, unstackRefusal, wholeColumn, withImag } from "./complexReshape";
 import { joinKeyColumn, type JoinKey } from "./worksheetJoin";
 
@@ -22,9 +23,8 @@ function provenance(ds: DataStruct, operation: string): Record<string, unknown> 
   // therefore about the other three; join's datetime metadata is likewise not
   // stripped, which is pre-existing and out of scope here.
   //
-  // Every reshape REPLACES the X axis (transpose -> channel index;
-  // stack/unstack -> a different key column), so X-axis-identity metadata
-  // carried from the source is stale. Dropping `time_is_datetime` in
+  // The source's X description is dropped here: transpose's X is the channel
+  // index, and stack / unstack add back the axis their X really is. Dropping `time_is_datetime` in
   // particular stops the Inspector's date-format gate (TickFormat keys on it)
   // from re-opening on a provably-non-date axis — which would also feed the
   // date tick formatter out-of-range values. Fails closed: a reshaped datetime
@@ -57,12 +57,8 @@ function provenance(ds: DataStruct, operation: string): Record<string, unknown> 
   // the rows the map described, so none of them can carry it.
   const rest: Record<string, unknown> = { ...ds.metadata };
   for (const k of [
-    "time_is_datetime",
-    "time_timezone",
-    "time_is_clock", // the HH:MM:SS axis of a time-of-day X
+    ...X_AXIS_KEYS,
     "time_columns", // date / clock columns by LABEL: a reshape renames and reorders them
-    "x_column_name",
-    "x_column_unit",
     "x_category_labels", // an Origin text X's cells name the OLD axis's positions
     PREVIEW_SOURCE_ROWS,
     CELL_MERGES_KEY, // a merged block does not survive a reshape
@@ -141,6 +137,7 @@ export function stackWorksheet(ds: DataStruct, channels: readonly number[]): Dat
     units: ["", "mixed"],
     metadata: withImag({
       ...provenance(ds, "stack"),
+      ...xAxisOf(ds),
       ...stackLooks(ds.metadata, ds.time.length, selected),
       stack_source_channels: selected,
       origin_text_columns: { Source: sourceLabels },
@@ -223,7 +220,7 @@ export function unstackWorksheet(
       return complex ? complexLabel(name) : name;
     }),
     units: categoryOrder.map(() => valueColumn < 0 ? "" : (ds.units[valueColumn] ?? "")),
-    metadata: withImag({ ...provenance(ds, "unstack"), unstack_aggregate: aggregate }, imag),
+    metadata: withImag({ ...provenance(ds, "unstack"), ...xFromColumn(ds, keyColumn), unstack_aggregate: aggregate }, imag),
   };
 }
 

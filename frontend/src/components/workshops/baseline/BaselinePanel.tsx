@@ -6,6 +6,7 @@
 // "Apply −BG" subtracts through the corrections chokepoint (replayable step +
 // recalc DAG). Thin — logic lives in the hook.
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
@@ -101,8 +102,11 @@ function BaselinePanelBody() {
   const {
     active, method, params, baseline, busy, error, anchors, binding,
     setMethod, setParams, compute, subtract, subtractDisabledReason, clear, pickRegion, clearAnchors, applyAnchors,
-    applyToSelected, selectedCount, batchOutputIds, replacing, estimateStale, estimating, fromResult,
+    applyToSelected, selectedCount, batchOutputIds, replacing, estimateStale, estimating, fromResult, warning,
   } = useBaseline();
+
+  // The footer's verb: Estimate, then Subtract baseline (anchors need no estimate). A stale estimate is Estimate again.
+  const canSubtract = !!active && (method === "anchor" ? anchors.length >= 2 : !!baseline && !estimateStale);
 
   const close = () => {
     clear();
@@ -206,35 +210,15 @@ function BaselinePanelBody() {
         </>
       )}
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={!active || busy} disabledReason={!active ? "Select a dataset first." : busy && "Still working; wait for it to finish."} onClick={() => void compute()}>
-          {busy ? "Estimating…" : "Estimate"}
-        </Button>
-        {method === "anchor" ? (
-          <Button
-            size="sm"
-            disabled={!active || busy || anchors.length < 2}
-            onClick={() => void applyAnchors()}
-          >
-            Apply −BG
-          </Button>
-        ) : (
-          <Button size="sm" disabled={!baseline || subtractDisabledReason != null} title={subtractDisabledReason ?? undefined} onClick={() => void subtract()}>
-            {replacing ? `Subtract → replace “${replacing}”` : "Subtract → new worksheet"}
-          </Button>
-        )}
-      </div>
-
       {selectedCount >= 2 && (
         <Button
-          variant="primary"
           size="sm"
           disabled={busy || method === "anchor"}
           title={method === "anchor" ? "Anchors are placed on one spectrum; pick another method to batch" : "Same method and parameters on each selected dataset; one undo step"}
           onClick={() => void applyToSelected()}
           style={{ marginTop: 8, width: "100%" }}
         >
-          {`Apply to ${selectedCount} selected`}
+          {`Create for ${selectedCount} selected sheets`}
         </Button>
       )}
       <OverlayOutputsButton ids={batchOutputIds} />
@@ -249,15 +233,28 @@ function BaselinePanelBody() {
       <WorkbenchMessage error={error} />
       {baseline && !error && (
         <div style={{ marginTop: 10 }}>
+          {warning && (
+            <div className="qzk-ds-meta" role="status" style={{ marginBottom: 6, color: "var(--warn)" }}>
+              {warning}
+            </div>
+          )}
           <WorkbenchPreviewFrame stale={estimateStale} loading={estimating}>
             <div className="qzk-ds-meta" style={{ color: "var(--text-faint)", whiteSpace: "normal" }}>
               {method === "anchor"
-                ? "Baseline overlaid — Apply −BG subtracts it as a correction step."
-                : "Baseline overlaid — Subtract creates a new worksheet."}
+                ? "Baseline overlaid — Subtract baseline applies it as a correction step."
+                : "Baseline overlaid — Subtract baseline creates a new worksheet."}
             </div>
           </WorkbenchPreviewFrame>
         </div>
       )}
+      <ToolFooter
+        status={canSubtract && replacing ? `Replaces “${replacing}”.` : undefined}
+        primary={canSubtract
+          ? { label: "Subtract baseline", busy, busyLabel: "Subtracting…", run: () => void (method === "anchor" ? applyAnchors() : subtract()), disabledReason: method === "anchor" ? null : subtractDisabledReason }
+          : { label: "Estimate", busy, busyLabel: "Estimating…", run: () => void compute(), disabledReason: active ? null : "Select a dataset first." }}
+      >
+        {canSubtract && <Button size="sm" disabled={busy} onClick={() => void compute()}>Estimate</Button>}
+      </ToolFooter>
     </ToolWindow>
   );
 }

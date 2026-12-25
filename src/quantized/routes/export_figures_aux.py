@@ -34,6 +34,8 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    DrawnBins,
+    FigureInches,
     _attachment,
     _safe_name,
 )
@@ -308,10 +310,10 @@ class CornerFigureRequest(BaseModel):
     # siblings above, which always pass an explicit dpi (a documented,
     # separately-tracked gap; GAP_TIER3_PLAN open question 2 follow-ups).
     dpi: int | None = None
-    bins: str | int = "fd"
+    bins: DrawnBins = "fd"
     title: str = ""
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "corner"
 
 

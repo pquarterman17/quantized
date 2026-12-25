@@ -1,4 +1,4 @@
-// The Peak analyzer model fit's verdict on its own result, in the words "Fit all together" uses
+// The Peak analyzer model fit's verdict on its own result, in the words "Fit peaks" uses
 // (lib/peakFitReview): which peaks the fit moved off their seed, made implausibly wide, or pushed onto a limit.
 // "converged" alone says the optimiser stopped, not that every peak is still the peak that was found (La2NiO4: a
 // 0.3-wide peak at 53.6 deg ended 85 deg wide on its width limit and was reported "converged"). Pure.
@@ -46,7 +46,7 @@ export function modelFitReview(r: PeakModelFitResponse, seeds: readonly (FitSeed
     atLimit.set(k, (atLimit.get(k) ?? new Set()).add(kind));
   }
   const rows = base.rows.map((all, k) => {
-    // "overlaps a neighbour: try Fit all together" and a failed-to-converge line say nothing about THIS peak.
+    // "overlaps a neighbour: try Fit peaks" and a failed-to-converge line say nothing about THIS peak.
     const flags = all.filter((f) => f.kind !== "overlap" && f.kind !== "unconverged");
     const hit = [...(atLimit.get(k) ?? [])];
     return hit.length ? [...flags, { kind: "bound" as const, text: hit.map((h) => LIMIT_TEXT[h]).join(", and ") }] : flags;

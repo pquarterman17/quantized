@@ -35,7 +35,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import sparse
 
-from .processing import check_savgol_window
+from .processing import check_savgol_window, savgol_basis
 
 __all__ = [
     "compose",
@@ -68,50 +68,26 @@ def _convolution_operator(n: int, kernel: NDArray[np.float64]) -> Operator:
 
 
 def _savgol_operator(n: int, hwc: int, poly_ord: int) -> Operator:
-    """Mirror ``processing._savgol_column`` row for row, overwrites included.
+    """Mirror ``processing._savgol_column`` row for row (``n >= 2*hwc + 1``).
 
     Assembled as one COO triplet list: the interior band is ``w`` vectorised
     diagonals, and only the ``2 * hwc`` edge rows (a handful, whatever ``n``)
     are built one by one.
     """
-    t = np.arange(-hwc, hwc + 1, dtype=float)
-    vand = np.vander(t, poly_ord + 1, increasing=True)
-    kernel = np.linalg.solve(vand.T @ vand, vand.T)[0, :]
-    n_pts = min(2 * hwc + 1, n)
-    vand_local = np.vander(np.arange(n_pts, dtype=float), poly_ord + 1, increasing=True)
-    # lstsq's (minimum-norm) solution is the pseudoinverse applied to b.
-    pinv = np.linalg.pinv(vand_local)
-    # Edge rows, written in the SAME order as the source loop so a later write
-    # to the same row wins exactly as it does there (short columns overlap).
-    edges: dict[int, tuple[int, np.ndarray]] = {}
-    for i in range(1, hwc + 1):
-        left = np.vander([float(i - 1)], poly_ord + 1, increasing=True)[0] @ pinv
-        right_t = float(n_pts - 1 - (i - 1))
-        right = np.vander([right_t], poly_ord + 1, increasing=True)[0] @ pinv
-        edges[i - 1] = (0, left)
-        edges[n - i] = (n - n_pts, right)
-    rows: list[np.ndarray] = []
-    cols: list[np.ndarray] = []
-    data: list[np.ndarray] = []
-    if n > 2 * hwc:
-        # np.convolve(col, kernel[::-1], "same"): out[i] = sum_q col[i+q-h] k[q].
-        # Interior rows only -- every column index is in range there.
-        inner = np.arange(hwc, n - hwc)
-        for q, weight in enumerate(kernel):
-            rows.append(inner)
-            cols.append(inner + (q - hwc))
-            data.append(np.full(inner.size, weight))
-    else:
-        # Too short for the convolution: the source keeps the column as is
-        # (identity) wherever an edge fit does not overwrite it.
-        keep = np.array([r for r in range(n) if r not in edges], dtype=int)
-        rows.append(keep)
-        cols.append(keep)
-        data.append(np.ones(keep.size))
-    for row, (start, weights) in edges.items():
-        rows.append(np.full(weights.size, row))
-        cols.append(start + np.arange(weights.size))
-        data.append(np.asarray(weights, dtype=float))
+    w_len = 2 * hwc + 1
+    q = savgol_basis(hwc, poly_ord)
+    kernel = q @ q[hwc]
+    inner = np.arange(hwc, n - hwc)
+    rows: list[np.ndarray] = [inner] * w_len
+    cols: list[np.ndarray] = [inner + (k - hwc) for k in range(w_len)]
+    data: list[np.ndarray] = [np.full(inner.size, weight) for weight in kernel]
+    edges = [(i, 0, i) for i in range(hwc)] + [
+        (n - hwc + i, n - w_len, hwc + 1 + i) for i in range(hwc)
+    ]
+    for row, start, at in edges:
+        rows.append(np.full(w_len, row))
+        cols.append(start + np.arange(w_len))
+        data.append(np.asarray(q @ q[at], dtype=float))
     triplet = (np.concatenate(data), (np.concatenate(rows), np.concatenate(cols)))
     return sparse.csr_matrix(triplet, shape=(n, n))
 

@@ -60,10 +60,8 @@ describe("MathExtrasPanel", () => {
     render(<MathExtrasPanel />);
     for (const job of ["polygon-area", "trace", "root", "optimize", "system"]) {
       pickMode(job);
-      const footer = screen.getByTestId("math-extras-actions");
-      expect(footer.style.position).toBe("sticky");
-      expect(footer.style.bottom).toBe("0px");
-      expect(footer).toContainElement(screen.getByRole("button", { name: /Calculate|Apply/ }));
+      const footer = document.querySelector<HTMLElement>("[data-tool-footer]"); // sticky by toolFooter.css
+      expect(footer).toContainElement(screen.getByRole("button", { name: /Calculate|Create dataset/ }));
     }
   });
 
@@ -110,7 +108,7 @@ describe("MathExtrasPanel", () => {
   it("keeps a created worksheet's card while that output is active, not on an unrelated one", async () => {
     render(<MathExtrasPanel />);
     pickMode("trace");
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(4));
     expect(useApp.getState().activeId).toBe(useApp.getState().datasets[3]!.id);
     expect(await screen.findByRole("status", { name: "Result" })).toBeInTheDocument();
@@ -124,7 +122,7 @@ describe("MathExtrasPanel", () => {
     fireEvent.change(screen.getByLabelText("Output sizing"), { target: { value: "spacing" } });
     fireEvent.change(screen.getByLabelText("Spacing"), { target: { value: "0.5" } });
     fireEvent.change(screen.getByLabelText("Interpolation"), { target: { value: "pchip" } });
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(4));
     expect(api.traceInterp.mock.calls[0]![0]).toMatchObject({ spacing: 0.5, kind: "pchip", periodic: false, x_label: "X", y_label: "Y", x_unit: "mm" });
     expect(api.traceInterp.mock.calls[0]![0].n).toBeUndefined();
@@ -138,7 +136,7 @@ describe("MathExtrasPanel", () => {
     render(<MathExtrasPanel />);
     pickMode("bspline");
     fireEvent.change(screen.getByLabelText("Number of points"), { target: { value: "1" } });
-    click(/Apply/);
+    click(/Create dataset/);
     expect(await screen.findByRole("alert")).toHaveTextContent(/at least 2/);
     expect(api.bsplineResample).not.toHaveBeenCalled();
   });
@@ -146,10 +144,10 @@ describe("MathExtrasPanel", () => {
   it("interpolates scattered 2-D data onto typed points and reports points outside", async () => {
     render(<MathExtrasPanel />);
     pickMode("scatter");
-    click(/Apply/);
+    click(/Create dataset/);
     expect(await screen.findByRole("alert")).toHaveTextContent(/at least one point/);
     fireEvent.change(screen.getByLabelText("Query points"), { target: { value: "0.5 0.5\n2 2" } });
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(4));
     const body = api.scatterInterp.mock.calls[0]![0];
     expect(body.queries).toEqual([[0.5, 0.5], [2, 2]]);
@@ -173,11 +171,11 @@ describe("MathExtrasPanel", () => {
     render(<MathExtrasPanel />);
     pickMode("correlate");
     expect(screen.getByText(/Select a 2-D map as the first map/)).toBeInTheDocument();
-    click(/Apply/);
+    click(/Create dataset/);
     expect(await screen.findByRole("alert")).toHaveTextContent(/Select a 2-D map/);
     expect(api.correlateMaps).not.toHaveBeenCalled();
     await act(async () => useApp.setState({ activeId: "a" }));
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(4));
     expect(api.correlateMaps.mock.calls[0]![2]).toBe("error");
     expect(screen.getByRole("status")).toHaveTextContent("Offset X2");

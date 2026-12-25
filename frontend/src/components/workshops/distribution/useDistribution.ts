@@ -51,9 +51,8 @@ import {
   type HistBins,
   type Normality,
   colValues,
-  histogramRefusal,
+  histBins,
   normalityFallback,
-  numArr,
   useDistributionByLevels,
 } from "./useDistributionByLevels";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
@@ -270,11 +269,11 @@ export function useDistribution(): DistributionState {
       const note = norm ? null : await normalityFallback(finite);
       if (cancelled) return;
       setBusy(false);
-      setError(h.status === "fulfilled" ? null : histogramRefusal(h.reason, "too few finite values to bin"));
+      setError(h.status === "fulfilled" ? null : "too few finite values to bin");
       setLanded({
         finite,
         hist: h.status === "fulfilled"
-          ? { counts: numArr(h.value.counts), centers: numArr(h.value.centers), edges: numArr(h.value.edges) }
+          ? histBins(h.value)
           : null,
         desc: d.status === "fulfilled" ? d.value : null,
         norm,

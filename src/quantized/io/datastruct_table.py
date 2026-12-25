@@ -10,9 +10,9 @@ column:
   ``"x"``), unit ``x_column_unit``, a date column when
   ``metadata["time_is_datetime"]`` is true;
 * then every value channel, a categorical channel written as its level text;
-* then the Origin text columns (``metadata["origin_text_columns"]``, named by
-  ``origin_text_column_labels`` when the book has them), which is where the
-  worksheet itself places them for an Origin book.
+* then the text columns (``metadata["text_columns"]``, else
+  ``origin_text_columns`` named by ``origin_text_column_labels`` when the book
+  has them), which is where the worksheet itself places them for an Origin book.
 
 Rows are the longest of the numeric rows and the text columns; the shorter
 side is padded with blanks, as in the worksheet. Two Origin shapes differ:
@@ -47,8 +47,12 @@ TABLE_SUFFIXES: Mapping[str, str | None] = {".csv": ",", ".tsv": "\t", ".xlsx": 
 
 
 def _text_columns(ds: DataStruct) -> list[tuple[str, str, list[str]]]:
-    """``(name, unit, cells)`` for each Origin text column, in stored order."""
-    raw = ds.metadata.get("origin_text_columns")
+    """``(name, unit, cells)`` for each text column, in stored order:
+    ``text_columns`` (a CSV / Excel / SQLite import), else
+    ``origin_text_columns``, as every other reader takes them."""
+    raw = ds.metadata.get("text_columns")
+    if not isinstance(raw, Mapping):
+        raw = ds.metadata.get("origin_text_columns")
     if not isinstance(raw, Mapping):
         return []
     labels = ds.metadata.get("origin_text_column_labels")

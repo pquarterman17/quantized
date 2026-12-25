@@ -36,7 +36,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.statplots_fitdist import fit_distribution, fit_note
-from quantized.calc.statplots_log import rule_edges
+from quantized.calc.statplots_log import rule_cut_note, rule_edges
 
 __all__ = [
     "CAPTIONS",
@@ -123,7 +123,12 @@ def _fixed_edges(spec: FixedBins, pooled: NDArray[np.float64]) -> NDArray[np.flo
     ratio = (hi - lo) / spec.width
     if not math.isfinite(ratio) or ratio > 1e15:
         raise ValueError(f"a bin width of {spec.width:g} makes too many bins; at most {MAX_BINS}")
-    n = max(1, math.ceil(round(ratio, 9)))
+    ratio = round(ratio, 9)
+    n = max(1, math.ceil(ratio))
+    if n == ratio and n <= MAX_BINS:  # the width divides the range: the last edge IS the end
+        edges = lo + spec.width * np.arange(n + 1, dtype=float)
+        edges[-1] = hi
+        return edges
     if lo + n * spec.width < hi:
         n += 1
     if n > MAX_BINS:
@@ -232,7 +237,10 @@ def histogram_options(
         "edges": [float(e) for e in edges], "series": series, "n_bins": int(edges.size - 1),
         "n": sum(s["n"] for s in series), "bins": bins, "height": kind, "caption": CAPTIONS[kind],
         "outside": outside,
-        "note": outside_note(outside, [float(edges[0]), float(edges[-1])], fit is not None),
+        "note": " ".join(filter(None, (
+            None if spec else rule_cut_note(pooled, bins, log),
+            outside_note(outside, [float(edges[0]), float(edges[-1])], fit is not None),
+        ))) or None,
     }
     if fit is not None:
         v = binned[0]

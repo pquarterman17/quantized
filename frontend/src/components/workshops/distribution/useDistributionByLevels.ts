@@ -32,6 +32,16 @@ export interface HistBins {
   counts: number[];
   centers: number[];
   edges: number[];
+  /** The server's note: a bin rule that was cut to the drawn limit. */
+  note?: string;
+}
+
+/** The strip's data from a `/api/statplots/histogram` response. */
+export function histBins(r: CalcResult): HistBins {
+  return {
+    counts: numArr(r.counts), centers: numArr(r.centers), edges: numArr(r.edges),
+    ...(typeof r.note === "string" ? { note: r.note } : {}),
+  };
 }
 
 export interface Normality {
@@ -83,13 +93,6 @@ export const colValues = (data: DataStruct, index: number): number[] =>
  *  throwing, so one malformed field can't take down the whole panel. */
 export const numArr = (v: unknown): number[] =>
   Array.isArray(v) ? v.map((x) => Number(x)) : [];
-
-/** A histogram refusal that names its bin rule (one value far from the rest asks
- *  for too many bins) is shown as the server words it; any other is `fallback`. */
-export function histogramRefusal(reason: unknown, fallback: string): string {
-  const msg = reason instanceof Error ? reason.message : "";
-  return /bin rule/.test(msg) ? msg : fallback;
-}
 
 const isConstant = (values: readonly number[]): boolean => values.every((v) => v === values[0]);
 
@@ -172,7 +175,7 @@ export function useDistributionByLevels(
         ]);
         const levelHist =
           h.status === "fulfilled"
-            ? { counts: numArr(h.value.counts), centers: numArr(h.value.centers), edges: numArr(h.value.edges) }
+            ? histBins(h.value)
             : null;
         const levelNorm =
           s.status === "fulfilled" && Number.isFinite(Number(s.value.p))
@@ -185,7 +188,7 @@ export function useDistributionByLevels(
           desc: d.status === "fulfilled" ? d.value : null,
           norm: levelNorm,
           normNote: levelNorm ? null : await normalityFallback(vals),
-          error: h.status === "fulfilled" ? null : histogramRefusal(h.reason, `not enough data (n=${vals.length})`),
+          error: levelHist ? null : `not enough data (n=${vals.length})`,
         };
       }),
     )

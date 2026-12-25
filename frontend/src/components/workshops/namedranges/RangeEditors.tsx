@@ -24,7 +24,7 @@ export function RenameEditor({ range, onDone }: EditorProps) {
     else setError(result.reason);
   };
   return (
-    <div className="qzk-nr-editor">
+    <div className="qzk-nr-editor" data-enter="own">
       <input
         className="qz-input"
         aria-label={`New name for ${range.name}`}
@@ -75,7 +75,7 @@ export function RetargetEditor({ range, sheets, onDone }: RetargetProps) {
     setError(null);
   };
   return (
-    <div className="qzk-nr-editor">
+    <div className="qzk-nr-editor" data-enter="own">
       {sheets.length > 1 && (
         <select className="qz-select" aria-label="Worksheet" value={sheetId} onChange={edited(setSheetId)}>
           {sheets.map((d) => (

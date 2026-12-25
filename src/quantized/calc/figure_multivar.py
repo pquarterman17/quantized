@@ -19,11 +19,11 @@ from matplotlib.artist import setp
 from matplotlib.ticker import MaxNLocator
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.bin_rule_limit import rule_bin_count
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
-from quantized.calc.statplots_log import check_rule_bins
 
 __all__ = [
     "render_correlation_heatmap_figure",
@@ -128,10 +128,7 @@ def render_correlation_heatmap_figure(
 
 
 def _bin_edges(v: NDArray[np.float64], bins: str | int) -> NDArray[np.float64]:
-    # An "fd" rule over a far outlier asks for billions of edges before the cap below.
-    try:
-        check_rule_bins(v, bins)
-    except ValueError:
+    if rule_bin_count(v, bins) > 40:  # clamped below: clamp before numpy allocates
         bins = 40
     edges = np.asarray(np.histogram_bin_edges(v, bins=bins), dtype=float)
     n_bins = edges.size - 1

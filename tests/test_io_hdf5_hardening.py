@@ -4,6 +4,9 @@ MATLAB export layout is decided once per group, legacy NeXus keeps its axes."""
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import tracemalloc
 from pathlib import Path
 
@@ -232,3 +235,56 @@ def test_legacy_nexus_naming_no_axes_says_it_used_the_point_index(tmp_path: Path
     (ds,) = import_auto_sheets(p)
     assert ds.labels[:2] == ("column", "row")
     assert "point index is used" in " ".join(ds.metadata["notes"])
+
+
+_PROBE = """
+import sys
+from quantized.io.registry import import_auto
+try:
+    import_auto(sys.argv[1])
+except ValueError as exc:
+    print(exc)
+"""
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs a FIFO")
+@pytest.mark.parametrize("shape", ["direct", "soft_target", "path_through_link"])
+def test_an_external_links_target_is_never_opened(tmp_path: Path, shape: str) -> None:
+    """The target is a FIFO nothing writes to: opening it would block, so the
+    import runs in a child process with a timeout."""
+    fifo = tmp_path / "target.h5"
+    os.mkfifo(fifo)
+    out = tmp_path / "linked.nxs"
+    with h5py.File(out, "w") as f:
+        d = f.create_group("entry/data")
+        d.attrs["NX_class"] = "NXdata"
+        d.attrs["signal"] = "y"
+        if shape == "direct":
+            f["raw"] = h5py.ExternalLink(str(fifo), "/raw")
+            f.attrs["toolboxName"] = "quantized"
+        else:
+            f["elink"] = h5py.ExternalLink(str(fifo), "/grp")
+        if shape == "soft_target":
+            d["y"] = h5py.SoftLink("/elink/data")
+        elif shape == "path_through_link":
+            d.attrs["signal"] = "/elink/data"
+        else:
+            d["y"] = np.arange(3.0)
+    done = subprocess.run(
+        [sys.executable, "-c", _PROBE, str(out)],
+        capture_output=True, text=True, timeout=60, check=True,
+    )  # fmt: skip
+    assert "another file" in done.stdout
+
+
+def test_soft_links_inside_the_file_are_still_followed(tmp_path: Path) -> None:
+    p = tmp_path / "soft_ok.nxs"
+    with h5py.File(p, "w") as f:
+        f["detector/counts"] = np.arange(4.0)
+        f["alias"] = h5py.SoftLink("/detector")
+        d = f.create_group("entry/data")
+        d.attrs["NX_class"] = "NXdata"
+        d.attrs["signal"] = "y"
+        d["y"] = h5py.SoftLink("/alias/counts")
+    ds = import_auto(p)
+    assert ds.values[:, 0].tolist() == [0.0, 1.0, 2.0, 3.0]

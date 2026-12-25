@@ -259,6 +259,8 @@ export interface RegressionBand {
   ciHi: number[];
   alpha: number;
   interval: "confidence" | "prediction";
+  /** Why the limits are blank (a reduced-rank fit). */
+  warnings?: string[];
 }
 
 export function statsRegression(body: {

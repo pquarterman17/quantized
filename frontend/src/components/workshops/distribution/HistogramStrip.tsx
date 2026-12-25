@@ -151,6 +151,7 @@ export default function HistogramStrip({ hist, fitCurve, brushedBins, onBrush, x
         })}
       </div>
       <div style={{ ...axisText, textAlign: "center", marginLeft: HIST_GUTTER, marginTop: 2, whiteSpace: "normal" }}>{xTitle}</div>
+      {hist.note && <p className="qzk-ds-meta" style={{ margin: "2px 0 0", marginLeft: HIST_GUTTER }}>{hist.note}</p>}
     </div>
   );
 }
