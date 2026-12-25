@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from quantized.data_roots import allowed_data_roots, is_refused_network_path
 from quantized.desktop_consent import consented_path
+from quantized.desktop_project_open import note_imported
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.routes._datasetcache import cache_dataset
 from quantized.routes._errors import CALC_ERRORS_IO
@@ -251,6 +252,7 @@ def import_file(req: ImportRequest) -> Response:
         safe_path = granted
     if not os.path.isfile(safe_path):
         raise HTTPException(status_code=404, detail=f"file not found: {req.path}")
+    note_imported([safe_path])  # a file imported from is never saved over
     if req.live:
         return live_import_response(
             Path(safe_path), hold_partial=req.hold_partial, parse=_import_with_books

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import StatusBar from "./StatusBar";
+import { CHECKING_DRIVE, noteStatusPath } from "../../lib/statusLine";
 import { HEALTHY } from "../../lib/autosaveGenerations";
 import { autosaveErrorText } from "../../lib/autosaveSizeHint";
 import { useConnection } from "../../lib/lifecycle";
@@ -107,6 +108,19 @@ describe("StatusBar pending-op indicator (P3.4 slice 2)", () => {
       vi.advanceTimersByTime(16_000);
     });
     expect(screen.getByLabelText("Status message")).toHaveTextContent("load failed");
+  });
+
+  it("the drive note outlasts the fade, and a failure's tooltip carries the whole path", () => {
+    render(<StatusBar />);
+    act(() => useApp.getState().setStatus(CHECKING_DRIVE));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByLabelText("Status message")).toHaveTextContent(CHECKING_DRIVE);
+    const msg = "save failed — read-only file: run.dwk.";
+    noteStatusPath(msg, "//server/share/a/very/long/folder/run.dwk");
+    act(() => useApp.getState().setStatus(msg, "danger"));
+    expect(screen.getByLabelText("Status message")).toHaveAttribute("title", `${msg}\n//server/share/a/very/long/folder/run.dwk`);
   });
 
   it("the autosave-failing banner keeps precedence — still renders alongside a pending op", () => {

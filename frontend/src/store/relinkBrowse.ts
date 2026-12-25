@@ -6,6 +6,7 @@
 // `newRootConsented`, and the three revocation points).
 
 import { CANCELLED, pickRelinkDirectory, revokeRelinkDir } from "../lib/desktopBridge";
+import { dialogStartFolder } from "./dialogStartFolder";
 import { toast } from "./toasts";
 
 /** The slice of RelinkState `browseForNewRoot` reads and writes — kept as a
@@ -29,7 +30,7 @@ export async function browseForNewRoot(
   // Start the picker where the user already is — the typed new root if
   // any, else the old root — instead of the backend's cwd (review F6).
   const at = get();
-  const picked = await pickRelinkDirectory(at.newRoot.trim() || at.oldRoot.trim() || undefined);
+  const picked = await pickRelinkDirectory(await dialogStartFolder(at.newRoot.trim() || at.oldRoot.trim()));
   if (picked === null) return toast("no desktop bridge — type the folder path instead", "info");
   if (picked === CANCELLED) return; // session cancellation: no state change
   if (typeof picked !== "string") {

@@ -24,6 +24,7 @@ from pydantic import BaseModel
 
 from quantized.data_roots import is_refused_network_path
 from quantized.desktop_consent import consented_path
+from quantized.desktop_project_open import note_imported
 from quantized.io.origin_dates import convert_project
 from quantized.io.origin_project import (
     drop_empty_library_books,
@@ -98,6 +99,7 @@ def _resolve_book_path(raw_path: str) -> Path:
         safe_path = granted
     if not os.path.isfile(safe_path):
         raise HTTPException(status_code=404, detail=f"file not found: {raw_path}")
+    note_imported([safe_path])  # a file imported from is never saved over
     return Path(safe_path)
 
 

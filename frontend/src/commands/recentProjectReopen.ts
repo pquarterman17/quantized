@@ -6,12 +6,14 @@
 // lazy) imports it directly. See recentProjectsCommands.ts's header for the
 // missing-vs-offline rationale this implements.
 
+import { declineProjectRead } from "../lib/desktopLockBridge";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { CANCELLED, openProject, pathState, readProject, type OpenProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { rejectIfImportRunning } from "../lib/importRunningGuard";
+import { CHECKING_DRIVE, sayWhileSlow } from "../lib/slowStatus";
 import { replaceWorkspace } from "../lib/openWorkspaceReplace";
-import { askToLoseWork, mayReplace } from "../lib/saveGuard";
+import { askToLoseWork, mayReplace, type Ticket } from "../lib/saveGuard";
 import { currentViewport } from "../lib/currentViewport";
 import { workspaceCodec } from "../lib/workspaceCodecLazy";
 import { useRecentProjects } from "../store/recentProjects";
@@ -64,7 +66,8 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
   // Save / Don't save / Cancel comes before the dialogs and the read.
   const accepted = await askToLoseWork({ opening: true });
   if (!accepted) return "cancelled";
-  const state = await pathState(path);
+  // A network address that does not answer takes most of a minute: say so.
+  const state = await sayWhileSlow(pathState(path), CHECKING_DRIVE, useApp.getState);
   if (state === "offline") {
     toast(`${name}: the drive or share is not available right now — reconnect and try again`, "danger");
     return "failed";
@@ -94,7 +97,7 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     // "ok", or "unknown" (no bridge to ask — but this whole command only
     // exists because a bridge granted this path earlier, so a bridge that
     // vanished mid-session is the only way to land here with "unknown").
-    const read = await readProject(path);
+    const read = await sayWhileSlow(readProject(path), CHECKING_DRIVE, useApp.getState);
     if (read !== null) {
       result = read;
     } else {
@@ -103,7 +106,13 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     }
   }
   if (typeof result === "string") return result;
-  const opened = result;
+  const outcome = await applyRead(name, path, result, relocating, accepted);
+  if (outcome !== "applied") declineProjectRead(result.path);
+  return outcome;
+}
+
+/** Parse what was read, ask before replacing, and load it. */
+async function applyRead(name: string, path: string, opened: OpenProjectResult, relocating: boolean, accepted: Ticket): Promise<ReopenProjectOutcome> {
   let ws;
   try {
     // P1.7 PR 3: a Recent Projects reopen is a native read of a real file at

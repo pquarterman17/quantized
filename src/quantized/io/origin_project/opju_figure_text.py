@@ -131,6 +131,10 @@ class FigureText(NamedTuple):
     legend_note: bool = False
     # The layer's one Legend object stands wholly off the page (F-1461): Origin shows none.
     legend_off_page: bool = False
+    # A legend above its frame: the box centre's place along it, and the entries per line
+    # (``legend_place``).
+    legend_above: float | None = None
+    legend_columns: int = 1
 
 
 def _object_headers(b: bytes, start: int, end: int) -> list[tuple[int, str]]:

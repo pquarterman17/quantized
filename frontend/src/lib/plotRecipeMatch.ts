@@ -19,6 +19,7 @@
 //   applied at all (an intensity column plotted as error whiskers, or a
 //   completely unrelated technique's figure), not merely incomplete.
 
+import type { LegendXY } from "./legendHand";
 import type { ExtraYAxis } from "./multiYModel";
 import { inferErrorBindings, type ErrorBinding } from "./errorRoles";
 import type { LegendPos } from "./plotview";
@@ -88,7 +89,7 @@ export interface ResolvedRecipeVisual {
   refLines: RefLine[];
   showLegend: boolean;
   legendPos: LegendPos;
-  legendXY: [number, number] | null;
+  legendXY: LegendXY | null;
   legendFrameXY: [number, number] | null;
   legendSize: [number, number] | null;
   legendTitle: string | null;

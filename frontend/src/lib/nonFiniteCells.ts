@@ -88,6 +88,8 @@ export function encodeDataCell(v: number | null): WireCell {
  *  unrelated numeric configuration fields keep native JSON behavior. */
 export function encodePersistedCells(this: unknown, key: string, value: unknown): unknown {
   if (!Array.isArray(value)) return value;
+  // a legend above its frame, [align, -1]: saved with a third value, so an app that clamps the pair refuses it and takes a corner
+  if (key === "legendFrameXY" && value.length === 2 && (value[1] as number) <= -1) return [...(value as number[]), 1];
   const owner = this as Record<string, unknown>;
   const row = (cells: (number | null | undefined)[]) =>
     cells.map((cell) => (cell === null ? null : cell === undefined ? FILLER_CELL : encodeCell(cell)));

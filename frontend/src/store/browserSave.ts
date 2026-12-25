@@ -12,6 +12,7 @@ import {
   defaultSaveName,
   hasSaveHandle,
   noteDownloaded,
+  pickWarning,
   saveAsPicked,
   saveInPlace,
   type BrowserSave,
@@ -28,9 +29,12 @@ interface Report {
   clean: () => void;
 }
 
+/** A save that did not happen is read, not glanced at. */
+const SAVE_FAILURE_TTL_MS = 10_000;
+
 function say(io: Report, msg: string, kind: "ok" | "danger"): void {
   io.setStatus(msg);
-  toast(msg, kind);
+  toast(msg, kind, kind === "danger" ? { ttlMs: SAVE_FAILURE_TTL_MS } : undefined);
 }
 
 function report(r: BrowserSave, io: Report): boolean {
@@ -41,8 +45,12 @@ function report(r: BrowserSave, io: Report): boolean {
     say(io, io.saved(r.name) + tail, "ok");
     return true;
   }
+  if (r.kind === "refused") {
+    say(io, `save refused — ${r.reason}`, "danger");
+    return true;
+  }
   if (r.kind === "failed") {
-    say(io, `save failed — ${r.reason}; the previous file was not replaced`, "danger");
+    say(io, `save failed — ${r.reason}${r.picked ? "" : "; the previous file was not replaced"}`, "danger");
     return true;
   }
   return false;
@@ -56,7 +64,9 @@ export async function browserSaveAs(content: string, projectName: string | null,
   if (picking) return true; // a picker is already open: ignore the repeat
   picking = true;
   try {
-    const r = await saveAsPicked(content, projectName, docEpoch);
+    const warning = pickWarning();
+    if (warning) say(io, warning, "danger");
+    const r = await saveAsPicked(content, projectName, docEpoch, (why) => say(io, `save refused — ${why}`, "danger"));
     // A refused picker (the gesture expired while the workspace serialized) must
     // still save: fall through to the download rather than lose the save.
     return r.kind === "failed" && /user activation|gesture/i.test(r.reason) ? false : report(r, io);

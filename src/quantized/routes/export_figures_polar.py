@@ -68,11 +68,20 @@ class PolarLegendSpec(BaseModel):
         default="auto",
         description=(
             "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its "
-            "top left), "
-            "`custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle."
+            "top left; with `pin`, a dragged one: the pinned point), "
+            "`custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle "
+            "(with anchor = [align, -1]: above the frame)."
         ),
     )
     anchor: tuple[float, float] | None = Field(default=None)
+    point: tuple[float, float] | None = Field(
+        default=None, description="Dragged: the pinned point (`anchor` is then the top left)."
+    )
+    pin: tuple[int, int] | None = Field(default=None, description="Dragged: the pinned edges.")
+    columns: int | None = Field(default=None, description="Dragged: the columns on screen.")
+    width: float | None = Field(
+        default=None, description="Dragged, names wrapped: the box's width, a share of the frame's."
+    )
     title: str | None = Field(default=None, description="A bold heading above the rows.")
 
 

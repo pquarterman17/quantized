@@ -37,6 +37,8 @@
 // eager bundle.
 
 // Slice 40: Remove all records its undo toast right after clearAll, so the bodies must be in first.
+import { declineProjectRead } from "../lib/desktopLockBridge";
+import { readFileNames } from "../lib/readFileNames";
 import "../store/moreActionsReady";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { exportActive, type StoreGet } from "../lib/exportActive";
@@ -288,17 +290,30 @@ export async function runClearAutosave(s: StoreGet): Promise<void> {
 type Native = Parameters<typeof replaceWorkspace>[2];
 
 /** "Open…" once the file has parsed: replace, asking first when `accepted` (the
- *  answer given before the picker) no longer describes the project. */
+ *  answer given before the picker) no longer describes the project. A read that
+ *  is not loaded after all is handed back to the bridge. */
 export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
-  if (await mayReplace({ opening: true }, accepted)) replaceWorkspace(s, ws, native);
+  let loaded = false;
+  try {
+    loaded = (await mayReplace({ opening: true }, accepted)) && replaceWorkspace(s, ws, native);
+  } finally {
+    if (!loaded) declineProjectRead(native?.path);
+  }
 }
 
 /** "Open without layout…": the same flow through replaceWorkspaceSafely. */
 export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
-  if (await mayReplace({ opening: true }, accepted)) replaceWorkspaceSafely(s, ws, native);
+  let loaded = false;
+  try {
+    loaded = (await mayReplace({ opening: true, skipsLayout: true }, accepted)) && replaceWorkspaceSafely(s, ws, native);
+  } finally {
+    if (!loaded) declineProjectRead(native?.path);
+  }
 }
 
 /** "Append workspace (.dwk)…": merge, and record the Recent Projects entry at the merge. */
 export async function appendLoadedWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (await s().appendWorkspace(ws)) recordNativeOpen(native);
+  if (!(await s().appendWorkspace(ws))) return;
+  if (ws.fileName) readFileNames.add(ws.fileName.toLowerCase()); // read as data: never saved over
+  recordNativeOpen(native);
 }

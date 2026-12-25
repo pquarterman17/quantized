@@ -9,7 +9,7 @@ import type { AxisGrid } from "../../lib/axisFormat";
 import { axisCaption, axisFrac, axisLineShown, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
 import { cssVar, fmt, type Rect } from "./statRender";
 import { xTitleDy, yTitleX } from "./statTextLayout";
-import { noteTitleBox, noteYTitle } from "./pageTitleBoxes";
+import { noteTitleBox, noteYTitle } from "../../lib/pageTitleBoxes";
 import { fitTitleScaled } from "./titleFit";
 import { neighbourRightOf, noteFrame, slotYTitleX } from "./statYTitleSlot";
 import { noteDrawnText, textWidth } from "./statTitleHit";

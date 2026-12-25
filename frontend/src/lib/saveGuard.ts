@@ -11,6 +11,7 @@
 // and asks again if the project changed while the picker or the read was open.
 
 import { askConfirm } from "../store/confirmDialog";
+import { waitingSave } from "../store/saveOnce";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { flushAutosaveNow } from "../useWorkspaceAutosave";
@@ -56,7 +57,8 @@ async function save(): Promise<boolean> {
 export async function askToLoseWork(options: GuardOptions = {}, accepted?: Ticket): Promise<Ticket | null> {
   const now = ticket();
   if (accepted && accepted.revision === now.revision && accepted.doc === now.doc) return accepted;
-  if (options.opening && !workflowPrefsSlot.load().confirmReplaceWorkspace) return now;
+  // A Save still waiting is unsaved work whatever the preference says.
+  if (options.opening && !workflowPrefsSlot.load().confirmReplaceWorkspace && waitingSave(now.doc) === null) return now;
   if (!hasUnsavedWork()) return now;
   const s = useApp.getState();
   const name = s.currentProject?.name ?? s.browserFileName;
@@ -66,7 +68,7 @@ export async function askToLoseWork(options: GuardOptions = {}, accepted?: Ticke
   const message = `${unsaved}${options.skipsLayout ? skipLayoutNote(s.layoutMode === "windows") : ""}`;
   // Lazy like lib/closeGuard.ts. A dialog that will not load rejects: nothing is replaced.
   const { openUnsavedCloseDialog } = await import("../components/overlays/UnsavedCloseDialog");
-  const choice = await openUnsavedCloseDialog(name, message).choice;
+  const choice = await openUnsavedCloseDialog({ unsaved: true, name, jobs: [], message }).choice;
   if (choice === "cancel" || (choice === "save" && !(await save()))) return null;
   // A slow save outlives the click that answered; the picker needs a fresh one.
   if (choice === "save" && options.picker && navigator.userActivation?.isActive === false) {

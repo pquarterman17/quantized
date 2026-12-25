@@ -18,7 +18,9 @@ export function unboundLockRefusal(
 
 /** Why a quick save is read-only. `unlocked` with the path still bound means OUR
  *  lock was released or lost (not that someone else holds the project). */
-export function readOnlySaveReason(status: string): string {
+export function readOnlySaveReason(status: string, notKnownYet = false): string {
+  // The placeholder a project carries until its lock is taken names nobody.
+  if (notKnownYet && status === "held-by-other-live") return "read-only for a moment — this project is still being opened for editing; save again shortly";
   if (status === "held-by-other-stale") return "read-only — another (unresponsive) instance has this project open; use Take Over Editing";
   return status === "unlocked"
     ? "read-only — this project's lock was lost; reopen the project, or use Save As to keep your work"

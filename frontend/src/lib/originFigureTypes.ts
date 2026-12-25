@@ -276,6 +276,10 @@ export interface OriginFigure {
   legend_unlisted?: number[];
   /** The plots (0-based, as `legend_labels` counts them) in the order the layer's one legend text lists them (F-872); absent: plot order. `originLegendState` turns it into the legend's row order. */
   legend_order?: number[];
+  /** Set when Origin draws the legend ABOVE the frame: how it aligns on the frame (0 left, 0.5 centre, 1 right). */
+  legend_above?: number;
+  /** The legend entries on one line of Origin's legend text, when more than one. */
+  legend_columns?: number;
   /** The layer's legend boxes told apart (F-750): each box's plots (0-based, as `legend_labels` counts them) and its top-left in data coordinates, the first box first. Absent: one merged legend. */
   legend_boxes?: { plots: number[]; pos: { x: number; y: number } }[];
   /** The Legend object's own TITLE — its non-swatch header line(s) (decode

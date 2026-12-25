@@ -31,7 +31,7 @@ export function legendBoxMenu(ctx: LegendBoxMenuContext): ContextMenuItem[] {
     },
     { label: "Hide legend", run: ctx.hide },
     // decode #52: a clean read-only block (Origin apply) vs the full interactive legend.
-    { label: "Static (Origin) legend", checked: ctx.legendStatic, run: () => ctx.setLegendStatic(!ctx.legendStatic) },
+    { label: "Leave out hidden curves", title: "As Origin draws a legend: a hidden curve gets no row, and rows cannot be clicked or dragged", checked: ctx.legendStatic, run: () => ctx.setLegendStatic(!ctx.legendStatic) },
     ...(ctx.format ? ([{ separator: true }, { label: "Format legend…", run: ctx.format }] as ContextMenuItem[]) : []),
   ];
 }

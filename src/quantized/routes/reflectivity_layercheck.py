@@ -126,7 +126,7 @@ def check_job_route(req: LayerCheckRequest) -> dict[str, Any]:
             raise JobCancelled(str(exc)) from exc
 
     try:
-        return {"job_id": jobs.submit(run, interactive=True)}
+        return {"job_id": jobs.submit(run, interactive=True, label="Layer check")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
 
@@ -152,6 +152,6 @@ def rank_job_route(req: RankRequest) -> dict[str, Any]:
             raise JobCancelled(str(exc)) from exc
 
     try:
-        return {"job_id": jobs.submit(run, interactive=True)}
+        return {"job_id": jobs.submit(run, interactive=True, label="Fit ranking")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc

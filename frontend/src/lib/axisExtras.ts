@@ -292,6 +292,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): RawPixelPlugin
             ctx.textAlign = at.align;
             ctx.textBaseline = at.baseline;
             ctx.fillText(divideLabel(fmt.divide), at.x, at.y);
+            Object.assign(axis, { _qzDivided: true }); // (lib/plotWords: a legend stands clear of it)
           }
         }
         ctx.restore();

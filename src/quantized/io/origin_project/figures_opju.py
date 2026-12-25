@@ -135,6 +135,7 @@ from quantized.io.origin_project.annotation_marks import _AUTO_TITLE
 from quantized.io.origin_project.figure_geometry import opju_layer_frame
 from quantized.io.origin_project.figure_layers import _log_heuristic
 from quantized.io.origin_project.figure_text import _LEGEND_RE, _texts_in
+from quantized.io.origin_project.legend_place import place_fields
 from quantized.io.origin_project.opj_layer_hidden import opju_layer_hidden
 from quantized.io.origin_project.opju_axis_real_form import (
     _TAG_SEARCH_SPAN,
@@ -453,6 +454,7 @@ def extract_figures_opju(
                 "legend_title": routed.legend_title if routed else "",
                 # Legend box top-left in data coords, or None (never guessed).
                 "legend_pos": routed.legend_pos if routed else None,
+                **(place_fields(routed) if routed else {}),
                 **_text_pt(b, p, text_end, window_end),
                 # Panel geometry (page units); page size resolves after the
                 # loop once every frame of the page is known.
