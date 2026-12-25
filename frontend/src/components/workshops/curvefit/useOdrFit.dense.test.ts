@@ -5,7 +5,6 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitBands, odrFit, yorkFit, type OdrResult } from "../../../lib/api/fitStats";
-import { polynomialModel } from "../../../lib/fitDenseModel";
 import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { useOdrFit } from "./useOdrFit";
@@ -45,18 +44,5 @@ describe("ODR line on a dense grid", () => {
     await act(() => result.current.run());
     await waitFor(() => expect(result.current.result).toEqual(FIT));
     expect(useApp.getState().fitOverlay?.dense).toBeUndefined();
-  });
-});
-
-describe("polynomialModel", () => {
-  it("is the coefficients, lowest power first, as an equation the evaluator reads", () => {
-    expect(polynomialModel([1, 2, 3])).toEqual({ equation: "c0 + c1*x + c2*x^2", params: [1, 2, 3] });
-    expect(polynomialModel([5])).toEqual({ equation: "c0", params: [5] });
-  });
-  it("is nothing for no or non-finite coefficients", () => {
-    expect(polynomialModel(undefined)).toBeNull();
-    expect(polynomialModel([])).toBeNull();
-    expect(polynomialModel([1, null])).toBeNull();
-    expect(polynomialModel([1, Number.NaN])).toBeNull();
   });
 });

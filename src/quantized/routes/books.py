@@ -22,6 +22,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
+from quantized.data_roots import is_refused_network_path
 from quantized.desktop_consent import consented_path
 from quantized.desktop_project_open import note_imported
 from quantized.io.origin_dates import convert_project
@@ -77,6 +78,11 @@ def _resolve_book_path(raw_path: str) -> Path:
     project imported from outside the roots could not load its other books.
     As there, the path opened is the recorded one, not the request's string.
     """
+    if is_refused_network_path(raw_path):  # lexical, before realpath touches it
+        raise HTTPException(
+            status_code=403,
+            detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
+        )
     try:
         resolved = os.path.realpath(raw_path)
     except (OSError, ValueError, ArithmeticError) as exc:

@@ -17,6 +17,7 @@ from quantized.io.origin_project.curve_style_fill_between import fill_between_un
 from quantized.io.origin_project.graph_preview import PreviewDiagnostic
 from quantized.io.origin_project.integrity import ContainerIntegrity
 from quantized.io.origin_project.opju_curve_token_x import HIDDEN_IN_ORIGIN
+from quantized.io.origin_project.opju_second_axis import _coincide
 
 __all__ = [
     "assess_origin_figures",
@@ -198,6 +199,9 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.append("positioned_annotations")
     if fig.get("region_shades"):
         recovered.append("region_shades")
+    # opju_ref_lines (F-1560); "layer": lines of a layer the plot cannot carry (_lines_not_carried)
+    if fig.get("ref_lines") and "layer" not in fig.get("ref_lines_not_drawn", ()):
+        recovered.append("reference_lines")
     if fig.get("drawn_shapes"):  # opju_drawn_shapes: lines, arrows, rectangles, ellipses
         recovered.append("drawn_objects")
     if fig.get("frame") and fig.get("page"):
@@ -223,6 +227,56 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         if any(isinstance(c, dict) and any(c.get(k) for k in _ERROR_FIELDS) for c in curves):
             recovered.append("error_bars")  # opju_error_bars: plot -> its curve's bars
     return recovered
+
+
+# the plot types a layer of one of which opens on the Stat Stage (lib/originFigureSelection)
+_STAT_KINDS = frozenset(
+    {"histogram", "box", "violin", "half_violin", "strip", "paired", "ridgeline",
+     "marginal", "qq", "pareto"}  # fmt: skip
+)
+
+
+def _statistics_layer(fig: dict[str, Any]) -> bool:
+    """Whether the app draws this layer's plot itself (the Stat Stage or a statistics panel), so
+    a reference line across it is not drawn (a line on the frame's edge is the plot's own frame)."""
+    if fig.get("stat_layer") or fig.get("bar_categories"):
+        return True
+    curves = fig.get("curves") or []
+    kinds = {c.get("plotType") for c in curves if isinstance(c, dict)}
+    if len(kinds) != 1:
+        return False
+    kind = kinds.pop()
+    return kind in _STAT_KINDS or (kind == "column" and bool(fig.get("bar_layout")))
+
+
+def _lines_not_carried(figures: list[dict[str, Any]]) -> set[int]:
+    """The indices of the layers whose reference lines the app does not draw: statistics layers,
+    X and Y exchanged,
+    the upper layer of a top-X pair (``lib/originOverlayFigure.ts``), or a third or higher Y axis
+    (``lib/originMultiYLayers.ts``). The apply names the same layers when the page is opened."""
+    pages: dict[str, list[int]] = {}
+    for i, fig in enumerate(figures):
+        pages.setdefault(str(fig.get("name")), []).append(i)
+    out: set[int] = set()
+    for family in pages.values():
+        family.sort(key=lambda i: figures[i].get("layer") or 1)
+        host = figures[family[0]]
+        for place, i in enumerate(family):
+            fig = figures[i]
+            if not fig.get("ref_lines"):
+                continue
+            a, b = host.get("frame"), fig.get("frame")
+            stacked = bool(place and a and b and _coincide(a, b))
+            same_x, same_y = (
+                all(host.get(f"{ax}_{end}") == fig.get(f"{ax}_{end}") for end in ("from", "to"))
+                for ax in ("x", "y")
+            )
+            top_x = len(family) == 2 and same_y and not same_x
+            third_y = place >= 2 and not same_y and "y" not in fig.get("tick_labels_hidden", ())
+            across = _statistics_layer(fig) and any("edge" not in ln for ln in fig["ref_lines"])
+            if across or fig.get("axes_exchanged") or (stacked and (top_x or third_y)):
+                out.add(i)
+    return out
 
 
 def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
@@ -284,6 +338,8 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         "drawn_shapes_refused",  # opju_drawn_shapes: an object the app cannot draw as Origin does
         "box_whisker_rule_differs",  # opju_stat_box_settings: a box range / style the stage lacks
         "box_quantile_not_read",  # opju_stat_box_settings: linear quartiles, Origin's rule unread
+        "legend_unmatched",  # opju_plot_numbers: captions not read, curves keep column names
+        "ref_lines_not_drawn",  # opju_ref_lines: a formula line, a filled band, an unread table
     ):
         if fig.get(note):  # drawn with quantized's own bins / box marks (`opju_stat_plots`)
             omissions.append(note)
@@ -309,6 +365,7 @@ def assess_origin_figures(
     filtered: list[FilteredFigure] = []
     project_omissions: set[str] = set()
     sources = _normalized_sources(source_names)
+    uncarried = _lines_not_carried(figures)
     for index, fig in enumerate(figures):
         reason = _filter_reason(fig, sources)
         if reason is not None:
@@ -322,6 +379,9 @@ def assess_origin_figures(
                 }
             )
             continue
+        if index in uncarried:
+            said = {*fig.get("ref_lines_not_drawn", ()), "layer"}
+            fig = {**fig, "ref_lines_not_drawn": sorted(said)}
         fidelity = _figure_fidelity(fig)
         project_omissions.update(fidelity["omissions"])
         actionable.append({**fig, "fidelity": fidelity})

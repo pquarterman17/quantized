@@ -13,6 +13,7 @@ import { resolveDrawColor } from "./contrastColor";
 import { seriesColor } from "./seriesStyleCycle";
 import { floatIsLow, floatLowColumn, shown, stackBase, stackedAreaPaths, stackedBelow, stackSignedOf } from "./uplotStack";
 import type { SeriesColors } from "./uplotSeries";
+import { orientPaths } from "./uplotOrient";
 
 type Col = readonly (number | null | undefined)[];
 type Scale = "linear" | "log" | "reciprocal";
@@ -26,6 +27,17 @@ function slotPx(u: uPlot, xs: ArrayLike<number | null | undefined>, i0: number, 
   let gap = Infinity;
   for (let k = 1; k < px.length; k++) if (px[k] > px[k - 1]) gap = Math.min(gap, px[k] - px[k - 1]);
   return gap;
+}
+
+/** The slot of a side-by-side group: the shortest gap, or ONE X unit where the bars stand at a single X (a lone X has no gap): the export
+ *  draws that (`calc.figure_bar_kinds.bar_slot`, `slot or 1.0`) and so does Origin (F-1803). Not finite on an axis that cannot place X + 1. */
+export function sideSlotPx(u: uPlot, xs: ArrayLike<number | null | undefined>, slot: number): number {
+  if (Number.isFinite(slot)) return slot;
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i];
+    if (fin(x)) return Math.abs(u.valToPos(x + 1, "x", true) - u.valToPos(x, "x", true)) || NaN;
+  }
+  return NaN;
 }
 
 /** Bars of a 100 % stack (`share`: `all` and `below` are stacked columns), bars side by side in their slot (`side`), or plain bars on the
@@ -51,8 +63,9 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
     const under = shown(u, opts.share?.below ?? opts.below ?? []);
     const live = sharing ? { all: shown(u, opts.share!.all), below: under } : null;
     const place = opts.side && sideGroup(opts.side.styles, opts.side.members, opts.side.members.filter((j) => u.series[j + 1]?.show !== false), sidx - 1); // null: alone, a plain bar
-    const g = place && Number.isFinite(slot) ? sideGeometry(place.count, place.index, place.gap, place.share) : null;
-    const width = g ? g.width * slot : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
+    const span = place ? sideSlotPx(u, xs, slot) : slot;
+    const g = place && Number.isFinite(span) ? sideGeometry(place.count, place.index, place.gap, place.share) : null;
+    const width = g ? g.width * span : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
     const path = new Path2D();
     const drawn: DrawnBar[] = [];
     const boxes: number[][] = [];
@@ -79,7 +92,7 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
         from = under.length ? stackBase(u.data as never, under, i, opts.signed ? y : undefined) : 0;
         to = from + y;
       }
-      const at = u.valToPos(x, "x", true) + (g ? (turned ? -g.offset : g.offset) * slot : 0); // a turned plot: X runs UP the pixels, so the first bar stands lowest, as in Origin and the export
+      const at = u.valToPos(x, "x", true) + (g ? (turned ? -g.offset : g.offset) * span : 0); // a turned plot: X runs UP the pixels, so the first bar stands lowest, as in Origin and the export
       const [a, b] = [u.valToPos(from, scale, true), u.valToPos(to, scale, true)];
       const [lo, len] = [Math.min(a, b), Math.abs(a - b)];
       const rect = turned ? [lo, at - width / 2, len, width] : [at - width / 2, lo, width, len];
@@ -93,9 +106,13 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
   };
 
 /** A 100 % stacked area: the line at the share's top, the fill between the two shares; a row with no share breaks both. */
-const areaShare = (all: number[], below: number[]): uPlot.Series.PathBuilder => (u, sidx, i0, i1) => {
+const areaShare = (all: number[], below: number[]): uPlot.Series.PathBuilder => {
+  const shares = orientPaths(areaShareUpright(all, below)); // written upright; mirrored onto a turned plot
+  const stacked = stackedAreaPaths(below); // the log fallback mirrors itself
+  return (u, sidx, i0, i1) => (isLog(u, u.series[sidx].scale ?? "y") ? stacked : shares)(u, sidx, i0, i1);
+};
+const areaShareUpright = (all: number[], below: number[]): uPlot.Series.PathBuilder => (u, sidx, i0, i1) => {
   const scale = u.series[sidx].scale ?? "y";
-  if (isLog(u, scale)) return stackedAreaPaths(below)(u, sidx, i0, i1);
   const [every, under] = [shown(u, all), shown(u, below)]; // a curve hidden from the legend leaves the stack and the share
   const stroke = new Path2D();
   const fill = new Path2D();
@@ -160,7 +177,7 @@ export function applyKinds(
         // its whiskers sit on its own bar, not on the slot's centre (`uplotErrorDraw.sideShift`)
         (def as { qzSideShift?: (u: uPlot) => number }).qzSideShift = (u) => {
           const place = sideGroup(styles, members, members.filter((j) => u.series[j + 1]?.show !== false), i);
-          const slot = place ? slotPx(u, u.data[0], 0, u.data[0].length - 1) : NaN;
+          const slot = place ? sideSlotPx(u, u.data[0], slotPx(u, u.data[0], 0, u.data[0].length - 1)) : NaN;
           return place && Number.isFinite(slot) ? sideGeometry(place.count, place.index, place.gap, place.share).offset * slot : 0;
         };
       }

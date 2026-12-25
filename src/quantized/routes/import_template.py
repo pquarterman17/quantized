@@ -26,7 +26,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from quantized.data_roots import allowed_data_prefixes
+from quantized.data_roots import allowed_data_prefixes, is_refused_network_path
 from quantized.io.origin_project.templates import read_origin_template
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._uploadstream import UploadTooLargeError, stream_to_path
@@ -44,6 +44,11 @@ def import_template(path: str) -> dict[str, Any]:
     ``QZ_DATA_ROOTS``) before any filesystem access -- the same guard
     ``routes/parsers.py``'s ``/import`` uses.
     """
+    if is_refused_network_path(path):  # lexical, before realpath touches it
+        raise HTTPException(
+            status_code=403,
+            detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
+        )
     try:
         resolved = os.path.realpath(path)
     except (OSError, ValueError, ArithmeticError) as exc:

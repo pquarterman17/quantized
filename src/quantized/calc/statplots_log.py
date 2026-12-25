@@ -21,6 +21,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.bin_rule_limit import DRAWN_MAX_BINS, limit_bins, rule_bin_count
+
 __all__ = [
     "LOG_SCALES",
     "dropped_note",
@@ -30,6 +32,7 @@ __all__ = [
     "positive",
     "positive_groups",
     "qq_to_values",
+    "rule_cut_note",
     "rule_edges",
 ]
 
@@ -113,7 +116,8 @@ def log_edges(pooled: NDArray[np.float64], bins: str | int) -> NDArray[np.float6
     back at the values. One distinct value gets the unit-wide bin of the rule, in ln space."""
     ln = np.log(pooled)
     one = [float(ln[0]) - 0.5, float(ln[0]) + 0.5] if np.unique(ln).size == 1 else None
-    return np.asarray(np.exp(np.histogram_bin_edges(ln, bins=one if one else bins)), dtype=float)
+    edges = np.histogram_bin_edges(ln, bins=one or limit_bins(ln, bins))
+    return np.asarray(np.exp(edges), dtype=float)
 
 
 def rule_edges(
@@ -123,7 +127,22 @@ def rule_edges(
     distinct value (linear); on a log axis the rule runs on ln(value) (:func:`log_edges`)."""
     if log:
         return log_edges(pooled, bins)
-    return np.asarray(np.histogram_bin_edges(pooled, bins=one if one else bins), dtype=float)
+    edges = np.histogram_bin_edges(pooled, bins=one or limit_bins(pooled, bins))
+    return np.asarray(edges, dtype=float)
+
+
+def rule_cut_note(pooled: NDArray[np.float64], bins: str | int, log: bool) -> str | None:
+    """The sentence for a named rule that asked for more than ``DRAWN_MAX_BINS`` bins over
+    ``pooled`` and was cut to that many (``None`` when it was not)."""
+    if not isinstance(bins, str) or pooled.size < 2:
+        return None
+    count = rule_bin_count(np.log(pooled) if log else pooled, bins)
+    if count <= DRAWN_MAX_BINS:
+        return None
+    return (
+        f"The {bins} rule gives {count:,.0f} bins; {DRAWN_MAX_BINS:,} used, "
+        "so one far value may be hiding detail."
+    )
 
 
 def qq_to_values(res: dict[str, Any]) -> dict[str, Any]:

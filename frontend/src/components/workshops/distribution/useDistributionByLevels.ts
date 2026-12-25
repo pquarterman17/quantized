@@ -32,6 +32,16 @@ export interface HistBins {
   counts: number[];
   centers: number[];
   edges: number[];
+  /** The server's note: a bin rule that was cut to the drawn limit. */
+  note?: string;
+}
+
+/** The strip's data from a `/api/statplots/histogram` response. */
+export function histBins(r: CalcResult): HistBins {
+  return {
+    counts: numArr(r.counts), centers: numArr(r.centers), edges: numArr(r.edges),
+    ...(typeof r.note === "string" ? { note: r.note } : {}),
+  };
 }
 
 export interface Normality {
@@ -165,7 +175,7 @@ export function useDistributionByLevels(
         ]);
         const levelHist =
           h.status === "fulfilled"
-            ? { counts: numArr(h.value.counts), centers: numArr(h.value.centers), edges: numArr(h.value.edges) }
+            ? histBins(h.value)
             : null;
         const levelNorm =
           s.status === "fulfilled" && Number.isFinite(Number(s.value.p))

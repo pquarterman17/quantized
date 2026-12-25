@@ -52,6 +52,7 @@ __all__ = [
     "FUNCTION_NAMES",
     "MULTI_ARG_FUNCTIONS",
     "EquationSyntaxError",
+    "MAX_EQUATION_CHARS",
     "parse_tokens",
 ]
 
@@ -83,6 +84,9 @@ _LHS = re.compile(r"^\s*(y|f\(x\))\s*=\s*")
 
 Token = dict[str, Any]
 
+
+#: Longest equation accepted, far above any hand-written or library model.
+MAX_EQUATION_CHARS = 2000
 
 def _ascii(text: str) -> str:
     return text.encode("ascii", "backslashreplace").decode("ascii")
@@ -394,12 +398,18 @@ def _check_arity(rpn: list[Token], whole: tuple[int, int]) -> None:
 
 def parse_tokens(
     eqn_str: str,
+    max_chars: int = MAX_EQUATION_CHARS,
 ) -> tuple[list[Token], list[Token], list[str], dict[str, tuple[int, int]]]:
     """``(tokens, rpn, param_names, param_spans)`` for ``eqn_str``.
 
     ``param_spans`` maps each parameter to its FIRST occurrence. Raises
     ``EquationSyntaxError`` (a ValueError) with a span on any syntax error.
     """
+    if len(eqn_str) > max_chars:
+        raise EquationSyntaxError(
+            f"equation is too long ({len(eqn_str)} characters; the limit is {max_chars})",
+            max_chars, len(eqn_str),
+        )
     stripped = eqn_str.strip()
     lead = len(eqn_str) - len(eqn_str.lstrip())
     m = _LHS.match(stripped)
