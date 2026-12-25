@@ -49,7 +49,9 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 5.5 Library | in review (branch `claude/reviewed-gui-library-rows`): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
 | 6.1 Palette | in review (PR #2039) |
 | 6.2 Curve fit model picker | in review (PR #2039) |
-| 6.3 to 6.7 | not started |
+| 6.3 | not started |
+| 6.4 Import surfaces | in review (branch `claude/redesign-import-surfaces`): sticky footer and picker-first for Import with options, paste preview, one import-problems card. Left: the preview cannot change delimiter, decimal or header itself (With options… does); desktop path imports offer no Try as text |
+| 6.5 to 6.7 | not started |
 
 ## Design decision
 
@@ -718,3 +720,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 6.4** (branch `claude/redesign-import-surfaces`): Import with options opens the file picker
+  first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
+  Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
+  can still dock); the card is not modal; Cancel stays in the footer.
