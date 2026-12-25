@@ -20,7 +20,7 @@ On macOS the modifier is **⌘**; on Windows and Linux read it as **Ctrl**. **�
 | ⌘⇧C | Copy as… |
 | ⌘S | Save project (in place once a file is chosen) |
 | ⌘⇧S | Save project as... |
-| ⌘N | New project (desktop app only; browsers reserve it). Asks first |
+| ⌘N | New project (desktop app only; browsers reserve it). With unsaved work it asks Save, Don't save or Cancel first |
 | ⌘J | Copy the figure to the clipboard |
 | F2 | Rename the active dataset |
 | ⌘Z / ⌘⇧Z / ⌘Y | Undo / redo / redo (Windows and Origin chord) |
