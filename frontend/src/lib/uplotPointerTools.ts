@@ -23,6 +23,9 @@ import { shown, stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
 import { ownerDoc } from "./ownDocument";
 
+/** Above this many rows the region statistics are computed on release only. */
+export const LIVE_STATS_MAX_ROWS = 20_000;
+
 /**
  * Drag-to-pan: every scale follows the pointer by its pixel delta
  * (`setScalesPx`), so a log axis pans by decades and never reaches zero.
@@ -206,14 +209,22 @@ export function statsPlugin(
           const rect = over.getBoundingClientRect();
           const x0 = pointerVal(u, rect, e, "x");
           band = { x0, x1: x0 };
-          recompute(u);
+          // The statistics read every row (a loop and a sort per curve): too
+          // slow for each mouse move on a long record, so there they are
+          // computed once, on release, and the drag only moves the band.
+          const live = (u.data[0]?.length ?? 0) <= LIVE_STATS_MAX_ROWS;
+          if (live) recompute(u);
+          else onStats(null);
           u.redraw();
           const onMove = (ev: MouseEvent) => {
             band = { x0, x1: pointerVal(u, rect, ev, "x") };
-            recompute(u);
-            u.redraw();
+            if (live) {
+              recompute(u);
+              u.redraw();
+            } else u.redraw(false); // keep the series paths
           };
           const onUp = () => {
+            if (!live) recompute(u);
             ownerDoc(u.over).removeEventListener("mousemove", onMove);
             ownerDoc(u.over).removeEventListener("mouseup", onUp);
             setActiveGestureCancel(null);
