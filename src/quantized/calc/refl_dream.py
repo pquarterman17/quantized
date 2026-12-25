@@ -412,15 +412,19 @@ def sample_reflectivity(
                     or swap_notes(params, v_best, stack)[0])
     warnings.extend(moment_factor_sign_notes(params, v_best))
 
-    r_best = target.residuals(np.asarray(best_x, dtype=float))
-    warnings.extend(equivalent_notes(params, np.asarray(best_x, dtype=float), r_best,
-                                     target.residuals))
-    sizes = [int(m.sum()) for m in masks]
-    per_channel = [
-        (str(c.get("label") or c.get("spin") or f"channel {n + 1}"), float(np.sum(part ** 2)), size)
-        for n, (c, part, size) in enumerate(zip(
-            channels, np.split(r_best, np.cumsum(sizes)[:-1]), sizes, strict=True))
-    ]
+    per_channel: list[tuple[str, float, int]] = []
+    # None when no draw had a finite chi-squared.
+    if np.isfinite(np.asarray(best_x, dtype=float)).all():
+        r_best = target.residuals(np.asarray(best_x, dtype=float))
+        warnings.extend(equivalent_notes(params, np.asarray(best_x, dtype=float), r_best,
+                                         target.residuals))
+        sizes = [int(m.sum()) for m in masks]
+        parts = np.split(r_best, np.cumsum(sizes)[:-1])
+        per_channel = [
+            (str(c.get("label") or c.get("spin") or f"channel {n + 1}"),
+             float(np.sum(part ** 2)), size)
+            for n, (c, part, size) in enumerate(zip(channels, parts, sizes, strict=True))
+        ]
     best_chi2 = -2.0 * float(best_logp)
     off = misfit(best_chi2, n_points, n_free, per_channel) or stray(
         -2.0 * np.asarray(logp_all, dtype=float)[keep].ravel(), best_chi2, n_points, n_free)

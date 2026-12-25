@@ -436,3 +436,14 @@ def test_a_bad_channel_does_not_raise_its_own_limit() -> None:
     assert off is not None
     off = misfit(5 * 12.0 + 200.0, 205, 2, [("a", 60.0, 5), ("b", 200.0, 200)])
     assert off is not None and off["channel"] == "a"
+
+
+def test_a_run_without_one_finite_chi_squared_still_returns() -> None:
+    """Error bars so small that chi-squared overflows: nothing to judge, and no exception."""
+    chans = [{**c, "dr": [1e-160 * d for d in c["dr"]]} for c in _data(180.0)]
+    for model in (_model(180.0, 0.0), _model(180.0)):
+        next(x for x in model if x["name"] == "L1.thickness").update(vary=True)
+        with np.errstate(over="ignore"):
+            out = _run(model, chans, 1, samples=200, burn=2)
+        assert out["map_chi2"] is None and out["misfit"] is None
+        assert out["convergence"]["converged"] is False
