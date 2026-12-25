@@ -19,6 +19,7 @@ import {
   applyRecoverAutosave,
 } from "./applyRecoveryChoice";
 
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("./desktopBridge", async (orig) => ({
   ...(await orig<typeof import("./desktopBridge")>()),

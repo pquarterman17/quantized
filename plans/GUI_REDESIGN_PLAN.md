@@ -32,7 +32,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 3.1 Vocabulary pass 2 | merged (PR #2067) |
 | 3.2 Menu tree | merged (PR #2067) |
 | 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
-| 3.4 Project model | not started as a step; PR #2067 renamed the document to "project" and regrouped File |
+| 3.4 Project model | in this pull request: New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
 | 3.5 Delete model | merged (PR #2044) |
 | 3.6 Export | not started as a step; PR #2067 made one Export data group |
 | 4.1 Action bar | merged (PR #2052) |
@@ -43,13 +43,13 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 4.6 Top bar merge | not started |
 | 5.1 Axis drag and wheel | merged (PR #2046) |
 | 5.2 Legend and title | merged (PR #2046) |
-| 5.3 Mini-bars and live Format | in this pull request: popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
+| 5.3 Mini-bars and live Format | merged (PR #2091): popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
 | 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
 | 5.5 Library | merged (PRs #2082, #2090): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | not started |
-| 6.4 Import surfaces | in this pull request. Left: the problems card cannot be moved and has no shortcut |
+| 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | not started |
 | 6.6 Shortcuts, Help, Preferences | not started |
 | 6.7 Icons | not started |
@@ -740,3 +740,13 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
   Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
   can still dock); the card is not modal; Cancel stays in the footer.
+- 2026-12-25 **Step 3.4** (reviewed independently before its pull request): project model. What counts as an
+  edit is written in `store/autosaveTrigger.ts`; unsaved means a named project with edits, or an unnamed one
+  holding anything (`lib/saveGuard.ts`). The Preferences switch "Confirm before replacing the project" still
+  turns the question off for opens, never for New or Close. The autosave and recovery storage is unchanged, so the
+  limits of BUG-051 are as before.
+  Review: the question is shared with the
+  window-close guard (`UnsavedCloseDialog`), a Save still waiting always asks, and the eager bundle fits its
+  budget again. Known limits: bringing back recovered work from the status bar still asks "Replace the current
+  project?"; the restore notice floats over the top of the stage until dismissed; in a browser tab, undoing an
+  Open keeps the opened file's name in the title bar (older than this step).
