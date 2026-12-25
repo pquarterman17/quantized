@@ -19,7 +19,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 import quantized.desktop_bridge as bridge_mod
-import quantized.desktop_bridge_exit as exit_mod
 import quantized.desktop_pywebview as desktop_pywebview
 from quantized import cli
 from quantized import desktop_window_process as dwp
@@ -52,8 +51,10 @@ class _Waiting(type(threading.Condition())):  # type: ignore[misc]
     def __init__(self) -> None:
         super().__init__()
         self.waiting = threading.Event()
+        self.limits: list[float | None] = []
 
     def wait_for(self, predicate: Any, timeout: float | None = None) -> bool:
+        self.limits.append(timeout)
         if not predicate():
             self.waiting.set()
         return bool(super().wait_for(predicate, timeout))
@@ -68,8 +69,6 @@ def test_a_closed_window_waits_for_the_running_save_however_long(
     token = api.project_lock_acquire(path)["record"]["token"]
     condition = _Waiting()
     monkeypatch.setattr(api, "_writes", condition)
-    # The installed shell's limit must not be the one used here.
-    monkeypatch.setattr(exit_mod, "_WRITE_WAIT_S", 0.0)
     in_write, finish = threading.Event(), threading.Event()
     real_replace = bridge_mod.atomic_replace_file
 
@@ -88,6 +87,7 @@ def test_a_closed_window_waits_for_the_running_save_however_long(
     closer = threading.Thread(target=desktop_pywebview.detach, args=(MagicMock(), api))
     closer.start()
     assert condition.waiting.wait(WAIT)
+    assert condition.limits == [None]  # not the installed shell's few seconds
     assert closer.is_alive()
     finish.set()
     closer.join(WAIT)

@@ -733,3 +733,18 @@ def test_dev_link_is_gated_on_the_api_proving_the_token() -> None:
         server_launch._open_dev_ui(MagicMock(), "url", 9001)
         assert ready.call_args.kwargs["api_ready"]() is False
     proves.assert_called_once_with("127.0.0.1", 9001, TOKEN)
+
+
+def test_cancelled_requests_are_quieted_only_once_the_window_has_closed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """While the window is open a cancelled request is not normal."""
+    webview = _own_server(monkeypatch, tmp_path)
+    order: list[str] = []
+    webview.start.side_effect = lambda **_: order.append("window")
+    monkeypatch.setattr(
+        server_launch.desktop_window_process, "quiet_cancelled", lambda: order.append("quiet")
+    )
+    with patch("uvicorn.Server"):
+        server_launch._run_desktop("127.0.0.1", 8000)
+    assert order == ["window", "quiet"]
