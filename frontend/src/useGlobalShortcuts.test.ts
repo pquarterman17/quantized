@@ -165,7 +165,7 @@ describe("useGlobalShortcuts — Delete does not steal a consumed keystroke", ()
   it("removes the selected dataset when nothing else handled the key", async () => {
     withDataset();
     renderHook(() => useGlobalShortcuts());
-    fireEvent.keyDown(window, { key: "Delete" });
+    fireEvent.keyDown(libraryRow(), { key: "Delete" });
     await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(0)); // the resolver is a lazy chunk
   });
 
@@ -181,13 +181,32 @@ describe("useGlobalShortcuts — Delete does not steal a consumed keystroke", ()
     expect(useApp.getState().datasets).toHaveLength(1);
   });
 
+  // UX-022: the key removes datasets only from the Library.
+  it("removes nothing from the page body, and says why", async () => {
+    withDataset();
+    renderHook(() => useGlobalShortcuts());
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.keyDown(document.body, { key: "Delete" });
+    await vi.waitFor(() => expect(useApp.getState().status).toMatch(/nothing was removed/));
+    expect(useApp.getState().datasets).toHaveLength(1);
+  });
+
+  /** A focused Library row, where Delete does act (so the cases below prove something). */
+  const libraryRow = () => {
+    document.querySelector(".qzk-library")?.remove();
+    document.body.insertAdjacentHTML("beforeend", '<div class="qzk-library"><div tabindex="0">row</div></div>');
+    const row = document.querySelector<HTMLElement>(".qzk-library > div")!;
+    row.focus();
+    return row;
+  };
+
   /** Dispatch Delete from an element whose own handler consumes it — the real
    *  shape of the bug: the keystroke arrives at this window listener already
    *  `defaultPrevented`, because `preventDefault()` never stops propagation.
    *  (`defaultPrevented` is read-only, so it cannot be faked via event init.) */
   const consumedKeyDown = (key: string) => {
     const inner = document.createElement("div");
-    document.body.appendChild(inner);
+    libraryRow().parentElement!.appendChild(inner);
     const consume = (e: KeyboardEvent) => {
       if (e.key === key) e.preventDefault();
     };

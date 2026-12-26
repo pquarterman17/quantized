@@ -77,10 +77,14 @@ describe("decor cards: Delete on a focused remove button", () => {
     expect(fireEvent.keyDown(remove, { key: "Backspace" })).toBe(false);
     expect(useApp.getState().datasets).toHaveLength(1);
     expect(count()).toBe(1);
-    // Control: the same key from <body> does remove it, so the listener is live.
+    // Control: the same key from a Library row does remove it, so the listener is live.
     // The key loads its resolver on demand (lib/deleteSelection), so the removal lands a tick later.
-    fireEvent.keyDown(document.body, { key: "Delete" });
+    document.body.insertAdjacentHTML("beforeend", '<div class="qzk-library" tabindex="-1"></div>');
+    const library = document.body.lastElementChild as HTMLElement;
+    library.focus();
+    fireEvent.keyDown(library, { key: "Delete" });
     await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(0));
     expect(count()).toBe(1); // the absorbed presses never reached it either
+    library.remove();
   });
 });

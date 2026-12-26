@@ -18,7 +18,7 @@ export function originKey(key: string): void {
     if (by) void runLazy("Loading graph browsing…", () => import("../store/browseGraphApply")).then((m) => void m.browseGraph(by as "column" | "sheet", delta === "1" ? 1 : -1), onLoadFailure);
   } else if (key === "delete" || key === "delete-foreign") {
     // Delete / Backspace: the one resolver Edit > Delete shares (a selected note beats the Library's row).
-    void runLazy("Loading…", () => import("./deleteSelection")).then((m) => m.deleteSelection(useApp.getState(), key === "delete-foreign"), onLoadFailure);
+    void runLazy("Loading…", () => import("./deleteSelection")).then((m) => m.deleteByKey(useApp.getState(), key === "delete-foreign"), onLoadFailure);
   } else if (key === "f2") {
     // F2 away from any row (a focused Library row handles its own): the selected folder or workbook, else the
     // single selected dataset, else the active one.

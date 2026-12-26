@@ -782,3 +782,5 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   fixed two things the whole browser suite caught: the panel's scroll to a card closed the right-click menu the same
   click had opened (a menu now closes only on a scroll of the region it was opened over), and the now-open Axes card
   showed a 4.46:1 active button in the light theme.
+- 2026-12-26 **UX-022**: menus and the command palette return focus
+  to where the user was; the Delete key removes datasets only from the Library.

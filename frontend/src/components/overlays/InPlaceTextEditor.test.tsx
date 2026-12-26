@@ -26,6 +26,22 @@ describe("InPlaceTextEditor", () => {
     expect(onCommit).toHaveBeenCalledWith("New");
     expect(useInPlaceText.getState().spec).toBeNull();
   });
+  // UX-022: the box is gone when a key closes it. Focus must not fall to <body>, where Delete has nothing to act on
+  // (a note typed on the graph is selected, and the next Delete is meant for it).
+  it.each(["Enter", "Escape", "Tab"])("%s gives the keyboard back to the graph the box stood on", (key) => {
+    document.body.insertAdjacentHTML("beforeend", '<div data-work-surface tabindex="-1" id="graph"></div>');
+    const graph = document.getElementById("graph")!;
+    try {
+      graph.focus();
+      const { input } = open();
+      expect(input).toHaveFocus();
+      fireEvent.change(input, { target: { value: "New" } });
+      fireEvent.keyDown(input, { key });
+      expect(graph).toHaveFocus();
+    } finally {
+      graph.remove();
+    }
+  });
   it("Escape cancels and a blur afterwards commits nothing", () => {
     const { onCommit, input } = open();
     fireEvent.change(input, { target: { value: "New" } });
