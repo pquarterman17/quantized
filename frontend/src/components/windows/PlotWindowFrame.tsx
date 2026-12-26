@@ -187,6 +187,8 @@ export default function PlotWindowFrame({
     <div
       ref={frameRef}
       data-qz-window={win.id}
+      data-work-surface=""
+      tabIndex={-1}
       className={`qzk-plotwin${focused ? " focused" : ""}${dropping ? " dropping" : ""}${dropping === "add" && !bands?.zone ? " dropping-add" : ""}${isDropCandidate ? " drop-candidate" : ""}`}
       style={style}
       onPointerDownCapture={onFrameCapture}

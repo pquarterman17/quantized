@@ -199,6 +199,10 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
                 openMenu(label, true);
+              } else if (event.key === "Escape") {
+                // Leave the bar for where the user was (UX-022).
+                event.preventDefault();
+                void import("../../lib/focusReturn").then((m) => m.settleFocus(m.lastContentFocus())).catch(() => {});
               } else if (event.key === "Home" || event.key === "End") {
                 event.preventDefault();
                 const target =
@@ -237,6 +241,7 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
           }
           returnFocus={buttonRefs.current[open.label]}
           owner={barRef.current}
+          returnToContent
           startAtEnd={open.atEnd}
         />
       )}

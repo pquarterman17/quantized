@@ -110,7 +110,7 @@ export default function Stage() {
   const selectedTab = shown === "analysis" ? "technique" : shown;
 
   return (
-    <section className="qzk-stage-cell">
+    <section className="qzk-stage-cell" data-work-surface="" tabIndex={-1}>
       {/* WAI-ARIA tablist, MANUAL activation (lib/tabListKeys): showing a view
           mounts a lazy chunk and tears down the plot windows, so arrowing
           across the strip moves focus only and Enter/Space selects. */}

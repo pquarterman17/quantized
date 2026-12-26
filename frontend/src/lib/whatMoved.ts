@@ -59,6 +59,8 @@ const MOVED_LISTS: readonly (readonly [string, string])[] = [
   ["Start page ▸ Add demo dataset", "Start page ▸ Sample data… (the old demo is in the command search)"],
   ["Library ▸ Try an example", "Start page ▸ Sample data… ▸ Quick examples"],
   ["Format panel ▸ Edit…", "Format panel ▸ Format curve…, Format axis… or Format legend…; the commonest settings are beside it, live"],
+  ["Format panel ▸ Axes ▸ Legend and Legend position", "Format panel ▸ Legend"],
+  ["Format panel cards jumping to the top on selection", "Cards keep one order; the selected object's card opens and scrolls into view"],
   ["Library ▸ Details view button", "Library ▸ Browse, then Table (also View ▸ Library browser)"],
   ["Library ▸ Tiles view button", "Library ▸ Browse, then Tiles"],
 ];

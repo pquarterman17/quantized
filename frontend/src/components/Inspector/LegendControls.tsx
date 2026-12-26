@@ -1,8 +1,8 @@
-// Legend visibility + corner position — one component shared by the Axes card
+// Legend visibility + corner position — one component shared by the Legend card
 // and the Inspector's selection section (a selected legend shows exactly these
 // controls), so the two can never drift apart.
 // Plan item 50: in "popup" mode the Selection section does not mount it and the
-// Axes card mounts it with `corner={false}` (the corner lives in the Legend popup).
+// Legend card mounts it with `corner={false}` (the corner lives in the Legend popup).
 
 import { LEGEND_POS_OPTIONS } from "../../lib/legendPositions";
 import { Select } from "../primitives";

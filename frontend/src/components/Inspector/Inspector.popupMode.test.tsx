@@ -18,6 +18,7 @@ import { useFigureDialog, type FigureDialog } from "../../store/figureDialogs";
 import { usePlotSelection, type PlotSelection } from "../../store/plotSelection";
 import { useApp } from "../../store/useApp";
 import AxesCard from "./AxesCard";
+import LegendCard from "./LegendCard";
 import Inspector from "./Inspector";
 import TitlesCard from "./TitlesCard";
 
@@ -91,21 +92,25 @@ describe("Selection section: name plus Format…", () => {
     expect(screen.queryByLabelText(/Selected [XY]2? axis/)).toBeNull();
   });
 
-  it("hoists no card for a curve or an axis, and the Series style card is not mounted", () => {
+  it("opens nothing extra for a curve or an axis, and the Series style card is not mounted", () => {
     render(<Inspector />);
     expect(card("Series style")).toBeNull();
     select({ kind: "series", channel: 1 });
     expect(card("Series style")).toBeNull();
-    expect(card("Axes")?.open).toBe(false);
+    // Axes is open by default: a selection does not reopen it once the user closed it.
+    const axes = card("Axes")!;
+    act(() => {
+      axes.open = false;
+      fireEvent(axes, new Event("toggle"));
+    });
     select({ kind: "axis", axis: "y" });
     expect(card("Axes")?.open).toBe(false);
-    expect(document.querySelector(".qzk-inspector details.qz-card")?.getAttribute("data-card-id")).not.toBe("Axes");
   });
 
-  it("an annotation still hoists its own card and offers its own popup", () => {
+  it("an annotation still opens its own card and offers its own popup", () => {
     render(<Inspector />);
     act(() => useApp.setState({ selectedAnnotationId: "a1" }));
-    expect(document.querySelector(".qzk-inspector details.qz-card")?.getAttribute("data-card-id")).toBe("Annotations");
+    expect(card("Annotations")?.open).toBe(true);
     expect(within(selectionSection()).getByRole("button", { name: "Format text…" })).toBeInTheDocument();
   });
 
@@ -127,8 +132,8 @@ describe("Axes card: plot-wide settings stay, per-axis controls become launchers
     expect(screen.queryByLabelText("Legend position")).toBeNull();
   });
 
-  it("keeps grid lines, the axis box, the template and the legend toggle working", () => {
-    render(<AxesCard />);
+  it("keeps grid lines, the axis box and the template working; the Legend card keeps the toggle", () => {
+    render(<><AxesCard /><LegendCard /></>);
     const grid = st().showGrid;
     fireEvent.click(screen.getByLabelText("Grid lines"));
     expect(st().showGrid).toBe(!grid);
