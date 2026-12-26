@@ -132,7 +132,9 @@ export function assembleOverlay(bound: OverlayBound[], figureName = "", ownX = f
     const bi = blockIndex.get(blockKey(b)) ?? 0;
     const s = starts[bi];
     const n = b.ds.data.time.length;
+    const { from, to } = b.style?.rows ?? {};
     for (let i = 0; i < n; i++) {
+      if (from !== undefined && from === to && i !== from) continue; // one point's mark (F-1677): its cell alone, for a panel reads no `rows`
       values[s + i][col] = b.ds.data.values[i]?.[b.yCh] ?? NaN;
     }
   });

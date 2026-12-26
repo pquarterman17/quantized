@@ -74,7 +74,7 @@ export function hostedReadMap(first: number, parts: readonly { fig: OriginFigure
   return out;
 }
 
-/** `f` with its notes, drawn lines and Y reference lines moved onto the host's Y and its ranges set to the host's (the notes' clamp). */
+/** `f` with its notes, drawn lines, data marks and Y reference lines moved onto the host's Y and its ranges set to the host's (the notes' clamp). */
 export function figureOnHostY(host: OriginFigure, f: OriginFigure): OriginFigure {
   const m = hostedYMap(host, f);
   const y = (v: number): number => m.scale * v + m.shift;
@@ -84,6 +84,7 @@ export function figureOnHostY(host: OriginFigure, f: OriginFigure): OriginFigure
     y_to: host.y_to,
     annotation_marks: (f.annotation_marks ?? []).map((a) => ({ ...a, y: y(a.y) })),
     drawn_shapes: (f.drawn_shapes ?? []).map((s) => ({ ...s, y1: y(s.y1), y2: y(s.y2), ...(s.pts ? { pts: s.pts.map(([px, py]) => [px, y(py)] as [number, number]) } : {}) })),
+    ...(f.data_marks ? { data_marks: f.data_marks.map((d) => ({ ...d, y1: y(d.y1), y2: y(d.y2) })) } : {}),
     ...(f.ref_lines ? { ref_lines: f.ref_lines.map((ln) => (ln.axis === "y" && ln.value !== undefined ? { ...ln, value: y(ln.value) } : ln)) } : {}), // its Y reference lines too (F-1560)
   };
 }

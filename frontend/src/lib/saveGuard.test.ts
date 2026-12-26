@@ -1,8 +1,8 @@
-// The Save / Don't save / Cancel question: what counts as unsaved, that it
-// comes before the file picker on every path, and that a stale answer is asked
-// again at the commit.
+// The Save / Don't save / Cancel question: what counts as unsaved, that each
+// replacing path asks it (Open… after the pick: openWorkspaceCommand.ask.test.ts),
+// and that a stale answer is asked again at the commit.
 
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildFileCommands } from "../commands/fileCommands";
@@ -15,10 +15,8 @@ import { askToLoseWork, hasUnsavedWork, mayReplace } from "./saveGuard";
 import { workflowPrefsSlot } from "./workflowPrefs";
 import { isProjectEdit } from "../store/autosaveTrigger";
 import { maybeUnsaved } from "../store/project";
-import { useConfirm } from "../store/confirmDialog";
 import { saveOnce, waitingSave } from "../store/saveOnce";
 import { useApp } from "../store/useApp";
-import { setShell } from "../test/fakeShell";
 import "../store/moreActionsReady";
 
 vi.mock("./openFilePicker", async (orig) => ({ ...(await orig<object>()), openFilePicker: vi.fn() }));
@@ -80,23 +78,11 @@ describe("what counts as unsaved", () => {
 });
 
 describe("the question", () => {
-  it.each(["open-workspace", "open-workspace-safe"])("%s asks before the picker; Cancel opens none", async (id) => {
+  it.each(["open-workspace", "open-workspace-safe"])("%s opens the picker in the click itself, before any question", (id) => {
     edited();
     run(id);
-    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Save changes to a.dwk?");
-    expect(openFilePicker).not.toHaveBeenCalled();
-    await press("Cancel");
-    await settle();
-    expect(openFilePicker).not.toHaveBeenCalled();
-    expect(useApp.getState().datasets).toHaveLength(1);
-  });
-
-  it("Don't save goes on to the picker without saving", async () => {
-    edited();
-    run("open-workspace");
-    await press("Don't save");
-    await waitFor(() => expect(vi.mocked(openFilePicker).mock.calls.length).toBe(1));
-    expect(save).not.toHaveBeenCalled();
+    expect(openFilePicker).toHaveBeenCalledTimes(1);
+    expect(question()).toBeNull();
   });
 
   it("Save goes on only when the save happened", async () => {
@@ -108,14 +94,6 @@ describe("the question", () => {
     const second = askToLoseWork();
     await press("Save");
     expect(await second).not.toBeNull();
-  });
-
-  it("a clean project opens the picker in the click itself, with no question", () => {
-    edited();
-    useApp.getState().markProjectClean();
-    run("open-workspace");
-    expect(openFilePicker).toHaveBeenCalledTimes(1);
-    expect(question()).toBeNull();
   });
 
   it("appending asks nothing", () => {
@@ -158,13 +136,9 @@ describe("the question", () => {
 
 describe("review fixes", () => {
   afterEach(() => {
-    setShell(null);
-    Reflect.deleteProperty(navigator, "userActivation");
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
-  const activation = (isActive: boolean) => Object.defineProperty(navigator, "userActivation", { value: { isActive }, configurable: true });
-  const saves = () => save.mockImplementationOnce(async () => useApp.getState().markProjectClean());
 
   it("a Save still waiting for an earlier one asks whatever the preference says", async () => {
     workflowPrefsSlot.save({ ...workflowPrefsSlot.load(), confirmReplaceWorkspace: false });
@@ -181,30 +155,6 @@ describe("review fixes", () => {
     expect(await asking).toBeNull();
     release();
     await Promise.all([first, second]);
-  });
-
-  it("in a browser tab, a save that outlived the click asks to continue to the picker", async () => {
-    activation(false);
-    edited();
-    saves();
-    const asking = askToLoseWork({ picker: true });
-    await press("Save");
-    await waitFor(() => expect(useConfirm.getState().title).toBe("Project saved"));
-    const { resolve, close } = useConfirm.getState();
-    resolve?.(true);
-    close();
-    expect(await asking).not.toBeNull();
-  });
-
-  it("the desktop app's own file dialog needs no such click: nothing more is asked", async () => {
-    setShell({});
-    activation(false);
-    edited();
-    saves();
-    const asking = askToLoseWork({ picker: true });
-    await press("Save");
-    expect(await asking).not.toBeNull();
-    expect(useConfirm.getState().title).toBeNull();
   });
 
   it("the question about replacing a project says nothing about jobs and does not ask the server for them", async () => {

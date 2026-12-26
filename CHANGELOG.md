@@ -6,12 +6,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Recheck results made with earlier versions
+
+- **Some Origin graphs drew the wrong columns.** In an `.opju` project whose workbook windows were all deleted, curves could be drawn from other columns than Origin plots. Where two layers on one frame have different X ranges, the upper layer's curves could be drawn against the lower layer's X column, and an export could draw some curves of an overlay against a wrong X. Import such a project again and recheck values read from these graphs. (#2101)
+
 ### Added
 
 - **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
 - **New text is typed on the graph itself.** Add text here, the text box tool and a double-click on a map open a box where you clicked: Enter or a click elsewhere keeps the text, Escape or an empty box adds nothing, and More… opens its font, colour and frame.
 - **Library browser.** Browse in the Library header (or View > Library browser) opens the whole project in the main area as a table (name, kind, technique, rows, columns, modified, tags, folder and more) or as tiles. Sort by any column, filter by name, tag or kind, select several rows, drag them, add them to the current graph or delete them. It replaces the Tree / Tiles / Details switch: the Library column is now always the tree, and Esc returns to the plot.
-- **One project model.** File > New > Project starts an empty project and File > Close project returns to the welcome screen; both are one undo step. Opening another project (Open…, Open recent, a dropped .dwk), New and Close now ask **Save, Don't save or Cancel** before anything else, and only when there is unsaved work; this replaces the "Replace the current project?" question on those paths (bringing back recovered work from the status bar still asks it). Opening asks nothing after a save. In the installed app, Save writes the project's own file before going on, and cancelling the Save dialog keeps the project open. Preferences > General > "Confirm before replacing the project" still turns the question off for opening; New and Close project always ask.
+- **One project model.** File > New > Project starts an empty project and File > Close project returns to the welcome screen; both are one undo step. Opening another project (Open…, Open recent, a dropped .dwk), New and Close now ask **Save, Don't save or Cancel**, and only when there is unsaved work (Open… asks once you have picked a project, the others before anything else); this replaces the "Replace the current project?" question on those paths (bringing back recovered work from the status bar still asks it). Opening asks nothing after a save. In the installed app, Save writes the project's own file before going on, and cancelling the Save dialog keeps the project open. Preferences > General > "Confirm before replacing the project" still turns the question off for opening; New and Close project always ask.
 - The status bar says **saved** only when a project file holds every change, and **autosaved** when only the recovery copy does. A project reopened automatically from the autosave (Preferences > General > On startup = Reopen last project) shows a notice that it is the recovery copy, with Save as… and Close project.
 - Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
 - In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
@@ -32,7 +36,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Import problems are one card.** Files that cannot be imported are listed together with the reason for each, in place of notifications that went away. Each file offers what applies to it: Import with options…, Try as text (reads it as a delimited table and says what it noted, such as a decimal comma; nothing is added if it holds no numbers) or Skip. Hide (or Escape) collapses the card without answering it.
 - **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
 - **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
-- **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. With unsaved work it first asks Save, Don't save or Cancel, because it cannot know yet whether you will pick a project; a data file you then pick is added to the open project and replaces nothing. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
+- **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. It shows the file picker first. A data file you pick is added to the open project, with no question. If you pick a project and there is unsaved work, it then asks Save, Don't save or Cancel before replacing anything. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
 
 ### Fixed
 
@@ -42,6 +46,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Polar plot export: radius numbers no longer print over each other (where some must go, the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#@@PR@@)
 - A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#@@PR@@)
 - The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#@@PR@@)
+- **Origin graphs: curves that were missing are drawn (#2101).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.
+- **Origin graphs: what is not drawn is named (#2101).** A message names each layer that could not be read, has more Y axes than the view can show, or holds only text labels, and each color map that could not be read. A color map on a page of panels no longer stops the other panels from opening; its panel says how to open it.
+- Origin graphs: tiny symbols that only carry text labels are no longer drawn as dots. (#2101)
+- Origin graphs: a single point that has its own symbol on a line is drawn. On other plots such a point keeps the look of its curve, and the import report says so. (#2101)
+- Opening a large Origin graph keeps the "Opening page" sign until its own curves are drawn; for a few seconds the previous graph's curve stood in the new axes. (#2101)
+- Origin graphs: grouped bars drawn with wide lines have their own color, not the black of their end marks. (#2101)
+- Origin graphs: error bars that pass through open symbols are drawn; they were listed as left out. (#2101)
+- Origin graphs: on a page with a second X axis on the top or a second Y axis on the right, the lines, notes and shades of the upper layer stand where Origin draws them. (#2101)
+- Figure export: error bars no longer fade out on a curve that shares its graph with curves of many more points. (#2101)
+- Origin graphs: opening a graph again from the row of another of its layers asks before your row exclusions, formulas or corrections on its shared sheet are discarded. (#2101)
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - **A legend you resize shows every name whole.** Long names were cut with "..." after two lines; they now take as many lines as they need, and the box stops at the size its names need. Made narrower, it gets higher. (#2099)

@@ -856,6 +856,15 @@ describe("resolveFigurePanels", () => {
   // (or none resolves) used to return null for the WHOLE page, which then
   // collapsed to one panel. It keeps its cell, plots nothing, and says why
   // (the single-layer fail-closed rule, B-04) -- never a phantom curve.
+  it("keeps the page when one layer is a color map, whose cell says how to open it (F-1665)", () => {
+    const l1 = entry("f1", 1, "d1", { curves: [{ book: "Book1", x: "A", y: "B" }] });
+    const map = entry("f2", 2, "d2", { x_from: 0, x_to: 5, curves: [], map: { kind: "heatmap" } as never });
+    const panels = resolveFigurePanels([l1, map], [ds1, ds2]);
+    expect(panels?.map((p) => p.yKeys)).toEqual([[0], []]);
+    expect(panels?.[1].emptyNote).toContain("Layer 2 is a color map");
+    expect(resolveFigurePanels([map, { ...map, id: "f3" }], [ds1, ds2])).toBeNull(); // NEG: no curve panel at all
+  });
+
   it("keeps a layer whose curves were all LEFT OUT as an empty panel with its note", () => {
     const l1 = entry("f1", 1, "d1", { curves: [{ book: "Book1", x: "A", y: "B" }] });
     const l2 = entry("f2", 2, "d2", {
@@ -1282,25 +1291,23 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
 
   describe("spatialApplyNotices", () => {
     it("returns [] for a clean tiled apply (nothing to report)", () => {
-      expect(spatialApplyNotices("tiled", 2, 0)).toEqual([]);
+      expect(spatialApplyNotices("tiled", 2, null)).toEqual([]);
     });
 
     it("reports the ordinal fallback alone (unchanged wording)", () => {
-      expect(spatialApplyNotices("ordinal", 3, 0)).toEqual([
+      expect(spatialApplyNotices("ordinal", 3, null)).toEqual([
         "applied 3 panels stacked in layer order — page geometry not decoded",
       ]);
     });
 
     it("reports dropped overlays alone", () => {
-      expect(spatialApplyNotices("tiled", 2, 1)).toEqual([
-        "1 overlay layer(s) exceed the 2-axis native renderer — open the figure's saved preview for the original",
-      ]);
+      expect(spatialApplyNotices("tiled", 2, "Graph1: layer 3 is not drawn.")).toEqual(["Graph1: layer 3 is not drawn."]);
     });
 
     it("reports BOTH when a family is simultaneously ordinal and has dropped overlays", () => {
-      expect(spatialApplyNotices("ordinal", 1, 2)).toEqual([
+      expect(spatialApplyNotices("ordinal", 1, "Graph1: layers 3 and 4 are not drawn.")).toEqual([
         "applied 1 panels stacked in layer order — page geometry not decoded",
-        "2 overlay layer(s) exceed the 2-axis native renderer — open the figure's saved preview for the original",
+        "Graph1: layers 3 and 4 are not drawn.",
       ]);
     });
   });

@@ -96,7 +96,7 @@ const FIGURES: OriginFigureEntry[] = [
   page("Bare", 1, {}),
   page("Reversed", 1, { x_from: 4, x_to: 0, y_from: 4, y_to: 0, curves: [curve("One", "C")] }),
   page("Other", 1, { curves: [curve("Two")] }, "d2"),
-  page("Two", 1, { ...FULL, plot_title: "Two" }), page("Two", 2, { y_to: 40, y_title: "Right", curves: [curve("One", "C")] }),
+  page("Two", 1, { ...FULL, plot_title: "Two" }), page("Two", 2, { x_log: true, x_from: 1, /* one X axis: with two it is no double-Y pair (F-1662) */ y_to: 40, y_title: "Right", curves: [curve("One", "C")] }),
   page("Cross", 1, { curves: [curve("One"), curve("Two")], n_curves: 2, plot_title: "Cross" }),
   page("Panels", 1, { frame: { left: 1000, top: 500, right: 6000, bottom: 3000 }, page: { width: 7000, height: 6400 } }),
   page("Panels", 2, { frame: { left: 1000, top: 3400, right: 6000, bottom: 5900 }, page: { width: 7000, height: 6400 }, curves: [curve("One", "C")] }),

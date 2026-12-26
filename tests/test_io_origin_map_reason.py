@@ -60,9 +60,10 @@ def _contour_notes(corpus_dir: Path, name: str, page: str) -> list[dict[str, str
     fig = next(
         f
         for f in payload["figures"]
-        if f["name"] == page and not f["curves"] and f.get("curve_sheet_omitted")
+        if f["name"] == page and f.get("curve_sheet_omitted")
     )
-    assert fig.get(_MAP) is True  # the layer is left out whole: its map has no bound book
+    assert fig.get(_MAP) is True  # its map has no bound book, and is named beside what it draws
+    assert len(fig["curves"]) == 2 and all(c["function"]["formula"] for c in fig["curves"])
     return [n for n in fig["curve_sheet_omitted"] if n["book"]]
 
 

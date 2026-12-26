@@ -38,8 +38,12 @@ const MERGED_FIELDS = ["annotations", "regionShades", "shapes", "refLines"] as c
  *  being applied, for a window that cannot say which one it shows. */
 export function startOriginView(set: SliceSet, get: SliceGet, datasetId: string, page: readonly PageLayer[] | null, asked: OriginFigureEntry): void {
   const lost = page ? [] : ownValueNames(get(), asked);
-  const was = get().focusedWindowId;
-  get().setActive(datasetId);
+  const before = get();
+  const was = before.focusedWindowId;
+  before.setActive(datasetId);
+  // The same page from the row of a layer on another sheet: the switch of sheets has just reset what the user made on it. Put it back.
+  if (page && get().focusedWindowId === was)
+    set(Object.fromEntries([...USER_FIELDS, ...MERGED_FIELDS, "axisLabelStyles", "statMarks"].map((k) => [k, before[k as keyof AppState]])) as Partial<AppState>);
   set((s) => {
     // no template seed and no remembered technique look: a recovered graph never takes either (store/windowDefaults.ts)
     const fresh: Partial<PlotView> = newGraph(s.datasets.find((d) => d.id === datasetId), undefined, null);

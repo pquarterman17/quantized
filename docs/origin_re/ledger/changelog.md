@@ -8,6 +8,7 @@ Corpus deltas are "drawn curves" unless stated; "0/0" is lost/changed.
 
 | PR | Date | Summary | Corpus delta |
 |---|---|---|---|
+| Lane origin-layers | 2026-12-25 | Every curve and layer Origin draws is drawn or named (F-1660 to F-1677): ids of projects without books, layers with shared axes, pairs with two X axes, function plots, X columns as Y, layers not read, sheets by header place, error byte `0x43`, group line colours, text-only layers | of 17,623 plots Origin lists, curves drawn as plots on screen 9,530 to 10,129 and in the export 9,420 to 9,886; missing without a word 479 to 0; error bars drawn on screen 4,142 of 4,171 |
 | Lane origin-extras2 (panel titles) | 2026-12-25 | Every panel shows its own title in room the page makes, at its size (F-1614); a legend in the frame's corner keeps its place and row order (F-1615); a heading over no entries stays (F-1616) | 0/0 (10 titles gained) |
 | Lane origin-extras2 (graph after graph) | 2026-12-25 | A graph opened after another one keeps nothing of it: title, legend corner, number formats (F-1613) | 0/0 |
 | Lane origin-extras2 (see-through symbols) | 2026-12-25 | A see-through solid symbol has no opaque edge (F-1612); the statistics stage shows a caption typed above its frame | 0/0 (14 curves) |

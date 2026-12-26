@@ -179,11 +179,13 @@ from quantized.io.origin_project.opju_scale_type import LOG_TYPES
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.opju_second_axis import second_axis_fields
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
+from quantized.io.origin_project.opju_special_points import note_special_points
 from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
 from quantized.io.origin_project.opju_tick_labels import axis_flags
 from quantized.io.origin_project.opju_tick_size import layer_tick_pt, with_tick_pt
+from quantized.io.origin_project.opju_unread_layers import UnreadLayers
 from quantized.io.origin_project.opju_unresolved_columns import extract_curves_noting_unresolved
 from quantized.io.origin_project.progress import ImportProgress
 
@@ -251,36 +253,31 @@ def extract_figures_opju(
     ``row_windows`` (the import's) keeps curves one ``row_range`` serves (``opju_curve_window``);
     ``progress`` hears each layer as it starts (``progress.py``).
 
-    Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each
-    dict has ``name``, ``layer``, ``x_from``, ``x_to``, ``x_log``,
-    ``y_from``, ``y_to``, ``y_log``, ``source_hint``, ``n_curves``,
-    ``annotations``, and ``curves`` (a list of ``{"book", "x", "y"}``
-    column bindings, possibly empty — decoded via the global column-id
-    table, see ``opju_figure_curves.py`` and the module docstring's
-    "Curve-to-dataset binding" section). ``name`` is the figure's own
-    window name (``"Graph1"`` …) when its anchor falls inside a graph
-    *page* span and the file carries an id table; ``layer`` is then the
-    1-based anchor index within that page. An anchor inside a workbook page
-    takes the name of the embedded graph header before it (fit-report /
-    sparkline graphs, ``opju_embedded_graphs``) and its ordinal after it; an
-    id-table-less stream names its ``_cart_object`` pages the same way
-    (``opju_layer_pages``). Anything else keeps ``name == ""``/``layer == 1``.
-    A multi-layer graph window (e.g. a double-Y or free-panel layout) yields
+    Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each dict has ``name``,
+    ``layer``, ``x_from``, ``x_to``, ``x_log``, ``y_from``, ``y_to``, ``y_log``, ``source_hint``,
+    ``n_curves``, ``annotations``, and ``curves`` (a list of ``{"book", "x", "y"}`` column bindings,
+    possibly empty — decoded via the global column-id table, see ``opju_figure_curves.py`` and the
+    module docstring's "Curve-to-dataset binding" section). ``name`` is the figure's own window name
+    (``"Graph1"`` …) when its anchor falls inside a graph *page* span and the file carries an id
+    table; ``layer`` is then the 1-based anchor index within that page. An anchor inside a workbook
+    page takes the name of the embedded graph header before it (fit-report / sparkline graphs,
+    ``opju_embedded_graphs``) and its ordinal after it; an id-table-less stream names its
+    ``_cart_object`` pages the same way (``opju_layer_pages``). Anything else keeps ``name ==
+    ""``/``layer == 1``. A multi-layer graph window (e.g. a double-Y or free-panel layout) yields
     one dict per layer rather than nesting them, since the shipped payload shape is flat. Composite
-    windows that *reference* an already-encoded layer share its single
-    anchor (see the module docstring).
+    windows that *reference* an already-encoded layer share its single anchor (see the module
+    docstring).
 
-    ``x_title``/``y_title``/``y2_title``/``legend_labels``/``annotations``
-    are routed per named graph-child object (``YL``/``XB``/``YR``/``Legend``/
-    ``Text*`` — the same object names and bucket table as ``.opj``) via
-    CPYUA's own name-header + framed-text grammar, solved 2026-07-05: see
-    ``opju_figure_text.py``'s module docstring for the byte-level framing
-    and the hc2convert.opj cross-container validation. Windows with no
-    framed text objects at all (legacy/synthetic streams) degrade to the
-    historical flat-scrape ``annotations`` with empty titles/legend.
+    ``x_title``/``y_title``/``y2_title``/``legend_labels``/``annotations`` are routed per named
+    graph-child object (``YL``/``XB``/``YR``/``Legend``/ ``Text*`` — the same object names and
+    bucket table as ``.opj``) via CPYUA's own name-header + framed-text grammar, solved 2026-07-05:
+    see ``opju_figure_text.py``'s module docstring for the byte-level framing and the hc2convert.opj
+    cross-container validation. Windows with no framed text objects at all (legacy/synthetic
+    streams) degrade to the historical flat-scrape ``annotations`` with empty titles/legend.
     """
     figures: list[dict[str, Any]] = []
     hidden: set[int] = set()  # figure positions of the layers Origin hides (F-1526)
+    unread = UnreadLayers()  # F-1669
     pages = opju_pages(b)
     table = column_id_table(b, pages)
     maps = map_ids(b, pages)  # matrix / Z column ids (opju_map_plots)
@@ -334,8 +331,10 @@ def extract_figures_opju(
         if spec is not None:
             x_from, x_to, y_from, y_to, type_byte, x_flag = spec
         else:
-            if real is None:
-                continue  # undecodable record: skip, never guess
+            if real is None:  # undecodable record: skip, never guess
+                if is_graph_page:
+                    unread.skip(b, anchor, page_idx, layer)
+                continue
             x_from, x_to, y_from, y_to, x_flag, real_y_log, x_step, y_step = real
             # the full specimen record may not parse (e.g. an X-log record's
             # varying filler) yet still carry the scale marker — read it directly
@@ -388,6 +387,7 @@ def extract_figures_opju(
             curves = extract_curves_noting_unresolved(
                 b, anchor, window_end, table, off_sheet, omitted, gates,
                 win if row_windows else None, page=name, plots=plots,
+                x_range=None if fl.get("x_scale_type") else (x_from, x_to, x_log),
             )
         # captions go by Origin's plot number (F-1561, opju_plot_numbers)
         num = number_plots(plots, omitted, routed.legend_labels if routed else [], curves)
@@ -483,12 +483,14 @@ def extract_figures_opju(
                 **({"curve_sheet_omitted": dropped_notes} if dropped_notes else {}),
                 **second_axis_fields(b, anchor, window_end, curves),  # F-1600
                 **row_range_field(win),
+                **note_special_points(b, anchor, window_end, num.numbers, omitted, curves),
             }
         )
         with_scale_types(figures[-1], types)
         if is_graph_page and opju_layer_hidden(b, anchor):
             hidden.add(len(figures) - 1)
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
+    unread.note(figures)
     assign_page_sizes(figures, b, page_starts)
     assign_layer_titles(figures, hidden)  # F-1610
     assign_page_notes(figures, hidden)

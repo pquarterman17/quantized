@@ -1,16 +1,17 @@
 // The project model in the installed app (utils/fakeShell.ts answers the native
-// dialogs): the Save / Don't save / Cancel question comes before any dialog,
-// Save writes the project's own file, a cancelled dialog loses nothing, and the
-// window's close button still gets its own question.
+// dialogs): Open… shows its dialog first and asks Save / Don't save / Cancel only
+// once a project is picked (New and Close ask first), Save writes the project's
+// own file, a cancelled dialog loses nothing, and the window's close button
+// still gets its own question.
 
 import { expect, test, type Page } from "@playwright/test";
-import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { startFakeShell, type FakeShell } from "../utils/fakeShell";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
 let dir = "";
@@ -93,7 +94,7 @@ test("an unnamed project: a cancelled Save dialog keeps everything; a saved one 
   await expect.poll(async () => await snapshot(page)).toEqual({ rows: before.rows, project, dirty: true });
 });
 
-test("a named project: the question comes before the Open dialog, Save writes its own file, and the window's close button asks for itself", async ({ page }) => {
+test("a named project: Open… asks after the pick, Save writes its own file first, and the window's close button asks for itself", async ({ page }) => {
   test.setTimeout(90_000);
   const data = path.join(dir, "second.csv");
   const project = path.join(dir, "second.dwk");
@@ -115,17 +116,29 @@ test("a named project: the question comes before the Open dialog, Save writes it
   await edit(page, data, "100,9.0\n");
   const edited = await snapshot(page);
   const question = page.getByRole("alertdialog", { name: "Save changes to second.dwk?" });
+  const reads: string[] = [];
+  page.on("request", (r) => void (r.url().endsWith("/api/desktop/open_picked_project") && reads.push(r.url())));
 
-  // Edited: the question first, and no dialog behind it. Escape keeps everything.
-  const asked = shell.requests.length;
+  // Edited: still the dialog first, and cancelling it asks nothing.
+  opened = page.waitForResponse((r) => r.url().endsWith("/api/desktop/open_project_file"));
   await runPaletteCommand(page, "Open…");
+  let dialog = await shell.nextDialog();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  shell.reply(dialog.id, null);
+  await (await opened).finished();
+  await page.waitForTimeout(500); // nothing to wait ON: the assertion is that nothing follows
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  expect(await snapshot(page)).toEqual(edited);
+
+  // A project picked: now the question. Escape keeps everything, and the file is never read.
+  await runPaletteCommand(page, "Open…");
+  shell.reply((await shell.nextDialog()).id, [project]);
   await expect(question.getByRole("button", { name: "Save", exact: true })).toBeFocused();
-  expect(shell.requests).toHaveLength(asked);
   await page.keyboard.press("Escape");
   await expect(question).toBeHidden();
   expect(await snapshot(page)).toEqual(edited);
   expect(savedRows(project)).toEqual(saved);
-  expect(shell.requests).toHaveLength(asked);
+  expect(reads).toHaveLength(0);
 
   // The window's close button while the question is up: one question, the close one, and Cancel keeps the window.
   await runPaletteCommand(page, "Close project");
@@ -139,16 +152,18 @@ test("a named project: the question comes before the Open dialog, Save writes it
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(await snapshot(page)).toEqual(edited); // the project was not closed either
 
-  // Save: written in place (no Save dialog), then the Open dialog; cancelling that leaves the saved project open.
-  opened = page.waitForResponse((r) => r.url().endsWith("/api/desktop/open_project_file"));
+  // Save, having picked the project's own file: written in place (no Save dialog), then read as saved.
   await runPaletteCommand(page, "Open…");
-  await question.getByRole("button", { name: "Save", exact: true }).click();
-  const dialog = await shell.nextDialog();
+  dialog = await shell.nextDialog();
   expect(dialog.kind).toBe("open");
+  shell.reply(dialog.id, [project]);
+  await expect(question).toBeVisible();
+  const asked = shell.requests.length;
+  await untilProjectReplaced(page, () => question.getByRole("button", { name: "Save", exact: true }).click());
+  expect(shell.requests).toHaveLength(asked);
+  expect(reads).toHaveLength(1);
   expect(savedRows(project)).toEqual([saved[0] + 1]);
-  shell.reply(dialog.id, null);
-  await (await opened).finished();
-  await expect.poll(async () => await snapshot(page)).toEqual({ ...edited, dirty: false });
+  expect(await snapshot(page)).toEqual({ rows: savedRows(project), project, dirty: false });
 
   // Still this window's file: a further edit saves in place.
   await edit(page, data, "101,9.5\n");
@@ -156,24 +171,50 @@ test("a named project: the question comes before the Open dialog, Save writes it
   await expect.poll(() => savedRows(project)).toEqual([saved[0] + 2]);
 });
 
-test("unsaved work: Ctrl+O and Ctrl+N ask before anything else, and Cancel keeps the data", async ({ page }) => {
+test("unsaved work: Ctrl+N asks first, Ctrl+O asks once a project is picked, and Cancel keeps the data", async ({ page }) => {
   test.setTimeout(90_000);
   const data = path.join(dir, "third.csv");
+  const other = path.join(dir, "other.dwk");
   copyFileSync(fixturePath("dataset-a.csv"), data);
+  writeFileSync(other, JSON.stringify({ format: "quantized-workspace", version: 4, datasets: [] }));
   await gotoApp(page, shell.origin);
   await importData(page, data);
   const before = await snapshot(page);
   const question = page.getByRole("alertdialog", { name: "Save changes to this project?" });
   const asked = shell.requests.length;
 
-  for (const chord of ["Control+o", "Control+n"]) {
-    await page.keyboard.press(chord);
+  await page.keyboard.press("Control+n");
+  await expect(question.getByRole("button", { name: "Save", exact: true })).toBeFocused();
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(question).toHaveCount(0);
+  expect(shell.requests).toHaveLength(asked); // no native dialog, before the question or after Cancel
+  expect(await snapshot(page)).toEqual(before);
+
+  const pickOther = async (): Promise<void> => {
+    await page.keyboard.press("Control+o");
+    const dialog = await shell.nextDialog();
+    expect(dialog.kind).toBe("open");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    shell.reply(dialog.id, [other]);
     await expect(question.getByRole("button", { name: "Save", exact: true })).toBeFocused();
-    await question.getByRole("button", { name: "Cancel" }).click();
-    await expect(question).toHaveCount(0);
-    expect(shell.requests).toHaveLength(asked); // no native dialog, before the question or after Cancel
-    expect(await snapshot(page)).toEqual(before);
-  }
+  };
+
+  await pickOther();
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(question).toHaveCount(0);
+  expect(await snapshot(page)).toEqual(before);
+
+  // Save, then Cancel in the Save dialog: this project stays, and nothing is opened.
+  await pickOther();
+  const answered = page.waitForResponse((r) => r.url().endsWith("/api/desktop/save_file_dialog"));
+  await question.getByRole("button", { name: "Save", exact: true }).click();
+  const save = await shell.nextDialog();
+  expect(save.kind).toBe("save");
+  shell.reply(save.id, null);
+  await (await answered).finished();
+  await expect(question).toBeHidden();
+  await page.waitForTimeout(500); // nothing to wait ON: the assertion is that nothing follows
+  expect(await snapshot(page)).toEqual(before);
 });
 
 test("a named project: Ctrl+O with a data file adds it to the project, Save writes the project, and the data file is never written @core", async ({ page }) => {

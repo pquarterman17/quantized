@@ -34,6 +34,7 @@ import {
 } from "../../lib/plotDecimate";
 import { applyGroupSplit, canvasGroupCol, groupSplitChannelMap } from "../../lib/plotGroupSplit";
 import { applyLogOffsets } from "../../lib/logOffset";
+import { beginOp, endOp, OPENING_PAGE_OP } from "../../store/pendingOps";
 import { legendUnitOnAxis } from "../../lib/legendUnitOnAxis";
 import { useRowWindow } from "../../lib/rowWindowLoader";
 import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
@@ -62,6 +63,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // ONE state, two fields, so `payloadDatasetId` is a property OF these rows.
   const [fetched, setFetched] = useState<{ payload: PlotPayload; datasetId: string } | null>(null);
   const payload = fetched?.payload ?? null;
+  const shownId = useRef<string | null>(null); // whose rows `fetched` holds
 
   // G4 review round (P1 fix): whether the focused window's OWN document
   // errors are rich enough to be the AUTHORITATIVE errorSpans source (see
@@ -314,6 +316,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     let cancelled = false;
     if (!data || activeId === undefined) {
       setFetched(null);
+      shownId.current = null;
       basePayloadRef.current = null;
       decimateWidthRef.current = null;
       setBaseDecimated(false);
@@ -326,6 +329,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     basePayloadRef.current = null;
     setBaseDecimated(false);
     const decimateWidth = decimateEligible ? defaultDecimateWidthHint() : null;
+    // Until these rows land the frame holds the PREVIOUS graph's (seconds on a large overlay): the Stage's opening sign covers it.
+    const sign = shownId.current === activeId ? 0 : beginOp(OPENING_PAGE_OP);
     void fetchPlot(
       data,
       p.yScale === "log",
@@ -356,10 +361,12 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       basePayloadRef.current = composed;
       decimateWidthRef.current = decimateWidth;
       setFetched({ payload: composed, datasetId: activeId });
+      shownId.current = activeId;
       setBaseDecimated(!!composed.decimated);
-    });
+    }).finally(() => { if (sign) endOp(sign); });
     return () => {
       cancelled = true;
+      if (sign) endOp(sign);
     };
   }, [
     data,
