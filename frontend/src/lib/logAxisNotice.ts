@@ -13,14 +13,17 @@ export interface LogAxisView {
 
 const bad = (v: number | null | undefined): boolean => v != null && Number.isFinite(v) && v <= 0;
 
-/** Points hidden by log axes, as a status note (null when nothing is hidden).
- *  A point counts once even when both its X and Y are off a log axis. */
+/** Points of the data hidden by log axes, as a status note (null when nothing is
+ *  hidden). Fit, peak and baseline curves and the selection's second copy of a
+ *  point are not data. A point counts once when both its X and Y are off. */
 export function logHiddenNote(payload: PlotPayload | null, plotted: readonly number[], view: LogAxisView): string | null {
   if (!payload || payload.data.length < 2) return null;
   const xs = payload.data[0] as (number | null)[];
   const logX = view.xScale === "log";
   let n = 0;
   for (let k = 1; k < payload.data.length; k++) {
+    const s = payload.series[k - 1];
+    if (s?.overlay || s?.band != null || s?.selected) continue;
     const ys = payload.data[k] as (number | null)[];
     const onY2 = view.y2Keys?.includes(plotted[k - 1]) ?? false;
     const logY = (onY2 ? (view.y2Scale ?? view.yScale) : view.yScale) === "log";
