@@ -49,8 +49,8 @@ _FAR = 1e7  # pixels: no page edge, while a layout measures
 NEAR_PT = 36.0  # how far a box put by hand steps off a text before another layout is tried
 _SMALLER_PT = 900.0  # points of way a full step to no text is worth: 10 % smaller for 90 pt
 _OTHER_PT = 30.0  # and another column count
-_TURNED_PT = 6.0  # and, round a circle, each degree past _SIDE from the side it was put on
-_SIDE, FAR_SIDE = 25.0, 60.0  # past the second it is no longer that side
+_TURNED_PT = 6.0  # and, round a circle, each degree past SIDE from the side it was put on
+SIDE, FAR_SIDE = 25.0, 60.0  # past the second it is no longer that side
 WRAPPED_LEAST = 0.8  # of the text size, to match the width of a box whose names wrap on screen
 # (text size, the share of the page a box outside the frame may take): the automatic legend's
 STEPS = ((1.0, 0.42), (0.9, 0.42), (0.8, 0.45), (0.7, 0.5), (0.6, 0.55), (0.5, 0.55), (0.4, 0.55))
@@ -334,7 +334,7 @@ def fit_hand(legend: Any, rend: Any, size0: float, cols: int, least: float) -> b
             if ncol == cols and size >= size0 and way <= NEAR_PT:
                 return True
             cost = whole + smaller + (0.0 if ncol == cols else _OTHER_PT)
-            cost += _TURNED_PT * max(0.0, turn - _SIDE)
+            cost += _TURNED_PT * max(0.0, turn - SIDE)
             if best is None or cost < best[0]:
                 best = (cost, size, ncol)
         if size <= least:
