@@ -8,7 +8,7 @@
 // picker at the top re-applies one of those saved settings to re-preview.
 
 import { readFileNames } from "../../../lib/readFileNames";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { dropImportProblem } from "../../../store/importSurfaces";
 
 import type { ErrorBinding } from "../../../lib/errorRoles";
@@ -35,6 +35,7 @@ import type {
   ImportSettingsWire,
 } from "../../../lib/types";
 import { notifyParserNotes, parserNotes } from "../../../store/importNotes";
+import { projectGuard } from "../../../store/projectGuard";
 import { toast } from "../../../store/toasts";
 import { nextDatasetId, useApp } from "../../../store/useApp";
 import { applyImportCodes } from "../../../lib/missingCodes";
@@ -99,6 +100,11 @@ export function useImportWizard(): ImportWizardState {
   const pushRecent = useApp((s) => s.pushRecent);
   const setStatus = useApp((s) => s.setStatus);
   const [missingText, setMissingText] = useState("");
+  // Every async result is keyed by the pick that asked for it (audit D4): a result that lands after the user
+  // picked another file belongs to a file that is no longer shown, and is dropped. `settled`: the pick whose
+  // text AND settings are both in state, so a preview never pairs one file's text with another's settings.
+  const pickSeq = useRef(0);
+  const settled = useRef(0);
 
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState<string>("");
@@ -170,22 +176,25 @@ export function useImportWizard(): ImportWizardState {
 
   // Re-preview (debounced) whenever the text or the settings change.
   useEffect(() => {
-    if (!text || !settings) return;
+    if (!text || !settings || settled.current !== pickSeq.current) return;
+    const pick = pickSeq.current;
     let cancelled = false;
+    const stale = (): boolean => cancelled || pick !== pickSeq.current;
     const timer = setTimeout(() => {
+      if (stale()) return;
       setBusy(true);
       importPreview(text, settings, PREVIEW_ROWS)
         .then((p) => {
-          if (cancelled) return;
+          if (stale()) return;
           setPreview(p);
           setColumns(p.columns); // resync the optimistic overlay to the confirmed state
           setError(null);
         })
         .catch((e: unknown) => {
-          if (!cancelled) setError(e instanceof Error ? e.message : "preview failed");
+          if (!stale()) setError(e instanceof Error ? e.message : "preview failed");
         })
         .finally(() => {
-          if (!cancelled) setBusy(false);
+          if (!stale()) setBusy(false);
         });
     }, DEBOUNCE_MS);
     return () => {
@@ -195,6 +204,8 @@ export function useImportWizard(): ImportWizardState {
   }, [text, settings]);
 
   async function pickFile(f: File): Promise<void> {
+    const pick = ++pickSeq.current;
+    const stale = (): boolean => pick !== pickSeq.current; // a newer pick took over: this file's results are not shown
     setError(null);
     setPreview(null);
     setColumns([]);
@@ -206,11 +217,15 @@ export function useImportWizard(): ImportWizardState {
     setBusy(true);
     try {
       const t = await f.text();
+      if (stale()) return;
       setText(t);
       const guessed = await importGuess(t);
+      if (stale()) return;
       setAllowErrorSuggestions(guessed.error_bindings == null);
+      settled.current = pick;
       setSettings(withRememberedImport(guessed));
     } catch (e) {
+      if (stale()) return;
       setError(e instanceof Error ? e.message : "couldn't read file");
       setBusy(false);
     }
@@ -264,12 +279,14 @@ export function useImportWizard(): ImportWizardState {
   async function applyFilter(name: string): Promise<void> {
     const filt = filters.find((f) => f.name === name);
     if (!filt || !text) return;
+    const pick = pickSeq.current;
     setFilterApplying(true);
     try {
       const [fresh, naturalGuess] = await Promise.all([
         importPreview(text, filt.settings, PREVIEW_ROWS),
         importGuess(text),
       ]);
+      if (pick !== pickSeq.current) return; // another file was picked meanwhile: this answer is about the old one
       const resolution = resolveImportFilter(filt, fresh, naturalGuess.data_start_line);
       if (!resolution.ok) {
         toast(`can't apply filter "${filt.name}": ${resolution.reason}`, "danger");
@@ -378,6 +395,8 @@ export function useImportWizard(): ImportWizardState {
     }
     setImporting(true);
     setError(null);
+    const pick = pickSeq.current;
+    const guard = projectGuard(); // audit D5: the project this import was asked for
     try {
       // The ONLY place the acceptances are sent. `allow_large_categorical`
       // never enters `settings` itself, so it cannot leak into a saved filter
@@ -386,6 +405,10 @@ export function useImportWizard(): ImportWizardState {
         text,
         acceptedCategorical.length ? { ...settings, allow_large_categorical: acceptedCategorical } : settings,
       );
+      if (guard.moved()) {
+        guard.tell(`“${file.name}” was not imported: another project was opened while it was being read. Import it again to add it to this project.`);
+        return;
+      }
       const id = nextDatasetId();
       const coded = applyImportCodes(data, missingText); // Missing-value code field: those cells are left out (lib/missingCodes.ts)
       if (coded.error) throw new Error(`Missing-value code: ${coded.error}`);
@@ -400,11 +423,11 @@ export function useImportWizard(): ImportWizardState {
       setStatus(`imported ${file.name} via Import with options${coded.missing ? ` — ${coded.missing} cell${coded.missing === 1 ? "" : "s"} missing by the code` : ""}`);
       toast(`imported ${file.name}`, "ok");
       notifyParserNotes([{ name: file.name, notes: parserNotes(data) }]);
-      setImported(true);
+      if (pick === pickSeq.current) setImported(true); // else another file is shown now, and it is not imported
       dropImportProblem(file); // the problems card's row for this file is answered
     } catch (e) {
       const msg = e instanceof Error ? e.message : "import failed";
-      setError(msg);
+      if (pick === pickSeq.current) setError(msg);
       toast(msg, "danger");
     } finally {
       setImporting(false);
@@ -412,6 +435,7 @@ export function useImportWizard(): ImportWizardState {
   }
 
   function reset(): void {
+    pickSeq.current += 1; // a read still in flight is for a file no longer shown
     setFile(null);
     setText("");
     setSettings(null);
