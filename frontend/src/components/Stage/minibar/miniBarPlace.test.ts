@@ -109,6 +109,31 @@ describe("placeMiniBar, an axis", () => {
     expect(b.x + b.w).toBeLessThanOrEqual(legend.x);
   });
 
+  const flat = line([60, 240], [660, 240]);
+  const full: Pt[] = Array.from({ length: 400 }, (_, i) => [60 + i * 1.5, i % 2 ? 40 : 440]);
+  const underCurve: Pt = [68, 220];
+
+  it("leaves a remembered spot that the curve now runs under, for a free one", () => {
+    const b = place({ side: "left", prev: underCurve, runs: flat })!;
+    expect(b.x).toBe(frame.x + GAP);
+    expect(covers(b, flat)).toBe(false);
+  });
+
+  it("keeps the remembered spot when there is no free one", () => {
+    expect(placeMiniBar({ ...base, side: "left", prev: underCurve, runs: [full] })).toBe(underCurve);
+  });
+
+  it("keeps a remembered spot that covers nothing, so it does not jump about", () => {
+    const prev: Pt = [68, 60];
+    expect(placeMiniBar({ ...base, side: "left", prev, runs: flat })).toBe(prev);
+  });
+
+  it.each([null, underCurve])("takes a free spot further off over a nearer one with a little curve under it (was at %s)", (prev) => {
+    const specks: Box[] = [150, 192, 234, 276, 318].map((y) => ({ x: 200, y, w: 1, h: 1 }));
+    const b = place({ side: "left", prev, ink: specks })!;
+    for (const s of specks) expect(s.y >= b.y && s.y <= b.y + b.h).toBe(false);
+  });
+
   it("a plot smaller than the bar has none", () => {
     expect(place({ side: "left", frame: { x: 40, y: 20, w: 200, h: 150 } })).toBeNull();
     expect(place({ stage: { w: 200, h: 500 } })).toBeNull();
