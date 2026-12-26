@@ -99,7 +99,7 @@ test("Origin worksheet I/O: [DATA] header, date X, export + re-import, files as 
 
   // 3. Export the worksheet as TSV (Long Name + Units rows), then import the
   //    file back: same names, units, text column and date X.
-  await page.getByRole("button", { name: "⇩ Export…" }).click();
+  await page.getByRole("button", { name: "Export…", exact: true }).click();
   const dialog = page.getByRole("dialog").filter({ hasText: "Export worksheet" });
   await dialog.getByLabel("Format").selectOption({ label: "TSV (tab-separated)" });
   const download = page.waitForEvent("download");
