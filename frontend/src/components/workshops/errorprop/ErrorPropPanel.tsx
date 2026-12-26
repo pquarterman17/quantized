@@ -41,7 +41,7 @@ export default function ErrorPropPanel() {
           <div className="qzk-ds-meta" style={{ marginTop: 4 }}>{f.rows.filter((r) => r.from).map((r) => `${r.name} = ${r.from}`).join(", ")}</div>
         )}
         <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-          <Button type="button" size="sm" onClick={c.addRow}><span><Icon d={PLUS} /> Quantity</span></Button>
+          <Button type="button" size="sm" onClick={c.addRow}><span><Icon d={PLUS} label="Add" /> Quantity</span></Button>
           {c.fitModel && (
             <Button type="button" size="sm" title="Add the active worksheet's fitted parameters and their standard errors" onClick={c.useFit}>
               Use {c.fitModel} fit

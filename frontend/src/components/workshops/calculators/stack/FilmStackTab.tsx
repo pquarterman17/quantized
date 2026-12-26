@@ -87,7 +87,7 @@ export default function FilmStackTab() {
             Evaluate stack
           </Button>
           <Button size="sm" onClick={() => void s.sendToReflectivity()}>
-            <span><Icon d={ARROW_RIGHT} /> Reflectivity</span>
+            <span><Icon d={ARROW_RIGHT} label="To" /> Reflectivity</span>
           </Button>
         </div>
         <div className="qzk-helptext" style={{ marginTop: 6 }}>

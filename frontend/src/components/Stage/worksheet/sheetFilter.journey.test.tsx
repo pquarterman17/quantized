@@ -77,7 +77,7 @@ describe("filter bar: view only versus plots, fits and statistics", () => {
   it("'or' makes a second group: a row stays when either group keeps it", () => {
     render(<Worksheet />);
     addCondition("0", "50", ">", "saved"); // A > 50: row 3
-    fireEvent.click(screen.getByRole("button", { name: "condition" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
     fireEvent.change(screen.getByLabelText("join with the conditions before"), { target: { value: "or" } });
     fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("filter operator"), { target: { value: "<" } });

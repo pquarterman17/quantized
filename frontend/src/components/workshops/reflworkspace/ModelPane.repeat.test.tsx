@@ -40,7 +40,7 @@ describe("the Add menu and the superlattice form", () => {
     await user.clear(count);
     await user.type(count, "10{Enter}");
     expect(form).toHaveTextContent("total 450 Å");
-    await user.click(within(form).getByRole("button", { name: "Layer in the period" }));
+    await user.click(within(form).getByRole("button", { name: "Add Layer in the period" }));
     expect(within(form).getAllByRole("combobox")).toHaveLength(3);
     await user.click(within(form).getByRole("button", { name: "Remove layer 3 of the period" }));
     await user.click(within(form).getByRole("button", { name: "Insert" }));
@@ -82,6 +82,9 @@ describe("grouping rows that are already there", () => {
     await user.click(screen.getByRole("button", { name: "Repeat" }));
     expect(spans()).toEqual([[1, 2, 5]]);
     expect(screen.getByRole("group", { name: "Repeat group" })).toBeInTheDocument();
+    // The two move buttons differ only by a drawn arrow: each still has its own name.
+    expect(screen.getByRole("button", { name: "Group up" })).toHaveAttribute("title", "Move the whole group up one row");
+    expect(screen.getByRole("button", { name: "Group down" })).toHaveAttribute("title", "Move the whole group down one row");
     await user.click(screen.getByRole("button", { name: "Ungroup" }));
     expect(model().repeats).toBeUndefined();
     expect(model().layers).toHaveLength(4);

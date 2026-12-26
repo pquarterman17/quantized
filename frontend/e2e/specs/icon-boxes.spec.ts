@@ -26,6 +26,19 @@ async function iconsFit(page: Page): Promise<string[]> {
   );
 }
 
+/** A dropdown arrow takes half an em, the width of the character it replaced, so the buttons beside it do not move.
+ *  Compared on the build that still used characters: every Action bar, Library head and status bar control within 0.5 px. */
+async function wideCarets(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("span.qzk-caret")].flatMap((caret) => {
+      const icon = caret.querySelector("svg.qzk-icon");
+      if (!icon || !caret.getBoundingClientRect().width) return [];
+      const [w, em] = [caret.getBoundingClientRect().width, icon.getBoundingClientRect().height];
+      return Math.abs(w - em / 2) < 0.5 ? [] : [`${caret.parentElement?.getAttribute("aria-label") ?? caret.parentElement?.textContent}: ${w} wide, icon ${em}`];
+    }),
+  );
+}
+
 /** Height, in CSS pixels, of the first element each selector finds. */
 async function heights(page: Page, rows: Record<string, string>): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
@@ -47,6 +60,8 @@ test("window layout: title bar, Action bar, Library head, dock tabs and tool hea
   await expect(page.locator(".qzk-wl-tabs").first()).toBeVisible();
   const rows = { titlebar: ".qzk-titlebar", actionbar: ".qzk-actionbar", libraryHead: ".qzk-lib-head", dockTabs: ".qzk-wl-tabs", toolHeader: ".qzk-wl-title" };
   expect(await heights(page, rows)).toEqual(ROWS);
+  expect(await page.locator(".qzk-actionbar .qzk-caret").count()).toBeGreaterThan(3);
+  expect(await wideCarets(page)).toEqual([]);
 
   await page.getByRole("menubar").getByRole("menuitem", { name: "View", exact: true }).click();
   const menu = page.getByRole("menu", { name: "View", exact: true });

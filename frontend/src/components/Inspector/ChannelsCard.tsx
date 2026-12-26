@@ -28,7 +28,7 @@ import { pickSeriesYError } from "../../store/pickSeriesYError";
 import { useWaterfallReveal } from "./useWaterfallReveal";
 import { IconButton } from "../primitives/IconButton";
 import Icon from "../../lib/Icon";
-import { MORE } from "../../lib/glyphPathsPanels";
+import { MORE } from "../../lib/glyphPaths";
 
 /** Above this many columns the card switches to one compact line per channel. */
 const COMPACT_ABOVE = 12;

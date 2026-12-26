@@ -219,7 +219,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
             onClick={c.sendDToXray}
             title="Use this d in the X-ray tab (d → 2θ → Q)"
           >
-            <span><Icon d={ARROW_RIGHT} /> X-ray</span>
+            <span><Icon d={ARROW_RIGHT} label="To" /> X-ray</span>
           </Button>
         </div>
       )}
@@ -272,7 +272,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
                 onClick={c.sendCellToSld}
                 title="Use this formula + theoretical density in the SLD tab"
               >
-                <span><Icon d={ARROW_RIGHT} /> SLD</span>
+                <span><Icon d={ARROW_RIGHT} label="To" /> SLD</span>
               </Button>
             </div>
           )}

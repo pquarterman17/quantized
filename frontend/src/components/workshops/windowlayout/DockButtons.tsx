@@ -24,7 +24,7 @@ import { popOutIdOf, popOutRef } from "./popOutRef";
 import { focusTitleBarSoon } from "./useLayoutKeyboard";
 import { windowMenuItems } from "./windowMenuItems";
 import Icon from "../../../lib/Icon";
-import { MORE } from "../../../lib/glyphPathsPanels";
+import { MORE } from "../../../lib/glyphPaths";
 
 /** Title bars whose right-click is this menu; a tool window's own frame keeps the menu it has. */
 const OWN_BARS = ".qzk-wl-title, .qzk-plotwin-titlebar";

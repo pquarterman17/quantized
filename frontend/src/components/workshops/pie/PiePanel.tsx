@@ -82,7 +82,7 @@ export default function PiePanel() {
               <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}> {Math.round(p.picks.hole * 100)} %</span>
             </div>
             <Button size="sm" onClick={p.addRing}>
-              <span><Icon d={PLUS} /> Ring</span>
+              <span><Icon d={PLUS} label="Add" /> Ring</span>
             </Button>
             <Button size="sm" disabled={p.labels.length === 0} onClick={() => edit(null)}>
               Pie options…

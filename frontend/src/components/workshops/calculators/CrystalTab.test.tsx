@@ -103,7 +103,7 @@ describe("CrystalTab — hexagonal Miller-Bravais", () => {
     vi.mocked(crystalDSpacing).mockResolvedValue({ d: 3.1356, system: "cubic" });
     openCrystalTab(); // default system is cubic
     fireEvent.click(screen.getAllByText("=")[0]);
-    await screen.findByRole("button", { name: "X-ray" }); // renders once crResult is set
+    await screen.findByRole("button", { name: "To X-ray" }); // renders once crResult is set
     expect(screen.queryByText(/\(hkil\)/)).not.toBeInTheDocument();
     expect(crystalDSpacing).toHaveBeenCalledWith(expect.not.objectContaining({ i: expect.anything() }));
   });

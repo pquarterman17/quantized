@@ -15,7 +15,7 @@ export default function AddDataSet({ groups, full, onPick }: { groups: LibraryGr
   return (
     <div className="qzk-wsd-add">
       <Button size="sm" disabled={full || none} aria-expanded={open} title={why} onClick={() => setOpen(!open)}>
-        <span><Icon d={PLUS} /> Data set</span>
+        <span><Icon d={PLUS} label="Add" /> Data set</span>
       </Button>
       {open && !full && !none && (
         <div className="qzk-wsd-addlist" role="menu" aria-label="Add a data set">

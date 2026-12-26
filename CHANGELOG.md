@@ -8,7 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed: icons
 
-- **Buttons, disclosure arrows and tool windows use drawn icons instead of text characters**, so they look the same on every computer. A cross now only closes or dismisses something; removing a row from a list is a minus, deleting an object is a bin, and returning a colour to automatic is an "Auto" button. A few buttons lost the arrow or symbol from their wording (for example "Next" and "Export…").
+- **Buttons, disclosure arrows and tool windows use drawn icons instead of text characters**, so they look the same on every computer. A cross now only closes or dismisses something; removing a row from a list is a minus, deleting an object is a bin, and returning a colour to automatic is an "Auto" button. A few buttons lost the arrow or symbol from their wording (for example "Next" and "Export…"). Where the symbol was part of the meaning, a screen reader still says it ("Add condition", "To Library", "Group up").
 
 ### Recheck results made with earlier versions
 

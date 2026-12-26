@@ -26,8 +26,8 @@ import type { BlockOpsApi } from "./useWorksheetBlockOps";
 import { useWorksheetToolbarFit } from "./worksheetToolbarOverflow";
 import { Button } from "../../primitives/ButtonSelect";
 import Icon from "../../../lib/Icon";
-import { ARROW_DOWN } from "../../../lib/glyphPaths";
-import { COPY, DOWNLOAD, MORE } from "../../../lib/glyphPathsPanels";
+import { ARROW_DOWN, MORE } from "../../../lib/glyphPaths";
+import { COPY, DOWNLOAD } from "../../../lib/glyphPathsPanels";
 
 export interface WorksheetToolbarProps {
   formula: string;

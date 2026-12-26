@@ -120,7 +120,7 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
               <NumberField aria-label="or from E (photon energy, keV)" value={fromEnergy} width={72} onChange={onFromEnergyChange} />
               <span style={{ color: "var(--text-faint)" }}>keV</span>
               <Button variant="ghost" size="sm" disabled={energyBusy} onClick={() => void applyEnergyAsWavelength()}>
-                <span><Icon d={ARROW_RIGHT} /> λ</span>
+                <span><Icon d={ARROW_RIGHT} label="To" /> λ</span>
               </Button>
             </div>
             {energyError && <div className="qzk-ds-meta" style={{ color: "var(--danger)" }}>{energyError}</div>}

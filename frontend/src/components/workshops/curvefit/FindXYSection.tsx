@@ -41,7 +41,7 @@ export default function FindXYSection({ target }: Props) {
           aria-label="find Y at this X"
         />
         <Button size="sm" disabled={s.busy} onClick={() => void s.findY()}>
-          <span><Icon d={ARROW_RIGHT} /> Y</span>
+          <span><Icon d={ARROW_RIGHT} label="To" /> Y</span>
         </Button>
         <span style={{ color: "var(--text-faint)" }}>·</span>
         <NumberField
@@ -52,7 +52,7 @@ export default function FindXYSection({ target }: Props) {
           aria-label="find X at this Y"
         />
         <Button size="sm" disabled={s.busy} onClick={() => void s.findX()}>
-          <span><Icon d={ARROW_RIGHT} /> X</span>
+          <span><Icon d={ARROW_RIGHT} label="To" /> X</span>
         </Button>
       </div>
       {s.error && (

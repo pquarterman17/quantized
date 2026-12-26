@@ -158,7 +158,7 @@ export default function FftThicknessSection() {
             ]}
           />
           <Button size="sm" style={{ marginTop: 8 }} onClick={toLibrary} disabled={!!addDisabledReason} title={addDisabledReason ?? undefined}>
-            <span><Icon d={ARROW_RIGHT} /> Library</span>
+            <span><Icon d={ARROW_RIGHT} label="To" /> Library</span>
           </Button>
           <AddToReportButton style={{ marginTop: 8, marginLeft: 6 }} disabled={!t.reportSource} build={() => t.reportSource?.() ?? null} />
         </div>

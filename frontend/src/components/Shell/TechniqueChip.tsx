@@ -39,7 +39,7 @@ export default function TechniqueChip() {
         title="Tools for this technique, and correct it if it is wrong"
         onClick={(e) => open(e.currentTarget)}
       >
-        {label} <Icon d={CHEVRON_DOWN} />
+        {label} <span className="qzk-caret"><Icon d={CHEVRON_DOWN} /></span>
       </Button>
       {menu && <ContextMenu {...menu} ariaLabel="Technique" onClose={() => setMenu(null)} />}
     </>

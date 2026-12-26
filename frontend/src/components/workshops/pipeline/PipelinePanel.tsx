@@ -246,7 +246,7 @@ export default function PipelinePanel() {
             }
           }}
         >
-          <span><Icon d={PLUS} /> Step</span>
+          <span><Icon d={PLUS} label="Add" /> Step</span>
         </Button>
       </div>
       {addError && (

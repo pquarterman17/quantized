@@ -92,7 +92,7 @@ export default function SuperlatticeForm({
       </div>
       <div className="qzk-ws-sform-foot">
         <Button size="sm" onClick={() => setLines((ls) => [...ls, { key: Math.max(0, ...ls.map((x) => x.key)) + 1, material: ls[ls.length - 1]?.material ?? a, thickness: 20, roughness: 3 }])}>
-          <span><Icon d={PLUS} /> Layer in the period</span>
+          <span><Icon d={PLUS} label="Add" /> Layer in the period</span>
         </Button>
         <label className="qzk-ws-sform-count">
           Repeat

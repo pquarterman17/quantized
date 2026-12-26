@@ -19,8 +19,7 @@ import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { LINK_TABLES_NOTE } from "../../lib/libraryLinkTables";
 import { LIBRARY_NODE_GLYPH, libraryNodeLabel } from "./nodeIcons";
 import Icon from "../../lib/Icon";
-import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
-import { MORE } from "../../lib/glyphPathsPanels";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, MORE } from "../../lib/glyphPaths";
 
 interface Props {
   node: Extract<LibraryNode, { kind: "origin-group" }>;

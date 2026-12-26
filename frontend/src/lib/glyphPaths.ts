@@ -24,3 +24,5 @@ export const WARNING = "M8 2.5l6 11H2zM8 6.5v3.2M8 11.6v.1";
 export const RETRY = "M13 8a5 5 0 11-1.5-3.5M12 1.8v3h-3";
 export const DOCK_LEFT = "M13.5 8H6M9 5L6 8l3 3M3 3v10";
 export const DOCK_RIGHT = "M2.5 8H10M7 5l3 3-3 3M13 3v10";
+/** Three dots: always opens a menu. */
+export const MORE = "M3.5 8h.01M8 8h.01M12.5 8h.01";

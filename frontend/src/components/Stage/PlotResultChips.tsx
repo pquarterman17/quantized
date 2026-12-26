@@ -154,7 +154,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
               }
               onClick={gadget.commit}
             >
-              {gadget.mode === "fft" ? <span><Icon d={ARROW_RIGHT} /> Spectrum</span> : "Commit"}
+              {gadget.mode === "fft" ? <span><Icon d={ARROW_RIGHT} label="To" /> Spectrum</span> : "Commit"}
             </Button>
           )}
           {(gadget.mode === "fit" || gadget.mode === "integrate" || gadget.mode === "stats") && (

@@ -23,8 +23,6 @@ export const HLINE = "M2 8h12";
 export const VLINE = "M8 2v12";
 export const INTEGRAL = "M10.5 2.5c-1.6-.6-2.5.4-2.5 1.8v7.4c0 1.4-.9 2.4-2.5 1.8";
 export const MENU = "M2.5 4h11M2.5 8h11M2.5 12h11";
-/** Three dots: always opens a menu. */
-export const MORE = "M3.5 8h.01M8 8h.01M12.5 8h.01";
 export const MOVE = "M8 2v12M2 8h12M6 3.8L8 2l2 1.8M6 12.2L8 14l2-1.8M3.8 6L2 8l1.8 2M12.2 6L14 8l-1.8 2";
 export const NEW_WINDOW = "M2.5 2.5h11v11h-11zM8 5v6M5 8h6";
 export const PAUSE = "M5.5 3.5v9M10.5 3.5v9";

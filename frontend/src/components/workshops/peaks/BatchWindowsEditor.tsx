@@ -44,7 +44,7 @@ export default function BatchWindowsEditor({ windows, onChange, seed, roi, disab
       </div>
       <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
         <Button size="sm" disabled={disabled} onClick={() => onChange([...windows, { lo: Number.NaN, hi: Number.NaN }])}>
-          <span><Icon d={PLUS} /> Window</span>
+          <span><Icon d={PLUS} label="Add" /> Window</span>
         </Button>
         <Button size="sm" disabled={disabled || seed.length === 0} title="Center ± FWHM of each peak in the Peaks panel."
           onClick={() => onChange(seed)}>

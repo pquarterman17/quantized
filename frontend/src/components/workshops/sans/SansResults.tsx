@@ -114,7 +114,7 @@ export default function SansResults({ s }: { s: SansState }) {
       )}
       <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
         <Button size="sm" disabled={!!s.addDisabledReason} title={s.addDisabledReason ?? "Add the plotted curve as a worksheet, to graph and export"} onClick={s.addToLibrary}>
-          <span><Icon d={ARROW_RIGHT} /> Library</span>
+          <span><Icon d={ARROW_RIGHT} label="To" /> Library</span>
         </Button>
         <Button size="sm" title="Add the worksheet (once) and open an editable figure of it: data as points with error bars, the fit as a line" onClick={actions.openFigure}>
           Open as figure

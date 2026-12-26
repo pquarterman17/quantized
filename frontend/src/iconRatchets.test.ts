@@ -49,9 +49,9 @@ function icons(path: string, src: string): string[] {
 
 // What is left: options of a native <select> (line styles, marker shapes, "→ x axis")
 // which cannot hold a drawing; maths and counts that are text ("√Y", "∫ 2Theta",
-// "×3", "+2 more"); two buttons of PlotToolbar.tsx and the menu
-// arrow of ExportAsButton.tsx (both left for a follow-up).
-const PIN = 38;
+// "×3", "+2 more", "50 × 50"); and the "+ columns" button of HistColumnsPicker.tsx.
+// Not seen by this count: a character held in a constant and rendered by name.
+const PIN = 35;
 
 describe("icon ratchet", () => {
   it("finds the characters it is meant to", () => {

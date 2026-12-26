@@ -35,8 +35,7 @@ import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import ContextMenu from "../overlays/ContextMenu";
 import Icon from "../../lib/Icon";
-import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
-import { MORE } from "../../lib/glyphPathsPanels";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, MORE } from "../../lib/glyphPaths";
 
 interface Props {
   node: Extract<LibraryNode, { kind: "workbook" }>;

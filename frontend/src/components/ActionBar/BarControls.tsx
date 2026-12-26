@@ -109,7 +109,7 @@ export function BarMenu({ spec, caretOnly = false }: { spec: BarMenuSpec; caretO
         }}
       >
         {!caretOnly && <Face glyph={glyph} text={text} />}
-        <span className="qzk-bar-caret" aria-hidden="true"><Icon d={CHEVRON_DOWN} /></span>
+        <span className="qzk-bar-caret qzk-caret" aria-hidden="true"><Icon d={CHEVRON_DOWN} /></span>
       </Button>
       <Reason id={reasonId} off={off} />
       {open && <ContextMenu x={open.x} y={open.y} items={open.items} ariaLabel={name} onClose={() => setOpen(null)} />}

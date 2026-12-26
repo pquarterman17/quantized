@@ -27,7 +27,7 @@ import {
   type ActionResult,
 } from "./recipeActions";
 import Icon from "../../../lib/Icon";
-import { MORE } from "../../../lib/glyphPathsPanels";
+import { MORE } from "../../../lib/glyphPaths";
 
 export default function RecipeRowActions({
   row,

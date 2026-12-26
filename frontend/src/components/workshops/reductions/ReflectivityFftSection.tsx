@@ -249,7 +249,7 @@ export default function ReflectivityFftSection() {
             </div>
           )}
           <Button size="sm" style={{ marginTop: 8 }} onClick={toLibrary} disabled={!!addDisabledReason} title={addDisabledReason ?? undefined}>
-            <span><Icon d={ARROW_RIGHT} /> Library</span>
+            <span><Icon d={ARROW_RIGHT} label="To" /> Library</span>
           </Button>
         </div>
       )}

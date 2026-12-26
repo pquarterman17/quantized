@@ -119,6 +119,12 @@ How Quantized writes.
   `lib/glyphPathsPanels.ts` (lazy panels). No icon library.
   `lib/glyphs.ts` still names the characters the toolbar, plot-type and Library
   registries use. `iconRatchets.test.ts` pins the literal icon characters left.
+- An icon is decorative: the control's text or `aria-label` names it. Where the
+  mark replaced a word of the name ("+ condition", "→ Library", "Group ▲"),
+  give it `label` ("Add", "To", "up") so the name still says it.
+- A dropdown arrow after a label sits in a `qzk-caret` span: half an em wide,
+  the width of the character it replaced. The stroke comes from `.qzk-icon` in
+  `shell.css`, not from attributes.
 - **The marks and what they mean:**
   - *Close* (X): dismisses chrome only. *Minus*: removes a row from a list.
     *Trash*: deletes an object. An **Auto** chip: back to automatic.

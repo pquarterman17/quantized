@@ -26,12 +26,12 @@ export function PageBlockSources({ onAdd }: { onAdd: (b: PageBlock) => void }) {
       {maps.length + charts.length + tables.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)" }}>(add a map or a result chart to a report, or a results table to a graph)</div>}
       {maps.map((m, i) => (
         <button key={`m${i}`} type="button" style={ROW} onClick={() => onAdd(m)} title={`Map snapshot taken ${m.source.at}, revision ${m.source.revision}`}>
-          <Icon d={GRID} />{m.name}
+          <Icon d={GRID} /> {m.name}
         </button>
       ))}
       {charts.map((c, i) => (
         <button key={`c${i}`} type="button" style={ROW} onClick={() => onAdd(c)} title={`Result chart taken ${c.source.at}: drawn as a vector panel from its own data`}>
-          <Icon d={HALF} />{c.name}
+          <Icon d={HALF} /> {c.name}
         </button>
       ))}
       {tables.map((t) => (

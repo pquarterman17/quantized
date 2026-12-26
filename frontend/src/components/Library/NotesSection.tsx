@@ -16,8 +16,7 @@ import { askConfirm } from "../overlays/ConfirmDialog";
 import { askParams } from "../overlays/ParamDialog";
 import { nodeNote } from "../../lib/glyphs";
 import Icon from "../../lib/Icon";
-import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
-import { MORE } from "../../lib/glyphPathsPanels";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, MORE } from "../../lib/glyphPaths";
 
 const actions = () => runLazy("Loading notes…", () => import("../../store/projectNotesRun"));
 

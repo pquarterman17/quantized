@@ -2,6 +2,8 @@
 // export choices as the Action bar's Export menu, for the classic layout. The
 // rows load on the first press (lib ./exportAsItems).
 
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 import { useRef, useState } from "react";
 
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
@@ -22,14 +24,14 @@ export default function ExportAsButton() {
     <>
       <IconButton
         ref={ref}
-        className="qzk-tool-btn"
+        className="qzk-tool-btn qzk-caret"
         label="Export as"
         description="Export figure, its formats, or the data"
         aria-haspopup="menu"
         style={{ width: 14, paddingInline: 1 }}
         onClick={open}
       >
-        ▾
+        <Icon d={CHEVRON_DOWN} />
       </IconButton>
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} help={{ label: "figure export", query: "export figure" }} onClose={() => setMenu(null)} />}
     </>

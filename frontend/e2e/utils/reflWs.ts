@@ -55,7 +55,7 @@ export async function splitOffCrossSection(page: Page, index: number): Promise<v
 /** Fit another library file instead of the bound one: add it as a data set, then take the first data set away; ends on the Sample tab. */
 export async function replaceData(page: Page, file: string): Promise<void> {
   await selectTab(page, "Data");
-  await page.getByRole("button", { name: "Data set", exact: true }).click();
+  await page.getByRole("button", { name: "Add Data set", exact: true }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).click();
   await expect(page.getByTestId("ws-data-set")).toHaveCount(2);
   await page.getByTestId("ws-data-set").first().getByRole("button", { name: /^More/ }).click();

@@ -97,7 +97,7 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
       )}
       {!open && (
         <Button type="button" title="Add a condition on a column." onClick={() => setOpen({ kind: "add" })}>
-          <span><Icon d={PLUS} /> condition</span>
+          <span><Icon d={PLUS} label="Add" /> condition</span>
         </Button>
       )}
       {total > 0 && (

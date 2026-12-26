@@ -330,7 +330,7 @@ export default function SlotGrid({
                   }}
                   title={`"${slot.source.name}" is no longer available - clear or reassign this panel`}
                 >
-                  {<span><Icon d={WARNING} /> missing:</span>}
+                  <Icon d={WARNING} />{" missing: "}
                   {slot.source.name}
                 </span>
               ) : (
@@ -347,7 +347,7 @@ export default function SlotGrid({
                       : `${slot.source.name}${transientNote(slot.source.kind)}`
                   }
                 >
-                  {slot.source.kind === "figure" ? <Icon d={DIAMOND} /> : slot.source.kind === "figdoc" ? <Icon d={BOX_PICK} /> : slot.source.kind === "block" ? <Icon d={GRID} /> : <Icon d={SINGLE} />}
+                  {slot.source.kind === "figure" ? <Icon d={DIAMOND} /> : slot.source.kind === "figdoc" ? <Icon d={BOX_PICK} /> : slot.source.kind === "block" ? <Icon d={GRID} /> : <Icon d={SINGLE} />}{" "}
                   {isFrozen && "❄ "}
                   {slot.source.name}
                   {outOfDate?.[i] && <strong style={{ color: "var(--danger)", marginLeft: 6 }} title="The source data changed since this snapshot was taken">{"⚠ out of date"}</strong>}

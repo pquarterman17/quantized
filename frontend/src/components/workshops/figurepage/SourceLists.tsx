@@ -5,9 +5,9 @@ import type { PanelSource } from "../../../lib/figurepageActions";
 import { DATASET_DND } from "../../Library/dnd";
 import { PANEL_SOURCE_MIME } from "./SlotGrid";
 import Icon from "../../../lib/Icon";
-import { MENU } from "../../../lib/glyphPathsPanels";
+import { BOX_PICK, DIAMOND, GRID, MENU, SINGLE } from "../../../lib/glyphPathsPanels";
 
-const SOURCE_GLYPH: Record<PanelSource["kind"], string> = { figure: "◇ ", figdoc: "▣ ", window: "□ ", block: "▦ " };
+const SOURCE_ICON: Record<PanelSource["kind"], string> = { figure: DIAMOND, figdoc: BOX_PICK, window: SINGLE, block: GRID };
 
 const SOURCE_ROW: React.CSSProperties = {
   padding: "3px 6px",
@@ -46,7 +46,7 @@ export function SourceList({
             title="Drag onto a slot, or click to assign"
             style={SOURCE_ROW}
           >
-            {SOURCE_GLYPH[src.kind]}
+            <Icon d={SOURCE_ICON[src.kind]} />{" "}
             {src.name}
           </div>
         ))
@@ -80,7 +80,7 @@ export function DatasetSourceList({ sources, onPick }: { sources: { id: string; 
               title="Click to assign (opens a graph window for it if none shows it), or drag onto a slot"
               style={{ ...SOURCE_ROW, flexShrink: 0, color: "inherit", textAlign: "left", font: "inherit", fontSize: 12 }}
             >
-              <Icon d={MENU} />
+              <Icon d={MENU} />{" "}
               {d.name}
             </button>
           ))}
