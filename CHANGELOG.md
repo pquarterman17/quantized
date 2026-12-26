@@ -36,6 +36,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Some imported Origin graphs wrote their axis numbers as percent (such as 100 % and 8000 %) where Origin shows plain numbers (1.0 and 80). An axis is now written in percent only when the file says so, and the right axis no longer copies the left axis' percent. Check any figure you exported from such a graph (#@@PR@@).
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
