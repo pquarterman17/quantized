@@ -41,6 +41,10 @@ test("the derivative leaves an excluded spike out, and reads it only when asked"
     await page.screenshot({ path: test.info().outputPath(useAll ? "with-spike.png" : "default.png") });
     await create.click();
     await waitForDatasetCount(page, count);
+    // The new worksheet is in the Library BEFORE Create has finished: the tool then records the result, makes the
+    // worksheet active and closes. Only the closed window says that is over (the button is renamed while busy);
+    // a step taken sooner is undone by it.
+    await expect(page.locator(".qz-signal-workbench")).toHaveCount(0);
     return last(page);
   };
 

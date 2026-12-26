@@ -163,6 +163,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Fixed** 2026-12-25: an early guard cancels the default and hands the file to the handler |
 | BUG-050 | P3 | Curve fit models | Known limits left by the fit-model audit: bounded exponential fits can stop short and report converged, Approach to Saturation is often marked not converged at the right answer, a 4-parameter logistic without an upper plateau has no interval, and a piecewise segment with fewer than two X values is not found | — | **Open** 2026-12-25: measured, not fixed |
 | BUG-051 | P3 | Project round trip and recovery | Known limits left by the project round-trip audit: a fourth waiting recovery session ends protection of one of the first three without a message, a few damaged list entries are still dropped silently, and an unresolved source link is written back even into a different folder | — | **Open** 2026-12-25: known, not fixed |
+| BUG-052 | P3 | Desktop close guard | A close pressed again while the answer "keep open" is still being delivered to the shell is acknowledged and dropped: the window stays open with no question and the close must be pressed once more | — | **Open** 2026-12-26: needs numbered requests in the page and both shells |
 | UX-022 | P2 | Menu bar | After a menu-bar command, keyboard focus falls to the page, so a following Delete moves the active dataset to the Trash | — | **Fixed** 2026-12-26: menus and the palette return focus; the Delete key acts only in the Library or on a graph / worksheet selection |
 
 ---
@@ -10275,6 +10276,34 @@ own drag.
 - [ ] **Some damaged entries are still dropped without a message:** folders, workbooks, quick-plot templates and results
   log entries, and saved regions without a usable id or name.
 - [ ] **An unresolved source link is written back** even if the project is saved into a different folder.
+
+## BUG-052 — a close pressed again while "keep open" is being delivered is dropped
+
+**Priority:** P3 — annoying, no data loss: the close must be pressed once more  
+**State:** Open  
+**Found:** 2026-12-26, forcing the intermittent failure of `frontend/e2e/specs/desktop-shell.spec.ts:144`.
+
+**What happens.** In the desktop app, pressing the window's close button again straight after answering Cancel to "Save
+changes?" can do nothing: the request is acknowledged and dropped, so the window stays open with no question.
+
+**Cause.** The page's busy flag (`frontend/src/lib/closeGuard.ts`) is cleared only when the shell's reply to
+`close_decision(false)` arrives, but the shell is armed again as soon as it has processed the decision. The flag
+outlives the re-arm.
+
+**Why the simple page-side fix is unsafe.** The page cannot tell whether the shell saw the second request before or
+after it processed "keep open", and in the first order the shell has already used that decision as the answer to the new
+request and re-armed. A page that asks again then shows a question whose answer the shell ignores, so "Don't save" (or a
+successful Save) stops the running jobs and fires the page-hide path while the window stays open.
+
+**Proper fix.** Number the close requests: the shell puts the number in its request, the page echoes it in its decision,
+and both shell state machines (`src/quantized/desktop_close_guard.py` and `src-tauri/src/close_guard.rs`) ignore a
+decision older than the request they hold.
+
+- [ ] Number the requests and decisions in both shells and the page
+- [ ] Test both orders (the second request before, and after, the shell processes "keep open")
+
+**Test effect.** `desktop-shell.spec.ts:144` fails intermittently because of this. Forced: hold the `close_decision`
+reply 1.5 s and it fails 3 of 3.
 
 ## UX-022 — after a menu-bar command, Delete removes the active dataset
 
