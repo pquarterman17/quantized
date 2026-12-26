@@ -30,6 +30,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- **The Format panel's cards keep one order**, whatever is selected or loaded: Axes, the plotted series (Plot objects, Series style, Point labels, Channels), Titles & labels, Legend, fit overlays, reference lines, region shades, annotations, shapes, then Data (notes, error columns, corrections, channel statistics and the rest). Selecting something opens its card and scrolls to it instead of moving it to the top. Axes and Plot objects start open; your own open and closed choices are remembered. The legend's on/off and position moved from the Axes card to its own Legend card.
+- In the panel layout the window's "Format" title is no longer repeated inside it.
 - The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.
 - **The Format panel changes the graph as you edit.** With a curve, an axis or the legend selected, its settings are in the panel and act at once; a typed value or a dragged colour is one undo step. The full popup is still there: Format curve…, Format axis… and Format legend… (was Edit…), or a double-click.
 - The buttons of the graph popups (axis, curve, legend and the others) now read Apply on the left, then Cancel and OK on the right. When a value cannot be used, OK and Apply say why.

@@ -178,7 +178,7 @@ export default function PlotObjectsCard() {
   };
 
   return (
-    <Card title="Plot objects" count={channels.length + annotations.length + shapes.length + 3} defaultOpen={false}>
+    <Card title="Plot objects" count={channels.length + annotations.length + shapes.length + 3} defaultOpen={true}>
       <div className="qz-hint" style={{ marginBottom: 6 }}>
         Select several graphics to align, distribute, group, or style together.
       </div>
