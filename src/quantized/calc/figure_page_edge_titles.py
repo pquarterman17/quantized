@@ -37,7 +37,11 @@ def titles_on_page(fig: Any) -> None:
             if not ink.off_page(label, (b.x0, b.y0, b.x1, b.y1)):
                 continue
             others = [o for a in held[0] if not same_frame(a, ax) for o in obstacles(a, renderer)]
-            if stands_free(axis, others, k):
+            # as far as it is over the edge, and the pixel its soft rim takes
+            lo, hi = (b.y0, b.y1) if k else (b.x0, b.x1)
+            far = min(0.0, (page.y1 if k else page.x1) - 1.0 - hi) or max(0.0, 1.0 - lo)
+            aside = far / (frame.height if k else frame.width)
+            if stands_free(axis, others, k, (aside,) if aside else ()):
                 continue
             title_out(axis)
             for room, reach in (

@@ -19,6 +19,7 @@ from matplotlib.figure import Figure  # noqa: E402
 from quantized.calc import figure_page as fp  # noqa: E402
 from quantized.calc import figure_page_plan as plan  # noqa: E402
 from quantized.calc.figure_page_compose import draw_page  # noqa: E402
+from quantized.calc.figure_page_edge_titles import titles_on_page  # noqa: E402
 from quantized.calc.figure_page_fit import fit_titles  # noqa: E402
 from quantized.calc.figure_page_left_out import left_out_note  # noqa: E402
 from quantized.calc.figure_reduction import reduction  # noqa: E402
@@ -175,3 +176,17 @@ def test_a_title_that_the_edge_cut_is_kept_whole(monkeypatch: pytest.MonkeyPatch
     label = held[0].axes[0].yaxis.label
     assert " ".join(label.get_text().split()) == "Moment (emu)"
     assert label.get_window_extent().y1 <= held[0].bbox.y1 + 1.0
+
+
+def test_a_title_a_little_over_the_edge_moves_just_that_far() -> None:
+    fig = _page((0.7, 0.3, 0.25, 0.4))
+    title = fig.axes[0].xaxis.label
+    title.set_text("Temperature of the sample")
+    title.set_fontsize(14)
+    fig.canvas.draw()
+    over = title.get_window_extent().x1 - fig.bbox.x1
+    assert 0 < over < 0.3 * 0.25 * fig.bbox.width
+    titles_on_page(fig)
+    assert title.get_text() in ("Temperature of the sample", "Temperature of\nthe sample")
+    assert title.get_window_extent().x1 <= fig.bbox.x1
+    assert fig.qz_title_cure == 1.0

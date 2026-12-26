@@ -158,14 +158,20 @@ def _clear(axis: Any, others: Sequence[Bbox]) -> bool:
     )
 
 
-def stands_free(axis: Any, others: Sequence[Bbox], k: int) -> bool:
+def stands_free(axis: Any, others: Sequence[Bbox], k: int, by: Sequence[float] = ()) -> bool:
     """Whether ``axis``' title, at its least size, can be shown in full: where it is, on two lines
-    or a little to one side of the middle. False: it is left as it was."""
+    or a little to one side of the middle (``by``: shares of the axis to try first). False: it is
+    left as it was."""
     if _clear(axis, others):
         return True
     label = axis.label
     text, pad, middle = str(label.get_text()), float(axis.labelpad), label.get_position()[k]
     move = label.set_y if k else label.set_x
+    for aside in by:
+        move(middle + aside)
+        if abs(aside) <= max(_ASIDE) and _clear(axis, others):
+            return True
+    move(middle)
     if (folded := two_lines(text)) != text:
         label.set_text(folded)
         label.set_multialignment("center")

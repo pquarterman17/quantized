@@ -104,7 +104,7 @@ class _Measured:
 
     def judge(self, page: DrawnPage) -> Faults:
         shared = {k for k in page.names if k[0] in self.shared and k[2] == "x"}
-        self.edges = self.edges or float(getattr(page.fig, "qz_title_cure", 1.0)) < 1.0
+        self.edges = self.edges or _title_cure(page) < 1.0
         return judge_page(page.fig, {k: v for k, v in page.names.items() if k not in shared})
 
     def room(self, start: float) -> Room:
@@ -173,6 +173,11 @@ def _band(frame: Frame, ax: Any) -> Band:
     )
 
 
+def _title_cure(page: DrawnPage) -> float:
+    """The scale that would bring the titles cut by the page's edge back (1: there are none)."""
+    return float(getattr(page.fig, "qz_title_cure", 1.0))
+
+
 def _worth(faults: Faults) -> bool:
     """Whether parting the texts that touch is worth the smaller text it takes."""
     return faults.cure < 1.0 and faults.score() > _PRICE * (1.0 - faults.cure)
@@ -215,9 +220,11 @@ def _planned(
         plan = getattr(page.fig, "qz_band_plan", None)
         done = plan.scale if plan is not None else 1.0  # its text is this much smaller already
         start = max(seen.floor, faults.cure * (done if faults.cure > done else 1.0))
-        if (back := float(getattr(page.fig, "qz_title_cure", 1.0))) < 1.0:
+        if (back := _title_cure(page)) < 1.0:
             start = max(seen.floor, min(start, _AIRY * back))
-    for _ in range(_TRIES):
+    tries = _TRIES
+    while tries:
+        tries -= 1
         room = seen.room(start)
         if best is None and room.scale >= 1.0 and not (room.give or room.wrap):
             room = seen.room(1.0 - _NEXT)  # the page that has just proved too crowded
@@ -234,13 +241,18 @@ def _planned(
             best = (score, page)
         elif best[1] is full:
             break
+        was, missing = missing, len(faults.lost) + len(faults.blank)
         if seen.edges and not known:
             start = room.scale  # first with the frames moved off that edge
+            tries += 1
             continue
         if room.scale <= seen.floor + 1e-6:
             break
         # smaller still only for what a smaller scale has been seen to bring back, or can part
-        was, missing = missing, len(faults.lost) + len(faults.blank)
+        back = _title_cure(page)
+        if back < 1.0 and missing:
+            start = max(seen.floor, room.scale * back)
+            continue
         if not (0 < missing < was or (faults.cure < 1.0 and (short or _worth(faults)))):
             break
         start = max(seen.floor, min(room.scale - _NEXT, room.scale * faults.cure))
