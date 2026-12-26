@@ -92,8 +92,8 @@ def _facet_grid(
     ``render_facets_figure`` (FU-facet-hitmap) so the two ALWAYS build the
     identical figure; nothing here changes what either public function
     renders. Yields once, with the render scope/figure still open (matching
-    ``figure_hitmap.collect_map``'s own pattern of drawing and harvesting
-    BEFORE ``savefig``, inside the same ``render_scope`` -- text
+    ``figure_hitmap.collect_map``'s own pattern of saving and then
+    harvesting, inside the same ``render_scope`` -- text
     created by ``fig.suptitle``/``supxlabel``/``supylabel`` without an
     explicit ``fontsize`` resolves ``rcParams`` at DRAW time, so harvesting
     or saving after this context exits would silently drop the style's font
