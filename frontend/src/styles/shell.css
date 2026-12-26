@@ -954,9 +954,9 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
 @media (max-width: 900px) { .qzk-window-workspace button span + span { display: none; } }
 .qzk-stage { position: relative; flex: 1; background: var(--axes-bg); min-height: 0; overflow: hidden; }
 .qzk-bg-stage { position: absolute; inset: 0; } /* an unfocused window's plot + read-only legend (gap audit 2 #3) */
-/* Optional uPlot chart title (Inspector "Titles & labels"); themed + a fixed
-   ~24px height so PlotStage can reserve matching room and not clip the x-axis. */
-.u-title { color: var(--text); font-family: var(--font-figure); font-size: var(--qz-title-px, 22px); font-weight: 400; /* the figure face, regular: the export's title weight (lib/figureFont.ts) */ line-height: 20px; padding-bottom: 4px; }
+/* Optional uPlot chart title (Inspector "Titles & labels"): 24 px for one line. A long one wraps and a typed break is kept, as in the
+   export; lib/titleRoom gives it the room it takes, so the x-axis is not clipped. */
+.u-title { color: var(--text); font-family: var(--font-figure); font-size: var(--qz-title-px, 22px); font-weight: 400; /* the figure face, regular: the export's title weight (lib/figureFont.ts) */ line-height: 20px; padding-bottom: 4px; white-space: pre-line; overflow-wrap: anywhere; }
 /* uPlot box-zoom selection: the library default fill (rgba(0,0,0,.07)) is
    invisible on the dark canvas, so a drag-zoom gave no feedback ("hope my cursor
    ended at the right spot"). Tint it with the accent + a dashed border so the

@@ -35,6 +35,8 @@ function Harness() {
 }
 const names = () => [...document.querySelectorAll(".qzk-fig-name")].map((e) => e.textContent);
 const apply = vi.fn();
+/** No new window asked for; the apply itself opens one if the page there holds what only the user can have made. */
+const IN_PLACE = { keepOwn: true };
 
 function seed(figures: OriginFigureEntry[], extra: object = {}) {
   useApp.setState({
@@ -87,12 +89,12 @@ describe("one Library row per Origin page", () => {
     const header = screen.getByRole("treeitem", { name: "Graph4" });
     await userEvent.dblClick(header.querySelector(".qzk-fig-item")!);
     await pageOpened();
-    expect(apply).toHaveBeenLastCalledWith("p4a", undefined);
+    expect(apply).toHaveBeenLastCalledWith("p4a", IN_PLACE);
     expect(useApp.getState().workbookLastChild.wA).toBe("origin-figure:p4a");
     await userEvent.click(header.querySelector(".qzk-page-caret")!);
     await userEvent.dblClick(screen.getByRole("treeitem", { name: "Graph4 — third · layer 3" }).querySelector(".qzk-fig-item")!);
     await pageOpened();
-    expect(apply).toHaveBeenLastCalledWith("p4c", undefined); // the apply then opens the whole family from it
+    expect(apply).toHaveBeenLastCalledWith("p4c", IN_PLACE); // the apply then opens the whole family from it
   });
 
   it("clicking the page row selects layer 1; Enter opens it; the caret click does not select", async () => {
@@ -110,7 +112,7 @@ describe("one Library row per Origin page", () => {
     header.focus();
     await userEvent.keyboard("{Enter}");
     await pageOpened();
-    expect(apply).toHaveBeenLastCalledWith("p4a", undefined);
+    expect(apply).toHaveBeenLastCalledWith("p4a", IN_PLACE);
     expect(useApp.getState().workbookLastChild.wA).toBe("origin-figure:p4a");
   });
 

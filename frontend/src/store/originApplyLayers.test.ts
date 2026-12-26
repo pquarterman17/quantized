@@ -13,7 +13,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 
 import type { SpatialComposition } from "../lib/composition";
-import { overlayTopXPair, topXAxis, topXMap } from "../lib/originOverlayFigure";
+import { overlayTopXPair, topHasOwnY, topXAxis, topXMap } from "../lib/originOverlayFigure";
 import { topForward } from "../lib/axisTop";
 import type { Dataset, DataStruct, OriginFigure } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
@@ -187,12 +187,27 @@ describe("overlayTopXPair", () => {
     expect(topForward(topXAxis(rev, b.figure), 0)).toBeCloseTo(10);
   });
 
+  it("pairs a layer with its own X AND its own Y scale: its curves go on the right axis too (F-1662)", () => {
+    const both = { ...b, figure: { ...b.figure, y_to: 2 } };
+    expect(overlayTopXPair([a, both])?.map((e) => e.id)).toEqual(["H", "T"]);
+    expect(topHasOwnY(a.figure, both.figure)).toBe(true);
+    expect(topHasOwnY(a.figure, b.figure)).toBe(false);
+    expect(topXMap(a.figure, both.figure)).toEqual({ scale: 250, shift: 0, ownY: true });
+  });
+
+  it("pairs undecoded frames only when the upper layer's axes are on the top and the right", () => {
+    const at = (axis_sides: OriginFigure["axis_sides"]) => overlayTopXPair([
+      { ...a, figure: { ...a.figure, frame: null } }, { ...b, figure: { ...b.figure, frame: null, axis_sides } }]);
+    expect(at(["top", "right"])).not.toBeNull();
+    expect(at(["bottom", "left"])).toBeNull();
+    expect(at([])).toBeNull();
+  });
+
   it("never pairs: a double-Y (same X), separate panels, undecoded frames, a log X, no curves, or 3 layers", () => {
     expect(overlayTopXPair([a, { ...b, figure: { ...b.figure, x_from: 0, x_to: 2500, y_to: 5 } }])).toBeNull();
     expect(overlayTopXPair([a, { ...b, figure: { ...b.figure, frame: bottom } }])).toBeNull();
     expect(overlayTopXPair([a, { ...b, figure: { ...b.figure, frame: null } }])).toBeNull();
     expect(overlayTopXPair([a, { ...b, figure: { ...b.figure, x_log: true, x_from: 1 } }])).toBeNull();
-    expect(overlayTopXPair([a, { ...b, figure: { ...b.figure, y_to: 2 } }])).toBeNull();
     expect(overlayTopXPair([a, { ...b, figure: { ...b.figure, curves: [] } }])).toBeNull();
     expect(overlayTopXPair([a, b, layer("X", 3, ["B2"], bottom)])).toBeNull();
   });

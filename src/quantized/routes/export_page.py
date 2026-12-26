@@ -76,6 +76,17 @@ class PageLabelSpec(BaseModel):
     color: str | None = None
 
 
+class PanelTitleSpec(BaseModel):
+    """The title Origin shows over this panel (calc.figure_page_panel_titles): its text, its size
+    and Origin's tick size in points of Origin's page. ``held``: the user placed the panel, so the
+    page may not lower its frame to make room."""
+
+    text: str = Field(max_length=2000)
+    pt: float | None = Field(default=None, gt=0)
+    tick: float | None = Field(default=None, gt=0)
+    held: bool = False
+
+
 class PanelFrameSpec(BaseModel):
     """A frame of its own round a panel's plot area (calc.figure_page_polish.draw_panel_frame)."""
 
@@ -136,6 +147,8 @@ class PagePanelSpec(BaseModel):
     # Origin page labels pinned to this panel (calc.figure_page_labels): the corner as fractions of
     # the panel's frame. Empty = none, byte-identical to before.
     page_labels: list[PageLabelSpec] = []
+    # The panel's own title, on a page whose panels all carry a page_rect; None = none.
+    panel_title: PanelTitleSpec | None = None
     # Printed under a plot panel (a result chart's snapshot label); blocks carry their own caption.
     caption: str = Field(default="", max_length=300)
     # Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn
@@ -346,7 +359,10 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                 )
             )
         panels = [
-            replace(p, link_x=spec.link_x, link_y=spec.link_y)
+            replace(
+                p, link_x=spec.link_x, link_y=spec.link_y,
+                panel_title=spec.panel_title.model_dump() if spec.panel_title else None,
+            )
             for p, spec in zip(panels, req.panels, strict=True)
         ]
         with collect_figure_warnings() as notes:

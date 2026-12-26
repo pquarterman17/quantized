@@ -479,7 +479,7 @@ The code prop values stay (`default | primary | ghost | danger`): renaming them 
 
 - **Irreversible confirm:** [Cancel] [Delete permanently]. Cancel has focus and a bare Enter never confirms (recorded P3.3 behaviour, kept).
 - **Reversible delete:** no dialog; toast "Deleted 2 datasets · Undo" for about 8 s (owner decision 3).
-- **Unsaved project:** [Don't save] …… [Cancel] [Save], asked before the file picker and only when edited.
+- **Unsaved project:** [Don't save] …… [Cancel] [Save], asked before the file picker (Open… asks after the pick: decision 8) and only when edited.
 - **Figure popups (Axis, Format curve, Legend):** unchanged (OK, Cancel, Apply) until owner decision 5; then [Apply] …… [Cancel] [OK].
 - **Dismiss-only:** "Close" for viewers, "Done" for apply-immediately dialogs. Never "Got it".
 - **Export figure window:** always [Cancel] [Apply to plot] [Export PDF…]. No button relabels itself. Closing with changes asks "Keep these changes on the plot?" [Discard] [Keep].
@@ -647,7 +647,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - **No icon library dependency** until the bundle budget is checked.
 - **Classic layout gets no new work** (see decision 4).
 
-## 11. Open owner decisions (eight)
+## 11. Open owner decisions (seven)
 
 1. **Menu bar shape.** Eight menus (Insert into Plot, Tools into Analyze); one home per command (no Maps cross-listing, one Normalize…); the 360 px pixel budget replaced by row caps (root 16, flyout 14). Recommended: yes. Fallback: keep ten menus and apply only the regrouping inside them.
 2. **Project and file shortcuts.** "project" replaces "workspace". Ctrl+O is Open… and accepts data files; Ctrl+I is Import data…; Ctrl+N is New project in the desktop app; Ctrl+F finds in the focused sheet, otherwise in the project. Recommended: yes.
@@ -657,10 +657,9 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 6. **Ctrl+Z and view changes.** Ctrl+Z undoes a zoom or pan when that was the last thing done in the focused graph; the two histories stay separate internally. Recommended: yes. Minimum if refused: Ctrl+Z never undoes an import while newer view steps exist, and Previous view is a visible button.
 7. **Library interaction.** The whole row is draggable (reverses "the grip is the only draggable element"); Details moves into the stage with Tiles as one Library browser (changes L0.56). Recommended: yes to both.
 
-8. **Open… and the save question (new, 2026-12-25).** Ctrl+O is Open… and takes a project or data files. With unsaved
-   work it asks Save, Don't save or Cancel before the file picker (step 3.4's rule), so the question also appears when
-   only data files are then picked, which replace nothing. Alternative: ask only once a project file has been picked.
-   Shipped as: ask before the picker. Open, waiting for the owner.
+8. **Open… and the save question (new, 2026-12-25).** Decided 2026-12-26 by the owner: ask after picking. The picker
+   comes first; Save / Don't save / Cancel is asked only when a project file was picked; data files are imported with no
+   question; New, Close, Open recent and a dropped project still ask first.
 
 **Decided by default 2026-12-24, owner may revise** (the recommended defaults the implementation took):
 
@@ -720,8 +719,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
-- 2026-12-26 **UX-022** (branch `claude/fix-menu-focus`, in review): menus and the command palette return focus
-  to where the user was; the Delete key removes datasets only from the Library.
+- 2026-12-26 **Open decision 8**: Open… shows the picker first and asks Save / Don't save / Cancel only for a picked
+  project.
 - 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
   a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
   are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
@@ -774,3 +773,5 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   and one race in an existing recalculation test. Lesson for the next steps: authors and reviewers run the whole unit
   suite (the root rule tests included) and the whole browser suite. PR #2095 freed 6 kB of the startup bundle.
   Left: 3.6 Export, 4.6 top bar (optional), 6.5 Format tab order, 6.7 icons, and UX-022.
+- 2026-12-26 **UX-022** (branch `claude/fix-menu-focus`, in review): menus and the command palette return focus
+  to where the user was; the Delete key removes datasets only from the Library.

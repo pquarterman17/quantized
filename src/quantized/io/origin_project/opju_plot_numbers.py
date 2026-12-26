@@ -22,13 +22,22 @@ Pure library: bytes and lists in, lists out.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
 from quantized.io.origin_project.opju_curve_sheets import without_captions
 from quantized.io.origin_project.opju_curve_token_x import HIDDEN_IN_ORIGIN, token_hidden
 
-__all__ = ["UNMATCHED", "Key", "Numbered", "curve_numbers", "number_plots", "settle", "spare"]
+__all__ = [
+    "UNMATCHED",
+    "Key",
+    "Numbered",
+    "curve_numbers",
+    "number_plots",
+    "plot_key",
+    "settle",
+    "spare",
+]
 
 UNMATCHED = "legend_unmatched"  # figure: its legend could not be matched to its curves
 _CODE = re.compile(r"%\((\d+)(?=[,)])")
@@ -66,6 +75,23 @@ def spare(
     plots.append(_Spare(cid, token_hidden(b, m.start() + 3), not (named or shipped)))
 
 
+def plot_key(
+    seen: Mapping[Any, int],
+    curves: Sequence[Mapping[str, Any]],
+    key: tuple[str, ...],
+    x: str,
+    recorded: bool,
+) -> tuple[str, ...]:
+    """The key of a plot of ``key`` = (book, Y, sheet). A column plotted again is the same curve,
+    unless both records name their own X and the two differ: then it is a curve of its own
+    (F-1664: ``glass Epoxy`` ``Graph3`` plots ``I`` against ``J`` and against ``K``). A record
+    naming the column itself is no curve (a Pareto line's percent labels, plot type 232)."""
+    first = seen.get(key)
+    if first is None or not recorded or x == key[1] or not curves[first].get("xRecorded"):
+        return key
+    return key if curves[first]["x"] == x else (*key, x)
+
+
 def settle(plots: list[Any]) -> None:
     """Give every passed-by plot the key of the read plot of the same column, ``None`` if none."""
     by_cid = {p.cid: p for p in plots if isinstance(p, Key)}
@@ -101,6 +127,7 @@ class Numbered(NamedTuple):
     labels: list[str]  # the captions of the kept curves
     notes: list[dict[str, str]]  # plots Origin hides that the curve list does not mention
     fields: dict[str, Any]  # ``{UNMATCHED: True}``, ``legend_unlisted``, or nothing
+    numbers: Sequence[int] = ()  # the 0-based plot number of each curve of the reader's list
 
 
 def number_plots(
@@ -148,4 +175,4 @@ def number_plots(
     fields: dict[str, Any] = {}
     if drawn and any(dense) and not any(kept[:drawn]):  # it names only plots not drawn
         fields = {"legend_unlisted": list(range(drawn))}
-    return Numbered(gone, by_curve, kept, notes, fields)
+    return Numbered(gone, by_curve, kept, notes, fields, numbers)

@@ -15,6 +15,7 @@ import pytest
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.curve_style_drawless import (
     NO_LINE_NO_SYMBOL,
+    ONLY_TEXT_LABELS,
     drawless_reason,
     drop_line_mode,
     has_drop_lines,
@@ -51,6 +52,20 @@ def _drop(
         if value is not None:
             b[off : off + size] = value.to_bytes(size, "little")
     return bytes(b)
+
+
+def test_a_scatter_too_small_to_see_with_labels_on_is_only_its_text() -> None:
+    """F-1675: 0.01 pt symbols carry a page's text; drawn as symbols they were stray dots."""
+
+    def labelled(size500: int, bits: int = 0x10, **kw: int) -> bytes:
+        rec = bytearray(_record(style=0xC9, size500=size500, **kw))
+        rec[372] = bits
+        return bytes(rec)
+
+    assert drawless_reason(labelled(5)) == ONLY_TEXT_LABELS
+    assert drawless_reason(labelled(5, bits=0)) == ""  # NEG: no labels, a plot as before
+    assert drawless_reason(labelled(250)) == ""  # NEG: 0.5 pt, which Origin draws
+    assert drawless_reason(labelled(5, drop=1)) == ""  # NEG: its sticks are drawn
 
 
 def test_a_plot_with_only_drop_lines_is_kept_in_both_containers() -> None:

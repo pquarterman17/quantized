@@ -48,7 +48,7 @@ export const FIGURE_OVERRIDES: Classify<FigureOverrides> = {
   // export time, never persisted by sanitizeFigureOverrides.
   // `waterfall_fill` is wire-only too: built at export time from the gated `PlotView.waterfallFill` (lib/waterfallFill.ts).
   layers: K, exchange_xy: K, overlays: K, point_labels: K, waterfall_fill: K, frame: K, fit_labels: K, // `fit_labels`: wire-only, built at export time from Curve Fit's session-only annotation links; `frame`: wire-only, built at export time from `PlotView.plotFrame` (safe-drop)
-  
+  title_imported: K, // wire-only: set at export time from the page the window names (lib/importedTitle.ts)
 };
 
 // The export-request element is a subset of Annotation: a new key must be one. The note's own look rides in ONE nested key, `look`

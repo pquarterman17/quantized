@@ -324,13 +324,7 @@ function poison(): void {
     qfitError: "stale",
     gadgetBusy: true,
     gadgetError: "stale",
-    // F1 audit residual: `plotTitle` is not written by any CORRECT branch in
-    // this file's domain, but the overlay branch's own `set({...})` is where
-    // a stray write would land (S1's sabotage), and without a poison entry
-    // here the field is never reset between tests at all (this file's outer
-    // beforeEach doesn't touch it either) — a sabotage-written "SAB" would
-    // leak into every LATER test's "before" snapshot and silently mask
-    // itself. Non-default so a write-to-default would register too.
+    // Every branch writes `plotTitle` and `legendPos` (F-1613): the figure's own, or the default.
     plotTitle: "STALE TITLE",
   });
 }
@@ -759,8 +753,10 @@ describe("applyOriginFigure — cross-book overlay branch", () => {
         "hiddenChannels",
         "history",
         "legendFrameXY",
+        "legendPos",
         "legendStatic",
         "legendTitle",
+        "panelFit",
         "plotTitle", // figures audit B1: a genuine switch blanks the old dataset's title
         "plotWindows",
         "qfitBusy",
@@ -851,8 +847,11 @@ describe("applyOriginFigure — cross-book overlay branch", () => {
         "hiddenChannels",
         "history",
         "legendFrameXY",
+        "legendPos",
         "legendStatic",
         "legendTitle",
+        "panelFit",
+        "plotTitle",
         "plotWindows",
         "qfitBusy",
         "qfitError",
@@ -930,8 +929,10 @@ describe("applyOriginFigure — single-layer branch", () => {
       "hiddenChannels",
       "history",
       "legendFrameXY",
+      "legendPos",
       "legendStatic",
       "legendTitle",
+      "panelFit",
       "plotTitle", // figures audit B1: a genuine switch blanks the old dataset's title
       "plotWindows",
       "qfitBusy",
@@ -951,7 +952,9 @@ describe("applyOriginFigure — single-layer branch", () => {
       "y2Lim",
       "y2Scale",
       "y2Step",
+      "yAxes",
       "yAxisLabel",
+      "yAxisOf",
       "yLim",
       "yStep",
     ]);
@@ -972,8 +975,11 @@ describe("applyOriginFigure — single-layer branch", () => {
       "hiddenChannels",
       "history",
       "legendFrameXY",
+      "legendPos",
       "legendStatic",
       "legendTitle",
+      "panelFit",
+      "plotTitle",
       "plotWindows",
       "qfitBusy",
       "qfitError",
@@ -1025,8 +1031,10 @@ describe("applyOriginFigure — single-layer branch", () => {
       "hiddenChannels",
       "history",
       "legendFrameXY",
+      "legendPos",
       "legendStatic",
       "legendTitle",
+      "panelFit",
       "plotTitle", // figures audit B1: a genuine switch blanks the old dataset's title
       "plotWindows",
       "qfitBusy",
@@ -1046,7 +1054,9 @@ describe("applyOriginFigure — single-layer branch", () => {
       "y2Lim",
       "y2Scale",
       "y2Step",
+      "yAxes",
       "yAxisLabel",
+      "yAxisOf",
       "yKeys",
       "yLim",
       "yStep",
@@ -1167,8 +1177,10 @@ describe("applyOriginFigure — double-Y branch (2 layers, same dataset)", () =>
       "hiddenChannels",
       "history",
       "legendFrameXY",
+      "legendPos",
       "legendStatic",
       "legendTitle",
+      "panelFit",
       "plotTitle", // figures audit B1: a genuine switch blanks the old dataset's title
       "plotWindows",
       "qfitBusy",
@@ -1232,6 +1244,8 @@ describe("applyOriginFigure — spatial multi-panel branch", () => {
       "gadgetError",
       "hiddenChannels",
       "history",
+      "legendFrameXY",
+      "legendPos",
       "legendStatic",
       "legendTitle", // figures audit B1: a genuine switch blanks the old dataset's title
       // F3: the spatial branch's `pageSetup: pageSetupFromDecoded(...)` write
@@ -1248,6 +1262,7 @@ describe("applyOriginFigure — spatial multi-panel branch", () => {
       "selectedIds",
       "seriesLabels",
       "seriesStyles",
+      "shapes",
       "showAxisBox",
       "showGrid",
       "stackMode",

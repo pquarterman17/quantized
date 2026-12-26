@@ -43,6 +43,11 @@ export interface OriginFigureEntry {
   sourceOverrides?: Record<string, string>;
 }
 
+/** A layer that is nothing but text labels (F-1675: a page builder's captions, laid over the whole page). */
+export const isTextOnly = (f: OriginFigureEntry["figure"]): boolean =>
+  !f.curves?.length && !!f.curve_sheet_omitted?.length && f.curve_sheet_omitted.every((o) => o.reason === "only_text_labels") &&
+  ![f.annotation_marks, f.drawn_shapes, f.region_shades, f.ref_lines].some((l) => l?.length);
+
 /** Every layer-entry sharing `entry`'s graph window: same import (stem),
  *  same graph-window name — scoping to the import stops two imports of a
  *  same-named file from inflating the family (Origin's default window names
@@ -57,11 +62,11 @@ export function figureLayerFamily(
   all: OriginFigureEntry[],
 ): OriginFigureEntry[] {
   const name = entry.figure.name;
-  if (!name || entry.figure.off_page) return [entry];
+  if (!name || entry.figure.off_page || isTextOnly(entry.figure)) return [entry];
   const key = entry.siblingIds[0];
-  // A layer wholly off its page (`off_page`, F-370) is no panel of it: it opens alone.
+  // A layer wholly off its page (`off_page`, F-370) is no panel of it: it opens alone. Nor is one of text labels only (named by `notReadNotices`).
   return all
-    .filter((e) => !e.figure.off_page && e.stem === entry.stem && e.figure.name === name && e.siblingIds[0] === key)
+    .filter((e) => !e.figure.off_page && !isTextOnly(e.figure) && e.stem === entry.stem && e.figure.name === name && e.siblingIds[0] === key)
     .sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
 }
 

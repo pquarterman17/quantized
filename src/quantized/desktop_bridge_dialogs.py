@@ -50,6 +50,7 @@ from quantized.desktop_consent import (
     is_consented,
     is_declared_source,
     is_dir_consented,
+    normalize_path,
 )
 from quantized.desktop_consent_sources import (
     declare_sources_from_read,
@@ -107,6 +108,7 @@ class DesktopDialogBridge:
     See this module's doc for why it is a mixin rather than its own object."""
 
     _window: Any  # set by DesktopApi.__init__ / .attach()
+    _picked: str | None = None  # the project Open… answered with, not read yet
 
     # -- dialogs ------------------------------------------------------------
 
@@ -420,7 +422,11 @@ class DesktopDialogBridge:
 
         With ``data`` (Open…) the dialog also offers data files; picking one
         returns ``data_path`` (consented, unread) for the ordinary import, and
-        like any imported file it is never saved over."""
+        like any imported file it is never saved over. A project comes back as
+        ``project_path``, unread and with nothing granted: the page asks about
+        unsaved work first and then calls ``open_picked_project`` or
+        ``forget_picked_project``. ``append`` wins over ``data`` for a project."""
+        self._picked = None
         if self._window is None:
             return {"path": None, "error": "no window attached"}
         try:
@@ -435,6 +441,10 @@ class DesktopDialogBridge:
         if not chosen:
             return {"path": None}  # cancelled
         first = chosen[0] if isinstance(chosen, (list, tuple)) else chosen
+        target = normalize_path(str(first))
+        if data and not append and target and os.path.isfile(target) and not _is_data_file(target):
+            self._picked = target
+            return {"path": None, "project_path": target}
         granted = grant_paths([str(first)])
         if not granted:
             return {"path": None, "error": "selected path is not a readable file"}
@@ -448,6 +458,26 @@ class DesktopDialogBridge:
         elif content is not None:
             project_open.opened(out["path"], content)
         return out
+
+    def open_picked_project(self, path: str) -> dict[str, Any]:
+        """Read the project Open… returned unread, and count it as opened by the
+        person. Only the path that dialog last answered with, and only once."""
+        if path != self._picked:
+            return {"path": None, "error": "not the picked project — use the dialog"}
+        self._picked = None
+        # Still the file that was picked, not a link put in its place since.
+        if normalize_path(path) != path or not grant_paths([path]):
+            return {"path": None, "error": "the picked file is no longer there"}
+        out = self._read_granted(path)
+        content = out.get("content")
+        if content is not None:
+            project_open.opened(out["path"], content)
+        return out
+
+    def forget_picked_project(self) -> dict[str, Any]:
+        """Drop the pick the person declined, so it can no longer be read."""
+        self._picked = None
+        return {"ok": True}
 
     def read_project_file(self, path: str) -> dict[str, Any]:
         """Re-read an already-consented project path with NO new dialog —

@@ -23,7 +23,7 @@ import type { RowRange } from "../../lib/rowRange";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import { figureFont, textSizes } from "../../lib/niceTicks";
-import { textPlan, titleLine, titleSpot, type PolarText } from "../../lib/polarText";
+import { laidTitle, textPlan, titleSpot, type PolarText } from "../../lib/polarText";
 import type { Word } from "../../lib/plotWords";
 import { aboveRoom, legendRoom, publishFrame, seatPolarAbove, settlePolar, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
@@ -109,7 +109,7 @@ export default function PolarStageCore({
     if (!host || !onOpenOptions) return;
     const box = host.getBoundingClientRect();
     const W = host.clientWidth || box.width, H = host.clientHeight || box.height;
-    const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), titleLine(text, textSizes(W).title) + aboveRoom(host));
+    const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), laidTitle(canvasRef.current?.getContext("2d") ?? null, text, textSizes(W).title, W, H).band + aboveRoom(host));
     const d = Math.hypot(e.clientX - box.left - cx, e.clientY - box.top - cy);
     if (d <= radius - 6) onOpenOptions("radius");
     else if (d <= radius + textSizes(W).tick * 3 + 16) onOpenOptions("angle");
@@ -161,7 +161,7 @@ function draw(
   const t = textSizes(W);
   // Room round the circle for the angle labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
-  const band = titleLine(text, t.title);
+  const title = laidTitle(ctx, text, t.title, W, H), band = title.band;
   seatPolarAbove(host, (taken) => polarLayout(W, H, legendRoom(host, W), band + taken)); // above the circle, or inside it
   const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), band + aboveRoom(host));
   publishFrame(host, cx, cy, radius, t.tick + 12); // the circle's square is the legend's frame
@@ -254,11 +254,11 @@ function draw(
   ctx.textBaseline = "top";
   word(polarCaption(g.radians), cx, cy + radius + t.tick + 22);
   if (band > 0 && text) { // the plot title, in its own look, under the toolbar and above the circle
-    const spot = titleSpot(text.titleFont, W), plan = textPlan(text.titleFont, t.title, ink);
+    const spot = titleSpot(text.titleFont, W), plan = textPlan({ ...text.titleFont, size: title.px }, t.title, ink);
     ctx.fillStyle = plan.color;
     ctx.font = plan.font;
     ctx.textAlign = spot.align;
-    word(text.title, spot.x + spot.dx, POLAR_TOOLBAR + 6 + spot.dy);
+    title.lines.forEach((l, i) => word(l, spot.x + spot.dx, POLAR_TOOLBAR + 6 + spot.dy + i * title.px * 1.25));
   }
   settlePolar(host, canvas, words);
 }

@@ -36,10 +36,9 @@ for all of them). So a line + symbol plot whose two colours are explicit and dif
 both whatever its interior. A SOLID symbol's body is its edge colour where its fill dword is
 automatic or None (F-542); with a fill colour of its own nothing is claimed for the body, as before
 (the specimen ``fill_red`` shows the fill is not drawn, but its edge and line colours were one).
-A group member's edge colour stays the old reading (its read-back is the group's, F-434), and a
-MEMBER whose record states an edge thickness is not split, as before: the one such group of the
-corpus (129 plots of one page) steps its LINE colour through a list, which the record does not hold
-(F-1023), so its line colour dword is the head's and not what Origin draws.
+A group member's edge colour stays the old reading (its read-back is the group's, F-434). A MEMBER
+whose record states an edge thickness is split too (F-1674): Origin draws all 129 of the corpus,
+three groups of 43, in the line colour their records hold (its own pictures).
 """
 
 from __future__ import annotations
@@ -56,7 +55,6 @@ _EDGE_AUTO = 255
 _SPHERE = 20  # a shaded ball: Origin ignores its interior and colours (F-715)
 _DOT_KINDS = frozenset({1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 44, 100})  # closed shapes the app draws
 _PT500_MAX = 50_000
-_ROLE_OFF, _MEMBER_ROLES = 6, frozenset({0x10, 0x11, 0x19})  # ``curve_style_look.MEMBER_ROLES``
 HAIRLINE_PT = 0.25  # what an edge thickness of 0 (one device pixel in Origin) is sent as
 WHITE = "#FFFFFF"
 
@@ -90,6 +88,10 @@ def _edge_width(record: bytes) -> float | None:
     return max(round(size500 / 500.0 * n / 200.0, 4), HAIRLINE_PT)
 
 
+# glyphs that are only a stroke: with no edge they would not show at all
+_STROKE_ONLY = frozenset({"plus", "cross", "star", "hbar", "vbar"})
+
+
 def symbol_look_fields(
     record: bytes, out: dict[str, str | float], palette: Sequence[str]
 ) -> None:
@@ -112,11 +114,11 @@ def symbol_look_fields(
     seen = out.get("markerFill") == "hollow" or "markerFillColor" in out or "markerInterior" in out
     if seen and kind != _SPHERE and (width := _edge_width(record)) is not None:
         out["markerEdgeWidth"] = width
+    if "markerAlpha" in out and not seen and out.get("symbol") not in _STROKE_ONLY:
+        out["markerEdgeWidth"] = 0.0  # the whole symbol is see-through: no opaque edge (F-1612)
     sym = out.get("color")
     if out.get("style") != "line_symbol" or not isinstance(sym, str):
         return
-    if record[_EDGE_WIDTH_OFF] != _EDGE_AUTO and record[_ROLE_OFF] in _MEMBER_ROLES:
-        return  # a member of a group that may step its line colour: not split (module docstring)
     line = _rgb(int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0]), palette)
     if line and line != sym:
         out["color"] = line
