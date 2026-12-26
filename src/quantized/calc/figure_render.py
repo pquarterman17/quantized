@@ -84,6 +84,7 @@ from quantized.calc.figure_note_face import face_notes
 from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_label_guard import even_numbers
 from quantized.calc.figure_peak_labels import place_marked_peak_labels
+from quantized.calc.figure_polar_labels import rethin_radius_labels
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_ring_fit import fit_ring_numbers
 from quantized.calc.figure_script_fonts import add_script_fonts
@@ -273,6 +274,7 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         n += thin_contour_labels(probe)
         n += fit_axes3d(probe)
         n += fit_ring_numbers(probe)
+        n += rethin_radius_labels(probe)  # a circle its legend made smaller
         ops = list(probe.__dict__.get("_qz_ops", ()))
         if keep_notes_in_frame(probe):  # an imported note over its frame's edge: moved back in
             n += 1

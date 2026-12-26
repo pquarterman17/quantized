@@ -8,7 +8,7 @@ keeps them as they were. Pure layer: mutates the passed figure.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import combinations
 from typing import Any
 
@@ -17,9 +17,9 @@ from matplotlib.ticker import FuncFormatter
 from matplotlib.transforms import offset_copy
 
 from quantized.calc.figure_probe import probe_of
-from quantized.calc.figure_ring_fit import RIM_GID, fit_ring_numbers
+from quantized.calc.figure_ring_fit import RIM_GID, blank_number, fit_ring_numbers
 
-__all__ = ["CENTRE_GID", "place_centre_label", "thin_radius_labels"]
+__all__ = ["CENTRE_GID", "place_centre_label", "rethin_radius_labels", "thin_radius_labels"]
 
 CENTRE_GID = "qz-polar-centre"
 _CENTRE_PT = 3.0  # how far the centre number stands off the lines that cross there
@@ -139,3 +139,34 @@ def thin_radius_labels(fig: Any, ax: Any) -> None:
     if hasattr(written, "set_locs"):
         written.set_locs([float(t) for t in ax.get_yticks()])
     ax.yaxis.set_major_formatter(FuncFormatter(keep))
+
+
+def _hide_op(ai: int, ti: int) -> Callable[[Any], None]:
+    def op(fig: Any) -> None:
+        fig.axes[ai].texts[ti].set_visible(False)
+
+    return op
+
+
+def rethin_radius_labels(fig: Any) -> int:
+    """The same rule again on a circle its legend made smaller (the probe ``fig``, legends fitted):
+    what is dropped is applied and recorded in ``fig._qz_ops`` for the real figure."""
+    ops: list[Callable[[Any], None]] = fig.__dict__.setdefault("_qz_ops", [])
+    changed = 0
+    for ai, ax in enumerate(fig.axes):
+        if ax.name != "polar" or not getattr(ax.get_legend(), "_qz_gave", False):
+            continue
+        fig.canvas.draw()
+        numbers = _numbers(ax, fig.canvas.get_renderer())
+        if not numbers or _clear([n[1] for n in numbers], _GAP_PX_PER_PT * fig.dpi):
+            continue
+        for i in _choose(numbers, _GAP_PX_PER_PT * fig.dpi):
+            value, _, text = numbers[i]
+            if text is None:
+                op = blank_number(ai, value)
+            else:
+                op = _hide_op(ai, ax.texts.index(text))
+            op(fig)
+            ops.append(op)
+            changed += 1
+    return changed
