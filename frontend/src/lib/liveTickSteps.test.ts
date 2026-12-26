@@ -5,6 +5,7 @@
 // acceptance rule is pinned by `tests/fixtures/wire/tick_hint.json`
 // (tickHintFixture.test.ts and tests/test_tick_hint_fixture.py).
 
+import type uPlot from "uplot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { FigureSpec } from "./api/figures";
@@ -17,6 +18,7 @@ import { drawnIncrement, readLiveTickSteps, withLiveTickHints } from "./liveTick
 import { defaultPlotView } from "./plotview";
 import { sessionTickHints } from "../components/workshops/figurebuilder/canonicalSession";
 import { useApp } from "../store/useApp";
+import { applyTypedOverlay } from "./typedTickOverlay";
 
 const spec = (over: Partial<FigureSpec> = {}): FigureSpec =>
   ({ dataset: { time: [0], values: [[0]], labels: ["y"], units: [""], metadata: {} }, y_keys: [0], x_scale: "linear", y_scale: "linear", ...over }) as FigureSpec;
@@ -147,10 +149,23 @@ describe("only the focused window's own exports carry hints (review N1)", () => 
 });
 
 describe("the step hint of an axis with typed ticks", () => {
+  const drawn = (step: number, typed: number[]) => {
+    const own = Array.from({ length: Math.round(1 / step) + 1 }, (_, k) => Number((k * step).toPrecision(12)));
+    const axis = { scale: "y", font: "12px sans-serif", splits: () => own } as unknown as uPlot.Axis;
+    applyTypedOverlay(axis, { at: typed, labels: typed.map(String), origin: true }, "linear", () => true);
+    const _splits = (axis.splits as unknown as (...a: unknown[]) => number[])({}, 1, 0, 1, step, 50);
+    publishLiveTickSteps({ windowId: "w", axes: [{ scale: "y", splits: axis.splits, _splits }] });
+    return readLiveTickSteps("w");
+  };
+
   it("is the automatic increment, not the gap to a typed value", () => {
-    const at = [0, 0.2, 0.26, 0.4, 0.6, 0.8, 0.93, 1];
-    const spec = { dataset: { time: [], values: [], labels: [], units: [], metadata: {} }, y_keys: [0], y_fmt: { mode: "auto", digits: 2, custom: { at: [0, 0.26, 0.93, 1], origin: true } } } as unknown as Parameters<typeof withLiveTickHints>[0];
-    expect(withLiveTickHints(spec, { windowId: "w", y: 0.06, yAt: at }).y_step_hint).toBe(0.2);
+    const got = drawn(0.2, [0, 0.26, 0.93, 1]);
+    expect(got?.yAt).toContain(0.26);
+    expect(got?.y).toBe(0.2);
+  });
+
+  it("counts an automatic tick that carries a typed label (Figure_20)", () => {
+    expect(drawn(0.1, [0, 0.2, 0.4, 0.6])?.y).toBe(0.1);
   });
 });
 

@@ -17,8 +17,8 @@
 export interface DrawnCanvas {
   /** The plot window the canvas drew (the focused one). */
   windowId: string | null;
-  /** `_splits`: the tick positions as drawn; `_values`: their labels. */
-  axes: readonly { scale?: string; _splits?: readonly (number | null)[] | null; _values?: readonly (string | null)[] | null }[];
+  /** `_splits`: the tick positions as drawn; `_values`: their labels; `splits`: the function that placed them. */
+  axes: readonly { scale?: string; splits?: unknown; _splits?: readonly (number | null)[] | null; _values?: readonly (string | null)[] | null }[];
 }
 
 /** The last published canvas (read through `liveTickStepsSpec.readLiveTickSteps`, which

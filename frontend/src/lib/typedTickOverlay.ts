@@ -55,16 +55,20 @@ function multiples(min: number, max: number, step: number | undefined): number[]
   return out;
 }
 
+/** The axis' own ticks as last drawn, without the typed ones laid over them; undefined for an axis without typed ticks. */
+export const automaticTicks = (splits: unknown): number[] | undefined => (splits as { auto?: number[] } | undefined)?.auto;
+
 export function applyTypedOverlay(axis: uPlot.Axis, custom: CustomTicks, scale: string, ok: (v: number) => boolean): void {
   const base = axis.splits;
   const fontPx = Number(/([\d.]+)px/.exec(typeof axis.font === "string" ? axis.font : "")?.[1] ?? 12);
   let onGrid = new Set<number>(); // typed values that are automatic ticks too: the scale's own rules count them
-  const splits: Splits = (u, axisIdx, min, max, incr, space) => {
+  const splits: Splits & { auto?: number[] } = (u, axisIdx, min, max, incr, space) => {
     const span = Math.abs(max - min);
     const inView = (v: number) => v >= Math.min(min, max) - span * 1e-9 && v <= Math.max(min, max) + span * 1e-9;
     let auto = (typeof base === "function" ? (base as Splits)(u, axisIdx, min, max, incr, space) : []).filter((v) => inView(v) && ok(v));
     // A fixed increment with fewer than two ticks in view (zoomed, or wider than the range) gives way to the automatic one.
     if (auto.length < 2 && scale === "linear") auto = multiples(min, max, incr).filter(ok);
+    splits.auto = auto;
     const typed = typedInView(custom, min, max, ok).map((t) => t.at);
     onGrid = new Set(typed.filter((t) => auto.some((v) => same(t, v, span))));
     return [...typed, ...auto.filter((v) => !typed.some((t) => same(t, v, span)))].sort((a, b) => a - b);
