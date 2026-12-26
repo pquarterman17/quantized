@@ -181,6 +181,25 @@ def _labelled(axis: Any) -> tuple[list[float], bool]:
     return kept, False
 
 
+def _labelled_once(axis: Any) -> tuple[list[float], bool]:
+    """:func:`_labelled`, worked out once for all ticks of an axis: a page is laid out several
+    times and every tick asks. It depends on the view, the step and the length of the axis."""
+    ax = axis.axes
+    box = ax.bbox
+    key = (
+        _view(axis),
+        getattr(axis.get_major_locator(), "step", None),
+        box.width if axis.axis_name == "x" else box.height,
+        ax.figure.dpi,
+        axis.get_scale(),
+    )
+    held = getattr(axis, "_qz_labelled", None)
+    if held is None or held[0] != key:
+        held = axis._qz_labelled = (key, _labelled(axis))
+    found: tuple[list[float], bool] = held[1]
+    return found
+
+
 def _trim(text: str) -> str:
     """Drop trailing fractional zeros, as ``Intl.NumberFormat`` does."""
     return text.rstrip("0").rstrip(".") if "." in text else text
@@ -208,9 +227,12 @@ class LogTickLabels(Formatter):
     increment floor (every labelled mantissa is 1), as the screen's
     ``tickFormatter`` does, so the digits stay the same across decades."""
 
+    picks_on_axis_values = True  # "Divide by" hands it axis values and its ``divisor``
+
     def __init__(self, minor: bool, inner: Formatter | None = None) -> None:
         self.minor = minor
         self.inner = inner
+        self.divisor = 1.0  # "Divide by": ticks are picked on the axis' values, written divided
 
     def set_axis(self, axis: Any) -> None:
         super().set_axis(axis)
@@ -221,18 +243,21 @@ class LogTickLabels(Formatter):
         axis = self.axis
         if axis is None or not hasattr(axis, "get_view_interval"):
             return ""
-        kept, decades = _labelled(axis)
+        kept, decades = _labelled_once(axis)
         if not any(abs(x - v) <= _EPS * abs(v) for v in kept):
             return ""
         if self.minor and not (decades and _half_decade(x) is not None):
             return ""  # a minor tick carries text only as a few-decade 2 or 5
         gaps = [b - a for a, b in zip(kept, kept[1:], strict=False) if b > a]
-        incr = min(gaps) if gaps else 0.0
+        d = self.divisor
+        incr = (min(gaps) if gaps else 0.0) / d
         if isinstance(self.inner, _AxisTickFormatter):
             mantissa_one = decades and self.inner.mode in ("sci", "eng")
-            return self.inner.text(x, 0.0 if mantissa_one else incr)
+            return self.inner.text(x / d, 0.0 if mantissa_one else incr)
         if self.inner is not None:
-            return str(self.inner(x, pos))
+            return str(self.inner(x / d, pos))
+        if decades and d != 1.0:
+            return f"{x / d:g}"
         if decades:
             k = _decade_of(x)
             if k is None:
@@ -243,4 +268,4 @@ class LogTickLabels(Formatter):
                 body = str(m * 10**h) if h in (0, 1) else f"{m}\\times10^{{{h}}}"
                 return f"$\\mathdefault{{{body}}}$"
             return f"$\\mathdefault{{{10**k if k in (0, 1) else f'10^{{{k}}}'}}}$"
-        return _plain(x, incr, kept[0], kept[-1])
+        return _plain(x / d, incr, kept[0] / d, kept[-1] / d)

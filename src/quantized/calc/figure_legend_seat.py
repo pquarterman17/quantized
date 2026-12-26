@@ -40,6 +40,7 @@ from quantized.calc.figure_legend_texts import (
     place_texts,
     titles_of,
 )
+from quantized.calc.figure_reduction import least_share
 
 __all__ = [
     "lay_with_legends", "mark_above", "seat_before_layout", "seat_row_legend", "settle_legends",
@@ -246,7 +247,8 @@ def _first(
     _, cols, size = legend._qz_above
     cols = max(1, min(cols, len(legend.get_texts())))
     wide, high = _slot(fig, legend)
-    for scale in _SCALES:
+    least = least_share(fig, size, _SCALES[-1])
+    for scale in (s for s in _SCALES if s >= least):
         for ncol in range(cols, 0, -1):
             if float(legend._fontsize) != size * scale or legend._ncols != ncol:
                 reflow(legend, size * scale, ncol)

@@ -15,6 +15,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+from quantized.calc.figure_reduction import least_pt
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -49,6 +50,7 @@ def keep_in_frame(
     frame: tuple[float, float, float, float],
     size_px: float,
     pad: float = 0.0,
+    least_px: float = MIN_PX,
 ) -> tuple[float, float, float] | None:
     """``(dx, dy, k)`` that puts ``box`` inside ``frame`` less ``pad`` on every side (both ``left,
     top, width, height``, y DOWN), or ``None`` when its corner is off the frame or nothing
@@ -63,7 +65,7 @@ def keep_in_frame(
     )
     if not starts or not (w > 0 and h > 0):
         return None
-    k = max(MIN_PX / size_px, min(1.0, f_w / w, f_h / h))
+    k = max(least_px / size_px, min(1.0, f_w / w, f_h / h))
     k = min(k, 1.0)
     dx = shift_into(left, w * k, f_left, f_left + f_w)
     dy = shift_into(top, h * k, f_top, f_top + f_h)
@@ -290,7 +292,7 @@ def keep_notes_in_frame(fig: Any) -> int:
                 continue
             firsts[spot] = (note, note.xyann)
             fit = keep_in_frame(
-                _top_down(box, frame), edge, size * 96.0 / 72.0, pad
+                _top_down(box, frame), edge, size * 96.0 / 72.0, pad, least_pt(fig, MIN_PX)
             )
             if fit is None:
                 still.append(_top_down(box, frame))

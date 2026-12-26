@@ -22,6 +22,7 @@ from numpy.typing import ArrayLike
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_polar import _ZERO_SCREEN_DEG, DIRECTIONS
+from quantized.calc.figure_polar_labels import thin_radius_labels
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.polar_map import DEFAULT_PROJECTION, grid_polar_map, project_radius
@@ -137,6 +138,7 @@ def render_polar_map_figure(
         if z_label:
             cb.set_label(safe_mathtext_label(z_label))
         fig.tight_layout()
+        thin_radius_labels(fig, ax)  # a small map: no two numbers touch
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),
             transparent=transparent, svg_text_as_paths=svg_text_as_paths,

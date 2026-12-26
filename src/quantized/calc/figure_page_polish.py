@@ -12,8 +12,8 @@ band scale of ``figure_page_bands``:
   marker handles are scaled afterwards: the font with the page scale (as the axis titles), the
   handles by the factor the curves' own markers got.
 
-Every function is a no-op when there is nothing to fix, so a roomy page exports byte for byte as
-before. ``tests/fixtures/wire/page_export_polish.json`` pins the decisions to the screen's.
+Every function is a no-op when there is nothing to fix.
+``tests/fixtures/wire/page_export_polish.json`` pins the decisions to the screen's.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_frame import draw_panel_frame
 from quantized.calc.figure_origin_text import tick_of
 from quantized.calc.figure_page_labels import draw_page_labels
+from quantized.calc.figure_reduction import reduction
 
 GAP_EM_X = 0.5  # the space (in font sizes) two x labels keep between them
 GAP_EM_Y = 0.15  # y labels are stacked: their boxes already hold a line of leading
@@ -105,6 +106,7 @@ def thin_tick_labels(ax: Any) -> None:
     """Blank the tick labels of ``ax`` that would touch the label before them (see the module
     doc). Needs ``ax``'s figure at its final size, so call it once the panel is drawn."""
     renderer = ax.figure.canvas.get_renderer()
+    small = reduction(ax.figure) < 1.0  # else the ends of panels side by side run together
     for which in ("x", "y"):
         axis = ax.xaxis if which == "x" else ax.yaxis
         spans = _label_spans(ax, which, renderer)
@@ -130,6 +132,11 @@ def thin_tick_labels(ax: Any) -> None:
         keep = {*fixed, *free[phase::m]}
         if len(keep) == len(spans):
             continue
+        if small and len(keep) < 2 and spans[-1][1] >= spans[0][2]:
+            keep = {0, len(spans) - 1}  # one number gives no scale: both ends
+            if fixed:  # or the typed one and the end that is further from it
+                away = [abs(spans[i][1] - spans[fixed[0]][1]) for i in (0, len(spans) - 1)]
+                keep = {fixed[0], 0 if away[0] > away[1] else len(spans) - 1}
         hidden = {_ThinnedFormatter.key(s[0]) for i, s in enumerate(spans) if i not in keep}
         axis.set_major_formatter(_ThinnedFormatter(axis.get_major_formatter(), hidden))
 

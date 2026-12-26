@@ -88,7 +88,8 @@ function squeezeToRoom(plan: TitlePlan, room: number, measure: Measure, sized: b
   return { lines, scale };
 }
 
-interface Planned { _qzLines?: string[]; _qzFull?: string; _qzRoom?: number }
+/** `_qzWhole`: the title before the 60-character cut of `clipAxisTitle`; `_qzFull`: the title as planned (before wrapping). */
+interface Planned { _qzLines?: string[]; _qzFull?: string; _qzRoom?: number; _qzWhole?: string }
 let probe: CanvasRenderingContext2D | null | undefined;
 const measurer = (): CanvasRenderingContext2D | null => {
   if (probe === undefined) {
@@ -141,11 +142,10 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
   // a framed page builds a panel at its PLOT area's size and then grows the canvas by its bands: the title runs along the plot, so that is its room
   const rooms = titleRooms ? [titleRooms[0], titleRooms[1]] : [width - bands(true), height - bands(false)];
   axes.slice(0, 3).forEach((axis, i) => {
-    const label = axis.label;
+    let label = axis.label;
     const font = typeof axis.labelFont === "string" ? axis.labelFont : "";
     const px = Number(/([\d.]+)px/.exec(font)?.[1]);
     if (typeof label !== "string" || !label || !px) return;
-    (axis as Planned)._qzFull = label;
     const side: number = axis.side ?? (i === 0 ? 2 : 3); // the side it stands on: a turned plot's X is at the left
     const upright = side % 2 === 1;
     // (the upright top X axis keeps the height as its room, as it always had)
@@ -155,6 +155,10 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
     (axis as Planned)._qzRoom = room;
     ctx.font = font;
     const measure = (s: string) => ctx.measureText(s).width;
+    // a title cut at 60 characters is written whole where two lines of this axis hold it (as the export writes it)
+    const whole = (axis as Planned)._qzWhole;
+    if (whole && whole !== label && fitsTwoLines(whole, room, measure, !!sized[i])) label = axis.label = whole;
+    (axis as Planned)._qzFull = label;
     let plan = planTitle(label, room, measure, !!sized[i]);
     if (!plan) return;
     // a Y title of a panel under 80 px that would need more than two lines stays ONE line at 70 %, shortened with an ellipsis
@@ -175,8 +179,48 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
   });
 }
 
+function fitsTwoLines(text: string, room: number, measure: Measure, sized: boolean): boolean {
+  const plan = planTitle(text, room, measure, sized);
+  if (!plan) return room > 0;
+  return plan.lines.length <= 2 && plan.scale >= TITLE_SCALES[TITLE_SCALES.length - 1] && plan.lines.every((l) => measure(l) * plan.scale <= room);
+}
+
+/** The whole title of the axis whose title band holds the canvas point (`x`, `y`, CSS px), or "". */
+export function titleAt(u: uPlot, x: number, y: number): string {
+  const pr = plotRatio(u);
+  const [left, top, width, height] = [u.bbox.left / pr, u.bbox.top / pr, u.bbox.width / pr, u.bbox.height / pr];
+  for (const [i, axis] of u.axes.entries()) {
+    const a = axis as uPlot.Axis & Planned & { _lpos?: number; _show?: boolean };
+    const text = a._qzWhole || a._qzFull || (typeof a.label === "string" ? a.label.trim() : "");
+    if (a.show === false || a._show === false || !text || a._lpos === undefined) continue;
+    const side: number = a.side ?? (i === 0 ? 2 : 3), low = side === 0 || side === 3;
+    const px = Number(/([\d.]+)px/.exec(String((a.labelFont as unknown as [string])?.[0] ?? a.labelFont))?.[1] ?? 14) / pr;
+    const deep = px * (1 + LINE_EM * (a._qzLines?.length ?? 0)), base = a._lpos + (a.labelGap ?? 0) * (low ? -1 : 1), at = low ? base - deep : base;
+    const [along, across] = side % 2 ? [y, x] : [x, y];
+    const [from, long] = side % 2 ? [top, height] : [left, width];
+    if (along >= from && along <= from + long && across >= at - 2 && across <= at + deep + 2) return text;
+  }
+  return "";
+}
+
+const hovered = new WeakSet<uPlot>();
+/** The whole text of an axis title as a tooltip while the pointer is on it (a title can be wrapped or cut). */
+function titleTips(u: uPlot): void {
+  const root = u.root, canvas = u.ctx.canvas;
+  if (hovered.has(u) || !root?.addEventListener) return;
+  hovered.add(u);
+  let ours = "";
+  root.addEventListener("mousemove", (e) => {
+    const r = canvas.getBoundingClientRect();
+    const text = titleAt(u, e.clientX - r.left, e.clientY - r.top);
+    if (text) root.title = ours = text;
+    else if (ours && root.title === ours) root.removeAttribute("title");
+  });
+}
+
 /** `draw` hook: the lines of a wrapped title beyond the first, outward from uPlot's own line. */
 export function drawExtraTitleLines(u: uPlot): void {
+  titleTips(u);
   const pr = plotRatio(u);
   for (const a of u.axes) {
     const extra = (a as Planned)._qzLines;

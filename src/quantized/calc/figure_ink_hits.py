@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 from matplotlib.transforms import Bbox
 
-__all__ = ["marker_hits", "tick_hits", "ticks_under"]
+__all__ = ["marker_hits", "tick_box", "tick_hits", "ticks_under"]
 
 _NONE = (None, "None", "none", "", " ", "nothing")
 # the tick markers of matplotlib: TICKLEFT, TICKRIGHT, TICKUP, TICKDOWN -> the way the tick points
@@ -75,7 +75,7 @@ def scatter_hits(fig: Any, bb: Any) -> int:
     return n
 
 
-def _tick_box(ln: Any, dpi: float) -> Bbox | None:
+def tick_box(ln: Any, dpi: float) -> Bbox | None:
     xy = np.asarray(ln.get_xydata(), dtype=float)
     if not len(xy) or not ln.get_visible():
         return None
@@ -104,7 +104,7 @@ def tick_hits(fig: Any, bb: Any) -> int:
         for axis in (ax.xaxis, ax.yaxis):
             for minor in (False, True):
                 for ln in axis.get_ticklines(minor=minor):
-                    t = _tick_box(ln, fig.dpi)
+                    t = tick_box(ln, fig.dpi)
                     if t is not None and view.overlaps(t) and box.overlaps(t):
                         n += 1
             for lab in axis.get_ticklabels():
@@ -128,7 +128,7 @@ def ticks_under(fig: Any, bb: Any, rend: Any) -> list[Any]:
         for axis in (ax.xaxis, ax.yaxis):
             for minor in (False, True):
                 for ln in axis.get_ticklines(minor=minor):
-                    t = _tick_box(ln, fig.dpi)
+                    t = tick_box(ln, fig.dpi)
                     if t is not None and view.overlaps(t) and box.overlaps(t):
                         out.append(ln)
             for lab in axis.get_ticklabels():

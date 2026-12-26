@@ -27,6 +27,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 __all__ = [
+    "adopt_figure_warnings",
     "collect_figure_warnings",
     "note_figure_warning",
     "set_keyed_figure_warning",
@@ -81,3 +82,14 @@ def set_keyed_figure_warning(key: object, message: str | None) -> None:
             sink.append(message)
     if old is not None and old != message and old in sink and old not in sink.keyed.values():
         sink.remove(old)
+
+
+def adopt_figure_warnings(said: list[str]) -> None:
+    """Hand what an inner :func:`collect_figure_warnings` block collected to the active collector:
+    a render that tries a page more than once reports only the try it keeps. A keyed message
+    (:func:`set_keyed_figure_warning`) keeps its key, so a later pass can still take it back."""
+    for message in said:
+        note_figure_warning(message)
+    sink = _SINK.get()
+    if sink is not None and isinstance(said, _Sink):
+        sink.keyed.update(said.keyed)

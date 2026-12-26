@@ -20,14 +20,21 @@ Pure layer: no fastapi / pydantic imports.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, NamedTuple
 
+import numpy as np
+
 from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_page_bands import BandPlan
+from quantized.calc.figure_page_frames import same_frame
+from quantized.calc.figure_page_judge import touching_panels
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
+from quantized.calc.figure_page_left_out import left_out_note
 from quantized.calc.figure_page_panel_labels import panel_label
+from quantized.calc.figure_page_said import overlap_note, smaller_note
+from quantized.calc.figure_page_shown import shown_on
 
 __all__ = ["fit_auto_rects", "fitted_panels", "page_text_notes", "text_issues"]
 
@@ -63,8 +70,7 @@ def panel_texts(fig: Any, axes: Sequence[Any]) -> list[list[_Text]]:
     renderer = fig.canvas.get_renderer()
     out: list[list[_Text]] = []
     for ax in axes:
-        box = ax.get_position().bounds
-        group = [o for o in fig.axes if o is ax or o.get_position().bounds == box]
+        group = [o for o in fig.axes if same_frame(o, ax)]
         texts: list[_Text] = []
         for a in group:
             texts += _axis_texts(a.xaxis, a.get_xlim(), "x", renderer)
@@ -102,8 +108,11 @@ def _hit(a: Any, b: Any) -> tuple[float, float]:
     return (ox, oy) if ox > 0.5 and oy > 0.5 else (0.0, 0.0)
 
 
-def _measure(fig: Any, axes: Sequence[Any], skip: Sequence[bool]) -> dict[str, Any]:
-    fig.canvas.draw()
+def _measure(
+    fig: Any, axes: Sequence[Any], skip: Sequence[bool], drawn: bool = False
+) -> dict[str, Any]:
+    if not drawn:
+        fig.canvas.draw()
     texts = panel_texts(fig, axes)
     frames = [_px_rect(fig, a) for a in axes]
     return {"texts": texts, "frames": frames, "skip": list(skip), "page": fig.bbox}
@@ -272,8 +281,18 @@ def fitted_panels(panels: Sequence[Any], draw: Callable[[Sequence[Any]], Any]) -
     ]
 
 
-def page_text_notes(fig: Any, panels: Sequence[Any], label_format: str) -> list[str]:
-    """:func:`text_issues` for the finished page, panels named by their letter (or number)."""
+def page_text_notes(
+    fig: Any,
+    panels: Sequence[Any],
+    label_format: str,
+    width: float | None = None,
+    fits_at: Callable[[], float | None] | None = None,
+    given: Mapping[Any, tuple[str, int]] | None = None,
+    placed: bool = False,
+) -> list[str]:
+    """:func:`text_issues` for the finished page, panels named by their letter (or number), after
+    what the page made smaller or left out (:func:`left_out_note`, which takes the next three).
+    ``placed``: by the user, so the way out is to move the panels."""
     held = getattr(fig, "qz_page_axes", None)
     if not held or len(held[0]) != len(panels):
         return []
@@ -282,10 +301,13 @@ def page_text_notes(fig: Any, panels: Sequence[Any], label_format: str) -> list[
         for i, p in enumerate(panels)
     ]
     names = [n if n else str(i + 1) for i, n in enumerate(names)]
+    shown = (getattr(fig, "qz_shown", None) or shown_on(fig)) if placed else None
     return [
-        *plan_notes(getattr(fig, "qz_band_plan", None), names),
+        *smaller_note(fig, shown),
+        *left_out_note(fig, held[0], names, width, fits_at, given, placed),
+        *(overlap_note(shown, names) if shown else ()),
         *_title_note(fig, names, panels),
-        *text_issues(fig, held[0], names, _skipped(panels)),
+        *text_issues(fig, held[0], names, _skipped(panels), drawn=shown is not None),
     ]
 
 
@@ -335,41 +357,24 @@ def tighten_text(
     return fig
 
 
-def plan_notes(plan: Any, names: Sequence[str]) -> list[str]:
-    """What the band rule (``figure_page_bands``) took away to fit the page: shrunk text, tick
-    numbers and axis titles left off a panel, each said with the panel's name."""
-    if plan is None:
-        return []
-    notes: list[str] = []
-    if plan.scale < 1.0:
-        notes.append(
-            f"The text of this page was made smaller ({round(plan.scale * 100)} %) so the numbers "
-            "and titles fit between the panels. Making the panels smaller or moving them apart "
-            "keeps the full size."
-        )
-    for i, name in enumerate(names[: len(plan.x_drop)]):
-        for axis, drop in (("X", plan.x_drop[i]), ("Y", plan.y_drop[i])):
-            if drop & 2:  # fpb.DROP_TITLE
-                notes.append(
-                    f"Panel {name}: the {axis} axis title was left off, there was no room."
-                )
-            elif drop & 1:  # fpb.DROP_TICKS
-                notes.append(
-                    f"Panel {name}: the {axis} axis numbers were left off, there was no room "
-                    "beside the panel. Move the panels apart or make them smaller to show them."
-                )
-    return notes
-
-
 def text_issues(
-    fig: Any, axes: Sequence[Any], names: Sequence[str], skip: Sequence[bool]
+    fig: Any,
+    axes: Sequence[Any],
+    names: Sequence[str],
+    skip: Sequence[bool],
+    drawn: bool = False,
 ) -> list[str]:
     """One sentence per place the drawn page still has text on text, or text past the page's
     edge, each naming the panels; empty when it is clean. Panels the user placed are never moved
-    to cure it, so the sentence says what to change."""
-    m = _measure(fig, axes, skip)
+    to cure it, so the sentence says what to change. ``drawn``: the page has just been drawn."""
+    m = _measure(fig, axes, skip, drawn)
     notes: list[str] = []
-    for i, j, direction, _ox, _oy in _collisions(m):
+    close, past = _collisions(m), [_edge_overshoot(m, i) for i in range(len(axes))]
+    # the blank rim of a text's box touches nothing: only what a reader sees is said
+    pairs, cut = touching_panels(fig) if close or np.max(past, initial=0.0) > 0.5 else ((), ())
+    for i, j, direction, _ox, _oy in close:
+        if frozenset((i, j)) not in pairs:
+            continue
         side = "side by side" if direction == "h" else "one above the other"
         notes.append(
             f"The numbers or titles of panel {names[i]} and panel {names[j]} overlap "
@@ -377,8 +382,8 @@ def text_issues(
             "apart, make them smaller, or shorten the axis titles."
         )
     edges = ("left", "bottom", "right", "top")
-    for i, over in enumerate(_edge_overshoot(m, i) for i in range(len(axes))):
-        if skip[i]:
+    for i, over in enumerate(past):
+        if skip[i] or i not in cut:
             continue
         for edge, px in zip(edges, over, strict=True):
             if px > 0.5:
@@ -457,8 +462,7 @@ def hide_touching_ticks(fig: Any) -> None:
         else:
             own.setdefault(current, []).append(o)
     for k, ax in enumerate(held[0]):
-        box = ax.get_position().bounds
-        twins = [o for o in own.get(ax, []) if o.get_position().bounds == box]
+        twins = [o for o in own.get(ax, []) if same_frame(o, ax)]
         for a in (ax, *twins):  # another panel on the same rectangle is no twin of this one
             for axis, lim in ((a.xaxis, a.get_xlim()), (a.yaxis, a.get_ylim())):
                 if not axis.get_visible():
@@ -472,12 +476,14 @@ def hide_touching_ticks(fig: Any) -> None:
                             typed = is_typed(axis, float(tick.get_loc()))
                             items.append((k, lab, lab.get_window_extent(renderer), typed))
     spots = {(k, _spot(e)) for k, _, e, _ in items}
-    for a in range(len(items)):
-        for b in range(a + 1, len(items)):
-            (ka, _la, ba, ta), (kb, lb, bb, tb) = items[a], items[b]
-            if ka != kb and lb.get_visible() and _la.get_visible():
-                if _spot(ba) != _spot(bb) and (kb, _spot(ba)) in spots:
-                    continue  # the later panel has a number there itself: its own corner
-                ox, oy = _hit(ba, bb)
-                if ox > 0.5 and oy > 0.5:
-                    (_la if tb and not ta else lb).set_visible(False)  # a typed number stays
+    ends = np.array([e.extents for _, _, e, _ in items]).reshape(-1, 4)
+    for a, (ka, la, ba, ta) in enumerate(items):
+        rest = ends[a + 1 :]
+        over = np.minimum(rest[:, 2:], ends[a, 2:]) - np.maximum(rest[:, :2], ends[a, :2])
+        for b in np.flatnonzero((over > 0.5).all(axis=1)) + a + 1:
+            kb, lb, bb, tb = items[b]
+            if ka == kb or not lb.get_visible() or not la.get_visible():
+                continue
+            if _spot(ba) != _spot(bb) and (kb, _spot(ba)) in spots:
+                continue  # the later panel has a number there itself: its own corner
+            (la if tb and not ta else lb).set_visible(False)  # a typed number stays

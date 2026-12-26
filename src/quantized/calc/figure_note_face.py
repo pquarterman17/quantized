@@ -33,9 +33,11 @@ def _op(ai: int, ti: int, paper: Any) -> Callable[[Any], None]:
         def targets(_renderer: Any) -> list[Any]:
             return [note]
 
+        def box_of(one: Any, renderer: Any) -> Any:
+            return one.get_window_extent(renderer).padded(HALO_PT * fig.dpi / 72.0)
+
         def keep(renderer: Any) -> list[Any]:
-            box = note.get_window_extent(renderer).padded(HALO_PT * fig.dpi / 72.0)
-            return ticks_under(fig, box, renderer)
+            return ticks_under(fig, box_of(note, renderer), renderer)
 
         add_halo(ax, targets, paper, HALO_PT, note.get_zorder(), keep=keep)
 

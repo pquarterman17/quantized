@@ -1035,7 +1035,7 @@
    }
   },
   {
-   "name": "screen: a 20 px gap holds one line of a wrapped title, not three: ticks go, then the extra lines",
+   "name": "screen: a 20 px gap holds the numbers and no wrapped title: its extra lines go, then the title; the numbers stay",
    "k": 1.75,
    "clip": false,
    "layout": {
@@ -1094,7 +1094,7 @@
    "plan": {
     "scale": 0.65,
     "xDrop": [
-     5,
+     6,
      0
     ],
     "yDrop": [
@@ -1102,7 +1102,7 @@
      0
     ],
     "xChars": [
-     72,
+     null,
      null
     ],
     "yChars": [
@@ -1112,7 +1112,7 @@
    }
   },
   {
-   "name": "screen: the same gap with a 1-line title: ticks go, then the title",
+   "name": "screen: the same gap with a 1-line title: the title goes, the numbers stay",
    "k": 1.75,
    "clip": false,
    "layout": {
@@ -1171,7 +1171,7 @@
    "plan": {
     "scale": 0.65,
     "xDrop": [
-     3,
+     2,
      0
     ],
     "yDrop": [
@@ -1495,7 +1495,8 @@
      null
     ]
    }
-  }
+  },
+  {"name": "export: a title larger than its numbers shrinks, and both stay", "k": 1.0, "clip": false, "layout": {"kind": "fixed", "rects": [[100, 50, 300, 100], [100, 185, 300, 100]]}, "frames": [{"inset": false, "out": [60, 0, 0, 60], "xTick": 0.4, "yTick": 0.6, "xTitleLen": 120, "yTitleLen": 0, "xTitlePx": 24, "yTitlePx": 14, "xTickPx": 12, "yTickPx": 12, "xLines": 1, "yLines": 1}, {"inset": false, "out": [60, 0, 0, 60], "xTick": 0.4, "yTick": 0.6, "xTitleLen": 120, "yTitleLen": 0, "xTitlePx": 24, "yTitlePx": 14, "xTickPx": 12, "yTickPx": 12, "xLines": 1, "yLines": 1}], "plan": {"scale": 0.65, "xDrop": [0, 0], "yDrop": [0, 0], "xChars": [null, null], "yChars": [null, null], "xFit": [0.85, 1]}}
  ],
  "markers": [
   {
