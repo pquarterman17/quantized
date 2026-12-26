@@ -30,7 +30,7 @@ function deferred<T>() {
 }
 
 /** Hold the `nth` call (1-based) of `mock`: `entered` resolves when the batch is parked in it, `release` lets it go. */
-function hold<T>(mock: ReturnType<typeof vi.fn>, nth: number, value: T) {
+function hold<T>(mock: { mockImplementation: (fn: () => Promise<T>) => unknown }, nth: number, value: T) {
   const entered = deferred<void>();
   const gate = deferred<T>();
   let calls = 0;
