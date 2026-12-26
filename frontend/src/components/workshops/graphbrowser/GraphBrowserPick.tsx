@@ -6,6 +6,8 @@ import { useState } from "react";
 import { fmtNum } from "../../../lib/format";
 import { makePickedWorksheet, usePickedPoints } from "../../../store/pickedPoints";
 import { Button } from "../../primitives";
+import Icon from "../../../lib/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 export function GraphBrowserPick({ armed, arm }: { armed: boolean; arm: (on: boolean) => void }) {
   const points = usePickedPoints((s) => s.points);
@@ -23,7 +25,7 @@ export function GraphBrowserPick({ armed, arm }: { armed: boolean; arm: (on: boo
           {points.map((p, i) => (
             <li key={`${p.datasetId}:${p.row}:${p.xKey}:${p.yKey}`} style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: 12 }} title={`${p.yLabel} of ${p.datasetName}, row ${p.row + 1}`}>
               {fmtNum(p.x)}, {fmtNum(p.y)} <span style={{ color: "var(--text-faint)" }}>{p.yLabel} · {p.datasetName} r{p.row + 1}</span>{" "}
-              <Button type="button" variant="ghost" aria-label={`Remove point ${i + 1}`} onClick={() => usePickedPoints.getState().removeAt(i)}>x</Button>
+              <Button type="button" variant="ghost" aria-label={`Remove point ${i + 1}`} onClick={() => usePickedPoints.getState().removeAt(i)}><Icon d={MINUS} /></Button>
             </li>
           ))}
         </ol>

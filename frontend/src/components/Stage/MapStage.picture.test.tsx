@@ -43,7 +43,7 @@ describe("MapStage over a picture", () => {
   it("a matrix keeps its toolbar, its host is not inert, and the host leaves room for the matrix bar", async () => {
     load(grid({}));
     const { container } = render(<MapStage />);
-    expect(await screen.findByText("Matrix")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Matrix" })).toBeInTheDocument();
     const host = container.querySelector<HTMLElement>("[data-map-host]")!;
     expect(host.hasAttribute("inert")).toBe(false);
     expect(host.style.bottom).toBe(`${8 + MATRIX_BAR_PX}px`);

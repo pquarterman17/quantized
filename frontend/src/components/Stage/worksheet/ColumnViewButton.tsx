@@ -7,6 +7,8 @@ import { useRef, useState } from "react";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { columnViewItems, type ColumnViewControls } from "./columnViewMenu";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 
 export default function ColumnViewButton({ controls }: { controls: ColumnViewControls }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -30,7 +32,7 @@ export default function ColumnViewButton({ controls }: { controls: ColumnViewCon
           if (sheet) void runLazy("Loading the sheet menu…", () => import("./sheetViewItems")).then((m) => setSheetItems(m.sheetViewItems(sheet)), onLoadFailure);
         }}
       >
-        Columns{note ? ` · ${note}` : ""} ▾
+        Columns{note ? ` · ${note}` : ""} <Icon d={CHEVRON_DOWN} />
       </button>
       {at && <ContextMenu x={at.x} y={at.y} help={{ label: "worksheets", query: "worksheet" }} items={[...columnViewItems(controls), ...sheetItems]} onClose={() => setAt(null)} />}
     </>

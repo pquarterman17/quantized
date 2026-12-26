@@ -163,7 +163,7 @@ describe("PropertyPanels publication parity controls", () => {
     expect(x).toHaveValue("3");
 
     fireEvent.change(screen.getByLabelText("new annotation text"), { target: { value: "Missing coordinates" } });
-    expect(screen.getByRole("button", { name: "+ Add" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
   });
 
   it("uses a sane positivity floor for font-size fields instead of Number.MIN_VALUE", async () => {

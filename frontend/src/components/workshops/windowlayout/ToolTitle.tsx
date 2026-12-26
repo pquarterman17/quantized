@@ -13,6 +13,8 @@ import { announce } from "./layoutAnnounce";
 import { useSeenName } from "./useSeenName";
 import { workshopHelpTopic } from "../../../lib/workshopHelp";
 import { ToolWindowHelpButton } from "../../overlays/ToolWindowTitleButtons";
+import Icon from "../../../lib/Icon";
+import { PIN } from "../../../lib/glyphPathsPanels";
 
 /** The tool's pin, with what it follows. Pressed = pinned. */
 export default function ToolTitle({ id, help = true }: { id: string; help?: boolean }) {
@@ -47,7 +49,7 @@ export default function ToolTitle({ id, help = true }: { id: string; help?: bool
         onPointerDown={(e) => e.stopPropagation()}
         onClick={press}
       >
-        ⚲
+        <Icon d={PIN} />
       </button>}
     </>
   );

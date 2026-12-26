@@ -10,6 +10,9 @@ import { Button } from "../../primitives";
 import { useApp } from "../../../store/useApp";
 import { type Mode, useDigitizer } from "./useDigitizer";
 import { IconButton } from "../../primitives/IconButton";
+import Icon from "../../../lib/Icon";
+import { CLOSE } from "../../../lib/glyphPaths";
+import { ARROW_RIGHT, UPLOAD } from "../../../lib/glyphPathsPanels";
 
 const STEP: Record<Mode, string> = {
   x1: "Click the 1st point on the X axis, then enter its value.",
@@ -90,7 +93,7 @@ export default function DigitizerView() {
           label="Load image"
           onClick={() => fileRef.current?.click()}
         >
-          ⤒
+          <Icon d={UPLOAD} />
         </IconButton>
         <input
           ref={fileRef}
@@ -100,7 +103,7 @@ export default function DigitizerView() {
           onChange={(e) => e.target.files?.[0] && loadFile(e.target.files[0])}
         />
         <button aria-label="Close digitizer" className="qz-icon-btn" title="Close digitizer" onClick={() => setOpen(false)}>
-          ×
+          <Icon d={CLOSE} />
         </button>
       </div>
 
@@ -188,7 +191,7 @@ export default function DigitizerView() {
                   setOpen(false);
                 }}
               >
-                Create dataset →
+                <span>Create dataset <Icon d={ARROW_RIGHT} /></span>
               </Button>
             </>
           ) : (

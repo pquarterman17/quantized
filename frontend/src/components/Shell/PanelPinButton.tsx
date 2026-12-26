@@ -6,6 +6,8 @@
 import { closePanelOverlay } from "../../store/panelLayout";
 import { toggleInspector } from "../../store/inspectorToggle";
 import { useApp } from "../../store/useApp";
+import Icon from "../../lib/Icon";
+import { DOCK_LEFT, DOCK_RIGHT } from "../../lib/glyphPaths";
 
 const NAME = { left: "Library", right: "Format panel" } as const;
 
@@ -27,7 +29,7 @@ export function PanelPinButton({ panel, inStrip = false }: { panel: "left" | "ri
       title={collapsed ? `Dock the ${name} as a column` : `Collapse the ${name} to a strip`}
       onClick={act}
     >
-      <span className="qzk-strip-glyph" aria-hidden="true">{(panel === "left") === collapsed ? "⇥" : "⇤"}</span>
+      <span className="qzk-strip-glyph" aria-hidden="true">{(panel === "left") === collapsed ? <Icon d={DOCK_RIGHT} /> : <Icon d={DOCK_LEFT} />}</span>
     </button>
   );
 }

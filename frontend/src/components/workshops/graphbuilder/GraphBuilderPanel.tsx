@@ -30,6 +30,8 @@ import GraphPreview from "./GraphPreview";
 import PlotSpecBar from "./PlotSpecBar";
 import { useGraphBuilder } from "./useGraphBuilder";
 import ZoneWell from "./ZoneWell";
+import Icon from "../../../lib/Icon";
+import { RETRY } from "../../../lib/glyphPaths";
 
 const MARK_GLYPH: Record<string, string> = {
   scatter: "⣿ scatter",
@@ -149,7 +151,7 @@ export default function GraphBuilderPanel() {
               </span>
               {g.marks.length > 1 && (
                 <Button size="sm" onClick={g.cycle} title="Cycle through the marks valid for these columns">
-                  cycle ↻
+                  <span>cycle <Icon d={RETRY} /></span>
                 </Button>
               )}
             </div>

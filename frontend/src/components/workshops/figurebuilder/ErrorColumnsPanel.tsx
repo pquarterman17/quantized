@@ -25,6 +25,8 @@ import { asymmetricPair, type ErrorBinding, type ErrorSide } from "../../../lib/
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focusGuard";
 import { IconButton } from "../../primitives/IconButton";
 import { Button, Select } from "../../primitives";
+import Icon from "../../../lib/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 const SIDES: { value: ErrorSide; label: string }[] = [
   { value: "both", label: "± symmetric" },
@@ -127,7 +129,7 @@ export default function ErrorColumnsPanel({
                 label={`Remove error binding for ${channelLabel}`}
                 onClick={() => removeRowSafely(containerRef.current, () => onRemove(i))}
               >
-                ✕
+                <Icon d={MINUS} />
               </IconButton>
             </div>
           );

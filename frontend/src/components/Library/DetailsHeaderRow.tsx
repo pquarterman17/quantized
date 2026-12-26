@@ -7,6 +7,8 @@
 // with no state of its own.
 
 import type { LibraryDetailsSortKey } from "../../lib/libraryDetails";
+import Icon from "../../lib/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../lib/glyphPaths";
 
 /** Only what the header row actually renders. LibraryDetails passes a union of
  *  `LibraryDetailsColumnDef` and a synthetic "name" column that has no
@@ -51,7 +53,7 @@ export default function DetailsHeaderRow({
               onKeyDown={onHeaderKeyDown}
               onClick={() => onSort(column.key)}
             >
-              {column.label}{sortKey === column.key ? (direction === "asc" ? " ↑" : " ↓") : ""}
+              {column.label}{sortKey === column.key ? (direction === "asc" ? <span> <Icon d={ARROW_UP} /></span> : <span> <Icon d={ARROW_DOWN} /></span>) : ""}
             </button>
           </th>
         ))}

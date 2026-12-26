@@ -54,7 +54,7 @@ function ColorWell({ label, value, series, onChange }: { label: string; value?: 
     <>
       <span className="qzk-ds-meta">{label}</span>
       <input type="color" aria-label={`Symbol ${label} color`} title={`Symbol ${label} color (default: the series color)`} value={hexOf(value, series)} onChange={(e) => onChange(e.target.value)} style={swatch} />
-      {value && <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} aria-label={`Symbol ${label}: series color`}>×</Button>}
+      {value && <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} aria-label={`Symbol ${label}: series color`}><span className="qzk-auto-chip">Auto</span></Button>}
     </>
   );
 }

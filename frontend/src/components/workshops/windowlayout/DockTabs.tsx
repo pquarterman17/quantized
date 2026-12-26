@@ -14,6 +14,8 @@ import { focusRef } from "../../../store/windowLayoutActions";
 import { closeFromChrome } from "./chromeActions";
 import { dragFromPointerDown } from "./layoutDrag";
 import LayoutWindowFrame from "./LayoutWindowFrame";
+import Icon from "../../../lib/Icon";
+import { CLOSE } from "../../../lib/glyphPaths";
 
 /** A result window's tab says what it is; its title bar below names the result. */
 const TAB_NAMES: Partial<Record<WindowRef, string>> = { "tool:analysis-result": "Results", "tool:report": "Report" };
@@ -94,7 +96,7 @@ export default function DockTabs({ slot, refs, active, titleOf }: {
                   closeFromChrome(ref);
                 }}
               >
-                ✕
+                <Icon d={CLOSE} />
               </span>
             </div>
           );

@@ -22,6 +22,9 @@ import { useApp } from "../../store/useApp";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import { warmFigureLifecycle } from "../../store/figureLifecycleLazy";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
+import { COPY, NEW_WINDOW, TRASH } from "../../lib/glyphPathsPanels";
 
 // Promote to an editable copy runs in the figure lifecycle bodies; start their load (bundle diet slice 36).
 void warmFigureLifecycle();
@@ -42,7 +45,7 @@ export default function SavedFiguresSection() {
   return (
     <div className="qzk-lib-group">
       <button className="qzk-group-head" onClick={() => setCollapsed((c) => !c)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qzk-group-name">Publication figures</span>
         <span className="qzk-group-count">{docs.length}</span>
       </button>
@@ -112,7 +115,7 @@ export default function SavedFiguresSection() {
                   });
                 }}
               >
-                ⊞
+                <Icon d={NEW_WINDOW} />
               </Button>
               <Button variant="ghost" size="sm"
                 style={{ minHeight: 24, minWidth: 24 }}
@@ -152,7 +155,7 @@ export default function SavedFiguresSection() {
                 title="duplicate figure"
                 onClick={() => duplicateFigureDoc(d.id)}
               >
-                ⧉
+                <Icon d={COPY} />
               </Button>
               <Button variant="ghost" size="sm"
                 style={{ minHeight: 24, minWidth: 24, marginLeft: 6 }}
@@ -172,7 +175,7 @@ export default function SavedFiguresSection() {
                   });
                 }}
               >
-                ×
+                <Icon d={TRASH} />
               </Button>
             </div>
           );

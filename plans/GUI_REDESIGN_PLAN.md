@@ -52,7 +52,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | in this pull request: one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Left: a selected curve's settings are the Series style card the panel scrolls to, not at the top; in the window layout the curve-only cards still show for a map window; not seen in a real desktop window, Firefox or WebKit |
 | 6.6 Shortcuts, Help, Preferences | merged (PR #2097). Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
-| 6.7 Icons | not started |
+| 6.7 Icons | in this pull request. Left: the shape glyph `PlotToolbar.tsx` passes to its toolbar icons; disclosure arrows drawn by CSS `content`; marks inside text strings outside controls (native dropdown options, on-canvas labels, status and badge text). Not seen in Firefox, WebKit or a real desktop window |
 
 ## Design decision
 
@@ -789,3 +789,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   Figure / Data / Project; shared footer and [Cancel] [Discard] [Keep] prompt in the Export figure window. Decisions:
   Ctrl+Shift+E opens Export data on the worksheet (what it did before); the waterfall choice opens the waterfall
   tool (offsets and 3-D stay there); the format rows of the Export button keep the settings-only dialog.
+- 2026-12-26 **Step 6.7**: chrome icons are SVG (`lib/Icon.tsx`, drawings in `lib/glyphPaths*.ts`). Decided: a new
+  path module rather than a bigger `lib/glyphs.ts`, so lazy-only drawings stay out of the startup bundle
+  (+1.9 kB, 791.4 to 793.3 kB); Close only dismisses, Minus removes a row, Trash deletes an object, "Auto" resets a
+  colour; a leading or trailing arrow or plus left the button's name ("Next", "Add layer"); the Details column
+  picker is named "Choose columns"; `iconRatchets.test.ts` pins the literal icon characters left in controls.

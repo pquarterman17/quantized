@@ -40,6 +40,8 @@ export type {
 } from "./propertyPanelTypes";
 import type { GroupingPanelProps } from "./propertyPanelTypes";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 function Group({
   title,
@@ -67,7 +69,7 @@ function Group({
   return (
     <div className="qzk-report-section" ref={rootRef}>
       <button className="qzk-group-head" onClick={() => setOpen((current) => !current)}>
-        <span className="qzk-group-caret">{open ? "▾" : "▸"}</span>
+        <span className="qzk-group-caret">{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
         <span className="qzk-group-name">{title}</span>
       </button>
       {open && <div style={{ padding: "4px 0 2px 14px", display: "flex", flexWrap: "wrap", gap: 8 }}>{children}</div>}

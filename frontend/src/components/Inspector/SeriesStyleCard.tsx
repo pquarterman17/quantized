@@ -38,6 +38,8 @@ import SeriesDashControl from "./SeriesDashControl";
 import { PT_EXPORT_HINT } from "../../lib/exportPoints";
 import { originSymbolNumber, shownSymbolSize } from "../../lib/originSymbolShown";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import Icon from "../../lib/Icon";
+import { RESET } from "../../lib/glyphPathsPanels";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
 const LINE_NAMES: Record<LineStyle, string> = { ...DASH_NAMES, dashed: "Dashed", dotted: "Dotted" };
@@ -170,7 +172,7 @@ function StyleRow({
               resetSeriesStyle(channel);
             }}
           >
-            ↺
+            <Icon d={RESET} />
           </IconButton>
         )}
       </summary>

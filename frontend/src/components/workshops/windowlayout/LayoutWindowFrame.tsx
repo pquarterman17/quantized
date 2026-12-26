@@ -25,6 +25,8 @@ import { deferFocusOnLegendPress } from "../../windows/legendPressFocus";
 import { AxisZoneBands } from "../../Stage/AxisZoneBands";
 import ToolTitle from "./ToolTitle";
 import WindowControls, { UnsavedMark } from "./WindowControls";
+import Icon from "../../../lib/Icon";
+import { PLUS } from "../../../lib/glyphPaths";
 
 
 export default function LayoutWindowFrame({ refId, slot, title }: { refId: WindowRef; slot: Slot; title: string }) {
@@ -81,7 +83,7 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
           <LayoutWindowContent refId={refId} />
         </BarWindow>
         {drop.bands && <AxisZoneBands zone={drop.bands.zone} turned={drop.turned} />}
-        {drop.adding && <div className="qzk-graph-drop-add" aria-hidden="true">+ Add as curves</div>}
+        {drop.adding && <div className="qzk-graph-drop-add" aria-hidden="true"><span><Icon d={PLUS} /> Add as curves</span></div>}
       </div>
     </section>
   );

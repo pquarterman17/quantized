@@ -37,7 +37,7 @@ async function computeSld(): Promise<void> {
   render(<CalculatorsContent />);
   fireEvent.change(screen.getByLabelText("calculator"), { target: { value: "sld" } });
   fireEvent.click(screen.getByText("="));
-  await screen.findByText("→ Reflectivity (n)");
+  await screen.findByText("Reflectivity (n)");
 }
 
 describe("SldTab → Reflectivity", () => {
@@ -63,7 +63,7 @@ describe("SldTab → Reflectivity", () => {
 
   it("seeds the reflectivity workshop and opens it in the full app", async () => {
     await computeSld();
-    fireEvent.click(screen.getByText("→ Reflectivity (n)"));
+    fireEvent.click(screen.getByText("Reflectivity (n)"));
     expect(useApp.getState().stageTab).toBe("reflectometry");
     const seed = useApp.getState().reflectivitySeed;
     expect(seed?.label).toBe("Si neutron");
@@ -74,7 +74,7 @@ describe("SldTab → Reflectivity", () => {
   it("no-ops with a toast in calc-only mode instead of opening reflectivity", async () => {
     window.history.pushState({}, "", "/?view=calc");
     await computeSld();
-    fireEvent.click(screen.getByText("→ Reflectivity (n)"));
+    fireEvent.click(screen.getByText("Reflectivity (n)"));
     expect(useApp.getState().stageTab).not.toBe("reflectometry");
     expect(useApp.getState().reflectivitySeed).toBeNull();
     expect(useToasts.getState().toasts).toHaveLength(1);

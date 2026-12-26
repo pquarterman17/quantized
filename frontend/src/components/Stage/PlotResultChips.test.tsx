@@ -243,7 +243,7 @@ describe("PlotResultChips — ROI gadget family, other modes (#34)", () => {
     );
     expect(container.textContent).toContain("hanning");
     expect(queryByText("Add to report")).toBeNull();
-    fireEvent.click(getByText("→ Spectrum"));
+    fireEvent.click(getByText("Spectrum"));
     expect(commit).toHaveBeenCalledOnce();
   });
 

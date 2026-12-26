@@ -176,7 +176,7 @@ export function RidgeStyleControls({ st }: { st: StatStageState }) {
             />
             {custom && (
               <button type="button" aria-label={`${name} colour: back to the palette`} title="Back to the palette colour" onClick={() => setColor(i, null)} style={{ fontSize: 10 }}>
-                ×
+                <span className="qzk-auto-chip">Auto</span>
               </button>
             )}
           </span>

@@ -1,5 +1,7 @@
 import type { AnalysisTool } from "../../../lib/analysisCenter";
 import { Badge, Button } from "../../primitives";
+import Icon from "../../../lib/Icon";
+import { STAR } from "../../../lib/glyphPaths";
 
 interface Props {
   tool: AnalysisTool;
@@ -27,7 +29,7 @@ export default function AnalysisToolCard({ tool, favorite, busy, blocked, onFavo
           title={favorite ? "Remove from favorites" : "Add to favorites"}
           onClick={onFavorite}
         >
-          {favorite ? "★" : "☆"}
+          <Icon d={STAR} solid={favorite} />
         </button>
       </div>
       <h3>{label}</h3>

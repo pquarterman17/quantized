@@ -19,6 +19,8 @@ import { useApp } from "../../../store/useApp";
 import CurveSourcePicker, { type CurveBinding } from "./CurveSourcePicker";
 import DialogSubject from "./DialogSubject";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
 
 /** What the list shows for a curve: its legend text, from the source's
  *  current name where the curve follows it. */
@@ -122,10 +124,10 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
                   {rowText(r.curve, byId)}
                   {r.from === null && <span className="qzk-ds-meta"> (new)</span>}
                 </span>
-                <Button type="button" style={iconBtn} aria-label={`Move ${who} up`} disabled={i === 0} disabledReason={i === 0 && "Already first."} onClick={() => move(i, -1)}>↑</Button>
-                <Button type="button" style={iconBtn} aria-label={`Move ${who} down`} disabled={i === rows.length - 1} disabledReason={i === rows.length - 1 && "Already last."} onClick={() => move(i, 1)}>↓</Button>
+                <Button type="button" style={iconBtn} aria-label={`Move ${who} up`} disabled={i === 0} disabledReason={i === 0 && "Already first."} onClick={() => move(i, -1)}><Icon d={ARROW_UP} /></Button>
+                <Button type="button" style={iconBtn} aria-label={`Move ${who} down`} disabled={i === rows.length - 1} disabledReason={i === rows.length - 1 && "Already last."} onClick={() => move(i, 1)}><Icon d={ARROW_DOWN} /></Button>
                 <Button type="button" aria-pressed={editing === i} aria-label={`Change data of ${who}`} onClick={() => setEditing(editing === i ? null : i)}>Data…</Button>
-                <Button type="button" style={iconBtn} aria-label={`Remove ${who}`} onClick={() => { setRows((rs) => rs.filter((_, k) => k !== i)); setEditing(null); }}>✕</Button>
+                <Button type="button" style={iconBtn} aria-label={`Remove ${who}`} onClick={() => { setRows((rs) => rs.filter((_, k) => k !== i)); setEditing(null); }}><Icon d={MINUS} /></Button>
               </div>
               {editing === i && (
                 <CurveSourcePicker

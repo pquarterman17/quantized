@@ -5,6 +5,9 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 
 import { LEFT_MIN, LEFT_STEP, useReflWsLayout } from "../../../store/reflWsLayout";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
+import { CHEVRON_LEFT } from "../../../lib/glyphPathsPanels";
 
 export default function LeftDivider({ gridRef, leftRef }: { gridRef: RefObject<HTMLElement | null>; leftRef: RefObject<HTMLElement | null> }) {
   const width = useReflWsLayout((s) => s.width);
@@ -68,7 +71,7 @@ export default function LeftDivider({ gridRef, leftRef }: { gridRef: RefObject<H
         title={folded ? "Show data and sample" : "Fold data and sample away"}
         onClick={() => setFolded(!folded)}
       >
-        {folded ? "›" : "‹"}
+        {folded ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_LEFT} />}
       </button>
     </div>
   );

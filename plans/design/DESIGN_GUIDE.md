@@ -113,20 +113,42 @@ How Quantized writes.
 
 ## Iconography
 
-- Quantized uses **inline Unicode glyphs as icons**, exactly as fermiviewer does
-  — no icon font, no SVG sprite, no PNG icon set in the source. Tool and menu
-  glyphs are characters: `✥` pan, `⛶` box-zoom, `✛` data cursor, `⩓`/`⤳`/`⛌`
-  analysis, `▤`/`▥` panel toggles, `⌕` search, `▾`/`▸` chevrons. They inherit
-  `currentColor` and the surrounding font-size, so they restyle for free.
+- Chrome icons are **small inline SVG drawings** (16 px grid, 1.4 stroke,
+  `currentColor`, one em of the control's type size), drawn by
+  `lib/Icon` from `lib/glyphPaths.ts` (startup) and
+  `lib/glyphPathsPanels.ts` (lazy panels). No icon library.
+  `lib/glyphs.ts` still names the characters the toolbar, plot-type and Library
+  registries use. `iconRatchets.test.ts` pins the literal icon characters left.
+- An icon is decorative: the control's text or `aria-label` names it. Where the
+  mark replaced a word of the name ("+ condition", "→ Library", "Group ▲"),
+  give it `label` ("Add", "To", "up") so the name still says it.
+- A dropdown arrow after a label sits in a `qzk-caret` span: half an em wide,
+  the width of the character it replaced. The stroke comes from `.qzk-icon` in
+  `shell.css`, not from attributes.
+- **The marks and what they mean:**
+  - *Close* (X): dismisses chrome only. *Minus*: removes a row from a list.
+    *Trash*: deletes an object. An **Auto** chip: back to automatic.
+    *Three dots*: always open a menu.
+  - Disclosure and direction: chevrons (down, right, up, left, first, last),
+    arrows (up, down, left, right), swap.
+  - Actions: plus, check, gear, pencil, copy, download, upload, print, search,
+    locate, retry, reset, pause, expand, open in the full app, move, pin,
+    dock left, dock right.
+  - States and kinds: dot, ring, star (filled when on), warning, checked,
+    unchecked, diamond, spark, half square.
+  - Layout and plot: single, rows, columns, grid, tile, restore, sidebar, menu,
+    new window, box pick, dashed range, zoom box, polar, polar map, sector,
+    hatch, horizontal and vertical cut, integral.
+- Text stays text: maths, units, counts ("3 × 4"), the degree sign, arrows in
+  prose, and the choices of a native dropdown.
 - **Emoji are never used** as icons or anywhere else.
 - The **brand mark** (`assets/logos/quantized-mark.svg`) is a small geometric
   glyph — discrete "quantized" energy levels rising on an axis, with sampled
   data points — a deliberate sibling to fermiviewer's atom mark
   (`assets/logos/fermiviewer-mark.svg`, kept for reference). The app icon is the
   one place a subtle violet gradient is allowed.
-- If a consuming design needs line icons beyond the Unicode set, substitute a
-  CDN set with a **thin, ~1.5px stroke, rounded** weight (e.g. Lucide) to match
-  the chrome — and flag the substitution. Do not introduce filled/duotone icons.
+- A new mark is added to one of the two path files; do not add filled or
+  duotone icons beyond the dot and the lit star.
 
 ---
 

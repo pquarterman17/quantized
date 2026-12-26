@@ -95,7 +95,7 @@ describe("LibraryDetails — selectable metadata columns (PR L, L0.56)", () => {
   it("the Columns picker is closed by default; opening it reveals every bounded column as a checkbox, the original seven pre-checked", () => {
     render(<LibraryDetails hierarchy={hierarchy} />);
     expect(screen.queryByRole("menu", { name: "Choose Details columns" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Columns ▾" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose columns" }));
     const menu = screen.getByRole("menu", { name: "Choose Details columns" });
     expect(within(menu).getByLabelText("Tags")).toBeChecked();
     expect(within(menu).getByLabelText("Notes")).not.toBeChecked();
@@ -106,7 +106,7 @@ describe("LibraryDetails — selectable metadata columns (PR L, L0.56)", () => {
   it("checking a new column adds its header and cell; unchecking an existing one removes both", () => {
     render(<LibraryDetails hierarchy={hierarchy} />);
     expect(screen.queryByRole("columnheader", { name: "Notes" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Columns ▾" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose columns" }));
     fireEvent.click(screen.getByLabelText("Notes"));
     expect(screen.getByRole("columnheader", { name: /^Notes/ })).toBeInTheDocument();
 
@@ -120,7 +120,7 @@ describe("LibraryDetails — selectable metadata columns (PR L, L0.56)", () => {
   // the same way every other .dwk-persisted preference does.
   it("survives a remount — the selection lives in the store, not component-local state", () => {
     const { unmount } = render(<LibraryDetails hierarchy={hierarchy} />);
-    fireEvent.click(screen.getByRole("button", { name: "Columns ▾" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose columns" }));
     fireEvent.click(screen.getByLabelText("Notes"));
     unmount();
     render(<LibraryDetails hierarchy={hierarchy} />);

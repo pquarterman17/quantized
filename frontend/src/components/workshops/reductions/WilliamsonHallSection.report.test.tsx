@@ -31,7 +31,7 @@ describe("Williamson-Hall: Add to report", () => {
   it("has nothing to send before a fit, and sends what the window shows after one", async () => {
     expect(screen.queryByRole("button", { name: "Add to report" })).not.toBeInTheDocument();
     [[28.4, 0.12], [47.3, 0.15], [56.1, 0.17]].forEach(([t, f], i) => {
-      if (i >= 2) fireEvent.click(screen.getByRole("button", { name: "+ Add peak" }));
+      if (i >= 2) fireEvent.click(screen.getByRole("button", { name: "Add peak" }));
       type(`peak ${i + 1} 2θ`, String(t));
       type(`peak ${i + 1} FWHM`, String(f));
     });

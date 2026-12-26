@@ -3,12 +3,14 @@
 
 import { Button } from "../primitives";
 import { plotSelectedTogether } from "../../lib/plotSelectedTogether";
+import Icon from "../../lib/Icon";
+import { DIAMOND } from "../../lib/glyphPathsPanels";
 
 export default function OverlayOutputsButton({ ids }: { ids: readonly string[] }) {
   if (ids.length < 2) return null;
   return (
     <Button size="sm" onClick={() => void plotSelectedTogether(ids)} style={{ marginTop: 8, width: "100%" }}>
-      {`◇ Overlay these ${ids.length}`}
+      <span><Icon d={DIAMOND} /> Overlay these {ids.length}</span>
     </Button>
   );
 }

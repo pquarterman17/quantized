@@ -6,6 +6,8 @@ import type { SusceptibilityOutput } from "../../../lib/api/magnetic";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import type { DerivedQuantity, MagDerivedState } from "./useMagDerived";
+import Icon from "../../../lib/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const OUTPUTS: { value: SusceptibilityOutput; label: string }[] = [
   { value: "volume", label: "Per volume (dimensionless)" },
@@ -61,7 +63,7 @@ export default function MagDerivedPane({ d }: { d: MagDerivedState }) {
       </div>
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={d.busy || d.problem !== null} disabledReason={d.problem ?? (d.busy && "Still working; wait for it to finish.")} onClick={() => void (fu ? d.createMomentFu() : d.createSusceptibility())}>
-          {d.busy ? "Working…" : fu ? "Create μB per f.u. worksheet →" : "Create susceptibility worksheet →"}
+          {d.busy ? "Working…" : fu ? <span>Create μB per f.u. worksheet <Icon d={ARROW_RIGHT} /></span> : <span>Create susceptibility worksheet <Icon d={ARROW_RIGHT} /></span>}
         </Button>
       </div>
       {d.problem && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{d.problem}</div>}

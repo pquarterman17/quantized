@@ -202,7 +202,7 @@ describe("R12 (b) — a lazy dialog that fails to load under an open dialog", ()
     expect(inertAncestor(message)).toBeNull();
     // ...while the Retry is inert until Preferences closes, like any other
     // background control.
-    expect(inertAncestor(screen.getByText("↻ Retry"))).not.toBeNull();
+    expect(inertAncestor(screen.getByText("Retry"))).not.toBeNull();
     await act(async () => useApp.getState().setPrefsOpen(false));
     expect(document.querySelectorAll("[inert]")).toHaveLength(0);
   });

@@ -40,7 +40,7 @@ test("Peak analyzer defaults find the 6 real XRD peaks and converge within the l
   await runPaletteCommand(page, "Peak analyzer");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Peak analyzer", { exact: true }) });
   await expect(panel).toBeVisible();
-  const next = panel.getByRole("button", { name: "Next →" });
+  const next = panel.getByRole("button", { name: "Next", exact: true });
 
   await expect(panel.getByRole("combobox", { name: "Peak baseline method" })).toHaveValue("snip");
   await next.click();

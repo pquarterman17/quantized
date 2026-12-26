@@ -10,6 +10,9 @@ import { formatNum } from "../reflectivity/reflFitModel";
 import type { ReflFitHistory } from "../reflectivity/useReflFitHistory";
 import { incomparable, ordered, rankRecords, type Ranked } from "./reflWsRank";
 import "./reflWsCheck.css";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
+import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 
 /** "Best supported", "As good, but 3 more fitted values", "Worse (strong)": the words of the ranking. */
 export function rankWord(x: RankRow, simplest: number, bestObjective: number): string {
@@ -49,7 +52,7 @@ export default function SavedFitsCompare({ history }: { history: ReflFitHistory 
   return (
     <div className="qzk-wck qzk-wck-cmp" data-testid="ws-compare">
       <button type="button" className="qzk-wck-btn" aria-expanded={open} data-tip="Compare" data-tip-desc="Ranks saved fits of the same data, the simplest one the data support first." onClick={() => setOpen(!open)}>
-        Compare fits {open ? "▴" : "▾"}
+        Compare fits {open ? <Icon d={CHEVRON_UP} /> : <Icon d={CHEVRON_DOWN} />}
       </button>
       {open && (
         <>

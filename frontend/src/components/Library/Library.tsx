@@ -58,6 +58,8 @@ const newFolder = () => void runLazy("Loading folder actions…", () => import("
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { askParams } from "../overlays/ParamDialog";
 import { IconButton } from "../primitives/IconButton";
+import Icon from "../../lib/Icon";
+import { STAR } from "../../lib/glyphPaths";
 
 
 export default function Library() {
@@ -287,7 +289,7 @@ export default function Library() {
               });
             }}
           >
-            ☆
+            <Icon d={STAR} />
           </IconButton>
         )}
         {/* PR L (L0.48/L0.49/L0.56): "a configured filter can be saved as a

@@ -9,6 +9,8 @@ import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
 import { canCentre, CHOICE_CUSTOM, CHOICE_PAGE, parseStopsText, seedStops, stopsText, type ColourDraft } from "./mapColourDraft";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 interface Props {
   draft: ColourDraft;
@@ -77,7 +79,7 @@ export default function MapColoursTab({ draft, patch, colormap, pageStops, on3d 
                 <BufferedNumberField aria-label={`Stop ${i + 1} position (%)`} width={60} required min={0} max={100} value={Math.round(s.at * 10000) / 100} onValue={(v) => v !== undefined && setStops(draft.stops.map((x, k) => (k === i ? { ...x, at: v / 100 } : x)))} />
                 <span className="qzk-ds-meta">%</span>
                 <input type="color" aria-label={`Stop ${i + 1} colour`} value={s.color} onChange={(e) => setStops(draft.stops.map((x, k) => (k === i ? { ...x, color: e.target.value } : x)))} />
-                <Button type="button" variant="ghost" aria-label={`Remove stop ${i + 1}`} disabled={draft.stops.length <= 2} title={draft.stops.length <= 2 ? "A palette needs at least two colours." : undefined} onClick={() => setStops(draft.stops.filter((_, k) => k !== i))}>×</Button>
+                <Button type="button" variant="ghost" aria-label={`Remove stop ${i + 1}`} disabled={draft.stops.length <= 2} title={draft.stops.length <= 2 ? "A palette needs at least two colours." : undefined} onClick={() => setStops(draft.stops.filter((_, k) => k !== i))}><Icon d={MINUS} /></Button>
               </li>
             ))}
           </ul>

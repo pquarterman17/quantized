@@ -128,7 +128,7 @@ describe("Columns popup", () => {
     const toggle = popup();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(toggle).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Columns/ }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose columns" }));
   });
   it("closes on a press outside, not inside", () => {
     const toggle = popup();

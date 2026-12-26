@@ -25,7 +25,7 @@ export default function SeriesDropLookControls({ style, set }: Props) {
         onChange={(e) => set({ dropColor: e.target.value }, "drop-color")} style={{ width: 24, height: 22, padding: 0, border: "1px solid var(--border)" }}
       />
       {style.dropColor && (
-        <Button type="button" variant="ghost" size="sm" aria-label="Drop line colour: the curve's" title="Back to the curve's colour" onClick={() => set({ dropColor: undefined })}>×</Button>
+        <Button type="button" variant="ghost" size="sm" aria-label="Drop line colour: the curve's" title="Back to the curve's colour" onClick={() => set({ dropColor: undefined })}><span className="qzk-auto-chip">Auto</span></Button>
       )}
       <NumberField
         aria-label="Drop line width" presets="line" title={`Width in points, ${DROP_WIDTH.min} to ${DROP_WIDTH.max} (1 when empty)`} unit="pt" width={48} placeholder="1"

@@ -144,7 +144,7 @@ describe("DistributionPanel", () => {
     fireEvent.click(screen.getByText("Compare distributions"));
     await screen.findByText("winner");
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Distribution: v");
-    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.replace(/^[▾▸]\s*/, ""));
+    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.trim());
     expect(titles).toEqual(["Summary", "Histogram", "Confidence intervals", "Distribution fits", "Percentiles (normal fit)"]);
     // Before saving: Copy works on the live table, the saved-result actions are disabled.
     const save = screen.getByRole("button", { name: "Save result" });

@@ -45,6 +45,6 @@ describe("Worksheet toolbar and the button-labels preference", () => {
     expect(container.innerHTML).toBe(before);
     expect(container.querySelector("[data-label], .qzk-tool-label")).toBeNull();
     expect(screen.getByRole("button", { name: /Σ Stats/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /⧉ Copy/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Copy/ })).toBeInTheDocument();
   });
 });

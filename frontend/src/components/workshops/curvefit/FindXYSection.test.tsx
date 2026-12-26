@@ -23,7 +23,7 @@ describe("FindXYSection", () => {
     vi.mocked(findXY).mockResolvedValue({ y: 0.6065 });
     render(<FindXYSection target={TARGET} />);
     fireEvent.change(screen.getByLabelText("find Y at this X"), { target: { value: "1" } });
-    fireEvent.click(screen.getByText("→ Y"));
+    fireEvent.click(screen.getByText("Y"));
     expect(await screen.findByText(/Y = 0\.6065/)).toBeInTheDocument();
   });
 
@@ -31,7 +31,7 @@ describe("FindXYSection", () => {
     vi.mocked(findXY).mockResolvedValue({ x: [-1.1774, 1.1774] });
     render(<FindXYSection target={TARGET} />);
     fireEvent.change(screen.getByLabelText("find X at this Y"), { target: { value: "0.5" } });
-    fireEvent.click(screen.getByText("→ X"));
+    fireEvent.click(screen.getByText("X"));
     expect(await screen.findByText(/X = -1\.1774, 1\.1774/)).toBeInTheDocument();
   });
 
@@ -39,7 +39,7 @@ describe("FindXYSection", () => {
     vi.mocked(findXY).mockResolvedValue({ x: [] });
     render(<FindXYSection target={TARGET} />);
     fireEvent.change(screen.getByLabelText("find X at this Y"), { target: { value: "100" } });
-    fireEvent.click(screen.getByText("→ X"));
+    fireEvent.click(screen.getByText("X"));
     expect(await screen.findByText("no crossings in the fitted range")).toBeInTheDocument();
   });
 
@@ -47,7 +47,7 @@ describe("FindXYSection", () => {
     vi.mocked(findXY).mockRejectedValue(new Error("unknown model: Foo"));
     render(<FindXYSection target={TARGET} />);
     fireEvent.change(screen.getByLabelText("find Y at this X"), { target: { value: "1" } });
-    fireEvent.click(screen.getByText("→ Y"));
+    fireEvent.click(screen.getByText("Y"));
     expect(await screen.findByText("unknown model: Foo")).toBeInTheDocument();
   });
 
@@ -56,13 +56,13 @@ describe("FindXYSection", () => {
     vi.mocked(findXY).mockResolvedValueOnce({ y: 0.6065 }).mockResolvedValueOnce({ x: [-1.1774, 1.1774] }).mockResolvedValueOnce({ x: [] });
     render(<FindXYSection target={TARGET} />);
     fireEvent.change(screen.getByLabelText("find Y at this X"), { target: { value: "1" } });
-    fireEvent.click(screen.getByText("→ Y"));
+    fireEvent.click(screen.getByText("Y"));
     await screen.findByText(/Y = 0\.6065/);
     fireEvent.change(screen.getByLabelText("find X at this Y"), { target: { value: "0.5" } });
-    fireEvent.click(screen.getByText("→ X"));
+    fireEvent.click(screen.getByText("X"));
     await screen.findByText(/X = -1\.1774/);
     fireEvent.change(screen.getByLabelText("find X at this Y"), { target: { value: "9" } });
-    fireEvent.click(screen.getByText("→ X"));
+    fireEvent.click(screen.getByText("X"));
     await screen.findByText("no crossings in the fitted range");
     const rows = within(screen.getByRole("region", { name: "Find X/Y results" })).getAllByRole("row").slice(1);
     expect(rows.map((r) => r.textContent)).toEqual(["X at Y9none", "X at Y0.5-1.1774, 1.1774", "Y at X10.6065"]);
@@ -79,7 +79,7 @@ describe("FindXYSection", () => {
     vi.mocked(findXY).mockResolvedValue({ y: 1 });
     const { rerender } = render(<FindXYSection target={TARGET} />);
     fireEvent.change(screen.getByLabelText("find Y at this X"), { target: { value: "1" } });
-    fireEvent.click(screen.getByText("→ Y"));
+    fireEvent.click(screen.getByText("Y"));
     await screen.findByRole("region", { name: "Find X/Y results" });
     rerender(<FindXYSection target={{ ...TARGET, params: [2, 0, 1] }} />);
     expect(screen.queryByRole("region", { name: "Find X/Y results" })).toBeNull();

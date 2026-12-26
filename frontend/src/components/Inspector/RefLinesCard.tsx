@@ -14,6 +14,8 @@ import { NumberField } from "../primitives/NumberField";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
+import Icon from "../../lib/Icon";
+import { TRASH } from "../../lib/glyphPathsPanels";
 
 /** The empty field of a frame-edge line: a value typed there (Enter) makes it an ordinary line at that value. */
 function EdgeValueField({ name, onValue }: { name: string; onValue: (v: number) => void }) {
@@ -150,7 +152,7 @@ export default function RefLinesCard() {
             <Button size="sm" variant="ghost" aria-label={`Format line ${name}`} onClick={() => openFigureDialog({ kind: "refLine", id: r.id })}>Format…</Button>
             <IconButton label={`Remove line ${name}`} description="Remove" onClick={() => removeRowSafely(containerRef.current, () => removeRefLine(r.id, true))}
               onKeyDown={absorbStrayDeleteOnContainer}>
-              ✕
+              <Icon d={TRASH} />
             </IconButton>
           </div>;
         })}

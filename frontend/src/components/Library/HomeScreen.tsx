@@ -22,6 +22,8 @@ import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../lib/focusGu
 import { useApp } from "../../store/useApp";
 import { useWorkingPaths } from "../../store/workingPaths";
 import { IconButton } from "../primitives/IconButton";
+import Icon from "../../lib/Icon";
+import { MINUS, STAR, WARNING } from "../../lib/glyphPaths";
 
 /** Short badge for a source's reachability. `ok`/`unknown` render nothing —
  *  a badge on every healthy row is noise, and "unknown" (no desktop bridge to
@@ -117,7 +119,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
                   onClick={() => removeRowSafely(homeRef.current, () => removeRecent(r))}
                   onKeyDown={absorbStrayDeleteOnContainer}
                 >
-                  ✕
+                  <Icon d={MINUS} />
                 </IconButton>
               </div>
             );
@@ -161,7 +163,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
                 }}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
-                {p.pinned ? "★" : "☆"}
+                <Icon d={STAR} solid={p.pinned} />
               </IconButton>
             </div>
           ))}
@@ -171,7 +173,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         {health.error ? (
           <span role="alert" style={{ color: "var(--danger, #d33)" }}>
-            ⚠ autosave is failing — use File ▸ Save
+            <span><Icon d={WARNING} /> autosave is failing — use File ▸ Save</span>
           </span>
         ) : health.savedAt != null ? (
           <>

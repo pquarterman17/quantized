@@ -19,7 +19,7 @@ afterEach(() => document.querySelector(".qzk-lazy-fail-stack")?.remove());
 describe("ToolLoadFailure", () => {
   it("never claims the server is unreachable on a page that never connected", () => {
     render(<ToolLoadFailure label="CurveFitPanel" onRetry={vi.fn()} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("⚠ This tool couldn't load.");
+    expect(screen.getByRole("alert")).toHaveTextContent("This tool couldn't load.");
     expect(screen.getByRole("alert")).not.toHaveTextContent("CurveFitPanel");
     expect(screen.getByRole("alert")).toHaveAttribute("title", "CurveFitPanel");
   });

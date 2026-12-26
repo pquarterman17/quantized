@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-
 import { findIdenticalBatchResult } from "../../../lib/analysisBatchDedupe";
 import { ANALYSIS_RESULT_VERSION, type AnalysisResult, type AnalysisResultValue } from "../../../lib/analysisResult";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
@@ -22,6 +21,8 @@ import { bindingRefusals, statisticsSelection } from "./batchSelectionShapes";
 import { bindSelectionItems, itemColumnsText } from "../../../lib/analysisSelectionBind";
 import type { MatchBy } from "../../../lib/columnMatch";
 import { fmtInt } from "../../../lib/locale";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export interface AnalysisBatchOutcome {
   values: (string | number | null)[];
@@ -355,7 +356,7 @@ export default function AnalysisBatchControls({
   return <section className="qzk-analysis-batch" aria-label={`${label} batch`}>
     <button type="button" className="qzk-analysis-input-review-toggle" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
       <span><strong>Batch</strong> · {current.items.length} worksheet{current.items.length === 1 ? "" : "s"}</span>
-      <span>{expanded ? "▾" : "▸"}</span>
+      <span>{expanded ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
     </button>
     {expanded && <div className="qzk-analysis-input-review-body">
       {stale && <OutOfDateNote block>

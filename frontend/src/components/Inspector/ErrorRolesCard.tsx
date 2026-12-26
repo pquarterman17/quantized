@@ -23,6 +23,8 @@ import { Button, Select } from "../primitives";
 import Card from "../primitives/Card";
 import { IconButton } from "../primitives/IconButton";
 import ComputedErrorRow from "./ComputedErrorRow";
+import Icon from "../../lib/Icon";
+import { CHECK, MINUS } from "../../lib/glyphPaths";
 
 const SIDES: { value: ErrorSide; label: string }[] = [
   { value: "both", label: "± symmetric" },
@@ -139,7 +141,7 @@ export default function ErrorRolesCard({ active }: { active: Dataset | null }) {
               onClick={() => removeRowSafely(containerRef.current, () => remove(i))}
               onKeyDown={absorbStrayDeleteOnContainer}
             >
-              ✕
+              <Icon d={MINUS} />
             </IconButton>
             {needsConfirm(r) && (
               <IconButton
@@ -148,7 +150,7 @@ export default function ErrorRolesCard({ active }: { active: Dataset | null }) {
                 onClick={() => removeRowSafely(containerRef.current, () => confirmRow(r))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
-                ✓
+                <Icon d={CHECK} />
               </IconButton>
             )}
           </div>

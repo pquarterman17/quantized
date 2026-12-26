@@ -18,6 +18,8 @@ import { spaceActivates, type TreeItemProps } from "../../lib/libraryTreeNav";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { LINK_TABLES_NOTE } from "../../lib/libraryLinkTables";
 import { LIBRARY_NODE_GLYPH, libraryNodeLabel } from "./nodeIcons";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, MORE } from "../../lib/glyphPaths";
 
 interface Props {
   node: Extract<LibraryNode, { kind: "origin-group" }>;
@@ -53,8 +55,8 @@ export default function OriginGroupRow({ node, depth, expanded, treeItem }: Prop
        *  group has neither), so the caret and glyph line up with the sibling
        *  book rows' instead of sitting a column to their left. */}
       <span className="qzk-drag-handle" aria-hidden="true" style={{ visibility: "hidden" }}>⠿</span>
-      <span className="qzk-menu-btn" aria-hidden="true" style={{ visibility: "hidden" }}>⋯</span>
-      <span className="qzk-group-caret" aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+      <span className="qzk-menu-btn" aria-hidden="true" style={{ visibility: "hidden" }}><Icon d={MORE} /></span>
+      <span className="qzk-group-caret" aria-hidden="true">{expanded ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
       <span className="qzk-workbook-icon" aria-hidden="true" title={libraryNodeLabel(node)}>
         {LIBRARY_NODE_GLYPH["origin-group"]}
       </span>

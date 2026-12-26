@@ -40,6 +40,8 @@ import { askConfirm } from "../../overlays/ConfirmDialog";
 import { EditableBlock } from "./ReportBlockView";
 import { openReport, refreshLinkedBlocks, refreshSummary } from "./reportLinkActions";
 import { readBlockLink } from "../../../lib/reportLinks";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const EXPORTS: { format: ExportFormat; label: string }[] = [
   { format: "html", label: "HTML" },
@@ -117,7 +119,7 @@ function SheetView({
         return (
           <div key={i} className="qzk-report-section">
             <button className="qzk-group-head" data-section-head={i} onClick={() => toggle(i)}>
-              <span className="qzk-group-caret">{collapsed.has(i) ? "▸" : "▾"}</span>
+              <span className="qzk-group-caret">{collapsed.has(i) ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
               <span className="qzk-group-name">{sec.title}</span>
             </button>
             {!collapsed.has(i) &&

@@ -12,6 +12,8 @@ import { setPlots2Mode, type Plots2Kind } from "../../../lib/plots2Mode";
 import Plots2Controls from "./Plots2Controls";
 import { useAuxFigureMenu } from "./useAuxFigureMenu";
 import { usePlots2 } from "./usePlots2";
+import Icon from "../../../lib/Icon";
+import { POLAR } from "../../../lib/glyphPathsPanels";
 
 const TITLES: Record<Plots2Kind, string> = {
   parallel: "Parallel coordinates",
@@ -29,7 +31,7 @@ export default function Plots2Stage({ kind }: { kind: Plots2Kind }) {
   const back = inBar ? null : (
     <div className="qzk-glass qzk-float-tools">
       <button aria-label="Cartesian plot" className="qzk-tool-btn active" title="Back to a cartesian plot" onClick={() => setPlots2Mode(null)}>
-        ✺
+        <Icon d={POLAR} />
       </button>
     </div>
   );

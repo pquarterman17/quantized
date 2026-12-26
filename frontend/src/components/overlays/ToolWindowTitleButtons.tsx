@@ -8,6 +8,9 @@ import type { PointerEvent } from "react";
 import PopOutIcon from "./PopOutIcon";
 import { helpBeside } from "../../lib/helpBeside";
 import { useCanPopOut } from "../../store/popouts";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, DOCK_RIGHT } from "../../lib/glyphPaths";
+import { COPY } from "../../lib/glyphPathsPanels";
 
 const stop = (e: PointerEvent) => e.stopPropagation();
 
@@ -84,7 +87,7 @@ export default function ToolWindowTitleButtons({
           onPointerDown={stop}
           onClick={docked ? onFloat : onDock}
         >
-          <span aria-hidden="true">{docked ? "⧉" : "⇥"}</span>
+          <span aria-hidden="true">{docked ? <Icon d={COPY} /> : <Icon d={DOCK_RIGHT} />}</span>
         </button>
       )}
       {!docked && !out && (
@@ -95,7 +98,7 @@ export default function ToolWindowTitleButtons({
           onPointerDown={stop}
           onClick={onCollapseToggle}
         >
-          {collapsed ? "▸" : "▾"}
+          {collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}
         </button>
       )}
     </>

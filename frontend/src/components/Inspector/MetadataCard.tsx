@@ -9,6 +9,8 @@ import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import Card from "../primitives/Card";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../../lib/Icon";
+import { COPY } from "../../lib/glyphPathsPanels";
 
 const DISPLAY_MAX = 220; // chars per value cell; full text goes out via Copy
 
@@ -38,7 +40,7 @@ export default function MetadataCard({ active }: { active: Dataset | null }) {
         ))}
       </div>
       <Button type="button" onClick={() => void copyAll()} style={{ marginTop: 6 }}>
-        ⧉ Copy metadata
+        <span><Icon d={COPY} /> Copy metadata</span>
       </Button>
     </Card>
   );

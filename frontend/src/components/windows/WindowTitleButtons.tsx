@@ -27,6 +27,8 @@ import { editableFigureDirty } from "../../store/figureLifecycle";
 import ToolbarIcon from "../Stage/ToolbarIcons";
 import ContextMenu from "../overlays/ContextMenuLazy";
 import { lazyRegion } from "../../lib/lazyRegion";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 // The right-click menu loads on first use (bundle diet, figures audit 2026-11-13).
 const WindowTitleMenu = lazyRegion(() => import("./WindowTitleMenu"), "Window menu");
 
@@ -197,7 +199,7 @@ export default function WindowTitleButtons({ win }: { win: PlotWindow }) {
         }}
       >
         {/* Same ✕ as the tool windows (UX11-C N8); the name is the aria-label. */}
-        <span aria-hidden="true">✕</span>
+        <span aria-hidden="true"><Icon d={CLOSE} /></span>
       </button>
     </>
   );

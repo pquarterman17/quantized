@@ -39,7 +39,7 @@ export default function StatQQLooksControls({ qq, set, band }: Props) {
         {custom && (
           <button type="button" aria-label={`Q-Q ${name} colour: back to the theme colour`} title="Back to the theme colour" style={{ fontSize: 10 }}
             onClick={() => set({ ...qq, [key]: undefined } as QQOpts)}>
-            ×
+            <span className="qzk-auto-chip">Auto</span>
           </button>
         )}
       </span>

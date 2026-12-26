@@ -8,6 +8,8 @@ import { openOriginMigrationReview } from "../../lib/workflowWorkspace";
 import { worksheetSummaryLine } from "../../lib/originWorksheetFidelity";
 import UnrecoveredGraphs from "./UnrecoveredGraphs";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, WARNING } from "../../lib/glyphPaths";
 
 export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: () => void }) {
   const entries = useApp((s) => s.originFidelity);
@@ -33,7 +35,7 @@ export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: (
   return (
     <div className="qzk-lib-group" aria-label="Origin import fidelity">
       <button className="qzk-group-head" onClick={toggleExpanded}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qzk-group-name">Origin fidelity</span>
         <span className="qzk-group-count">{entries.length}</span>
       </button>
@@ -50,7 +52,7 @@ export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: (
                 className="qzk-fig-name"
                 title={flagged ? "Some of this project was not imported" : undefined}
               >
-                {flagged && <span style={{ color: "var(--accent)" }}>⚠ </span>}
+                {flagged && <span style={{ color: "var(--accent)" }}><Icon d={WARNING} /> </span>}
                 {entry.stem} · {originFidelityStatusLabel(m.status)}
                 {worksheetLost ? " · worksheet data missing" : ""}
                 {graphsMissed > 0 || unattributed ? " · graphs not recovered" : ""}

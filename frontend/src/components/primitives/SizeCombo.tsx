@@ -14,6 +14,8 @@ import { Z } from "../../lib/layers";
 import { SIZE_PRESETS, type SizePresetKind } from "../../lib/sizePresets";
 import { listPlacement } from "./IconSelect";
 import { ownerDoc, ownerWin } from "../../lib/ownDocument";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 interface ChildProps {
   value?: string | number;
@@ -168,7 +170,7 @@ export default function SizeCombo({ presets, onPick, label, children }: Props) {
           }
         }}
       >
-        <span aria-hidden="true">▾</span>
+        <span aria-hidden="true"><Icon d={CHEVRON_DOWN} /></span>
       </button>
       {open &&
         createPortal(

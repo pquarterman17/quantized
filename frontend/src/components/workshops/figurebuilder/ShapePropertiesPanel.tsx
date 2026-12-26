@@ -25,6 +25,8 @@ import { resolveShapeOpacity } from "../../../lib/uplotShapes";
 import { IconButton } from "../../primitives/IconButton";
 import PropertyNumberField from "./PropertyNumberField";
 import ShapeLookFields from "./ShapeLookFields";
+import Icon from "../../../lib/Icon";
+import { TRASH } from "../../../lib/glyphPathsPanels";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -128,7 +130,7 @@ export default function ShapePropertiesPanel({
                 label={`Remove ${row.label}`}
                 onClick={() => removeRowSafely(containerRef.current, () => onRemove(row.id))}
               >
-                ✕
+                <Icon d={TRASH} />
               </IconButton>
             </div>
             {!shape.pts && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>

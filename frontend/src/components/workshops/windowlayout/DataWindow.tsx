@@ -30,6 +30,8 @@ import { setDataChoice, useDataChoice } from "./dataWindowChoice";
 import { markInspected } from "./inspectedDatasets";
 import { announce } from "./layoutAnnounce";
 import { useSeenName } from "./useSeenName";
+import Icon from "../../../lib/Icon";
+import { PIN } from "../../../lib/glyphPathsPanels";
 
 const WorksheetPane = lazyRegion(() => import("../../Stage/worksheet/WorksheetPane"), "Data");
 
@@ -106,7 +108,7 @@ export function DataTitle() {
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => (pinned ? unpinDataWindow() : src.kind === "dataset" && pinDataWindow(src.datasetId))}
       >
-        ⚲
+        <Icon d={PIN} />
       </button>
     </>
   );

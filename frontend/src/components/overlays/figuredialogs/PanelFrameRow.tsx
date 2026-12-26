@@ -7,13 +7,15 @@ import type { CSSProperties, ReactNode } from "react";
 import { FRAME_PT } from "../../../lib/panelFrame";
 import type { FrameDraft } from "../../../lib/panelFrameEdit";
 import AxisColorField from "./AxisColorField";
+import Icon from "../../../lib/Icon";
+import { DOT } from "../../../lib/glyphPaths";
 
 const ROW: CSSProperties = { display: "grid", gridTemplateColumns: "130px minmax(0, 1fr)", alignItems: "center", gap: 8 };
 
 function Line({ label, mark, children }: { label: string; mark?: string | null; children: ReactNode }) {
   return (
     <label className="qzk-field-lbl" style={ROW} title={mark ?? undefined}>
-      <span>{label}{mark ? <span aria-label={mark} style={{ color: "var(--accent)", marginLeft: 4 }}>●</span> : null}</span>
+      <span>{label}{mark ? <span aria-label={mark} style={{ color: "var(--accent)", marginLeft: 4 }}><Icon d={DOT} solid /></span> : null}</span>
       {children}
     </label>
   );

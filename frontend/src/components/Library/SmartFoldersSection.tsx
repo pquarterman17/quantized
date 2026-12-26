@@ -15,6 +15,9 @@ import { smartFolderMembers } from "../../lib/smartfolders";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, STAR } from "../../lib/glyphPaths";
+import { PENCIL, TRASH } from "../../lib/glyphPathsPanels";
 
 interface Props {
   /** Click a tag chip inside a member row to filter the library to it. */
@@ -98,8 +101,8 @@ export default function SmartFoldersSection({ onFilterTag }: Props) {
                 title={sf.query ? `query: ${sf.query}` : "empty query — matches everything"}
                 onClick={() => toggle(sf.id)}
               >
-                <span className="qzk-group-caret">{open ? "▾" : "▸"}</span>
-                <span className="qzk-group-name">☆ {sf.name}</span>
+                <span className="qzk-group-caret">{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
+                <span className="qzk-group-name"><Icon d={STAR} /> {sf.name}</span>
                 <span className="qzk-group-count">{members.length}</span>
               </button>
               <Button variant="ghost" size="sm"
@@ -111,14 +114,14 @@ export default function SmartFoldersSection({ onFilterTag }: Props) {
                   });
                 }}
               >
-                ✎
+                <Icon d={PENCIL} />
               </Button>
               <Button variant="ghost" size="sm"
                 aria-label="Delete smart folder"
                 title="Delete smart folder (datasets are untouched)"
                 onClick={() => removeRowSafely(containerRef.current, () => removeSmartFolder(sf.id))}
               >
-                ×
+                <Icon d={TRASH} />
               </Button>
             </div>
             {open &&

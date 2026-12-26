@@ -25,6 +25,8 @@ import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { Button } from "../../primitives";
 import PropertyNumberField from "./PropertyNumberField";
+import Icon from "../../../lib/Icon";
+import { TRASH } from "../../../lib/glyphPathsPanels";
 
 const DEFAULT_FILL = "#3388cc";
 type AxisChoice = "y" | "y2";
@@ -99,7 +101,7 @@ export default function RegionShadePropertiesPanel({
                 label={`Remove ${row.label}`}
                 onClick={() => removeRowSafely(containerRef.current, () => onRemove(row.id))}
               >
-                ✕
+                <Icon d={TRASH} />
               </IconButton>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>

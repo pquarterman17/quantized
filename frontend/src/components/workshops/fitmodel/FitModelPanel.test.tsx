@@ -99,7 +99,7 @@ describe("FitModelPanel", () => {
     expect(body.response).toEqual([3.90, 3.95, 3.92, 3.94, 3.93]); // row 1 excluded
     expect(body.factors[0]).toEqual({ name: "sub", kind: "nominal", values: ["Si", "Si", "MgO", "Si", "MgO"], levels: ["Si", "MgO"] });
     expect(body.terms).toEqual([["sub"], ["T"]]);
-    const titles = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent?.replace(/^[▾▸]\s*/, ""));
+    const titles = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent?.trim());
     expect(titles).toEqual(["Summary", "Summary of fit", "Analysis of variance", "Effect tests", "Parameter estimates",
       "Least squares means: sub", "LS-means comparisons: sub", "Predicted and residuals", "Actual by predicted",
       "Residual by predicted", "Leverage plot: sub", "Leverage plot: T", "Save columns"]);

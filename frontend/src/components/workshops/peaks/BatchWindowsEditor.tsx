@@ -6,6 +6,8 @@ import { maxOf, minOf } from "../../../lib/arrayExtent";
 import { Button } from "../../primitives";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import type { IntegrateWindow } from "./batchIntegrate";
+import Icon from "../../../lib/Icon";
+import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const faint = { color: "var(--text-faint)" } as const;
 
@@ -36,13 +38,13 @@ export default function BatchWindowsEditor({ windows, onChange, seed, roi, disab
             <BufferedNumberField aria-label={`window ${k + 1} high`} value={val(w.hi)} width={80}
               disabled={disabled} onValue={(v) => set(k, { hi: v ?? Number.NaN })} />
             <Button size="sm" variant="ghost" aria-label={`remove window ${k + 1}`} disabled={disabled}
-              onClick={() => onChange(windows.filter((_, i) => i !== k))}>✕</Button>
+              onClick={() => onChange(windows.filter((_, i) => i !== k))}><Icon d={MINUS} /></Button>
           </div>
         ))}
       </div>
       <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
         <Button size="sm" disabled={disabled} onClick={() => onChange([...windows, { lo: Number.NaN, hi: Number.NaN }])}>
-          + Window
+          <span><Icon d={PLUS} label="Add" /> Window</span>
         </Button>
         <Button size="sm" disabled={disabled || seed.length === 0} title="Center ± FWHM of each peak in the Peaks panel."
           onClick={() => onChange(seed)}>

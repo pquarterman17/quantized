@@ -8,6 +8,8 @@ import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { useApp } from "../../../store/useApp";
 import { toolTableMenu, ToolTableActions } from "./ToolBookActions";
 import type { Say } from "./tableMenu";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export interface ResultBookSectionSpec {
   /** Stable within the book (the open state is keyed by it). */
@@ -58,7 +60,7 @@ export default function ResultBookSection({ spec, open, onToggle }: {
     <header>
       <h4>
         <button type="button" className="qz-result-book-toggle" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
-          <span aria-hidden="true">{open ? "▾" : "▸"}</span> {spec.title}
+          <span aria-hidden="true">{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span> {spec.title}
         </button>
       </h4>
       <span className="qz-result-book-meta">{spec.meta ?? KIND_LABEL[spec.kind]}</span>

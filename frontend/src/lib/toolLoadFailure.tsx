@@ -15,6 +15,8 @@ import { createPortal } from "react-dom";
 
 import { everConnected } from "./connectionSeen";
 import { useConnection } from "./lifecycle";
+import Icon from "./Icon";
+import { RETRY, WARNING } from ".//glyphPaths";
 
 /** "This tool" for a panel / view, "This dialog" for a dialog, by its label. */
 const noun = (label: string): string =>
@@ -36,9 +38,9 @@ export default function ToolLoadFailure({ label, onRetry, error }: { label: stri
   return createPortal(
     <div className="qzk-lazy-fail tool" role="alert" title={label}>
       {/* `data-live-region` (R12, lib/modalInert.ts): announced even under an open dialog. */}
-      <span data-live-region="">⚠ {error ? "This panel hit an error: " + error.message : `${noun(label)} couldn't load${why}.`}</span>
+      <span data-live-region=""><Icon d={WARNING} /> {error ? "This panel hit an error: " + error.message : `${noun(label)} couldn't load${why}.`}</span>
       <button type="button" onClick={onRetry}>
-        ↻ Retry
+        <span><Icon d={RETRY} /> Retry</span>
       </button>
       <button type="button" className="qzk-lazy-fail-close" aria-label="Dismiss" onClick={() => setClosed(true)} />
     </div>,

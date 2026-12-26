@@ -221,13 +221,13 @@ describe("step ④ fits on entry", () => {
     await toModelStep(2);
     step("Fit & review");
     await waitFor(() => expect(screen.getByRole("status", { name: "fit progress" })).toHaveTextContent(/s of the 10 s limit/));
-    const next = screen.getByRole("button", { name: "Next →" });
+    const next = screen.getByRole("button", { name: "Next" });
     expect(next).toBeDisabled();
     expect(next).toHaveAttribute("title", "fitting — wait for it to finish, or cancel it");
     expect(screen.getByText("Report", { selector: ".qzk-wizard-step" }).closest("button")).toBeDisabled();
     await act(async () => pendingFit?.(true));
     await screen.findByLabelText("fit metrics");
-    expect(screen.getByRole("button", { name: "Next →" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
     step("Model");
     step("Fit & review");
     expect(screen.queryByRole("status", { name: "fit progress" })).not.toBeInTheDocument();

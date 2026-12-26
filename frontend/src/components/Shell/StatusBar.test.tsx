@@ -147,21 +147,21 @@ describe("StatusBar pending-op indicator (P3.4 slice 2)", () => {
     render(<StatusBar />);
     expect(screen.getByText("autosave paused — open in another tab")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByText("⚠ autosave failing")).toBeNull();
+    expect(screen.queryByText("autosave failing")).toBeNull();
   });
 
   it("a pending restore reads as itself, never as 'autosave failing' while saves succeed (review R8)", () => {
     useAutosaveStatus.setState({ health: { savedAt: Date.now(), error: null, count: 2, restoreError: "Couldn't restore (x) — retrying" } });
     render(<StatusBar />);
-    expect(screen.getByRole("button", { name: "⚠ unsaved work not restored" })).toHaveAttribute("title", "Couldn't restore (x) — retrying");
-    expect(screen.queryByText("⚠ autosave failing")).toBeNull();
+    expect(screen.getByRole("button", { name: "unsaved work not restored" })).toHaveAttribute("title", "Couldn't restore (x) — retrying");
+    expect(screen.queryByText("autosave failing")).toBeNull();
   });
 
   it("clicking the label while the restore is still failing retries it now (review F10)", () => {
     retryAutosaveRestoreNow.mockClear();
     useAutosaveStatus.setState({ health: { savedAt: null, error: null, count: 0, restoreError: "Couldn't restore (x) — retrying" } });
     render(<StatusBar />);
-    fireEvent.click(screen.getByRole("button", { name: "⚠ unsaved work not restored" }));
+    fireEvent.click(screen.getByRole("button", { name: "unsaved work not restored" }));
     expect(retryAutosaveRestoreNow).toHaveBeenCalledTimes(1);
   });
 
@@ -170,7 +170,7 @@ describe("StatusBar pending-op indicator (P3.4 slice 2)", () => {
       health: { savedAt: Date.now(), error: null, count: 2, restoreError: "appended; kept", restoreKept: true },
     });
     render(<StatusBar />);
-    expect(screen.getByRole("button", { name: "⚠ unsaved work kept — Replace or Discard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "unsaved work kept — Replace or Discard" })).toBeInTheDocument();
     expect(screen.queryByText(/not restored/)).toBeNull();
   });
 });
@@ -497,6 +497,6 @@ describe("StatusBar autosave size failure", () => {
   it("keeps the plain label for other failures", () => {
     useAutosaveStatus.setState({ health: { ...HEALTHY, error: "IndexedDB open failed" } });
     render(<StatusBar />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/^⚠ autosave failing$/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/^autosave failing$/);
   });
 });

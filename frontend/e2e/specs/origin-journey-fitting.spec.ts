@@ -148,11 +148,11 @@ test.describe("Origin journey: fitting and peaks", () => {
     await runPaletteCommand(page, "Peak analyzer");
     const pa = page.locator(".qzk-win").filter({ has: page.getByText("Peak analyzer", { exact: true }) });
     await expect(pa).toBeVisible();
-    const next = pa.getByRole("button", { name: "Next →" });
+    const next = pa.getByRole("button", { name: "Next", exact: true });
 
     await next.click(); // 1 Range & baseline -> 2 Find peaks
     await pa.getByRole("button", { name: "Find peaks", exact: true }).click();
-    const found = pa.getByRole("row").filter({ hasText: "×" });
+    const found = pa.getByRole("row").filter({ has: page.getByRole("button", { name: "Remove peak" }) });
     await expect(found).toHaveCount(2, { timeout: 15_000 });
 
     await next.click(); // -> 3 Model

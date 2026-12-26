@@ -548,6 +548,7 @@ body {
 .qzk-ds-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; } /* 6px: wrapped chips' 24px targets do not overlap */
 .qzk-tag { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border: none; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-size: var(--type-nano); }
 .qzk-tag-x { position: relative; margin-left: 6px; padding: 0; border: none; background: none; color: inherit; font-size: 12px; line-height: 1; opacity: 0.7; }
+.qzk-tag-x > .qzk-icon { display: block; margin: 0 -2.5px; } /* the chip keeps the width the text glyph gave it */
 .qzk-tag-x:hover { opacity: 1; }
 /* The 24px hit area starts where the label ends (3px gap + 6px margin): it must never cover the label, whose click filters. */
 .qzk-tag-x::after { content: ""; position: absolute; inset: -6px -8px -6px -9px; }
@@ -978,6 +979,11 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
 .qzk-tool-group[data-overflow] { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 .qzk-tool-btn { min-width: 32px; height: 32px; padding: 0 4px; white-space: nowrap; display: grid; place-items: center; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-dim); font-size: 15px; cursor: default; }
 .qzk-tool-icon { display: block; flex-shrink: 0; }
+/* Chrome icons (primitives/Icon): one em of the control's type size, on the text line so a row keeps its height. `em` follows zoom. */
+.qzk-icon { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+/* A dropdown arrow keeps the width of the character it replaced (the drawing fills the middle half of its box). */
+.qzk-caret > .qzk-icon { margin-inline: -0.25em; }
+.qzk-auto-chip { font-size: var(--type-label); line-height: 1.2; padding: 0 3px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .qzk-tool-btn:hover { background: var(--surface-3); color: var(--text); }
 .qzk-tool-btn.active { background: var(--capture-soft); color: var(--capture); }
 .qzk-tool-btn:focus-visible { --focus-ring-offset: -2px; }

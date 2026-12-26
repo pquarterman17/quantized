@@ -25,6 +25,8 @@ import { useLibraryHierarchyRows, useLibraryHierarchyModel } from "./useLibraryH
 import { uploadFile } from "../../lib/api";
 import type { DataStruct } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { drawn } from "../../test/icons.testkit";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
@@ -131,18 +133,18 @@ describe("UX-R3 + F1 — a multi-book Origin import reveals hierarchy progressiv
 
     // The active dataset's ancestor chain: project folder -> subfolder -> its
     // own workbook, all disclosed without any click.
-    expect(caretOf(folderRow(proj)).textContent).toBe("▾");
+    expect(drawn(caretOf(folderRow(proj)))).toBe(CHEVRON_DOWN);
     expect(folderRow(sub)).toBeInTheDocument();
-    expect(caretOf(folderRow(sub)).textContent).toBe("▾");
+    expect(drawn(caretOf(folderRow(sub)))).toBe(CHEVRON_DOWN);
     expect(workbookRow(wb2)).toBeInTheDocument();
-    expect(caretOf(workbookRow(wb2)).textContent).toBe("▾");
+    expect(drawn(caretOf(workbookRow(wb2)))).toBe(CHEVRON_DOWN);
     expect(worksheetRow(d2)).toBeInTheDocument();
 
     // The sibling workbook under the SAME already-expanded folder is visible
     // as a row (the folder disclosure is shared) but its OWN group stays
     // collapsed — this import did not land on it.
     expect(workbookRow(wb1)).toBeInTheDocument();
-    expect(caretOf(workbookRow(wb1)).textContent).toBe("▸");
+    expect(drawn(caretOf(workbookRow(wb1)))).toBe(CHEVRON_RIGHT);
   });
 
   it("the collapsed sibling workbook's worksheet stays hidden until its own caret is clicked, independent of the active branch", async () => {

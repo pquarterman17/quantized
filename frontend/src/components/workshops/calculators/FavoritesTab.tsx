@@ -4,6 +4,8 @@
 
 import { IconButton } from "../../primitives/IconButton";
 import { useCalcHistory } from "../../../store/calcHistory";
+import Icon from "../../../lib/Icon";
+import { STAR } from "../../../lib/glyphPaths";
 
 const META: React.CSSProperties = {
   color: "var(--text-dim)",
@@ -35,7 +37,7 @@ export default function FavoritesTab() {
             label="unpin from favorites"
             onClick={() => toggleFavorite(e.id)}
           >
-            ★
+            <Icon d={STAR} solid />
           </IconButton>
           <span style={{ flex: 1, minWidth: 0 }}>
             <div style={META}>

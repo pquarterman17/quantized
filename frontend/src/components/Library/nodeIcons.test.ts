@@ -63,19 +63,21 @@ const ROW_COMMAND_GLYPHS: ReadonlyArray<{
   means: string;
   file: string;
   refersToKind?: LibraryNodeKind;
+  /** Drawn with `lib/Icon`: the mark's name in `lib/glyphPaths*`. */
+  icon?: string;
 }> = [
   { glyph: "⠿", means: "drag handle (resting cue)", file: "DatasetRowParts.tsx" },
-  { glyph: "⋯", means: "more actions (resting cue)", file: "DatasetRowParts.tsx" },
-  { glyph: "▸", means: "collapsed disclosure caret", file: "FolderRow.tsx" },
-  { glyph: "▾", means: "expanded disclosure caret", file: "FolderRow.tsx" },
-  { glyph: "●", means: "stale — data changed, click to recalculate", file: "DatasetRowParts.tsx" },
+  { icon: "MORE", glyph: "⋯", means: "more actions (resting cue)", file: "DatasetRowParts.tsx" },
+  { icon: "CHEVRON_RIGHT", glyph: "▸", means: "collapsed disclosure caret", file: "FolderRow.tsx" },
+  { icon: "CHEVRON_DOWN", glyph: "▾", means: "expanded disclosure caret", file: "FolderRow.tsx" },
+  { icon: "DOT", glyph: "●", means: "stale — data changed, click to recalculate", file: "DatasetRowParts.tsx" },
   { glyph: "↻", means: "recomputed from a saved fit", file: "RecomputedMark.tsx" },
   { glyph: "⇢", means: "derived from another worksheet", file: "DerivedWorksheetMark.tsx" },
   { glyph: "∿", means: "show/hide the inline preview (resting cue)", file: "DatasetRowPreview.tsx" },
   { glyph: "⊞", means: "open in a new graph window", file: "FigureRow.tsx" },
   { glyph: "▣", means: "open the saved Origin preview", file: "FigureRow.tsx" },
-  { glyph: "▲", means: "move up (flat card only)", file: "DatasetRow.tsx" },
-  { glyph: "▼", means: "move down (flat card only)", file: "DatasetRow.tsx" },
+  { icon: "ARROW_UP", glyph: "▲", means: "move up (flat card only)", file: "DatasetRow.tsx" },
+  { icon: "ARROW_DOWN", glyph: "▼", means: "move down (flat card only)", file: "DatasetRow.tsx" },
   { glyph: FROZEN_MARK, means: "frozen data (status, not type)", file: "ArtifactRows.tsx" },
   {
     glyph: "⊟",
@@ -160,7 +162,7 @@ describe("UX-004 — the declared vocabulary is the one the components render", 
       // for those, check the constant reference instead of the character.
       const needle = entry.refersToKind
         ? `LIBRARY_NODE_GLYPH.${entry.refersToKind}`
-        : entry.glyph;
+        : entry.icon ? `{${entry.icon}}` : entry.glyph;
       return !read(entry.file).includes(needle);
     }).map((entry) => `${entry.glyph} (${entry.means}) is no longer in ${entry.file}`);
     expect(missing).toEqual([]);

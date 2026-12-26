@@ -100,7 +100,7 @@ for (const layout of ["windows", "classic"] as const) {
       };
       // The starter film goes; the superlattice takes its place before the substrate.
       await act(() => page.getByRole("button", { name: "Remove Nickel" }).click());
-      await act(() => page.getByRole("button", { name: /^\+ Add layer/ }).click());
+      await act(() => page.getByRole("button", { name: "Add layer", exact: true }).click());
       await act(() => page.getByRole("menuitem", { name: "Superlattice" }).click());
       await paneFits(page);
       await expect(page.getByRole("group", { name: "Insert a superlattice" })).toContainText("Period 45 Å, total 900 Å");
@@ -143,7 +143,7 @@ for (const layout of ["windows", "classic"] as const) {
 
     test("group rows that are already there, then ungroup them", async ({ page }) => {
       await openWorkspace(page, "xrr-film.refl");
-      await page.getByRole("button", { name: /^\+ Add layer/ }).click();
+      await page.getByRole("button", { name: "Add layer", exact: true }).click();
       await page.getByRole("menuitem", { name: "Layer" }).click();
       const rows = page.locator(".qzk-ws-table tbody tr[data-layer-id]");
       await expect(rows).toHaveCount(4);

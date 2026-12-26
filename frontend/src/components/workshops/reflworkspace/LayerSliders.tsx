@@ -16,6 +16,8 @@ import { GroupLetters, SharingSelect } from "./SharingPick";
 import SliderLine from "./SliderLine";
 import type { Choice, Sharing } from "./reflWsSharing";
 import type { LayerField, SampleId, WsLayer, WsParam } from "./reflWsTypes";
+import Icon from "../../../lib/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 type Share = Exclude<Choice, { state: "fixed" }>;
 
@@ -85,7 +87,7 @@ export default function LayerSliders({ layer, fields, source, showFixed = false 
             fit={
               (f === "dead_above" || f === "dead_below") && source.unset ? (
                 <button type="button" className="qzk-wsl-off" aria-label={`Give up ${name}`} data-tip="Give it up" data-tip-desc="The layer declares no dead layer again, and none is sent." onClick={() => source.unset?.(f)}>
-                  ×
+                  <Icon d={MINUS} />
                 </button>
               ) : fit ? (
                 <>

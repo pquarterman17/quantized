@@ -14,6 +14,8 @@ import ToolInputSummary from "../analysisselection/ToolInputSummary";
 import AuxFigureFrame from "../ternary/AuxFigureFrame";
 import { useAuxFigureStore } from "../ternary/auxFigureStore";
 import { usePie } from "./usePie";
+import Icon from "../../../lib/Icon";
+import { PLUS } from "../../../lib/glyphPaths";
 
 const close = () => {
   releasePagePie();
@@ -80,7 +82,7 @@ export default function PiePanel() {
               <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}> {Math.round(p.picks.hole * 100)} %</span>
             </div>
             <Button size="sm" onClick={p.addRing}>
-              + Ring
+              <span><Icon d={PLUS} label="Add" /> Ring</span>
             </Button>
             <Button size="sm" disabled={p.labels.length === 0} onClick={() => edit(null)}>
               Pie options…

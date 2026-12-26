@@ -26,6 +26,8 @@ import {
   primaryActionLabel,
   type ActionResult,
 } from "./recipeActions";
+import Icon from "../../../lib/Icon";
+import { MORE } from "../../../lib/glyphPaths";
 
 export default function RecipeRowActions({
   row,
@@ -151,7 +153,7 @@ export default function RecipeRowActions({
           setMenu({ x: rect.right, y: rect.bottom });
         }}
       >
-        ⋯
+        <Icon d={MORE} />
       </Button>
       {menu && (
         <ContextMenu
