@@ -42,15 +42,15 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots give up a little width or height. Bar charts keep more of their category names whole. A page whose text fits is not changed. (#@@PR@@)
-- What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#@@PR@@)
-- Export: a note beside a panel is no longer moved next to another panel, where it said something false. (#@@PR@@)
-- On screen, axis titles on a page of panels no longer run across the panel below; they are made smaller first. (#@@PR@@)
-- Export: a logarithmic axis with a "Divide by" factor writes its tick numbers again; they could all come out blank. (#@@PR@@)
-- Export: a tick number lying under a text note of an Origin graph is no longer printed twice, which made it look bold. (#@@PR@@)
-- Polar plot export: radius numbers no longer print over each other (where some must go, the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#@@PR@@)
-- A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#@@PR@@)
-- The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#@@PR@@)
+- **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots give up a little width or height. Bar charts keep more of their category names whole. A page whose text fits is not changed. (#2108)
+- What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)
+- Export: a note beside a panel is no longer moved next to another panel, where it said something false. (#2108)
+- On screen, axis titles on a page of panels no longer run across the panel below; they are made smaller first. (#2108)
+- Export: a logarithmic axis with a "Divide by" factor writes its tick numbers again; they could all come out blank. (#2108)
+- Export: a tick number lying under a text note of an Origin graph is no longer printed twice, which made it look bold. (#2108)
+- Polar plot export: radius numbers no longer print over each other (where some must go, the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#2108)
+- A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#2108)
+- The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#2108)
 - Export figure: the preview shows a legend you moved or resized as the file has it. It could have other line breaks, width and text size. Clicking a legend, title or note in the preview now hits it where it is drawn. (#2104)
 - **Origin graphs: curves that were missing are drawn (#2101).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.
 - **Origin graphs: what is not drawn is named (#2101).** A message names each layer that could not be read, has more Y axes than the view can show, or holds only text labels, and each color map that could not be read. A color map on a page of panels no longer stops the other panels from opening; its panel says how to open it.
