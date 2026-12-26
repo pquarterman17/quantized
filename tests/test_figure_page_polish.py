@@ -18,6 +18,7 @@ import pytest
 from quantized.calc import figure_page_polish as fpp
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_page import PagePanel, _build_page_figure
+from quantized.calc.figure_page_settle import settle_page_figure
 from quantized.calc.figure_render import render_scope
 from quantized.calc.figure_styles import figure_style
 
@@ -146,7 +147,7 @@ def _settled(panels: list[PagePanel], w: float, h: float) -> Any:
         )
 
     with render_scope(style_rc(st, {})):
-        return fpb.settle_page_figure(build(), build, ordered, w, h)
+        return settle_page_figure(build(), build, ordered, w, h)
 
 
 def test_the_legend_shrinks_with_the_page_and_its_markers_match_the_curves() -> None:

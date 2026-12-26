@@ -24,6 +24,7 @@ from matplotlib.transforms import Bbox
 from quantized.calc.figure_label_fit import LABEL_SCALES, wrap_to_width
 from quantized.calc.figure_page_bands import ellipsize
 from quantized.calc.figure_page_scale import ORIGIN_SIZED_ATTR
+from quantized.calc.figure_reduction import LEAST_LEGEND_PT, least_share
 
 __all__ = ["MIN_SCALE", "STAT_ATTR", "fit_stat_labels", "mark_stat_axes", "scale_glyphs"]
 
@@ -98,7 +99,9 @@ def _wrapped(fig: Any, renderer: Any, ax: Any, every: list[str], base: list[floa
         t.set_ha("center")
     plain = [t.replace("\n", " ") for t in every]
     size = max(base) if base else 10.0
-    for scale in _PAGE_SCALES:
+    # a small name that is whole beats a larger one cut short, as in a legend
+    least = least_share(fig, size, _PAGE_SCALES[-1], LEAST_LEGEND_PT)
+    for scale in (s for s in _PAGE_SCALES if s >= least):
         prop = FontProperties(size=size * scale)
 
         def width(text: str, prop: FontProperties = prop) -> float:
@@ -140,8 +143,9 @@ def fit_stat_labels(fig: Any) -> None:
             continue
         labels = _labels(ax)
         scale = 1.0
-        while scale > MIN_SCALE + 1e-9 and not _inside(fig, renderer, labels):
-            scale = max(MIN_SCALE, scale - _STEP)
+        least = least_share(fig, max(base), MIN_SCALE)
+        while scale > least + 1e-9 and not _inside(fig, renderer, labels):
+            scale = max(least, scale - _STEP)
             for t, size in zip(labels, base, strict=True):
                 t.set_fontsize(size * scale)
         if not _inside(fig, renderer, labels):  # still cut: upright, names shortened to their slot

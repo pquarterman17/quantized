@@ -82,12 +82,16 @@ from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_legend_seat import settle_legends
 from quantized.calc.figure_note_face import face_notes
 from quantized.calc.figure_note_frame import keep_notes_in_frame
+from quantized.calc.figure_page_even import even_numbers
 from quantized.calc.figure_peak_labels import place_marked_peak_labels
+from quantized.calc.figure_polar_labels import rethin_radius_labels
 from quantized.calc.figure_probe import probe_of
+from quantized.calc.figure_reduction import reduced_kwargs
 from quantized.calc.figure_ring_fit import fit_ring_numbers
 from quantized.calc.figure_script_fonts import add_script_fonts
 from quantized.calc.figure_svg_fonts import add_generic_family
 from quantized.calc.figure_table_beside import fit_legends_around_layers, place_beside_tables
+from quantized.calc.figure_text_memo import memoize_text_layouts
 from quantized.calc.figure_tick_fit import fit_ticks
 from quantized.calc.figure_title_fit import TYPED_SIZE, fit_titles
 from quantized.calc.render_lock import (
@@ -111,6 +115,7 @@ __all__ = [
     "pdf_page_sink",
     "render_scope",
     "savefig_bytes",
+    "settle_figure",
 ]
 
 # A multi-page PDF being assembled (``calc.figure_pdf_pages``): while set, a
@@ -172,7 +177,13 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     # font.<generic> key the styles use -- hence the targeted ignore.)
     # memoize_best_legends: a "best" legend is scored once per layout, not on
     # every placement (5 per export; see calc/figure_legend_memo.py).
-    with acquire_render_lock(), matplotlib.rc_context(merged), memoize_best_legends():  # type: ignore[arg-type]
+    # memoize_text_layouts: a text is laid out once, not at every measurement.
+    with (
+        acquire_render_lock(),
+        matplotlib.rc_context(merged),  # type: ignore[arg-type]
+        memoize_best_legends(),
+        memoize_text_layouts(),
+    ):
         yield
 
 
@@ -272,6 +283,7 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         n += thin_contour_labels(probe)
         n += fit_axes3d(probe)
         n += fit_ring_numbers(probe)
+        n += rethin_radius_labels(probe)  # a circle its legend made smaller
         ops = list(probe.__dict__.get("_qz_ops", ()))
         if keep_notes_in_frame(probe):  # an imported note over its frame's edge: moved back in
             n += 1
@@ -309,6 +321,24 @@ def check_preview_size(request: Mapping[str, Any]) -> None:
     )
 
 
+def settle_figure(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
+    """The last fits before ``fig`` is written: after them every text stands where the file has it.
+    A page is settled earlier, to be judged (``figure_page_plan``), and then written as judged."""
+    add_script_fonts(fig)  # CJK text: a font that has it, before anything is measured
+    _fit_text(fig, fmt, kwargs)
+    even_numbers(fig)  # a guarded page: every axis still reads as a scale
+    place_beside_tables(fig)  # last: right of what the fits settled (figure_table_beside)
+    fit_legends_around_layers(fig)  # and a legend off an inset or image the layout put it on
+    see_through_legends(fig)  # every exported legend: one see-through face, opaque frame
+    for ax in fig.axes:  # layout and legends are final: peak labels are laid out for this figure
+        place_marked_peak_labels(ax)
+    settle = getattr(fig, "_qz_settle_layout", None)  # figure_layout: text grown after the layout
+    if callable(settle):
+        settle()
+    settle_legends(fig)  # a legend above its frame or in a place of its own, on the final frame
+    seat_curves_under_notes(fig)  # last: a right axis' curve does not strike a note through
+
+
 def savefig_bytes(
     fig: Figure, fmt: str, *, svg_text_as_paths: bool = False, **kwargs: Any
 ) -> bytes:
@@ -329,19 +359,10 @@ def savefig_bytes(
     so scoping it here is enough. Ignored for every other format (raster and
     PDF bytes are unchanged). Default ``False``: live, editable ``<text>``.
     """
-    add_script_fonts(fig)  # CJK text: a font that has it, before anything is measured
-    _fit_text(fig, fmt, kwargs)
-    place_beside_tables(fig)  # last: right of what the fits settled (figure_table_beside)
-    fit_legends_around_layers(fig)  # and a legend off an inset or image the layout put it on
-    see_through_legends(fig)  # every exported legend: one see-through face, opaque frame
-    for ax in fig.axes:  # layout and legends are final: peak labels are laid out for this figure
-        place_marked_peak_labels(ax)
-    settle = getattr(fig, "_qz_settle_layout", None)  # figure_layout: text grown after the layout
-    if callable(settle):
-        settle()
+    if not fig.__dict__.pop("_qz_settled", False):
+        settle_figure(fig, fmt, kwargs)
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
-    settle_legends(fig)  # a legend above its frame or in a place of its own, on the final frame
-    seat_curves_under_notes(fig)  # last: a right axis' curve does not strike a note through
+    kwargs = reduced_kwargs(fig, fmt, kwargs)  # a page laid out wider and drawn smaller
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":
         pages.savefig(fig, **kwargs)

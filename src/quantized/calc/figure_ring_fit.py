@@ -10,7 +10,7 @@ Two parts, both pure layer.
   of a polar plot that comes within :data:`CLEAR_PT` of the circle (matplotlib's own number of the
   outermost ring stands across it) becomes a text inside its ring (the annotation tagged
   :data:`RIM_GID`), and one that sits across its ring is moved inward along its ray until it clears
-  it. Beside a legend that made the circle smaller, a number this one then runs into is left out.
+  it.
   The result is kept as operations (``fig._qz_ops``) the real figure replays. A plot whose
   numbers are clear is not touched.
 """
@@ -28,7 +28,13 @@ from matplotlib.ticker import FuncFormatter
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
-    "CLEAR_PT", "RIM_GID", "fit_ring_numbers", "paper_halo", "ring_number_place", "run_together",
+    "CLEAR_PT",
+    "RIM_GID",
+    "blank_number",
+    "fit_ring_numbers",
+    "paper_halo",
+    "ring_number_place",
+    "run_together",
 ]
 
 RIM_GID = "qz-rim-number"
@@ -97,7 +103,7 @@ def _swap_op(
     return op
 
 
-def _blank_op(ai: int, val: float) -> Callable[[Figure], None]:
+def blank_number(ai: int, val: float) -> Callable[[Figure], None]:
     def op(fig: Figure) -> None:
         ax = fig.axes[ai]
         old = ax.yaxis.get_major_formatter()
@@ -187,9 +193,9 @@ def fit_ring_numbers(fig: Figure) -> int:
             op = _swap_op(ai, val, text, (up, val), off, ha, va)
             if _hits_other(ax, note, rend):  # no room inside the circle: its ring stays unnumbered
                 note.remove()
-                op = _blank_op(ai, val)
+                op = blank_number(ai, val)
                 ax.yaxis.set_major_formatter(old)
-                _blank_op(ai, val)(fig)
+                blank_number(ai, val)(fig)
             ops.append(op)
             changed += 1
         for ti, t in enumerate(list(ax.texts)):
@@ -206,12 +212,4 @@ def fit_ring_numbers(fig: Figure) -> int:
             if after != before:
                 ops.append(_off_op(ai, ti, after))
                 changed += 1
-            if getattr(ax.get_legend(), "_qz_gave", False):
-                # a circle that got smaller for its legend: the ring next to this one, whose
-                # number has no room any more, stays unnumbered
-                here = t.get_window_extent(rend)
-                for tk in _tick_numbers(ax):
-                    if run_together(here, tk.label1.get_window_extent(rend)):
-                        ops.append(_blank_op(ai, float(tk.get_loc())))
-                        changed += 1
     return changed

@@ -314,7 +314,9 @@ def test_a_title_without_room_is_drawn_smaller_before_it_is_cut() -> None:
 
 def test_a_title_stops_at_the_frame_of_the_panel_beside_it() -> None:
     # two frames 8 % of the page apart, the right one without a title: nothing pairs the two titles
-    title = "A title that is far longer than its own frame can hold at any size (arb. units)"
+    # (this one is too long for its room on two lines as well)
+    title = "A title that is far longer than its own frame can hold at any size, on one line or "
+    title += "on two of them, whatever is tried with it (arb. units)"
     left = _titled((0.1, 0.1, 0.3, 0.6), title, "y", 16)
     right = _titled((0.48, 0.1, 0.5, 0.85), "", "", 16)  # taller: its frame stands beside the title
     svg = _page([left, right])
@@ -324,6 +326,16 @@ def test_a_title_stops_at_the_frame_of_the_panel_beside_it() -> None:
     size = _font_size(svg, box.group(1))
     assert size == pytest.approx(TITLE18 * fpf.MIN_SCALE, rel=0.02)
     assert len(box.group(1)) * size * 0.45 < 2 * (0.48 - 0.25) * page  # within the room
+
+
+def test_a_title_takes_two_lines_before_it_is_cut() -> None:
+    title = "A title that is far longer than its own frame can hold at any size (arb. units)"
+    left = _titled((0.1, 0.1, 0.3, 0.6), title, "y", 16)
+    right = _titled((0.48, 0.1, 0.5, 0.85), "", "", 16)
+    svg = _page([left, right])
+    assert "…" not in svg
+    lines = [t for t in re.findall(r">([^<>]+)<", svg) if t in title and len(t) > 20]
+    assert " ".join(lines) == title and len(lines) == 2
 
 
 def test_the_tick_labels_shrink_with_the_titles_where_two_panels_collide() -> None:

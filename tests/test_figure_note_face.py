@@ -175,3 +175,32 @@ def test_a_rich_note_gets_its_halo_per_run_and_keeps_its_text() -> None:
         fig.savefig(buf, format="svg", metadata={"Date": None})
     svg = buf.getvalue().decode("utf8")
     assert re.search(r"<text[^>]*>Tc</text>", svg)  # the run stays a text element
+
+
+def test_a_number_under_the_halo_is_drawn_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drawn again over the halo, a number printed twice and read bold. Two panels, two notes, both
+    lying on the left panel's numbers."""
+    from matplotlib.text import Text
+
+    fig = plt.figure(figsize=(4, 2), dpi=100)
+    left = fig.add_axes((0.15, 0.2, 0.35, 0.7))
+    right = fig.add_axes((0.6, 0.2, 0.35, 0.7))
+    left.set_yticks([0.5])
+    for ax, x in ((left, -0.12), (right, -1.45)):
+        ax.set_xticks([])
+        apply_annotations(fig, ax, [{"x": x, "y": 0.55, "text": "TTTT", "corner": True}], 10.0)
+    fig.canvas.draw()
+    assert len(face_notes(fig)) == 2
+    (number,) = left.get_yticklabels()
+    drawn: list[int] = []
+    real = Text.draw
+
+    def counting(self: Any, renderer: Any) -> None:
+        if self is number and not self.get_path_effects():
+            drawn.append(1)
+        real(self, renderer)
+
+    monkeypatch.setattr(Text, "draw", counting)
+    fig.savefig(io.BytesIO(), format="png", dpi=100)
+    assert len(drawn) == 1
+    plt.close(fig)

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { planAxisTitles, planTitle, wrapTitle } from "./axisTitleFit";
+import { planAxisTitles, planTitle, titleAt, wrapTitle } from "./axisTitleFit";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(readFileSync(join(here, "../../../tests/fixtures/wire/title_wrap.json"), "utf8")) as { cases: { text: string; width: number; lines: string[] }[] };
@@ -73,6 +73,25 @@ describe("planAxisTitles", () => {
     planAxisTitles(axes, 120, 120, []);
     expect(String(axes[0].labelFont)).toMatch(/\d+px/);
     expect(String(axes[0].labelFont)).not.toMatch(/\d\.\d+px/);
+  });
+  it("a title cut at 60 characters is written whole where two lines of the axis hold it, and stays cut where they do not", () => {
+    const whole = "Moment after field cooling, sample A (emu), Moment after zero field cooling, sample B (emu)";
+    const cut = `${whole.slice(0, 59)}…`;
+    const mk = () => [{ size: 34, labelSize: 30, labelFont: "10px sans-serif", label: "" }, { size: 50, labelSize: 30, side: 3, labelFont: "10px sans-serif", label: cut, _qzWhole: whole }] as Parameters<typeof planAxisTitles>[0];
+    const roomy = mk();
+    planAxisTitles(roomy, 800, 800, []);
+    const drawn = (a: unknown) => [(a as { label: string }).label, ...((a as { _qzLines?: string[] })._qzLines ?? [])].join(" ");
+    expect(drawn(roomy[1])).not.toContain("…");
+    expect(drawn(roomy[1]).length).toBe(whole.length);
+    const tight = mk();
+    planAxisTitles(tight, 200, 130, []); // NEG: two lines of so short an axis cannot hold it
+    expect(drawn(tight[1])).toContain("…");
+  });
+  it("names the whole title of the axis the pointer is on", () => {
+    const axis = { side: 3, label: "cut…", _qzWhole: "the whole title", _lpos: 24, labelFont: ["14px sans-serif"] };
+    const u = { bbox: { left: 60, top: 10, width: 300, height: 200 }, ctx: { canvas: {} }, axes: [{ side: 2, show: false }, axis], pxRatio: 1 } as never;
+    expect(titleAt(u, 12, 110)).toBe("the whole title");
+    expect(titleAt(u, 200, 100)).toBe(""); // NEG: inside the plot
   });
   it("does nothing without a canvas (jsdom) and never throws", () => {
     const axes = [{ label: "x".repeat(400), labelFont: "600 12px sans", labelSize: 30 }] as never[];

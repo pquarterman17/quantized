@@ -160,24 +160,36 @@ def test_default_boxes_on_a_90_mm_page_with_multipliers_are_clean() -> None:
 
 
 def test_the_reported_page_was_colliding_before_and_is_not_now() -> None:
-    """Three panels, the first with a right axis, free placement: a placed page (the saved-page
-    case, no flag) still collides or clips -- and says so; the same boxes marked default do not."""
+    """Three panels, the first with a right axis, free placement: on a placed page (the saved-page
+    case, no flag) the text gives way, and it says so; the boxes marked default move instead."""
     placed, rows = _panels(3, 3, auto=False)
     seen_placed, notes = _render(placed, rows, 3)
-    assert any("panel (a)" in n and "edge" in n for n in notes) or _problems(seen_placed)
+    assert any("made smaller" in n for n in notes) and _problems(seen_placed) == []
     fitted, rows = _panels(3, 3, auto=True)
     seen_fitted, _ = _render(fitted, rows, 3)
     assert _problems(seen_fitted) == []
 
 
-def test_a_placed_panel_never_moves_and_the_page_says_what_ran_off() -> None:
+def test_a_placed_panel_never_moves_and_its_title_is_not_cut_by_the_edge() -> None:
+    """Panel (a) has too little room at the page's own edge, which cut its Y title in half: the
+    text of the page gets smaller, and every frame stays exactly where it was put."""
     panels, rows = _panels(3, 3, auto=False)
     seen, notes = _render(panels, rows, 3)
     drawn = [p for p in seen["pos"]]
     want = [(x, 1 - y - h, w, h) for x, y, w, h in (p.page_rect for p in panels if p.page_rect)]
     for rect in want:  # every placed frame stands exactly where it was put (twin axes share it)
         assert any(np.allclose(rect, d, atol=1e-9) for d in drawn)
-    assert any("panel (a)" in n for n in notes)
+    assert not any("run past" in n for n in notes)
+    assert min(b.x0 for i, b in seen["texts"] if i == 0) > -1.0
+
+
+def test_a_placed_panel_at_the_very_edge_says_what_ran_off() -> None:
+    panels, rows = _panels(2, 2, auto=False)
+    edge = fp.PagePanel(**{**panels[0].__dict__, "page_rect": (0.005, 0.06, 0.36, 0.74)})
+    panels[1] = fp.PagePanel(**{**panels[1].__dict__, "y_label": "Loss (W)"})
+    _, notes = _render([edge, panels[1]], rows, 2, width_in=3.5, height_in=2.0)
+    assert any("panel (a) run past the page's left edge" in n for n in notes)
+    assert any("1 axis title (y of panel (a)) left out" in n for n in notes)  # not half of it
 
 
 def test_a_placed_collision_names_both_panels() -> None:

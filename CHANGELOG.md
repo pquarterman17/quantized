@@ -52,6 +52,18 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - Curve fits: fitting a line or polynomial to constant data of small size (for example 7e-10) no longer says that X is too far from zero. (#2115)
+- **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits keeps its text size and its panels where they are. (#2108)
+- What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)
+- Multi-panel figure: where panels you placed lie on each other, a message names them if their text touches or is covered, and the legend of the lower panel is put where the upper one does not hide it. (#2108)
+- Export: an axis title that ran off the edge of a page of panels is moved, put on two lines or made smaller, so that it is shown whole. A title that had to be cut short is named after the export. (#2108)
+- Export: an axis on a page of panels no longer misses one number in the middle although there was room for it. (#2108)
+- Export: a note beside a panel is no longer moved next to another panel, where it said something false. (#2108)
+- On screen, axis titles on a page of panels no longer run across the panel below; they are made smaller first. (#2108)
+- Export: a logarithmic axis with a "Divide by" factor writes its tick numbers again; they could all come out blank. (#2108)
+- Export: a tick number lying under a text note of an Origin graph is no longer printed twice, which made it look bold. (#2108)
+- Polar plot export: radius numbers no longer print over each other (only where the numbers themselves touch does one go, and the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#2108)
+- A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#2108)
+- The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#2108)
 - **A plot title can have two lines.** While typing it on the graph, Shift+Enter starts a new line and Enter keeps the text; the box grows so a long title is seen whole. The Format panel's title field, the Export figure dialog, Smith and radar charts and the exported figure keep the line breaks. On export no line you typed is dropped: a title too large for the page is made smaller. Only a figure page panel with no room even for small text leaves out the last lines. (#2107)
 - After a fit on a log axis, the count of hidden non-positive points counts your data only, not the fit, background or peak curves. (#2107)
 - In the desktop app, pressing the window's close button again right after choosing Cancel on "Save changes?" now asks again. Before, that press could do nothing until you pressed close once more. One new rule: straight after "Don't save", a second close of the same unchanged project does not ask again. A few seconds later, after any change to the project, or after Cancel or Keep open, it asks.

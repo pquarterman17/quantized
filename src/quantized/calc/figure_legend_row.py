@@ -20,6 +20,7 @@ from matplotlib.transforms import Bbox
 from quantized.calc.figure_ink_hits import marker_hits
 from quantized.calc.figure_legend_above import restore_rows, row_major
 from quantized.calc.figure_note_hits import obstacle_hits
+from quantized.calc.figure_reduction import reduction
 
 __all__ = [
     "ANCHORS", "find_spot", "line_hits", "name_hits", "outside", "reflow", "row_frame", "spot_op",
@@ -95,7 +96,8 @@ def reflow(leg: Legend, size: float, ncol: int) -> None:
     names = {t.get_text(): t for t in leg.get_texts()}
     leg._init_legend_box(handles, labels, True)  # type: ignore[attr-defined]
     placed = getattr(leg, "_qz_above", None) is not None or hasattr(leg, "_qz_spot")
-    if placed or title.get_text():
+    small = reduction(leg.get_figure()) < 1.0  # an empty line would cover the panel's letter
+    if placed or small or title.get_text():
         # the new box's title is blank and shown: it would drop a real one, and add a line (an
         # automatic legend without a title keeps that line, as it was always fitted)
         leg.set_title(title.get_text())  # hides the box again when there is none

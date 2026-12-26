@@ -43,6 +43,7 @@ from quantized.calc.figure_legend_placed import (
     size_of,
 )
 from quantized.calc.figure_legend_screen import choose, lay_with_plot, target, turned
+from quantized.calc.figure_reduction import least_legend_pt
 from quantized.calc.figure_ring_fit import run_together
 from quantized.heavy_import import heavy_imports
 
@@ -62,15 +63,13 @@ _LAYOUTS = 6  # and layouts of the whole figure for one legend: each costs as mu
 def settle(legend: Any, lay: Callable[[], None] | None, common: Callable[[], bool]) -> bool:
     """Fit ``legend`` as it was on screen, or else by the ``common`` rules of a placed legend: True
     when it covers nothing. ``lay`` runs the figure's layout."""
-    with heavy_imports("quantized.calc.figure_title_fit"):
-        from quantized.calc.figure_title_fit import MIN_PT
     rend = legend.figure.canvas.get_renderer()
     if _still_fits(legend, rend):
         return bool(legend._qz_covers == 0)
     full, cols = legend.__dict__.setdefault(
         "_qz_full", (float(legend._fontsize), max(1, int(legend._ncols))))
     asked = legend.__dict__.setdefault("_qz_asked", legend._qz_place)
-    floor = min(MIN_PT, full)
+    floor = min(least_legend_pt(legend.figure), full)
     least = max(floor, WRAPPED_LEAST * full)
     sizes = list(dict.fromkeys(max(least, full * s) for s, _ in STEPS if s >= WRAPPED_LEAST))
     small = sorted({max(floor, full * s) for s, _ in STEPS} - set(sizes), reverse=True)

@@ -10,8 +10,8 @@ its frame, and one hung so that it would leave the page all stand by one rule, t
   axis: its panel, else the row), one that stood outside stays outside, and it takes the nearest
   spot that covers no number, title or angle label (:mod:`figure_legend_spot`);
 * too tall or too wide for its room, it is laid out in other columns, then its text is made smaller
-  (to ``MIN_PT``), and only then may it cover the plot's marks. Not a number, title or label, unless
-  the list is too long for the page even at that size;
+  (to ``least_legend_pt``), and only then may it cover the plot's marks. No number, title or label,
+  unless the list is too long for the page even at that size;
 * one put over the plot by hand may cover the marks, that is the person's choice: it is laid out
   anew only when no spot near it is clear of the texts (:func:`_fit_hand`).
 
@@ -31,6 +31,7 @@ from quantized.calc.figure_legend_counts import counts, least_over
 from quantized.calc.figure_legend_screen import inner_disc, lay_names, turned
 from quantized.calc.figure_legend_spot import Box, free_spot
 from quantized.calc.figure_legend_texts import axes_texts, disc_boxes, held_texts, page_texts
+from quantized.calc.figure_reduction import least_legend_pt
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -383,11 +384,10 @@ def fit_placed(legend: Any, lay: Callable[[], None] | None = None) -> bool:
 def _fit(legend: Any, lay: Callable[[], None] | None) -> bool:
     """Give a placed ``legend`` its columns and its size: as they were asked for where the box then
     stands in its room and covers nothing, else other columns, else smaller text, else (at
-    ``MIN_PT``) on the plot's marks, in the columns that cover no text. ``lay`` runs the figure's
-    layout, which leaves room for a box outside the frame: such a box leaves the plot ``KEEP`` of
-    the size it has without it, or takes no room. True when it covers nothing."""
-    with heavy_imports("quantized.calc.figure_title_fit"):
-        from quantized.calc.figure_title_fit import MIN_PT
+    ``least_legend_pt``) on the plot's marks, in columns that cover no text. ``lay`` runs the
+    figure's layout, which leaves room for a box outside the frame: such a box leaves the plot
+    ``KEEP`` of the size it has without it, or takes no room. True when it covers nothing."""
+    least = least_legend_pt(legend.figure)
     if legend._qz_try:
         with heavy_imports("quantized.calc.figure_legend_settle"):  # it imports this module
             from quantized.calc.figure_legend_settle import settle
@@ -414,9 +414,9 @@ def _fit(legend: Any, lay: Callable[[], None] | None) -> bool:
     known = fitted is not None and fitted[0] == room and (not beside or hasattr(legend, "_qz_plot"))
     if fitted is not None and known and covers(False) <= fitted[1]:
         return bool(fitted[1] == 0)  # as it was fitted, in the same room
-    size0 = _width_size(legend, rend, size0, cols, min(MIN_PT, size0))
+    size0 = _width_size(legend, rend, size0, cols, min(least, size0))
     if getattr(legend, "_qz_hand", False) and not outside and fit_hand(
-        legend, rend, size0, cols, min(MIN_PT, size0)
+        legend, rend, size0, cols, min(least, size0)
     ):
         legend._qz_fit = (room, int(legend._qz_covers))
         return bool(legend._qz_covers == 0)
@@ -427,7 +427,7 @@ def _fit(legend: Any, lay: Callable[[], None] | None) -> bool:
         legend.set_in_layout(True)
     best: tuple[int, float, int] | None = None
     for scale, share in STEPS:
-        size = max(MIN_PT, min(size0, size0 * scale))
+        size = max(least, min(size0, size0 * scale))
         relay(legend, size, cols)
         most = _room(legend, rend, share)
         for ncol in counts(legend, rend, cols, most):
@@ -441,7 +441,7 @@ def _fit(legend: Any, lay: Callable[[], None] | None) -> bool:
                 return True
             if best is None or over < best[0] or (over == best[0] and size < best[1]):
                 best = (over, size, ncol)
-        if size <= MIN_PT:
+        if size <= least:
             break
     if best is None:
         best = (2, float(legend._fontsize), least_over(legend, rend, _room(legend, rend, 1.0)))
