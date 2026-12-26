@@ -65,7 +65,10 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const requestClose = () => act(async () => void window.dispatchEvent(new CustomEvent(CLOSE_REQUESTED)));
+// Each request has the next number, as the shell's have.
+let requests = 0;
+const requestClose = () =>
+  act(async () => void window.dispatchEvent(new CustomEvent(CLOSE_REQUESTED, { detail: { seq: ++requests } })));
 const text = async () => (await screen.findByRole("alertdialog")).textContent ?? "";
 const press = async (name: string) => {
   const button = await screen.findByRole("button", { name });

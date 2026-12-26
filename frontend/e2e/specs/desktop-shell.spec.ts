@@ -127,12 +127,12 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
   expect(browserFallbacks).toEqual([]);
 });
 
-/** What the shell does on its close button while the guard is armed. */
-const requestClose = (page: Page): Promise<void> =>
-  page.evaluate(() => void window.dispatchEvent(new CustomEvent("qz:close-requested")));
+/** What the shell does on its close button while the guard is armed; the request's number. */
+const requestClose = (page: Page): Promise<number> => shell.requestClose(page);
 
-const decisions = (): boolean[] =>
-  shell.notices.flatMap((n) => (n.op === "close_decision" ? [n.close] : []));
+/** The page's decisions, each with the number of the request it answers. */
+const decisions = (): { close: boolean; seq: number }[] =>
+  shell.notices.flatMap((n) => (n.op === "close_decision" ? [{ close: n.close, seq: n.seq }] : []));
 
 /** Import `file` through the native Open dialog. */
 async function importData(page: Page, file: string): Promise<void> {
@@ -159,18 +159,23 @@ test("closing with unsaved changes: Cancel, then Save", async ({ page }) => {
 
   const before = decisions().length;
   const question = page.getByRole("alertdialog", { name: "Save changes to close.dwk?" });
-  await requestClose(page);
+  const first = await requestClose(page);
   await expect(question.getByRole("button", { name: "Save", exact: true })).toBeFocused();
   await expect.poll(() => shell.notices.at(-1)).toEqual({ op: "close_ack" });
   await question.getByRole("button", { name: "Cancel" }).click();
   await expect(question).toBeHidden();
-  await expect.poll(() => decisions().slice(before)).toEqual([false]);
+  await expect.poll(() => decisions().slice(before)).toEqual([{ close: false, seq: first }]);
   expect(savedRows(project)).toEqual(saved);
 
   const asked = shell.requests.length;
-  await requestClose(page);
+  const second = await requestClose(page);
   await question.getByRole("button", { name: "Save", exact: true }).click();
-  await expect.poll(() => decisions().slice(before)).toEqual([false, true]);
+  await expect
+    .poll(() => decisions().slice(before))
+    .toEqual([
+      { close: false, seq: first },
+      { close: true, seq: second },
+    ]);
   expect(savedRows(project)).toEqual([saved[0] + 1]);
   expect(shell.requests).toHaveLength(asked); // saved in place, no dialog
 });
@@ -185,9 +190,9 @@ test("an unnamed project asks only once it changed since it was restored", async
 
   // Changed, so it asks; Don't save closes and the autosave keeps the work.
   let before = decisions().length;
-  await requestClose(page);
+  let seq = await requestClose(page);
   await question.getByRole("button", { name: "Don't save" }).click();
-  await expect.poll(() => decisions().slice(before)).toEqual([true]);
+  await expect.poll(() => decisions().slice(before)).toEqual([{ close: true, seq }]);
 
   await page.reload();
   await page.waitForFunction(() => Boolean((window as unknown as { __qz?: unknown }).__qz));
@@ -196,7 +201,7 @@ test("an unnamed project asks only once it changed since it was restored", async
   await page.waitForTimeout(1500); // nothing to wait ON: late hydration must not count as a change
 
   before = decisions().length;
-  await requestClose(page);
-  await expect.poll(() => decisions().slice(before)).toEqual([true]);
+  seq = await requestClose(page);
+  await expect.poll(() => decisions().slice(before)).toEqual([{ close: true, seq }]);
   await expect(question).toBeHidden();
 });

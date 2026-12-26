@@ -10,6 +10,8 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
+import type { Page } from "@playwright/test";
+
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 export interface DialogRequest {
@@ -25,9 +27,13 @@ export interface DialogRequest {
 export type CloseNotice =
   | { op: "close_guard"; armed: boolean }
   | { op: "close_ack" }
-  | { op: "close_decision"; close: boolean };
+  | { op: "close_decision"; close: boolean; seq: number };
 
 export interface FakeShell {
+  /** What the shell does on its close button while the guard is armed: sends
+   *  the page a close request with the next number, which it returns. The fake
+   *  keeps no guard state: a spec reads the page's answers in `notices`. */
+  requestClose: (page: Page) => Promise<number>;
   /** Close-guard notices, in order. */
   notices: CloseNotice[];
   origin: string;
@@ -64,6 +70,7 @@ export async function startFakeShell(configDir: string): Promise<FakeShell> {
   const requests: DialogRequest[] = [];
   const notices: CloseNotice[] = [];
   let taken = 0;
+  let closeRequests = 0;
   let wake: (() => void) | null = null;
   createInterface({ input: server.stdout }).on("line", (line) => {
     const message = JSON.parse(line) as DialogRequest | CloseNotice;
@@ -97,6 +104,15 @@ export async function startFakeShell(configDir: string): Promise<FakeShell> {
     origin,
     requests,
     notices,
+    requestClose: async (page) => {
+      const seq = ++closeRequests;
+      // The script close_flow.rs and desktop_pywebview.py evaluate.
+      await page.evaluate(
+        (n) => void window.dispatchEvent(new CustomEvent("qz:close-requested", { detail: { seq: n } })),
+        seq,
+      );
+      return seq;
+    },
     nextDialog: async () => {
       const limit = setTimeout(() => wake?.(), 15_000);
       if (requests.length <= taken) await new Promise<void>((resolve) => (wake = resolve));

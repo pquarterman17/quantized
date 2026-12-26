@@ -144,7 +144,7 @@ test("a named project: Open… asks after the pick, Save writes its own file fir
   await runPaletteCommand(page, "Close project");
   await expect(question).toBeVisible();
   const before = decisions().length;
-  await page.evaluate(() => void window.dispatchEvent(new CustomEvent("qz:close-requested")));
+  await shell.requestClose(page);
   await expect.poll(() => shell.notices.at(-1)).toEqual({ op: "close_ack" });
   await expect(page.getByRole("alertdialog")).toHaveCount(1);
   await question.getByRole("button", { name: "Cancel" }).click();
