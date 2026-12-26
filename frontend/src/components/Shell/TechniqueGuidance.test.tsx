@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { GENERAL_TOOLS } from "../../lib/techniqueWorkflow";
 import { duplicateDatasetRun } from "../../store/duplicateDatasetRun";
-import { techniqueRows } from "../../store/techniqueOverride";
 import { useTechniqueAsk } from "../../store/techniqueAsk";
 import { useApp } from "../../store/useApp";
 import TechniqueBanner from "./TechniqueBanner";
@@ -86,15 +85,16 @@ describe("technique menu", () => {
   });
 });
 
-// The chip's menu and Analyze > Recent and suggested share these rows. A menu row is gone by the time it
-// runs, and focus left on <body> lets the next Delete key press remove the dataset.
+// A menu row is gone by the time it runs: the menu itself returns focus (UX-022), here to the chip.
 describe("Set technique", () => {
-  it("leaves focus on the chip", () => {
+  it("chosen from the chip's menu, leaves focus on the chip", async () => {
     load();
     render(<TechniqueChip />);
-    const sims = techniqueRows(useApp.getState().datasets[0]!).find((i) => "label" in i && i.label === "SIMS depth profile");
-    expect(document.body).toHaveFocus();
-    act(() => void (sims && "run" in sims && sims.run()));
+    const chip = screen.getByRole("button", { name: /^Technique:/ });
+    chip.focus();
+    fireEvent.click(chip);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Set technique" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "SIMS depth profile" }));
     expect(screen.getByRole("button", { name: "Technique: SIMS" })).toHaveFocus();
   });
 });

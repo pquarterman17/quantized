@@ -5,9 +5,9 @@
 // properties panel or Prism's Format Graph sheet —
 // - an empty project shows a short hint, not a wall of cards that need data;
 // - the Worksheet (and Workflow / Analysis) tabs show only the data cards;
-// - on the Plot tab a Selection section comes first, and the card for the
-//   selected curve / axis / annotation / shape is hoisted under it, opened
-//   and scrolled into view;
+// - on the Plot tab a Selection section comes first; the cards follow in ONE
+//   fixed order (lib/inspectorSections), and the card for the selected curve /
+//   axis / annotation / shape is opened and scrolled into view, not moved;
 // - which cards the user opened is remembered per context (CardStateContext +
 //   store/inspectorCards), across reloads.
 
@@ -20,6 +20,7 @@ import ErrorRolesCard from "./ErrorRolesCard";
 import CorrectionsCard from "./CorrectionsCard";
 import InspectorResizer from "./InspectorResizer";
 import InspectorSelection from "./InspectorSelection";
+import LegendCard from "./LegendCard";
 import MacroCard from "./MacroCard";
 import MapCard from "./MapCard";
 import MetadataCard from "./MetadataCard";
@@ -39,7 +40,7 @@ import { useInspectorCardState } from "./useInspectorCardState";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { folderPathLabel } from "../../lib/foldertree";
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
-import { DATA_SECTION, PLOT_CARDS, PLOT_TAB_ORDER } from "../../lib/inspectorSections";
+import { DATA_CARDS, DATA_SECTION, INSPECTOR_ORDER, PLOT_CARDS, SELECTION_SECTION } from "../../lib/inspectorSections";
 import { PanelPinButton } from "../Shell/PanelPinButton";
 import { usePanelOverlay } from "../../store/panelLayout";
 import { CardStateContext } from "../primitives/cardState";
@@ -51,9 +52,6 @@ import { useActiveDataset, useApp } from "../../store/useApp";
 const ImportExplanationCard = lazyRegion(() => import("./ImportExplanationCard"), "import notes");
 const MapStyleCard = lazyRegion(() => import("../workshops/windowlayout/MapStyleCard"), "2-D map");
 
-/** Rank of a card after every PLOT_TAB_ORDER entry: the data cards. */
-const DATA_RANK = 99;
-
 export default function Inspector() {
   return (
     <>
@@ -63,7 +61,8 @@ export default function Inspector() {
   );
 }
 
-/** The title row: the name and the pin that docks the Inspector or folds it to its strip. */
+/** The title row: the name and the pin that docks the Inspector or folds it to its strip. In a layout window the
+ *  window already says "Format", so CSS hides the name there (windowlayout.css). */
 function InspectorHead() {
   return (
     <div className="qzk-insp-head">
@@ -94,11 +93,11 @@ function InspectorBody() {
   const sel = usePlotSelection((s) => s.sel);
   const annotationId = useApp((s) => s.selectedAnnotationId);
   const shapeId = useApp((s) => s.selectedShapeId);
-  // The card the selection points at (Plot tab only): it is hoisted, opened
-  // and scrolled into view. A legend's controls sit in the Selection section.
+  // The card the selection points at (Plot tab only): it is opened and
+  // scrolled into view. A legend's controls sit in the Selection section.
   // In popup mode (lib/objectEditorMode.ts) a curve or axis has no card of its own to hoist.
   const popup = objectEditorIsPopup();
-  // A strip icon asks for one section (store/panelLayout.ts): that card is hoisted and opened the same way.
+  // A strip icon asks for one section (store/panelLayout.ts): that card is opened the same way.
   const requested = usePanelOverlay((o) => (o.panel === "right" ? o.section : null));
   const requestSeq = usePanelOverlay((o) => o.seq);
   const selectionFocus = !plotTab
@@ -119,15 +118,15 @@ function InspectorBody() {
   const focusKey = requested ? `request:${requestSeq}` : selectionKeyed;
   const cardState = useInspectorCardState(ctx, focus, focusKey);
   // A new selection: bring a selected curve's style row into view — "nearest",
-  // so the panel moves only when the row is out of view (the hoisted card's
-  // own reveal does the same for its header). Runs after the cards' effects.
+  // so the panel moves only when the row is out of view (the focused card's
+  // own reveal does the same for the card). Runs after the cards' effects.
   const asideRef = useRef<HTMLElement>(null);
-  // A strip icon's drop-over: Data goes to its heading, the rest to the top, where the card was hoisted.
+  // A strip icon's drop-over: Data goes to its heading, Selection to the top; a card's own reveal brings it up.
   useEffect(() => {
     const aside = asideRef.current;
     if (!requested || !aside) return;
     if (requested === DATA_SECTION) aside.querySelector(".qzk-inspector-group")?.scrollIntoView?.({ block: "start" });
-    else aside.scrollTop = 0;
+    else if (requested === SELECTION_SECTION) aside.scrollTop = 0;
   }, [requested, requestSeq]);
   useEffect(() => {
     if (focusKey) asideRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
@@ -149,13 +148,30 @@ function InspectorBody() {
   }
 
   const seriesChannel = sel?.kind === "series" ? sel.channel : undefined;
-  // The pre-UX-A order (kept off the Plot tab); `shown` drops what this
-  // context doesn't use.
-  const cards: [string, ReactNode][] = [
-    ["Notes", <NotesCard active={active} />],
-    ["Channels", <ChannelsCard active={active} />],
-    ["Error columns", <ErrorRolesCard active={active} />],
-    ["Plot objects", <PlotObjectsCard />],
+  // Listed by id; INSPECTOR_ORDER alone decides where each one sits.
+  const onMap = stageTab === "map";
+  const cards: Record<string, ReactNode> = {
+    Axes: <AxesCard />,
+    "2-D map": (
+      <>
+        {onMap && !windowsMode && <MapCard />}
+        {windowsMode && <MapStyleCard />}
+      </>
+    ),
+    "Plot objects": <PlotObjectsCard />,
+    // Line/Scatter/marker controls style XY curves; a map draws none (figures audit #18).
+    "Series style": !onMap && !popup && <SeriesStyleCard active={active} selectedChannel={seriesChannel} />,
+    "Point labels": !onMap && <PointLabelsCard />,
+    Channels: <ChannelsCard active={active} />,
+    "Titles & labels": <TitlesCard />,
+    Legend: <LegendCard />,
+    "Fit overlays": !onMap && <FitOverlaysCard />,
+    "Reference lines": <RefLinesCard />,
+    "Region shades": <RegionShadesCard />,
+    Annotations: <AnnotationsCard />,
+    Shapes: <ShapesCard />,
+    Notes: <NotesCard active={active} />,
+    "Error columns": <ErrorRolesCard active={active} />,
     // SILENT_STATE_CORRUPTION_PLAN #10: a derived worksheet's corrections
     // are its pipeline recipe, re-run from its source by
     // `recomputeDerivedSheet`. Correcting one from this card rebuilt it from
@@ -164,30 +180,16 @@ function InspectorBody() {
     // the bulk/pipeline/baseline callers too); hiding the card here is the
     // instance fix, so the affordance isn't offered at all rather than
     // offered and refused.
-    ["Corrections", !active?.derivedFrom && <CorrectionsCard key={active?.id ?? "none"} active={active} />],
-    ["Channel statistics", <StatsCard active={active} />],
-    ["How this was imported", <ImportExplanationCard active={active} />],
-    ["Metadata", <MetadataCard active={active} />],
-    ["Origin provenance", <OriginProvenanceCard active={active} />],
-    ["Axes", <AxesCard />],
-    ["Titles & labels", <TitlesCard />],
-    ["Reference lines", <RefLinesCard />],
-    ["Region shades", <RegionShadesCard />],
-    ["Fit overlays", stageTab !== "map" && <FitOverlaysCard />],
-    ["Point labels", stageTab !== "map" && <PointLabelsCard />],
-    ["Annotations", <AnnotationsCard />],
-    ["Shapes", <ShapesCard />],
-    // Line/Scatter/marker controls style XY curves; a map draws none (figures audit #18).
-    ["Series style", stageTab !== "map" && !popup && <SeriesStyleCard active={active} selectedChannel={seriesChannel} />],
-    ["Macro recorder", <MacroCard />],
-  ];
+    Corrections: !active?.derivedFrom && <CorrectionsCard key={active?.id ?? "none"} active={active} />,
+    "Channel statistics": <StatsCard active={active} />,
+    "How this was imported": <ImportExplanationCard active={active} />,
+    Metadata: <MetadataCard active={active} />,
+    "Origin provenance": <OriginProvenanceCard active={active} />,
+    "Macro recorder": <MacroCard />,
+  };
   const plotLike = plotTab || ctx === "map";
-  const shown = cards.filter(([id]) => plotLike || !PLOT_CARDS.has(id));
-  // The selection's card first, right under the Selection section; on the
-  // Plot tab the plot cards next, then the data cards after a "Data" heading.
-  const rank = (id: string) => (id === focus ? -1 : plotTab ? PLOT_TAB_ORDER.indexOf(id) + 1 || DATA_RANK : 0);
-  shown.sort(([a], [b]) => rank(a) - rank(b));
-  const dataStart = plotTab ? shown.findIndex(([id]) => rank(id) === DATA_RANK) : -1;
+  const shown = INSPECTOR_ORDER.filter((id) => plotLike || !PLOT_CARDS.has(id));
+  const dataStart = plotLike ? DATA_CARDS[0] : null;
 
   return (
     <aside ref={asideRef} className="qzk-inspector" aria-label="Format panel" data-context={ctx} {...live}>
@@ -199,15 +201,12 @@ function InspectorBody() {
           </div>
         )}
 
-        {stageTab === "map" && !windowsMode && <MapCard />}
-        {windowsMode && <MapStyleCard />}
-
         {plotTab && active && <InspectorSelection active={active} />}
 
-        {shown.map(([id, node], i) => (
+        {shown.map((id) => (
           <Fragment key={id}>
-            {i === dataStart && <h3 className="qzk-inspector-group">Data</h3>}
-            {node}
+            {id === dataStart && <h3 className="qzk-inspector-group">Data</h3>}
+            {cards[id]}
           </Fragment>
         ))}
       </CardStateContext.Provider>

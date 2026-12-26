@@ -7,7 +7,6 @@
 
 import AxisLimits from "./AxisLimits";
 import AxisScaleControls from "./AxisScaleControls";
-import LegendControls from "./LegendControls";
 import PageAxisGate from "./PageAxisGate";
 import TickFormat from "./TickFormat";
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
@@ -69,7 +68,7 @@ export default function AxesCard() {
   const showAxisBox = useApp((s) => s.showAxisBox);
   const setShowAxisBox = useApp((s) => s.setShowAxisBox);
   return (
-    <Card title="Axes" defaultOpen={false} helpTopic="axis scale">
+    <Card title="Axes" defaultOpen={true} helpTopic="axis scale">
       <AxisLaunchers />
       {!popup && <PageAxisGate><AxisScaleControls /></PageAxisGate>}
       <label className="qz-check">
@@ -80,7 +79,6 @@ export default function AxesCard() {
         <input type="checkbox" checked={showAxisBox} onChange={(e) => setShowAxisBox(e.target.checked)} />
         Axis box (frame)
       </label>
-      <LegendControls corner={!popup} />
       <label className="qzk-field-lbl" style={{ marginTop: 2, display: "flex", alignItems: "center", gap: 6 }}>
         Plot template
         <Select

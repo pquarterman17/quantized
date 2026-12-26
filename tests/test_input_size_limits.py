@@ -7,6 +7,7 @@ import re
 import threading
 import time
 import weakref
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -142,7 +143,7 @@ class _Fig:
     def get_size_inches(self) -> tuple[float, float]:
         return self.width, 200.0
 
-    def set_dpi(self, dpi: int) -> None:
+    def __getattr__(self, name: str) -> Any:  # any other step works on the figure
         raise _Drawn
 
 
@@ -153,7 +154,8 @@ def test_hitmap_refuses_an_oversized_raster_before_drawing(facet: bool) -> None:
             collect_facet_map(_Fig(width), [], dpi=100, x_scale="linear", y_scale="linear")
         else:
             collect_map(
-                _Fig(width), None, series_artists=[], dpi=100,
+                _Fig(width), SimpleNamespace(texts=[], lines=[], patches=[]),
+                series_artists=[], dpi=100,
                 x_scale="linear", y_scale="linear",
             )
 

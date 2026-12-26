@@ -47,8 +47,9 @@ import { isDeleteKey } from "./deleteKey";
 //
 // `container` needs `tabIndex={-1}` so `.focus()` is legal (it stays out of
 // the normal Tab order — a safety-net landing spot, not a new stop). Neither
-// helper touches useGlobalShortcuts' global Delete semantics — Delete-on-body
-// still removes the active dataset, which is the intended Library flow.
+// helper touches useGlobalShortcuts' global Delete semantics. (Since UX-022
+// Delete on <body> removes nothing at all, see lib/deleteSelection `deleteByKey`;
+// these helpers stay, so a card never depends on that rule alone.)
 export function removeRowSafely(container: HTMLElement | null, remove: () => void): void {
   container?.focus();
   remove();

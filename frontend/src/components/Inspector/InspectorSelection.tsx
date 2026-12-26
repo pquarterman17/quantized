@@ -3,8 +3,8 @@
 // region, lets a keyboard user pick any plot object from a list (the canvas
 // click is mouse-only), and shows the selection's own controls when they are
 // not a whole card: the legend's, or an axis' key fields (AxisQuickFields).
-// A curve, axis, annotation or shape also hoists its card to just below this
-// section (Inspector.tsx).
+// A curve, axis, annotation or shape also opens its card further down and
+// scrolls to it (Inspector.tsx); the cards keep their order.
 //
 // Its full popup is one button away (Format curve…, Format axis…). While
 // `objectEditorMode` is "popup" that button is all a curve, axis or legend shows.

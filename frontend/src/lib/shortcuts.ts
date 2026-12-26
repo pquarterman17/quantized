@@ -74,7 +74,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "⌘ ⌥ B", desc: "Toggle the Format panel" },
       { keys: "⌘ ⇧ L", desc: "Toggle light / dark theme" },
       { keys: "?", desc: "Show this shortcuts sheet" },
-      { keys: "Delete", desc: "Delete the selection: worksheet cells, a graph object, or the selected dataset(s)" },
+      { keys: "Delete", desc: "In the Library: the selected item(s). On a graph or worksheet: the selected object or cells" },
       { keys: "Esc", desc: "Close a dialog / menu / palette / panel dropped over the graph" },
     ],
   },

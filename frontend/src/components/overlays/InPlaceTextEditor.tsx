@@ -7,8 +7,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { createPortal } from "react-dom";
 
 import { focusedDoc } from "../../lib/focusedDoc";
+import { settleFocus } from "../../lib/focusReturn";
 import { editorFrame, moreFrame } from "../../lib/inPlaceText";
-import { listen } from "../../lib/ownDocument";
+import { isHtml, listen } from "../../lib/ownDocument";
 import { closeInPlaceText, useInPlaceText, type InPlaceSpec } from "../../store/inPlaceText";
 import { Button } from "../primitives/ButtonSelect";
 
@@ -33,6 +34,8 @@ function Box({ spec }: { spec: InPlaceSpec }) {
   const done = useRef(false);
   const [doc] = useState(focusedDoc); // the plot may be in a desktop window of its own: the box opens over the text, in that window
   const [bounds] = useState(() => windowOf(spec, doc)); // read once, before the box itself stands there
+  // What had the keyboard before the box took it (the graph the text is on): a key that closes the box gives it back.
+  const [before] = useState(() => (isHtml(doc.activeElement) ? doc.activeElement : null));
   const [typed, setTyped] = useState(spec.text);
   const [need, setNeed] = useState({ width: 0, height: 0 }); // what the text itself takes
   const frame = editorFrame(spec.box, spec.align ?? "left", bounds, need);
@@ -81,17 +84,24 @@ function Box({ spec }: { spec: InPlaceSpec }) {
     then?.();
     spec.onDone?.();
   };
+  /** Closed by a key, the box is gone with the keyboard still in it: back to the graph, never <body> (UX-022). A commit may
+   *  already have moved focus (More… opens a dialog): then it stays there. */
+  const finishByKey = (keep: boolean) => {
+    finish(keep);
+    const now = doc.activeElement;
+    if (!now || now === doc.body || now === ref.current) settleFocus(before, doc);
+  };
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation(); // never reaches a global shortcut (Delete, Ctrl+Z, a tool key)
     if (e.key === "Escape") {
       e.preventDefault();
-      finish(false);
+      finishByKey(false);
     } else if (e.key === "Enter" && !(spec.multiline && e.shiftKey)) {
       e.preventDefault();
-      finish(true);
+      finishByKey(true);
     } else if (e.key === "Tab") {
       e.preventDefault();
-      finish(true);
+      finishByKey(true);
     }
   };
 
