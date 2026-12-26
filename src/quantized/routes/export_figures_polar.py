@@ -82,6 +82,9 @@ class PolarLegendSpec(BaseModel):
     width: float | None = Field(
         default=None, description="Dragged, names wrapped: the box's width, a share of the frame's."
     )
+    size: tuple[float, float] | None = Field(
+        default=None, description="Dragged: the box's width and height, shares of the frame's."
+    )
     title: str | None = Field(default=None, description="A bold heading above the rows.")
 
 

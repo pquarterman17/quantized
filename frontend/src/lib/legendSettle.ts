@@ -71,13 +71,18 @@ export function say(holder: HTMLElement, columns: number | null, scale = 1, dx =
   flag(holder, "data-lg-fit", columns !== null || scale < 1 || !!px(dx) || !!px(dy));
 }
 
+/** Whether the user gave `box` a size of its own. */
+export const isSized = (box: HTMLElement): boolean => box.style.width.endsWith("px");
+
 /** Lay `box` out as asked and give where it stands; and what it is made of. A box of a size the user set has one layout. */
 function layouts(box: HTMLElement) {
   const holder = box.parentElement!;
-  const fixed = box.style.width.endsWith("px");
+  const fixed = isSized(box);
   const rows = fixed ? 1 : rowsOf(box).length, stated = fixed ? 1 : statedColumns(box);
   const tell = (columns: number, scale: number, dx = 0, dy = 0, tight = columns !== stated || scale < 1) => say(holder, columns === stated ? null : columns, scale, dx, dy, tight);
   say(holder, null);
+  flag(holder, "data-lg-over", false); // (with it off, the box is as large as its rows)
+  if (fixed && (box.offsetWidth > holder.clientWidth || box.offsetHeight > holder.clientHeight)) flag(holder, "data-lg-over", true);
   const px = parseFloat(getComputedStyle(rowsOf(box)[0] ?? box).fontSize) || LEAST_PX;
   const at = (tight?: boolean) => (columns: number, scale: number) => {
     tell(columns, scale, 0, 0, tight);
@@ -106,7 +111,28 @@ function wrap(box: HTMLElement): void {
   if ([...box.querySelectorAll<HTMLElement>(".qzk-legend-label")].some((l) => l.scrollHeight > l.clientHeight + 2)) flag(stage, "data-lg-wide", true);
 }
 
-const VARS = ["--qz-lg-n", "--qz-lg-fit", "--qz-lg-dx", "--qz-lg-dy", "--qz-lg-w"], FLAGS = ["data-lg-n", "data-lg-tight", "data-lg-fit", "data-lg-wide"];
+const VARS = ["--qz-lg-n", "--qz-lg-fit", "--qz-lg-dx", "--qz-lg-dy", "--qz-lg-w"], FLAGS = ["data-lg-n", "data-lg-tight", "data-lg-fit", "data-lg-wide", "data-lg-over"];
+
+/** Say nothing on `stage`, for a box about to be measured or given another size; the answer says it all again. */
+export function hush(stage: HTMLElement): () => void {
+  const was = [VARS.map((name) => stage.style.getPropertyValue(name)), FLAGS.map((name) => stage.hasAttribute(name))] as const;
+  VARS.forEach((name) => put(stage, name, null));
+  FLAGS.forEach((name) => flag(stage, name, false));
+  return () => {
+    VARS.forEach((name, i) => put(stage, name, was[0][i] || null));
+    FLAGS.forEach((name, i) => flag(stage, name, was[1][i]!));
+  };
+}
+
+/** The least size of a box the user sizes, every name whole: its longest word across and, `width` px wide, all the lines of its names
+ *  (styles/shell.css: such a box is never smaller than its rows). A question: the box is left as it was. */
+export function leastSize(box: HTMLElement, width = 0): { width: number; height: number } {
+  const { width: w, height: h, transform } = box.style;
+  Object.assign(box.style, { width: `${width}px`, height: "0px", transform: "none" });
+  const r = box.getBoundingClientRect();
+  Object.assign(box.style, { width: w, height: h, transform });
+  return { width: Math.ceil(r.width), height: Math.ceil(r.height) };
+}
 
 /** Where a box held at `where(w, h)` (its top left at that size, client px) would stand if let go now, and its size: at the width of its
  *  rows, or wrapped where that keeps it nearer the pointer, at `wide` px or else at the least width that
@@ -114,7 +140,7 @@ const VARS = ["--qz-lg-n", "--qz-lg-fit", "--qz-lg-dx", "--qz-lg-dy", "--qz-lg-w
  *  A question: the stage is left as it was. */
 export function askHand(box: HTMLElement, where: (w: number, h: number) => readonly [number, number], wide?: number, leave?: readonly [number, number]): Asked & { wide?: number } {
   const stage = box.parentElement!, texts = drawnTexts(stage);
-  const was = [VARS.map((name) => stage.style.getPropertyValue(name)), FLAGS.map((name) => stage.hasAttribute(name))] as const;
+  const again = hush(stage);
   const way = ({ fit, width, height }: Asked) => { const [x, y] = where(width, height); return Math.hypot(fit.x - x, fit.y - y); };
   put(stage, "--qz-lg-w", "9999px");
   let found: Asked & { wide?: number } = settleHand(box, null, texts, where, leave);
@@ -126,8 +152,7 @@ export function askHand(box: HTMLElement, where: (w: number, h: number) => reado
     if (way(narrow) < way(found) - GAP) found = { ...narrow, wide: w };
     if (way(found) <= GAP) break;
   }
-  VARS.forEach((name, i) => put(stage, name, was[0][i] || null));
-  FLAGS.forEach((name, i) => flag(stage, name, was[1][i]!));
+  again();
   return found;
 }
 
@@ -181,7 +206,7 @@ const settled = new WeakMap<HTMLElement, { key: string; size: string; said: stri
 /** Everything a settle says on a holder. (`--qz-lg-lift` follows every draw of the plot, settled or not.) */
 export const saidOn = (el: HTMLElement): string => [
   ...["--qz-lg-n", "--qz-lg-fit", "--qz-lg-dx", "--qz-lg-dy", "--qz-lg-room"].map((name) => el.style.getPropertyValue(name)),
-  ...["data-lg-n", "data-lg-tight", "data-lg-fit", "data-lg-in", "data-lg-wide"].map((name) => el.hasAttribute(name)),
+  ...["data-lg-n", "data-lg-tight", "data-lg-fit", "data-lg-in", "data-lg-wide", "data-lg-over"].map((name) => el.hasAttribute(name)),
 ].join();
 const sizeOf = (box: HTMLElement): string => { const r = box.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; };
 
