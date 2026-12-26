@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
+import { IconButton } from "../primitives/IconButton";
 
 export default function ExportAsButton() {
   const ref = useRef<HTMLButtonElement>(null);
@@ -19,19 +20,18 @@ export default function ExportAsButton() {
   };
   return (
     <>
-      <button
+      <IconButton
         ref={ref}
         className="qzk-tool-btn"
-        aria-label="Export as"
+        label="Export as"
+        description="Export figure, its formats, or the data"
         aria-haspopup="menu"
-        data-tip="Export as"
-        data-tip-desc="Export figure, its formats, or the data"
         style={{ width: 14, paddingInline: 1 }}
         onClick={open}
       >
         ▾
-      </button>
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
+      </IconButton>
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} help={{ label: "figure export", query: "export figure" }} onClose={() => setMenu(null)} />}
     </>
   );
 }
