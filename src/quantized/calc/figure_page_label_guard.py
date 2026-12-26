@@ -179,8 +179,8 @@ def guard_page_labels(fig: Any) -> None:
                     dropped.append((ax, which))
                 label = axis.label
                 if label.get_visible() and label.get_text().strip():
-                    # a fitted title may stand right against a frame: only a real overlap counts
-                    if any(_meets(label.get_window_extent(renderer), f, 0.0) for f in frames):
+                    # a fitted title may stand against a frame: only over 1 px of overlap counts
+                    if any(_meets(label.get_window_extent(renderer), f, -1.0) for f in frames):
                         axis._qz_title = label.get_text()
                         label.set_text("")
                 _try_title(fig, axis, which, others, renderer)
