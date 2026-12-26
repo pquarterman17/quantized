@@ -5,7 +5,8 @@ Every name is whole and on the page, over no number or title. For that the box f
 width on screen, then its place, then its text size, down to ``WRAPPED_LEAST`` of it. Beside or over
 a circle:
 
-1. Where it stood, or a step aside on the same side of the circle, which keeps its size.
+1. Where it stood, or a step aside on the same side of the circle, which keeps its size. A box put
+   beside the circle may stand in the free corner next to its place.
 2. If there is no such spot, the circle gets smaller: for the box where it stood, or beside it on
    the same side, whichever leaves the larger circle. Never under ``_KEEP`` of its size, nor so far
    that its radius numbers run together. A box that was resized is first given up to a fifth of
@@ -24,12 +25,14 @@ Pure layer: mutates the passed matplotlib legend.
 from __future__ import annotations
 
 from collections.abc import Callable
+from math import hypot
 from typing import Any
 
 from quantized.calc.figure_legend_lines import lines_of
 from quantized.calc.figure_legend_placed import (
     FAR_SIDE,
     KEEP,
+    SIDE,
     STEPS,
     WRAPPED_LEAST,
     Place,
@@ -49,6 +52,7 @@ _KEEP = 0.6  # of a circle's size: its numbers keep theirs, and run together on 
 _KEEP_MOST = 0.8  # and what it keeps where the box would else only stand aside
 _ASIDE_PT = 24.0  # by more than this
 _WHOLE = 0.97  # and of the size it has without the legend: not smaller at all
+_FOR_TEXT = 0.95  # and what it keeps of what smaller text would leave it, for text of full size
 _PARTS = [k / 20 for k in range(20, 8, -1)]  # of a plot's size: what is tried by arithmetic
 _SCREEN = ("_qz_try", "_qz_box", "_qz_reach", "_qz_side")  # what a legend knows of the screen
 _TRIES = 2  # column counts laid out at one place
@@ -119,6 +123,8 @@ def _fit(
         sizes = sizes[sizes.index(choose(legend, rend, sizes, cols)):]
     if any(sides(asked)):
         beside = [(asked, False)]
+        if _clear_corner(legend, rend, sizes[0], cols, lay, asked):
+            return True
         return lay is not None and _with_room(legend, rend, sizes, cols, lay, beside, keep)
     polar = legend.axes.name == "polar"
     lines, wide = lines_of(legend, rend), _wrap_width(legend, rend)
@@ -139,6 +145,33 @@ def _fit(
         _back(legend, asked, lay)
         return fit_hand(legend, rend, sizes[0], cols, sizes[-1])
     return True
+
+
+def _clear_corner(
+    legend: Any, rend: Any, size: float, cols: int, lay: Callable[[], None] | None, asked: Place,
+) -> bool:
+    """Whether a box put left or right of a circle has a clear spot near its place with the circle
+    and the text as large as they were: a corner of the circle's square is free, a plot's is not."""
+    if legend.axes.name != "polar" or not any(sides(asked)[:2]):
+        return False
+    _back(legend, asked, lay)
+    if legend.get_in_layout():
+        legend.set_in_layout(False)
+        if lay is not None:
+            lay()
+    return bool(
+        fit_hand(legend, rend, size, cols, size)
+        and legend._qz_covers == 0
+        and turned(legend, rend) <= SIDE
+        and _off_circle(legend.get_window_extent(rend), legend._qz_frame(rend))
+    )
+
+
+def _off_circle(box: Any, frame: Any) -> bool:
+    """Whether ``box`` leaves the circle in ``frame`` whole."""
+    cx, cy = (frame.x0 + frame.x1) / 2.0, (frame.y0 + frame.y1) / 2.0
+    dx, dy = max(box.x0 - cx, cx - box.x1, 0.0), max(box.y0 - cy, cy - box.y1, 0.0)
+    return bool(hypot(dx, dy) >= frame.width / 2.0)
 
 
 def _back(legend: Any, place: Place, lay: Callable[[], None] | None) -> None:
@@ -211,7 +244,7 @@ def _with_room(
 ) -> bool:
     """Lay the figure out with room for ``legend`` at one of ``places``, the one that leaves the
     larger plot: in the first columns with a clear spot, in the smallest text of ``sizes``, or in
-    larger text if that takes no more room. The plot keeps ``keep`` of its size."""
+    larger text if that costs the plot little (``_FOR_TEXT``). It keeps ``keep`` of its size."""
     if legend.get_in_layout():
         legend.set_in_layout(False)
         lay()
@@ -262,11 +295,11 @@ def _with_room(
         fit = [(share(sizes[-1], n, place, roomy), n) for n in _counts(legend, cols)]
         fit = sorted((f for f in fit if f[0]), key=lambda f: -f[0])
         for part, ncol in fit[:_TRIES]:
-            larger = [s for s in sizes[:-1] if part == 1.0 == share(s, ncol, place, roomy)]
+            larger = [s for s in sizes[:-1] if share(s, ncol, place, roomy) >= _FOR_TEXT * part]
             for size in (*larger[:1], sizes[-1]):
                 if clean(size, ncol, part):
                     now = size_of(legend._qz_frame(rend))[0]
-                    if size == sizes[-1] or now >= _WHOLE * plot[0]:
+                    if size == sizes[-1] or now >= _FOR_TEXT * part * plot[0]:
                         return now, size, ncol
         return None
 

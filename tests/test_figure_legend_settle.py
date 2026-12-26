@@ -179,3 +179,34 @@ def test_a_resized_legend_is_fitted_without_measuring_its_words_again(
     legend = _wire((0.55, 0.1, 0.4, 0.8), width=0.4)
     (_polar if polar else _plot)(_long(n), legend, page)
     assert count[0] <= 1.5 * before
+
+
+@pytest.mark.parametrize("page", [(7.0, 9.0), (8.0, 8.0)])
+@pytest.mark.parametrize(("left", "top"), [(1.0, 0.0), (1.0, 0.8), (-0.36, 0.0)])
+@pytest.mark.parametrize("name", ["Film {} on SrTiO3 (001)", "run {}"])
+def test_a_legend_dragged_beside_a_circle_takes_the_free_corner_at_full_size(
+    drawn: list[dict[str, Any]], page: tuple[float, float], left: float, top: float, name: str
+) -> None:
+    """The circle shrank to 0.8 and the text to 7.2 pt on a page with a corner to spare."""
+    names = [name.format(i) for i in range(4)]
+    _polar(names, {"show": True, "loc": "upper left"}, page)
+    alone = drawn[-1]
+    _polar(names, _wire((left, top, 0.34, 0.16)), page)
+    got = drawn[-1]
+    assert got["size"] == pytest.approx(alone["size"])
+    assert got["frame"] == pytest.approx(alone["frame"], rel=0.01)
+    assert got["off"] == 0
+    x, y, wide, high = got["box"]
+    # on the side it was put on, and off the circle: its nearest point is past the outer ring
+    assert (x + wide / 2 > 0.5) == (left > 0.5) and (y + high / 2 > 0.5) == (top > 0.4)
+    dx, dy = max(x - 0.5, 0.5 - x - wide, 0.0), max(y - 0.5, 0.5 - y - high, 0.0)
+    assert np.hypot(dx, dy) >= 0.5
+
+
+def test_a_legend_put_halfway_up_the_side_does_not_jump_to_a_corner(
+    drawn: list[dict[str, Any]],
+) -> None:
+    _polar([f"Film {i} on SrTiO3 (001)" for i in range(4)], _wire((1.02, 0.4, 0.34, 0.16)),
+           (6.0, 6.0))
+    x, y, _, high = drawn[-1]["box"]
+    assert x >= 1.0 and 0.3 < y + high / 2 < 0.7
