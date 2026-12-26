@@ -12,6 +12,16 @@
 // decision is being delivered is remembered and answered next, once. Whichever
 // of the two the shell saw first, it is then holding the request the next
 // decision names.
+//
+// "Don't save" is an answer about the work as it then was (the document and
+// its dirty revision), and the page has left by the time its decision is sent. If the
+// shell ignored that decision for a newer request, "Save changes?" again about
+// the same work would be a question after the fact. So that answer also
+// answers every request that arrives while such a close is being delivered,
+// and otherwise the first request the page takes up afterwards, once. Whether
+// it does is settled when the request is taken up, with no clock; the work is
+// read at every check, so changed work is always asked about. Cancel (any
+// "keep open") takes the answer back.
 
 import { toast } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
@@ -25,11 +35,6 @@ export const CLOSE_REQUESTED = "qz:close-requested";
 
 // How long leaving may wait on storage before closing anyway.
 const AUTOSAVE_WAIT_MS = 10_000;
-
-// How long "Don't save" still answers a further request about the same work
-// once its decision has been delivered. Long enough for a request the shell
-// sent before it had that decision to reach the page; after it, ask again.
-const DISCARD_STANDS_MS = 5_000;
 
 type Reply = { ok: boolean; error?: string; supported?: boolean };
 
@@ -64,6 +69,12 @@ export function needsCloseQuestion(s: AppState = useApp.getState()): boolean {
   return s.datasets.length > 0 && s.projectDirty && s.dirtyRevision !== s.restoredRevision;
 }
 
+/** The work as "Don't save" answers it: this document at this revision. */
+function work(): string {
+  const s = useApp.getState();
+  return `${s.docEpoch} ${s.dirtyRevision}`;
+}
+
 /** The normal Save (Save As for an unnamed workspace). True only when the
  *  workspace is now on disk; a refusal, failure or cancel has already said so. */
 async function save(): Promise<boolean> {
@@ -86,17 +97,13 @@ export function installCloseGuard(): () => void {
   let delivering = false; // its decision is on the way: it covers no newer request
   let next: number | null = null; // a newer request, seen while delivering
   let refocus: (() => void) | null = null;
-  // The work the user last said "Don't save" to. A later request about the
-  // same work is not asked again: it is the close that answer already allowed
-  // (the shell ignored that decision for a request the page had not seen yet).
-  // `until`: null while that close is still on its way.
-  let discarded: { revision: number; until: number | null } | null = null;
+  // The work "Don't save" has answered for the request in hand (by the user at
+  // its own question, or carried in when the request was taken up).
+  let answered: string | null = null;
+  // The same, kept for the first request taken up from idle. One use.
+  let discarded: string | null = null;
 
-  const stands = () =>
-    discarded !== null &&
-    discarded.revision === useApp.getState().dirtyRevision &&
-    (discarded.until === null || performance.now() < discarded.until);
-  const asks = () => needsCloseQuestion() && !stands();
+  const asks = () => needsCloseQuestion() && answered !== work();
 
   /** What closing a browser tab does, then let the shell close. The `pagehide`
    *  event is that tab close: it writes any pending autosave (and keeps it, so
@@ -112,17 +119,14 @@ export function installCloseGuard(): () => void {
     await stopJobs();
     window.dispatchEvent(new Event("pagehide"));
     for (let waited = 0; autosaveBusy() && waited < AUTOSAVE_WAIT_MS; waited += 50) await pause(50);
-    // Work changed while leaving was never asked about: ask, do not close.
-    if (asks()) return answer();
     delivering = true;
     await decide(true, current ?? newest).catch((e: unknown) =>
       toast(`Could not close the window: ${why(e)}`, "danger"),
     );
-    if (discarded) discarded.until = performance.now() + DISCARD_STANDS_MS;
   }
 
   async function stay(): Promise<void> {
-    discarded = null;
+    answered = discarded = null;
     delivering = true;
     await decide(false, current ?? newest).catch((e: unknown) =>
       toast(`Could not reach the desktop shell: ${why(e)}`, "danger"),
@@ -142,14 +146,16 @@ export function installCloseGuard(): () => void {
     // Work that arrived behind a prompt with no save question was never asked about.
     if (choice === "discard" && !unsaved && asks()) return answer();
     // Only an answer to the save question: "Close anyway" about jobs says nothing of the work.
-    if (choice === "discard" && unsaved) discarded = { revision: useApp.getState().dirtyRevision, until: null };
+    if (choice === "discard" && unsaved) answered = discarded = work();
     if (choice === "discard" || (choice === "save" && (await save()))) return leave();
     await stay();
   }
 
-  function start(seq: number): void {
+  /** Take up request `seq`. `carried`: the work an earlier "Don't save" already answered for it. */
+  function start(seq: number, carried: string | null): void {
     current = seq;
     delivering = false;
+    answered = carried;
     void answer()
       .catch(async (e: unknown) => {
         // E.g. the dialog's code would not load: stay open and say so.
@@ -159,8 +165,10 @@ export function installCloseGuard(): () => void {
       .finally(() => {
         const remembered = next;
         current = next = null;
-        // Asked afresh: the shell holds it whether or not it took the decision.
-        if (remembered !== null && live) start(remembered);
+        // The shell holds it whether or not it took the decision. It arrived
+        // during the delivery, so a "Don't save" just sent answers it too
+        // (`answered`; a keep-open has cleared that).
+        if (remembered !== null && live) start(remembered, answered);
       });
   }
 
@@ -172,7 +180,11 @@ export function installCloseGuard(): () => void {
     void acknowledge().catch(() => undefined);
     if (seq <= newest) return refocus?.();
     newest = seq;
-    if (current === null) return start(seq);
+    if (current === null) {
+      const carried = discarded;
+      discarded = null;
+      return start(seq, carried);
+    }
     if (delivering) return void (next = seq);
     current = seq; // the question in hand answers this one too
     refocus?.();

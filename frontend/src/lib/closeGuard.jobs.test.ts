@@ -26,6 +26,13 @@ let listFails = false;
 let answerStart: (() => void) | null = null;
 /** `cancel <id>` and `decision <close>`, in the order the guard sent them. */
 let sent: string[] = [];
+/** Holds the shell's reply to the next decisions; null: answered at once. */
+let held: { promise: Promise<void>; open: () => void } | null = null;
+function holdReply(): void {
+  let open = () => {};
+  const promise = new Promise<void>((resolve) => (open = resolve));
+  held = { promise, open };
+}
 const realFetch = globalThis.fetch;
 let dispose: (() => void) | null = null;
 
@@ -33,6 +40,7 @@ beforeEach(() => {
   jobs = [{ ...CONVERT }];
   listFails = false;
   sent = [];
+  held = null;
   localStorage.clear();
   setAutosaveBackend(memoryBackend());
   useApp.setState(useApp.getInitialState(), true);
@@ -52,7 +60,10 @@ beforeEach(() => {
       sent.push(`cancel ${cancel}`);
       jobs = jobs.map((j) => (j.id === cancel ? { ...j, status: "cancelled" } : j));
     }
-    if (url.endsWith("/close_decision")) sent.push(`decision ${(JSON.parse(String(init?.body)) as { close: boolean }).close}`);
+    if (url.endsWith("/close_decision")) {
+      sent.push(`decision ${(JSON.parse(String(init?.body)) as { close: boolean }).close}`);
+      await held?.promise;
+    }
     return reply({ ok: true });
   }) as typeof fetch;
   dispose = installCloseGuard();
@@ -141,6 +152,35 @@ describe("closing while a job runs", () => {
     await requestClose();
     expect(await text()).toContain("Save changes to a.dwk?");
     expect(sent).toEqual(["cancel c1", "decision true"]);
+  });
+
+  // "Don't save", its close not taken by the shell (it held a newer request);
+  // the newer request is then about a job only, and is answered "Keep open".
+  // That takes "Don't save" back: the same work is asked about again.
+  it.each(["after", "during"])("Keep open takes back an earlier Don't save: asked again, pressed %s its delivery", async (when) => {
+    jobs = [];
+    dirty();
+    await requestClose();
+    expect(await text()).toContain("Save changes to a.dwk?");
+    holdReply();
+    await press("Don't save");
+    await said(["decision true"]);
+    await requestClose(); // the newer request, while that close is on its way
+    jobs = [{ ...CONVERT }];
+    await act(async () => held!.open());
+    expect(await text()).toContain(SENTENCE);
+    expect(await text()).not.toContain("Save changes");
+    holdReply();
+    await press("Keep open");
+    await said(["decision true", "decision false"]);
+    jobs = [];
+    if (when === "during") await requestClose();
+    await act(async () => held!.open());
+    // "after": the page has the reply and is idle.
+    if (when === "after") await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+    if (when === "after") await requestClose();
+    expect(await text()).toContain("Save changes to a.dwk?"); // the work is unchanged
+    expect(sent).toEqual(["decision true", "decision false"]);
   });
 
   it("is one prompt when there is unsaved work too", async () => {

@@ -45,6 +45,10 @@ const shell = {
   arrive: OPEN,
   reply: OPEN,
   replyWith: { ok: true } as { ok: boolean; error?: string },
+  /** Holds the answer to "which jobs are running?" (asked before a question and while leaving). */
+  jobs: OPEN,
+  /** That answer is an error: the page cannot tell whether a job runs. */
+  jobsFail: false,
   /** The user presses close: the shell's half only. Returns the number. */
   take(): number {
     if (this.phase === "closing") throw new Error("the window has closed");
@@ -78,6 +82,7 @@ const dataset = {
 
 beforeEach(() => {
   Object.assign(shell, { phase: "armed", held: 0, requests: 0, acks: 0, seen: [], sent: [], arrive: OPEN, reply: OPEN });
+  Object.assign(shell, { jobs: OPEN, jobsFail: false });
   shell.replyWith = { ok: true };
   hidden = 0;
   autosave.busy = false;
@@ -90,7 +95,10 @@ beforeEach(() => {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-    if (url === "/api/jobs") return json({ jobs: [] });
+    if (url === "/api/jobs") {
+      await shell.jobs.promise;
+      return shell.jobsFail ? new Response("", { status: 500 }) : json({ jobs: [] });
+    }
     if (url.endsWith("/close_ack")) shell.acks += 1;
     if (!url.endsWith("/close_decision")) return json({ ok: true });
     const decision = JSON.parse(String(init?.body)) as Decision;
@@ -110,6 +118,7 @@ beforeEach(() => {
 afterEach(() => {
   shell.arrive.open();
   shell.reply.open();
+  shell.jobs.open();
   dispose?.();
   dispose = null;
   cleanup();
@@ -304,6 +313,7 @@ describe("a close pressed again while a close is going ahead", () => {
     await sent(1);
     await pressClose();
     await acked(2);
+    expect(hidden).toBe(1); // left once, for the close it sent
     shell.arrive.open(); // "close" for request 1 lands on a shell holding 2
     await waitFor(() => expect(shell.phase).toBe("closing"));
     expect(shell.seen).toEqual([
@@ -311,6 +321,9 @@ describe("a close pressed again while a close is going ahead", () => {
       { close: true, seq: 2, honoured: true },
     ]);
     expect(questions()).toHaveLength(0);
+    // Once for each `close` it sent. The second is not skipped: it is the one
+    // just before the window really closes, and the page was live in between.
+    expect(hidden).toBe(2);
   });
 
   it("the newer request reaching the page only after the reply: still closed, not asked", async () => {
@@ -324,10 +337,12 @@ describe("a close pressed again while a close is going ahead", () => {
     await seen(1);
     await settle(); // the page has its reply and is idle
     expect(shell.phase).toBe("held");
+    expect(hidden).toBe(1);
     await send(second);
     await waitFor(() => expect(shell.phase).toBe("closing"));
     expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
     expect(questions()).toHaveLength(0);
+    expect(hidden).toBe(2); // once for each `close` it sent, as above
   });
 
   it("asks again if the work changed after Don't save", async () => {
@@ -347,30 +362,24 @@ describe("a close pressed again while a close is going ahead", () => {
     expect(shell.sent).toHaveLength(1);
   });
 
-  it("asks again about the same work once Don't save has stood long enough", async () => {
-    const clock = vi.spyOn(performance, "now").mockReturnValue(1_000);
-    try {
-      await pressClose();
-      await press("Don't save");
-      await seen(1);
-      shell.phase = "armed"; // a window that stayed open all the same
-      await settle();
-      clock.mockReturnValue(1_000 + 4_999);
-      await pressClose();
-      await seen(2); // just after: the same answer
-      expect(questions()).toHaveLength(0);
-      shell.phase = "armed";
-      await settle();
-      clock.mockReturnValue(1_000 + 4_999 + 5_000);
-      await pressClose();
-      await question(); // later: asked again
-      expect(shell.sent).toHaveLength(2);
-    } finally {
-      clock.mockRestore();
-    }
+  it("covers one further request about the same work, not a second", async () => {
+    await pressClose();
+    await press("Don't save");
+    await seen(1);
+    shell.phase = "armed"; // a window that stayed open all the same
+    await settle();
+    await pressClose();
+    await seen(2); // the close that answer allowed
+    expect(shell.sent[1]).toEqual({ close: true, seq: 2 });
+    expect(questions()).toHaveLength(0);
+    shell.phase = "armed";
+    await settle();
+    await pressClose();
+    await question(); // the one after it is asked
+    expect(shell.sent).toHaveLength(2);
   });
 
-  it("asks again after Cancel, even about the same work", async () => {
+  it("work changed after Don't save is asked about, and again after Cancel", async () => {
     await pressClose();
     await press("Don't save");
     await seen(1);
@@ -385,23 +394,152 @@ describe("a close pressed again while a close is going ahead", () => {
     await question();
   });
 
-  it.each(["Don't save", "Save"])("work changed while leaving after %s is asked about, not closed", async (how) => {
+  it("another document at the same revision is asked about", async () => {
+    await pressClose();
+    await press("Don't save");
+    await seen(1);
+    shell.phase = "armed"; // a window that stayed open all the same
+    act(() => useApp.setState((s) => ({ docEpoch: s.docEpoch + 1 }))); // the project was replaced
+    await settle();
+    await pressClose();
+    await question();
+    expect(shell.sent).toHaveLength(1);
+  });
+
+  // Not a rule of the numbering: as before it, an edit made while the window
+  // is closing is closed over (open owner decision, BUG-053). What the
+  // numbering adds is only that the one decision names the newer request.
+  it.each(["Don't save", "Save"])("once the page has left after %s it sends the close, whatever happens meanwhile", async (how) => {
     useApp.setState({ saveWorkspace: async () => void useApp.getState().markProjectClean() });
     await pressClose();
     await question();
-    autosave.busy = true; // the page is still leaving
+    autosave.busy = true; // the page is still leaving: jobs stopped, page-hide fired
     await press(how);
     await waitFor(() => expect(hidden).toBe(1));
-    act(() => useApp.getState().markProjectDirty()); // an edit nobody was asked about
+    act(() => useApp.getState().markProjectDirty());
     await pressClose();
     await acked(2);
     autosave.busy = false;
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen).toEqual([{ close: true, seq: 2, honoured: true }]);
+    expect(questions()).toHaveLength(0);
+    expect(hidden).toBe(1);
+  });
+});
+
+// Whether an earlier "Don't save" answers a request is settled when the request
+// is taken up, not later: however slow the page then is, the user is not asked
+// again about work they said to discard, after the page has already left. The
+// clock is stubbed and jumps a minute to show that no time limit is read.
+describe("Don't save and a slow page", () => {
+  /** Request 1 answered "Don't save"; `close 1` is on its way to a shell that holds request 2. */
+  async function discardedWithASecondPress(): Promise<void> {
+    await pressClose();
     await question();
-    expect(shell.sent).toHaveLength(0);
-    expect(shell.phase).toBe("held");
-    await press("Cancel");
+    shell.arrive = gate();
+    await press("Don't save");
+    await sent(1);
+    await pressClose();
+    await acked(2);
+  }
+  let now = 1_000;
+  let clock: { mockRestore: () => void } | null = null;
+  const later = () => void (now += 60_000);
+  beforeEach(() => {
+    now = 1_000;
+    clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+  });
+  afterEach(() => clock?.mockRestore());
+
+  it("a slow answer about running jobs does not bring the question back", async () => {
+    await discardedWithASecondPress();
+    shell.jobs = gate();
+    shell.arrive.open();
+    await seen(1); // ignored; the page takes up request 2 and asks which jobs run
+    await settle();
+    later();
+    shell.jobs.open();
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
+    expect(questions()).toHaveLength(0);
+  });
+
+  it("a slow leave does not bring the question back", async () => {
+    await discardedWithASecondPress();
+    autosave.busy = true; // for request 2: storage is slow, the page is still leaving
+    shell.arrive.open();
     await seen(1);
-    expect(shell.seen).toEqual([{ close: false, seq: 2, honoured: true }]);
+    await waitFor(() => expect(hidden).toBe(2));
+    await settle();
+    expect(shell.sent).toHaveLength(1);
+    later();
+    autosave.busy = false;
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
+    expect(questions()).toHaveLength(0);
+  });
+
+  it("the same for a request that reached the page only after the reply", async () => {
+    await pressClose();
+    await press("Don't save");
+    await seen(1);
+    shell.phase = "armed"; // a window that stayed open all the same
+    await settle();
+    shell.jobs = gate();
+    await pressClose();
+    await acked(2);
+    later();
+    shell.jobs.open();
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
+    expect(questions()).toHaveLength(0);
+  });
+
+  it("no answer about running jobs: asked about the jobs only, and Close anyway closes", async () => {
+    await discardedWithASecondPress();
+    shell.jobs = gate();
+    shell.jobsFail = true;
+    shell.arrive.open();
+    await seen(1);
+    await settle();
+    later();
+    shell.jobs.open(); // the page gives up asking
+    const text = (await question()).textContent ?? "";
+    expect(text).toContain("Could not check whether a job is still running.");
+    expect(text).not.toContain("Save changes");
+    await press("Close anyway");
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
+  });
+
+  it("a request that joins the one in hand is answered with it", async () => {
+    await discardedWithASecondPress();
+    shell.jobs = gate();
+    shell.arrive.open();
+    await seen(1);
+    await settle();
+    await pressClose(); // while request 2 is still asking which jobs run
+    await acked(3);
+    later();
+    shell.jobs.open();
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen[1]).toEqual({ close: true, seq: 3, honoured: true });
+    expect(questions()).toHaveLength(0);
+  });
+
+  it("changed work is asked about however the request arrived", async () => {
+    await discardedWithASecondPress();
+    shell.jobs = gate();
+    shell.arrive.open();
+    await seen(1);
+    await settle();
+    act(() => useApp.getState().markProjectDirty()); // while request 2 asks which jobs run
+    shell.jobs.open();
+    await question();
+    expect(shell.sent).toHaveLength(1);
+    await press("Cancel");
+    await seen(2);
+    expect(shell.seen[1]).toEqual({ close: false, seq: 2, honoured: true });
   });
 });
 
@@ -414,6 +552,23 @@ describe("numbers the page does not answer", () => {
     expect(shell.acks).toBe(0);
     expect(questions()).toHaveLength(0);
     expect(shell.sent).toHaveLength(0);
+  });
+
+  // Real: pywebview sends each request from its own thread.
+  it("an older number that arrives after a newer one is acknowledged and dropped", async () => {
+    shell.take();
+    const second = shell.take(); // the shell holds 2; its event overtakes request 1's
+    await send(second);
+    await question();
+    await send(1);
+    await acked(2);
+    await settle();
+    expect(questions()).toHaveLength(1);
+    await press("Cancel");
+    await seen(1);
+    expect(shell.seen).toEqual([{ close: false, seq: 2, honoured: true }]);
+    await settle();
+    expect(questions()).toHaveLength(0);
   });
 
   it("a repeated or older number is acknowledged and changes nothing", async () => {
