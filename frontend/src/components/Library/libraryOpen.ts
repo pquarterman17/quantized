@@ -43,7 +43,9 @@ export function openOriginFigure(entryId: string, opts?: { newWindow?: boolean }
   // `arrangementsNow` is null until a page has ever been made: then no window shows one. The apply and the first draw
   // can take seconds on a large page, so they run behind the Stage's sign (lib/pageOpenSign.ts).
   if (!opts && arrangementsNow()?.focusOpenPage(s, entryId)) return;
-  const how = opts ?? originFigureOpenOpts(entryId);
+  // `keepOwn`: over another page the apply looks for what only the user can have made and leaves it alone (after a reopen nothing
+  // else says that the page was edited); the look is in the lazy apply (store/originPageHere.ts)
+  const how = opts ?? originFigureOpenOpts(entryId) ?? { keepOwn: true };
   void openPageWithSign(() => s.applyOriginFigure(entryId, how));
 }
 

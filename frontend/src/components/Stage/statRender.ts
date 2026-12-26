@@ -31,6 +31,7 @@ import { legendBand, type PageMarks } from "./statPageMarks";
 import type { LegendObject } from "./statLegendObjects";
 import { barLegendBand } from "./statBarLegendPlace";
 import { letterRoom, type LetterSource } from "./statLetterRoom";
+import { noteRoom } from "./statNoteRoom";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPanelNote } from "./statPanelEmpty";
 import { drawPageMarks } from "./statDrawPageMarks";
@@ -337,7 +338,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   if (data?.bandDrop?.x) bottom = 1; // likewise its X numbers and title: whatever a painter puts below the frame falls off the canvas
   const band = bandOf(data) ? bandHeight(t.tick) : 0; // an Origin page's header band (F-1480) stands over the frame
   const top0 = MARGIN.top + band + legendBand(data, rectW, t.legend) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
-  const top = top0 + letterRoom(data, h - top0 - bottom, t.tick, MARGIN.top); // a letter lifted over the frame needs the room above it
+  const top = top0 + Math.max(letterRoom(data, h - top0 - bottom, t.tick, MARGIN.top), noteRoom(data, h - top0 - bottom, t.tick, MARGIN.top)); // a letter lifted over the frame, or a page's caption above it, needs the room
   return {
     x: left,
     y: top,

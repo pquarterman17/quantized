@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
 import { settleLegend } from "./legendAbove";
-import { fitPanelLegend, onPageRoom, reserveAbove, seatPage, withAboveLegends } from "./legendAboveRoom";
+import { fitPanelLegend, onPageRoom, reserveAbove, ridingLegend, seatPage, withAboveLegends, yieldAbove } from "./legendAboveRoom";
 import { legendEl, rect, said, standIn } from "./legendDom.testkit";
 
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); });
@@ -232,4 +232,34 @@ it("a panel's column legend wider than its frame takes fewer columns", () => {
   vi.spyOn(el, "offsetWidth", "get").mockImplementation(() => (said(layer, 2).columns > 1 ? 215 : 130));
   fitPanelLegend(el, 2);
   expect(said(layer, 2).columns).toBe(1);
+});
+
+// the merge of panel titles and legends above the frame: both were given the same place over the panel
+describe("a page whose panels have titles", () => {
+  it("is laid out again once its legend stands, so the title can stand beside it, and comes to rest", async () => {
+    const { host, parts } = page([{ left: 40, top: 100 }]);
+    const again = vi.fn();
+    onPageRoom(host, again, true);
+    expect(ridingLegend(parts[0]!.div)).toEqual([{ left: 0, top: -30, width: 200, height: 20 }]);
+    seatPage(host);
+    await Promise.resolve();
+    seatPage(host);
+    expect(again).toHaveBeenCalledTimes(1);
+    const plain = page([{ left: 40, top: 100 }]), never = vi.fn();
+    onPageRoom(plain.host, never); // no titles: nothing to place anew
+    seatPage(plain.host);
+    expect(never).not.toHaveBeenCalled();
+  });
+
+  it("puts a legend that leaves the title no room inside, for good", async () => {
+    const { host, parts } = page([{ left: 40, top: 100 }]);
+    onPageRoom(host, () => undefined, true);
+    seatPage(host);
+    yieldAbove(host, parts[0]!.div);
+    await Promise.resolve();
+    expect(parts[0]!.inside()).toBe(true);
+    expect(ridingLegend(parts[0]!.div)).toEqual([]);
+    seatPage(host);
+    expect(parts[0]!.inside()).toBe(true);
+  });
 });

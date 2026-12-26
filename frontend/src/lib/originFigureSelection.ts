@@ -13,6 +13,7 @@
 // curve style and legend-template helpers are `./originCurveText` (slice 18).
 
 import { originErrKeys, originHiddenChannels } from "./errorbars";
+import { arrowsOver } from "./originOverlayVectors";
 import { originNoteExtras } from "./originNoteExtras";
 import { tickOf } from "./originTextSize";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
@@ -147,10 +148,7 @@ function withMarkerColumns(
 ): SeriesStyle | null {
   const v = curve.vector;
   const ends = v ? [letters.indexOf(v.x2), letters.indexOf(v.y2)] : [-1, -1];
-  if (v && ends[0] >= 0 && ends[1] >= 0) { // item 55: an XYXY vector plot is a curve of arrows over its end columns
-    const w = curve.lineWidth;
-    return { ...(style ?? {}), vectors: { form: "xyxy", x2: ends[0], y2: ends[1], ...(v.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
-  }
+  if (v && ends[0] >= 0 && ends[1] >= 0) return { ...(style ?? {}), ...arrowsOver(curve, ends[0], ends[1]) };
   const size = curve.sizeBy ? letters.indexOf(curve.sizeBy) : -1;
   const color = curve.colorBy ? letters.indexOf(curve.colorBy) : -1;
   if (size < 0 && color < 0) return style;
@@ -299,7 +297,7 @@ export function figureChannelSelection(
       ? ds.data.values.some((row) => Number.isFinite(row[requestedX]))
       : ds.data.time.some(Number.isFinite);
     if (requireMaterializedData && xCellsExist && !xHasData) continue;
-    if (curve.rowFilter || curve.xRows) { curveIdx++; continue; } // B-37 / F-483: only the overlay draws its kept rows, or its row-number X
+    if (curve.rowFilter || curve.xRows || (curve.rows && yKeys.includes(yIdx))) { curveIdx++; continue; } // B-37 / F-483 / F-1677: only the overlay draws its kept rows, its row-number X, or one point's mark
     if (!yKeys.includes(yIdx)) yKeys.push(yIdx);
     const st = withOriginPage(withMarkerColumns(originCurveSeriesStyle(curve, figure), curve, letters), figure);
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record

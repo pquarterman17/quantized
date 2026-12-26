@@ -45,4 +45,11 @@ describe("hosted Y map", () => {
     const f = layer(2, { y_from: 0, y_to: 50, annotation_marks: [{ text: "t", x: 1, y: 25 }] }).figure;
     expect(figureOnHostY(host, f).annotation_marks?.[0].y).toBeCloseTo(50);
   });
+  it("moves a hosted layer's data marks as it moves its drawn lines", () => {
+    const at = { x1: 1, x2: 2, y1: 20, y2: 40 };
+    const f = layer(2, { y_from: 0, y_to: 50, data_marks: [{ kind: "rect", ...at }], drawn_shapes: [{ kind: "line", ...at }] }).figure;
+    const g = figureOnHostY(layer(1).figure, f);
+    expect(g.data_marks?.[0]).toMatchObject({ x1: 1, x2: 2, y1: 40, y2: 80 });
+    expect(g.data_marks?.[0].y1).toBe(g.drawn_shapes?.[0].y1);
+  });
 });

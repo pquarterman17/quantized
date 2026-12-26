@@ -69,3 +69,10 @@ it("gives swatches of another length or size a clip of their own", () => {
   expect(idOf(8, 1.6)).toBe(idOf(8, 1.6));
   expect(idOf(8, 4)).not.toBe(idOf(8, 1.6));
 });
+
+it("draws no outline round a symbol that has no edge, so a see-through one stays faint (F-1612)", () => {
+  const faint = swatch({ marker: true, markerShape: "square", markerAlpha: 0.05, markerEdgeWidth: 0 }, 1.6).querySelector("rect")!;
+  expect(faint.getAttribute("stroke-width")).toBe("0");
+  expect(faint.getAttribute("fill-opacity")).toBe("0.05");
+  expect(swatch({ marker: true, markerShape: "square" }, 1.6).querySelector("rect")!.getAttribute("stroke-width")).toBe("1.5");
+});

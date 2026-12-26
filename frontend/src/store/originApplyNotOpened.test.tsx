@@ -61,6 +61,24 @@ describe("the message", () => {
     const bare = [layer(1, 0, { source_hint: "Book9" })];
     expect(originNotOpenedMessage(bare[0], bare)).toContain('its data sheet ("Book9") is not among the imported books');
   });
+
+  it("a page of 3D plots says so: it is not a sheet that is missing", () => {
+    const of = (reason: string, y: string) => ({ book: "B", x: "A", y, recorded: "", reason });
+    const three = [layer(1, 0, { curve_sheet_omitted: [of("plot_3d_not_drawn", "C"), of("plot_3d_not_drawn", "D")] })];
+    const m = originNotOpenedMessage(three[0], three);
+    expect(m).toContain("B column C (X A): Origin draws it as a 3D plot, which this app does not draw (and 1 more curve).");
+    expect(m).not.toContain("proven data sheet");
+  });
+
+  it("names the color maps of the page, which open from their own rows", () => {
+    const maps = [layer(1, 1), { ...layer(2, 0, { map: {} }), datasetId: "d1" }, { ...layer(3, 0, { map: {} }), datasetId: "d1" }];
+    expect(originNotOpenedMessage(maps[0], maps)).toContain("Layers 2 and 3 are color maps: open their own rows under this graph.");
+  });
+
+  it("a page of function plots only says that", () => {
+    const f = [layer(1, 0, { curves: [{ book: "", x: "", y: "F1", function: { formula: "x", x: [0, 1], y: [0, 1] } }] })];
+    expect(originNotOpenedMessage(f[0], f)).toContain("it plots only functions (y = f(x))");
+  });
 });
 
 describe("applyOriginFigure on a page with no bound sheet", () => {

@@ -5,11 +5,13 @@ workbook windows. Some columns have none: the columns of an analysis result shee
 bin table) and the datasets no window owns (a deleted book's leftovers, F-037). A plot of one
 carries an id the table does not hold (F-910 names the layer, it cannot bind it).
 
-The dataset headers are written in id order: the id of a column is its 1-based place among the
-file's column dataset headers (``opju_blocks.find_headers``, ``is_column``). The records the
-table does hold prove it per file: 318 of the 359 corpus ``.opju`` have EVERY recorded id
-equal to its header's place, and the other 41 are left out (a header of another name, or no
-record to compare). So the reading is used only for a file whose table passes all of:
+The dataset headers are written in id order: the id of a column is its 1-based place among ALL
+the file's dataset headers (``opju_blocks.find_headers``): matrices, loose datasets and function
+plots (``F1``) take a place too (F-1668: counting the columns only refused 9 projects, SOP_meas
+with its 2,423 recorded ids among them). The records the table does hold prove it per file: 559
+of the 590 corpus ``.opju`` have EVERY recorded id equal to its header's place, and the others
+are left out (a header of another name, or no record to compare). So the reading is used only
+for a file whose table passes all of:
 
 * at least two recorded ids, every one of them at the place its own ``(book, column)`` names
   (the book compared case-insensitively, as Origin does);
@@ -31,11 +33,19 @@ from quantized.io.origin_project.opju_blocks import find_headers
 from quantized.io.origin_project.opju_column_records import parse_column_record
 from quantized.io.origin_project.opju_curve_token import column_id_records
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, opju_pages
+from quantized.io.origin_project.opju_function_plots import FunctionPlot, function_plots
 from quantized.io.origin_project.opju_loose_books import loose_books
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.tree_opju import iter_opju_windows
 
-__all__ = ["MIN_ANCHORS", "OrdinalColumns", "OrdinalId", "ordinal_columns"]
+__all__ = [
+    "MIN_ANCHORS",
+    "OrdinalColumns",
+    "OrdinalId",
+    "ordinal_columns",
+    "proven_functions",
+    "sheets_by_place",
+]
 
 MIN_ANCHORS = 2  # recorded ids that must sit at their header's place before any other is read
 
@@ -53,6 +63,33 @@ class OrdinalId(NamedTuple):
 
 class OrdinalColumns(NamedTuple):
     ids: Mapping[int, OrdinalId]
+
+
+def proven_functions(b: bytes, table: ColumnIdTable) -> dict[int, FunctionPlot]:
+    """The function plots of ``b`` by dataset id (F-1667), ``{}`` where the ids are not proven."""
+    found = function_plots(b)
+    if not found or not _anchors(table, [_split(h.name) for h in find_headers(b)]):
+        return {}
+    return {c: f for c, f in found.items() if c not in table.ids and c not in table.z_ids}
+
+
+def sheets_by_place(b: bytes, table: ColumnIdTable, off_sheet: Mapping[int, str]) -> dict[int, str]:
+    """The sheet key (``Book`` or ``Book@N``) of every id ``off_sheet`` holds as unproven (``""``),
+    read from the name of the header at its place (F-1670); ``{}`` where the ids are not proven.
+    Over the 559 files it reads, 23,196 of 23,196 ids another signal places name the same sheet."""
+    open_ids = [cid for cid, sheet in off_sheet.items() if not sheet]
+    if not open_ids:
+        return {}
+    headers = [_split(h.name) for h in find_headers(b)]
+    if not _anchors(table, headers):
+        return {}
+    out = {}
+    for cid in open_ids:
+        book, _col, sheet = headers[cid - 1] if 0 < cid <= len(headers) else ("", "", "")
+        if book:
+            book = table.ids.get(cid, (book, ""))[0]
+            out[cid] = f"{book}@{sheet}" if sheet else book
+    return out
 
 
 def _split(name: str) -> tuple[str, str, str]:
@@ -78,7 +115,7 @@ def _anchors(table: ColumnIdTable, headers: list[tuple[str, str, str]]) -> bool:
 def ordinal_columns(b: bytes, table: ColumnIdTable) -> OrdinalColumns | None:
     """Every id the table does not hold, read from its header's place; ``None`` when the
     file's recorded ids do not prove the reading (module docstring)."""
-    headers = [_split(h.name) for h in find_headers(b) if h.is_column]
+    headers = [_split(h.name) for h in find_headers(b)]
     if not _anchors(table, headers):
         return None
     pages = opju_pages(b)
@@ -91,11 +128,11 @@ def ordinal_columns(b: bytes, table: ColumnIdTable) -> OrdinalColumns | None:
         if parse_column_record(b, fields - 1) is not None
     }
     spelled = {name.casefold(): name for _, name in iter_opju_windows(b)}
-    loose = set(loose_books(b, dict.fromkeys(book for book, _c, _s in headers)))
+    loose = set(loose_books(b, dict.fromkeys(book for book, _c, _s in headers if book)))
     out: dict[int, OrdinalId] = {}
     for i, (book, col, sheet) in enumerate(headers):
         cid = i + 1
-        if cid in table.ids or cid in table.z_ids or cid in claimed:
+        if not book or cid in table.ids or cid in table.z_ids or cid in claimed:
             continue
         out[cid] = OrdinalId(
             spelled.get(book.casefold(), book),

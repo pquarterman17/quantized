@@ -40,7 +40,7 @@ import { useLivePaint } from "./useLivePaint";
 import { useScatterOverlays } from "./useScatterOverlays";
 import { useCanvasPointLabels } from "./usePointLabelLayout";
 import { NO_LABELS } from "../../lib/pointLabelText";
-import { titleBandPx } from "../../lib/textFontCss";
+import { titleRoom } from "../../lib/titleRoom";
 import { useResolvedLims } from "./useResolvedLims";
 import { usePlotKeyboard } from "./usePlotKeyboard";
 // The props interface lives in plotViewportProps.ts (moved verbatim to keep
@@ -149,10 +149,10 @@ export default function PlotViewport(props: PlotViewportProps) {
     }
     const w = host.clientWidth || 600;
     // uPlot's title div sits above the plot and its height is NOT counted in the
-    // height we pass, so reserve room for it (matches the .u-title CSS height) to
-    // keep the x-axis inside the overflow-hidden host.
-    const titleH = args.title?.trim() ? titleBandPx(args.titleFont) : 0;
-    const h = Math.max(1, (host.clientHeight || 400) - titleH);
+    // height we pass, so it is taken off (as laid out: lib/titleRoom) to keep the
+    // x-axis inside the overflow-hidden host.
+    const room = () => Math.max(1, (host.clientHeight || 400) - titleRoom(host, args.title, args.titleFont));
+    const h = room();
     plotRef.current?.destroy();
     // Read the LATEST committed lims through the ref (see its declaration
     // above), never `args.xLim`/`yLim`/`y2Lim` directly: this is what lets
@@ -261,6 +261,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // The focused stage (the one recording view history) publishes the tick
     // increments it draws, offered to an export as a hint (lib/liveTickSteps.ts).
     if (args.onViewChange) opts.plugins = [...(opts.plugins ?? []), liveTicksPlugin()];
+    opts.hooks = { ...opts.hooks, setSize: [...(opts.hooks?.setSize ?? []), room] }; // the title laid out at the new width before the draw says where the frame is
     const plot = mountUPlot(opts, plotData, host);
     plotRef.current = noteLivePlot(plot);
     const unregister = syncKey ? registerSyncPlot(syncKey, plot) : null;
@@ -268,9 +269,9 @@ export default function PlotViewport(props: PlotViewportProps) {
 
     let lastWidth = w;
     let lastHeight = h;
-    const ro = observeResize(host, () => {
+    const ro = observeResize([host, host.querySelector(".u-title")], () => {
       const width = host.clientWidth || w;
-      const height = Math.max(1, (host.clientHeight || 400) - titleH);
+      const height = room();
       // Chromium can deliver duplicate observations while a parent flex/grid
       // layout settles. uPlot's setSize performs canvas allocation and a full
       // redraw, so an equality guard is much cheaper than asking it to prove

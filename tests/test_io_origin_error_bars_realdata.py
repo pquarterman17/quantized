@@ -110,3 +110,17 @@ def test_realdata_an_error_plot_naming_no_curve_is_not_a_loss() -> None:
     reasons = [n["reason"] for n in fig.get("curve_sheet_omitted") or []]
     assert reasons.count("error_bar_no_curve") == 3
     assert "error_bar_plots" not in fig["fidelity"]["omissions"]
+
+
+@pytest.mark.parametrize("stem", ["BD_SC", "BD_TC", "RSOS_SC", "RSOS_TC"])
+def test_bars_whose_direction_byte_has_bit_0x40_are_on_their_curve(stem: str) -> None:
+    """F-1673: Origin draws them (measured in its export); the importer said "left out"."""
+    path = next(_public().rglob(f"{stem}_all.opju"), None)
+    if path is None:
+        pytest.skip(f"{stem}_all.opju absent")
+    figs = _import(str(path.relative_to(_public())))["figures"]
+    pages = [f for f in figs if f["name"] in (f"{stem}_K", f"{stem}_S")]
+    assert len(pages) == 2
+    for f in pages:
+        assert [bool(c.get("yErr")) for c in f["curves"]] == [True]
+        assert not any(o["reason"] == "error_bar_plot" for o in f.get("curve_sheet_omitted") or [])

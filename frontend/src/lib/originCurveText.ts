@@ -40,8 +40,10 @@ function originLookFields(
   const hex = (c?: string) => (c && /^#[0-9a-fA-F]{6}$/.test(c) ? c : undefined);
   if (hex(curve.markerEdge)) look.markerEdge = curve.markerEdge;
   if (hex(curve.markerFillColor)) look.markerFillColor = curve.markerFillColor;
-  // Origin's own edge thickness (F-1800), points of its page like the symbol's size; a solid symbol states none (its edge is not seen).
-  if (typeof curve.markerEdgeWidth === "number" && curve.markerEdgeWidth > 0 && curve.markerEdgeWidth <= 20) look.markerEdgeWidth = curve.markerEdgeWidth;
+  // Origin's own edge thickness (F-1800), points of its page like the symbol's size. A solid symbol states none, or 0 when it is
+  // see-through: an opaque edge would outline the faint body (F-1612).
+  const w = curve.markerEdgeWidth;
+  if (typeof w === "number" && w <= 20 && (w > 0 || (w === 0 && look.markerAlpha !== undefined))) look.markerEdgeWidth = w;
   return look;
 }
 

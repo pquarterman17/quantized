@@ -19,17 +19,22 @@ import { curveErrorBindings } from "./originCurveErrorRoles";
 import { hostedReadMap, hostedYMap, onHostY } from "./originHostedLayers";
 import { yAxisColumns } from "./originMultiYLayers";
 import { originSheetName } from "./grouping";
+import { bindVectorEnds } from "./originOverlayVectors";
 import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type OverlayBound } from "./originOverlay";
 import { stampFillBetween } from "./originOverlayFill";
 import { framesCoincide } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
+import { mapsToHostX, onMainX } from "./originTopX";
+import { ownsYAxis } from "./originSharedAxes";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
 import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
 import { excludedOverlayRows, windowOverlay } from "./originOverlayWindow";
 import { hasRowNumbers, rowNumberView } from "./originRowNumbers";
+import { functionSheet } from "./originFunctionPlot";
+import { needsOwnColumns, plotsXColumn, withXAsColumn } from "./originXAsY";
 import type { AxisFormat, TopAxis } from "./axisFormat";
-import type { Dataset, DataStruct, OriginFigure, SeriesStyle } from "./types";
+import type { Dataset, DataStruct, OriginCurve, OriginFigure, SeriesStyle } from "./types";
 
 /** Construct regenerated overlay geometry without carrying row/column-dependent
  * state from the previous derivation. User organization and annotations are
@@ -144,7 +149,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
   // itself). Same "book:channel" resolution the main loop below repeats to
   // build each Bound entry; kept as a light separate pass for that reason.
   const curveNames: (string | undefined)[] = (figure.curves ?? []).map((c) => {
-    const ds = books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
+    const ds = functionSheet(c) ?? books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
     if (!ds) return undefined;
     const yCh = channelOf((ds.data.metadata ?? {}) as Record<string, unknown>, c.y);
     // Comment-first (curveDisplayName): Origin's %(n) auto text substitutes
@@ -159,14 +164,14 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
   // curveIdx tracks this curve's position among ALL of figure.curves (even
   // ones skipped below for an unresolved book/channel) — the SAME "\l(n)"
   // numbering Origin's legend uses across the whole layer, not per-book.
-  const bookOf = (c: { book: string }) =>
-    books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
+  const bookOf = (c: OriginCurve) =>
+    functionSheet(c) ?? books.find((d) => String((d.data.metadata ?? {}).origin_book ?? "") === c.book);
   // A recorded TEXT X (category positions 1..N, `textXLetter`) holds only when
   // EVERY curve of the layer sits on one with the SAME cells: across books, a
   // text-X curve beside a numeric-X one (or two books' differing text columns
   // under one letter) is not one axis, so its text curves are left out
   // (no channel -> dropped below), never drawn at positions on a guess.
-  const textKey = (c: { book: string; x?: string }): string | null => {
+  const textKey = (c: OriginCurve): string | null => {
     const d = bookOf(c);
     return d && c.x && textXLetter(figure, d) === c.x ? JSON.stringify(textColumnLabels(d.data, c.x)) : null;
   };
@@ -178,7 +183,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
     // A worksheet-filtered curve draws from a copy holding only the rows the
     // filter keeps; one it cannot evaluate is skipped, never drawn with all rows.
     if (c.xRows && c.rowFilter) return; // two views of one book do not compose: not drawn, never guessed
-    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book, c.xStart, c.xStep) : book;
+    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book, c.xStart, c.xStep) : book && plotsXColumn(book, c) ? withXAsColumn(book) : book;
     if (!ds) return;
     const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
     const yCh = channelOf(meta, c.y);
@@ -202,10 +207,11 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       xCh,
       ...(xText ? { xText } : {}),
       yCh,
-      label: `${bookKey(c.book, ds)}: ${label}`,
+      label: c.function ? label : `${bookKey(c.book, ds)}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
       style: withOriginPage(originCurveSeriesStyle(c, figure), figure), // Origin's page rides with the sizes (F-530)
-      designation: cd ? String(cd[c.y] ?? "Y") : "Y",
+      // a plotted X column is a curve here: still marked X, the export would pair the columns after it with it (F-1672)
+      designation: cd && cd[c.y] !== "X" ? String(cd[c.y] ?? "Y") : "Y",
       legendLabel: figure.legend_unlisted?.includes(curveIdx)
         ? "" // no row in Origin's legend; the curve stays plotted (F-501)
         : (curveIdx < legend.length && legend[curveIdx]
@@ -271,6 +277,7 @@ export function buildOverlayDataset(
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
   stampFillBetween(figure, main.bound, main.cols); // a band between plots, whichever books they come from (F-1380)
+  const ends = bindVectorEnds(figure, main.bound, main.cols); // the arrows' end columns (F-1676)
   const hostedParts = hosted.map((h) => ({ fig: h, map: hostedYMap(figure, h), bound: boundCurves(h, overlayBooks(h, datasets)).bound }));
   const hostedBound = hostedParts.flatMap((p) => onHostY(p.bound, p.map, p.fig.show_legend !== false));
   const extraBound = yExtra.map((e) => boundCurves(e, overlayBooks(e, datasets)).bound); // listed in the one legend like the right layer's (Origin's TEP pictures list every curve)
@@ -278,15 +285,20 @@ export function buildOverlayDataset(
     ? boundCurves(y2Figure, overlayBooks(y2Figure, datasets))
     : { bound: [] as OverlayBound[], errorCols: {} as Record<number, number>, roles: [] as ErrorBinding[], cols: new Map<number, number>() };
   if (y2Figure) stampFillBetween(y2Figure, rightRaw.bound, rightRaw.cols, main.bound.length);
-  const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
+  const right = topX ? { ...rightRaw, ...onMainX(rightRaw.bound, rightRaw.roles, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
   const allBound = [...main.bound, ...right.bound, ...extraBound.flat(), ...hostedBound];
   // F-550: a curve with masked cells draws only through this overlay, whose copy of its Y cells is blank there.
   const masked = masks && hasMaskedCells(allBound);
-  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked || hostedBound.length > 0 || extraBound.length > 0;
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || needsOwnColumns(datasets, figure, y2Figure) || masked || hostedBound.length > 0 || extraBound.length > 0;
   const assembled = assembleOverlay(allBound, figure.name || "", own);
   if (!assembled) return assembled;
+  const titled = figure.x_title_curve === undefined ? undefined : main.bound[main.cols.get(figure.x_title_curve) ?? -1];
+  if (titled) {
+    const { x_column_long, x_column_unit } = assembleOverlay([titled], "", true)?.metadata ?? {};
+    assembled.metadata = { ...assembled.metadata, x_column_long, x_column_unit };
+  }
   const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };
   if (Object.keys(hidden).length) stacked.metadata = { ...stacked.metadata, origin_masked_hidden: hidden };
   const out = window ? windowOverlay(stacked, allBound, window) : stacked;
@@ -299,9 +311,10 @@ export function buildOverlayDataset(
   const extra: Record<string, unknown> = {};
   const excluded = excludedOverlayRows(allBound);
   if (excluded.length) extra.origin_overlay_excluded = excluded;
-  if (right.bound.length && !topX) extra.origin_overlay_y2 = right.bound.map((_, i) => n + i);
+  if (right.bound.length && (!topX || topX.ownY)) extra.origin_overlay_y2 = right.bound.map((_, i) => n + i);
   if (Object.keys(errorCols).length) extra.origin_overlay_errors = errorCols;
   if (roles.length) extra.origin_overlay_error_roles = roles;
+  if (ends.length) extra.origin_overlay_ends = ends;
   if (extraBound.length) extra.origin_overlay_yn = yAxisColumns(n + right.bound.length, extraBound);
   if (hostedBound.length) extra.origin_overlay_hosted = hostedReadMap(n + right.bound.length + extraBound.flat().length, hostedParts);
   return Object.keys(extra).length ? { ...out, metadata: { ...out.metadata, ...extra } } : out;
@@ -327,17 +340,24 @@ export function overlayDoubleYPair<T extends { figure: OriginFigure }>(family: T
   const [a, b] = [lower.figure, upper.figure];
   if (!(a.curves ?? []).length || !(b.curves ?? []).length) return null;
   if (!sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
-  if (sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log)) return null;
-  // Frames must be DECODED and coincide: two stacked panels with undecoded
-  // frames keep the spatial multi-panel apply (fail closed toward it).
-  if (!a.frame || !b.frame || !framesCoincide(a.frame, b.frame)) return null;
-  return [lower, upper];
+  // the same Y range is one scale, unless the upper layer draws an axis of its own on the right (F-1661: glass Graph5)
+  if (sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log) && !ownsYAxis(a, b)) return null;
+  return onOneFrame(a, b) ? [lower, upper] : null;
+}
+
+/** Two layers on one frame. Frames must be DECODED and coincide: two stacked panels with undecoded frames keep the spatial
+ *  multi-panel apply (fail closed toward it). An upper layer whose axes the file puts on the top and the right only stands on
+ *  the lower one's frame whether or not the frames decoded: a panel of its own has a bottom or a left axis (F-1662). */
+function onOneFrame(a: OriginFigure, b: OriginFigure): boolean {
+  if (a.frame && b.frame) return framesCoincide(a.frame, b.frame);
+  return !a.frame && !b.frame && !!b.axis_sides?.length && b.axis_sides.every((s) => s === "top" || s === "right");
 }
 
 /** An overlay's Origin error-bar columns (`origin_overlay_errors` and
  *  `origin_overlay_error_roles`, stamped by `buildOverlayDataset`): curve
  *  column -> symmetric error column, the asymmetric / X bindings, and the
- *  error columns themselves (whiskers, never their own series). */
+ *  error columns themselves (whiskers, never their own series), with the end
+ *  columns of vector curves (`origin_overlay_ends`), hidden the same way. */
 export function overlayErrorState(data: DataStruct | null | undefined): {
   errKeys: Record<number, number>; roles: ErrorBinding[]; errorColumns: number[];
 } {
@@ -350,7 +370,8 @@ export function overlayErrorState(data: DataStruct | null | undefined): {
     }
   }
   const roles = sanitizeBindings(meta["origin_overlay_error_roles"], data?.labels.length ?? 0) ?? [];
-  const cols = new Set([...Object.values(errKeys), ...roles.map((e) => e.channel)]);
+  const ends = meta["origin_overlay_ends"];
+  const cols = new Set([...Object.values(errKeys), ...roles.map((e) => e.channel), ...(Array.isArray(ends) ? (ends as number[]) : [])]);
   return { errKeys, roles, errorColumns: [...cols].sort((a, b) => a - b) };
 }
 
@@ -360,33 +381,39 @@ export function overlayErrorState(data: DataStruct | null | undefined): {
 export interface TopXMap {
   scale: number;
   shift: number;
+  /** The layer has its own Y scale too: its curves go on the right axis (F-1662). */
+  ownY?: true;
 }
 
 /** [host, top] when `family` (one graph window's layers) is a top-X window:
- *  the mirror of `overlayDoubleYPair` -- exactly two layers, both with
- *  curves, whose decoded frames coincide, with the SAME Y range and Y scale
- *  but a DIFFERENT X range (SerialCore Bqqbar Graph2: mu on the bottom, 1/mu
- *  on top). Both X axes must be linear with a non-zero span, so the upper
+ *  the mirror of `overlayDoubleYPair` -- exactly two layers on one frame, both
+ *  with curves, with a DIFFERENT X range (SerialCore Bqqbar Graph2: mu on the
+ *  bottom, 1/mu on top); `topHasOwnY` says whether the Y scales differ too. Both X axes must be linear with a non-zero span, so the upper
  *  layer's X maps onto the host's by one exact linear map (`topXMap`); a log
- *  X would need a different map, so it fails closed to the panel apply. */
+ *  X would need a different map, so it fails closed to the panel apply, as does
+ *  a layer that holds what cannot be mapped (`mapsToHostX`). */
 export function overlayTopXPair<T extends { figure: OriginFigure }>(family: T[]): [T, T] | null {
   if (family.length !== 2) return null;
   const [lower, upper] = [...family].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
   const [a, b] = [lower.figure, upper.figure];
   if (!(a.curves ?? []).length || !(b.curves ?? []).length) return null;
-  if (a.x_log || b.x_log || a.y_log !== b.y_log) return null;
+  if (a.x_log || b.x_log) return null;
   if (!(a.x_to !== a.x_from && b.x_to !== b.x_from)) return null;
-  if (!sameAxisRange(a.y_from, a.y_to, a.y_log, b.y_from, b.y_to, b.y_log)) return null;
   if (sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
-  if (!a.frame || !b.frame || !framesCoincide(a.frame, b.frame)) return null;
-  return [lower, upper];
+  return onOneFrame(a, b) && mapsToHostX(a, b) ? [lower, upper] : null;
+}
+
+/** Does the upper layer of a top-X window (`overlayTopXPair`) read its own Y scale as well: another range, or an axis on the right?
+ *  Its curves then go on the right axis AND the top one (Battery Graph4: an EIS curve of 0.025 to 0.25 over one of 0.02 to 0.12). */
+export function topHasOwnY(host: OriginFigure, top: OriginFigure): boolean {
+  return ownsYAxis(host, top) || !sameAxisRange(host.y_from, host.y_to, host.y_log, top.y_from, top.y_to, top.y_log);
 }
 
 /** The linear map from `top`'s X onto `host`'s X: both axes span the same
  *  frame width, so their ranges' ends line up. */
 export function topXMap(host: OriginFigure, top: OriginFigure): TopXMap {
   const scale = (host.x_to - host.x_from) / (top.x_to - top.x_from);
-  return { scale, shift: host.x_from - scale * top.x_from };
+  return { scale, shift: host.x_from - scale * top.x_from, ...(topHasOwnY(host, top) ? { ownY: true as const } : {}) };
 }
 
 /** The top axis that labels the host's X in `top`'s own units: the inverse
@@ -403,22 +430,4 @@ export function topAxisPatch(fmt: AxisFormat, top?: TopAxis): { xFmt?: AxisForma
   if (!top && !fmt.top) return {};
   const { top: _old, ...rest } = fmt;
   return { xFmt: top ? { ...rest, top } : rest };
-}
-
-/** `bound` re-pointed at copies of their datasets whose X column is mapped by
- *  `m` (onto the host's X); one copy per (dataset, X column), so curves that
- *  shared an X block still share one. Y values are untouched. */
-function onMainX(bound: OverlayBound[], m: TopXMap): OverlayBound[] {
-  const copies = new Map<string, Dataset>();
-  return bound.map((b) => {
-    const key = `${b.ds.id}#${b.xCh}`;
-    let ds = copies.get(key);
-    if (!ds) {
-      const d = b.ds.data;
-      const xs = b.xCh === -2 ? d.time : d.values.map((row) => row?.[b.xCh] ?? NaN);
-      ds = { ...b.ds, id: `${b.ds.id}#topx${b.xCh}`, data: { ...d, time: Array.from(xs, (x) => m.scale * x + m.shift) } };
-      copies.set(key, ds);
-    }
-    return { ...b, ds, xCh: -2 };
-  });
 }

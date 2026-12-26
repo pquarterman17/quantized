@@ -43,12 +43,13 @@ def _stamped(book: dict[str, Any], index: int, rows: int) -> dict[str, Any]:
     return {"time": time, "values": values, **keep}
 
 
-def _dump(path: Path) -> dict[str, Any] | None:
-    """The project's import, when a page of it has more than one layer."""
+def _dump(path: Path, several_graphs: bool) -> dict[str, Any] | None:
+    """The project's import, when a page of it has more than one layer (``several_graphs``: when it
+    holds more than one graph)."""
     payload = origin_import_payload(path, full_books=True)
     figures = payload.get("figures") or []
-    names = [f.get("name") for f in figures]
-    if len(set(names)) == len(names):
+    graphs = len({f.get("name") for f in figures})
+    if graphs < 2 if several_graphs else graphs == len(figures):
         return None
     ends = [int(f["row_range"]["to"]) + 2 for f in figures if f.get("row_range")]
     rows = min(max([_ROWS, *ends]), 900)
@@ -56,13 +57,13 @@ def _dump(path: Path) -> dict[str, Any] | None:
     return {"figures": figures, "books": [_stamped(b, i, rows) for i, b in enumerate(books)]}
 
 
-def write_dumps(target: Path) -> int:
+def write_dumps(target: Path, *, several_graphs: bool = False, every: int = 1) -> int:
     count = 0
     for i, path in enumerate(sorted(Path(origin_corpus_dir()).rglob("*.op*"))):
-        if path.suffix.lower() not in (".opj", ".opju"):
+        if path.suffix.lower() not in (".opj", ".opju") or i % every:
             continue
         try:
-            dump = _dump(path)
+            dump = _dump(path, several_graphs)
         except OriginProjectError:  # a corpus file the reader refuses has no page to open
             continue
         if dump:

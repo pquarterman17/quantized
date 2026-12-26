@@ -170,13 +170,16 @@ describe("a page of panels: reference lines", () => {
     expect(res?.panels[1]).not.toHaveProperty("refLines");
   });
 
-  it("applying the page clears an earlier page's own lines from the single plot and keeps the user's", () => {
+  it("applying the page clears the lines of the page before it; over the same page the user's own line stays (F-1613)", () => {
     useApp.setState({ originFigures: [entry("lined", figure({ ref_lines: [X_LINE] })), { ...a(), figure: { ...a().figure, name: "Page", layer: 1 } }, { ...b(), figure: { ...b().figure, name: "Page", layer: 2 } }] });
     useApp.getState().applyOriginFigure("lined");
     expect(pages()).toHaveLength(1);
     useApp.setState({ refLines: [...useApp.getState().refLines, own] });
     useApp.getState().applyOriginFigure("a");
     expect(useApp.getState().composition?.kind).toBe("spatial");
+    expect(useApp.getState().refLines).toEqual([]); // another page starts from its own objects, as on a single plot
+    useApp.setState({ refLines: [own] });
+    useApp.getState().applyOriginFigure("a");
     expect(useApp.getState().refLines).toEqual([own]);
   });
 

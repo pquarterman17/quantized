@@ -4,12 +4,16 @@
 import type { StoreGet } from "./exportActive";
 import { isDataFile } from "./openWorkspaceCommand";
 
-export function openPicked(s: StoreGet, files: File[], openProject: (file: File) => void): void {
+export function openPicked(s: StoreGet, files: File[], openProject: (file: File, then?: () => void) => void): void {
   const project = files.find((f) => !isDataFile(f.name));
   if (!project) {
     if (files.length) void s().importFiles(files);
     return;
   }
-  if (files.length > 1) s().setStatus(`Opening ${project.name} only: import the other files afterwards`, "warn");
-  openProject(project);
+  if (files.length === 1) return openProject(project);
+  // Said once the project has replaced this one (a declined question opens nothing), so it is the line left.
+  const before = s().docEpoch;
+  openProject(project, () => {
+    if (s().docEpoch !== before) s().setStatus(`Opening ${project.name} only: import the other files afterwards`, "warn");
+  });
 }

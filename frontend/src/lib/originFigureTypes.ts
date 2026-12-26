@@ -23,6 +23,8 @@ export interface OriginCurve {
   book: string;
   x: string;
   y: string;
+  /** A plot drawn from a formula, not from a worksheet (F-1667): its points, `book` and `x` empty, `y` Origin's name for it. */
+  function?: { formula: string; x: number[]; y: (number | null)[] };
   /** Plot style decoded from the curve's style record: "line" (Origin
    *  plot:=200), "scatter" (plot:=201), or "line_symbol" (plot:=202).
    *  Absent when the importer cannot recover it from the record — the default
@@ -316,13 +318,21 @@ export interface OriginFigure {
   /** True when the layer lies wholly outside its page (`figure_geometry.layer_off_page`, F-370):
    *  Origin shows and prints nothing of it, so it is no panel of the page. */
   off_page?: boolean;
+  /** The page's other layers whose axis record could not be read (`opju_unread_layers.py`, F-1669): named, not drawn. */
+  layers_not_read?: number[];
+  /** The layer holds a heatmap or contour whose data could not be bound (`opju_map_plots.py`): its curves draw without it. */
+  map_plot_not_decoded?: boolean;
+  /** App-side: the numbers of the layers read as this one (`lib/originSharedAxes`). */
+  layers_joined?: number[];
+  /** App-side: the curve whose X names the automatic X title, where layers read as one do not all show a title. */
+  x_title_curve?: number;
   /** The graph page's (width, height) in the SAME page units as `frame`
    *  (`figure_geometry.opj_page_size`, `opju_page_record`). null/absent = not
    *  decoded/implausible — never guessed. Shared by every layer of one page. */
   page?: { width: number; height: number; resx?: number; resy?: number } | null;
-  /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471).
+  /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471) and title (`plot_title`; F-1614).
    *  A key is there only when its object states a size. Origin's unit: `text_pt` over the page's `resx` is the text's true size. */
-  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number; tick_y?: number; tick_y2?: number };
+  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; plot_title?: number; tick?: number; tick_y?: number; tick_y2?: number };
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */

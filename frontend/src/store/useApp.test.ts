@@ -3481,7 +3481,7 @@ describe("useApp applyOriginFigure — spatial multi-panel (decode-plan #36, ite
     expect(s.stackMode).toBe(true);
     expect(spatialPanelsOf(s.composition)).toHaveLength(1); // host+partner merged; the 3rd never becomes its own panel
     const msgs = useToasts.getState().toasts.map((t) => t.msg);
-    expect(msgs.some((m) => m.includes("1 overlay layer(s) exceed the 2-axis native renderer"))).toBe(true);
+    expect(msgs.some((m) => m.includes("layer 4 (Book1 column") && m.includes("is not drawn"))).toBe(true);
   });
 
   // F-1223: the same three layers without that curve are the TEP class: ONE overlay, layer 2 on Y2, layer 3 on Y3.

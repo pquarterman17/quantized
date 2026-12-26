@@ -3,7 +3,7 @@
 // more than one series. All of it takes `PlotView.titleFont` / `legendFont` (#1276). LAZY: `MultiPanelStage` loads it
 // the first time one of them has something to say. Screen = export is pinned by `tests/fixtures/wire/panel_text.json`.
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 
@@ -15,6 +15,7 @@ import { useActiveDataset, useApp } from "../../store/useApp";
 import { titleLookCss } from "../../lib/titleLookCss";
 import BackgroundLegend from "../windows/BackgroundLegend";
 import { TITLE_TOP } from "./FacetRefusalNote";
+import { useTitleBand } from "./useTitleBand";
 
 interface Group { series: PlotSeriesSpec[]; channels: number[] }
 
@@ -35,17 +36,23 @@ function anchored(cell: HTMLElement): HTMLElement {
   return cell;
 }
 
-export default function PanelFigureText({ hostRef, composition, isDarkBg, inkColor }: {
+const stageOf = (title: HTMLElement) => title.parentElement;
+
+export default function PanelFigureText({ hostRef, composition, isDarkBg, inkColor, onBand }: {
   hostRef: RefObject<HTMLDivElement | null>;
   composition: Composition | null;
   isDarkBg: boolean;
   inkColor?: string;
+  /** The height the title takes as laid out: the panels start under it. */
+  onBand?: (px: number) => void;
 }) {
   const view = useApp(useShallow((s) => snapshotView(s)));
   const defaultTrace = useApp((s) => s.defaultTrace);
   const active = useActiveDataset();
   const brk = breakPanelsOf(composition);
   const facet = facetPanelsOf(composition);
+  const [titleRef, band] = useTitleBand(view.plotTitle, view.titleFont, stageOf);
+  useLayoutEffect(() => onBand?.(band), [onBand, band]);
   const [cells, setCells] = useState<HTMLElement[]>([]);
   useEffect(() => {
     const host = hostRef.current;
@@ -71,7 +78,7 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
   return (
     <>
       {(brk || facet) && view.plotTitle.trim() ? (
-        <div className="u-title" style={{ position: "absolute", top: TITLE_TOP, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont), ...titleLookCss(view.titleFont) }}>
+        <div ref={titleRef} className="u-title" style={{ position: "absolute", top: TITLE_TOP, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont), ...titleLookCss(view.titleFont) }}>
           {view.plotTitle}
         </div>
       ) : null}

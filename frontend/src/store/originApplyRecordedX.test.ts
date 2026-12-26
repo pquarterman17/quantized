@@ -125,6 +125,21 @@ describe("applyOriginFigure: the recorded X wins (A2)", () => {
     expect(s.y2Keys).toEqual([0]);
   });
 
+  it("a pair whose layers record different X columns draws each curve on its own X (F-1662)", () => {
+    const layer = (n: number, x: string, y: string, to: number) => {
+      const e = entry(`P-${n}`, [{ book: "Book1", x, y, xRecorded: true }]);
+      return { ...e, figure: { ...e.figure, name: "P", layer: n, y_from: 0, y_to: to } };
+    };
+    useApp.setState({ originFigures: [layer(1, "D", "I", 60), layer(2, "G", "B", 10)] });
+    useApp.getState().applyOriginFigure("P-1");
+    const s = useApp.getState();
+    expect([s.yKeys, s.y2Keys]).toEqual([[0, 1], [1]]);
+    const col = (n: string) => (book.metadata!.origin_column_names as string[]).indexOf(n);
+    const sheet = (x: string, y: string) => book.values.map((r) => [r[col(x)], r[col(y)]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+    expect(drawn(0)).toEqual(sheet("D", "I"));
+    expect(drawn(1)).toEqual(sheet("G", "B")); // was drawn against D
+  });
+
   it("a recorded X that did not import leaves that curve out, with a diagnosis", () => {
     useApp.getState().applyOriginFigure("lost");
     const msgs = useToasts.getState().toasts.map((t) => t.msg).join("\n");
