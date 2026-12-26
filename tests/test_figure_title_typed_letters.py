@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import create_app
+from quantized.calc.figure_title_typed import fewer_lines
 
 DATA = {
     "time": list(range(10, 210, 10)),
@@ -124,3 +125,55 @@ def test_a_letter_stays_clear_after_a_later_title_moved_the_frames(
     title = "Annealing\nAfter nb measured sample resistance of at sample annealing the 300 k"
     for _text, box, letter, _size in _page(monkeypatch, title, 18, (1, 2), (7, 3), "ne"):
         assert not box.overlaps(letter)
+
+
+def test_axis_titles_of_a_page_are_fitted_after_its_tall_titles(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A long right-hand axis title beside a tall plot title stays on the page: it is fitted to
+    the frame that title leaves, not to the one it found."""
+    figure = {
+        "dataset": DATA,
+        "text_fonts": {"title": {"size": 14}},
+        "y2_keys": [1],
+        "y2_label": "A rather long secondary axis title of the voltage (V)",
+    }
+    title = "After the\nResistance 300 upwards mgo of\nwhile cooled while the annealing\n"
+    title += "Field mgo nb\nThe nb film cooled on field\nmeasured resistance k k"
+    tops: list[float] = []
+    save = mpl_figure.Figure.savefig
+
+    def keep(self: Any, *a: Any, **k: Any) -> None:
+        save(self, *a, **k)
+        r = self.canvas.get_renderer()
+        tops[:] = [
+            float(ax.yaxis.label.get_window_extent(r).y1 / self.bbox.height)
+            for ax in self.axes
+            if ax.yaxis.label.get_text().replace("\n", " ") == figure["y2_label"]
+        ]
+
+    panels = [
+        {"figure": figure, "row": r, "col": 0, "title": t} for r, t in enumerate((title, "Second"))
+    ]
+    body = {"rows": 2, "cols": 1, "width_in": 3.5, "height_in": 5, "label_pos": "nw"}
+    with monkeypatch.context() as patch:
+        patch.setattr(mpl_figure.Figure, "savefig", keep)
+        reply = TestClient(create_app()).post(
+            "/api/export/figure-page", json={"fmt": "png", "dpi": 100, **body, "panels": panels}
+        )
+    assert reply.status_code == 200
+    assert tops and max(tops) < 0.995
+
+
+def test_a_title_that_touches_at_every_size_loses_its_last_lines() -> None:
+    fig = mpl_figure.Figure()
+    lab = fig.add_subplot().set_title("one\ntwo\nthree\nfour", fontsize=12)
+    seen: list[tuple[str, float]] = []
+
+    def clean(text: str, size: float) -> bool:
+        seen.append((text, size))
+        return text.count("\n") < 2
+
+    fewer_lines(fig, lab, clean)
+    assert seen[0] == ("one\ntwo\nthree\nfour", 6.0)
+    assert seen[-1] == ("one\ntwo…", 6.0)
