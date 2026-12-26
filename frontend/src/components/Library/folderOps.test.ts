@@ -213,6 +213,35 @@ describe("runTemplateOnFolder", () => {
     expect(msg).toContain("X left blank for 1: d2.dat: no Temperature");
   });
 
+  // Audit 2026-12-26 D1 (the folder twin): the first member's fit is held on the server, the project is
+  // replaced by the store action File ▸ Open uses, then the fit is released.
+  it("another project opened while it runs: nothing is written there, and the user is told once", async () => {
+    await import("../../store/moreActionsReady"); // loadWorkspace's body
+    vi.mocked(askParams).mockResolvedValue({ template: "T" });
+    vi.mocked(reportEmit).mockResolvedValue({ report: { title: "t", sections: [] } });
+    let entered!: () => void;
+    let release!: (v: { params: number[]; R2: number }) => void;
+    const parked = new Promise<void>((r) => { entered = r; });
+    vi.mocked(fitModel).mockImplementationOnce(() => (entered(), new Promise((r) => { release = r; })));
+    useToasts.setState({ toasts: [] });
+    const running = runTemplateOnFolder(fld("grp"));
+    await parked;
+    useApp.getState().loadWorkspace({ datasets: [{ id: "other", name: "other", data: raw }] });
+    const opened = useApp.getState();
+    release({ params: [1, 2], R2: 0.9 });
+    await expect(running).resolves.toBeUndefined();
+    const now = useApp.getState();
+    expect(now.datasets).toBe(opened.datasets);
+    expect(now.reports).toBe(opened.reports);
+    expect(now.history).toBe(opened.history);
+    expect(now.pipelineRunning).toBe(false);
+    expect(fitModel).toHaveBeenCalledTimes(1); // the second member never runs
+    const said = useToasts.getState().toasts.filter((t) => t.msg.includes("another project was opened"));
+    expect(said).toHaveLength(1);
+    expect(said[0].msg).toMatch(/2 of 2 datasets were not processed/);
+    expect(useToasts.getState().toasts.some((t) => t.msg.includes("folder run done"))).toBe(false);
+  });
+
   it("a cancelled picker runs nothing", async () => {
     vi.mocked(askParams).mockResolvedValue(null);
     await runTemplateOnFolder(fld("grp"));

@@ -36,6 +36,7 @@ import { deriveExpectations } from "../../../lib/recipeExpect";
 import { canonicalJson } from "../../../lib/canonicalJson";
 import { definitionKey } from "../../../lib/templatesProject";
 import { recordUse } from "../../../lib/recipeIndex";
+import { projectGuard } from "../../../store/projectGuard";
 import { toast } from "../../../store/toasts";
 import { runCancellable } from "../../../store/pendingOpActions";
 import { removeDatasetsPatch, scrubDatasetsFromHistory } from "../../../store/removeDatasets";
@@ -207,8 +208,13 @@ export function useTemplates(): TemplatesState {
        *  append a column to its target in place). A rolled-back one is gone from the store by summary time. */
       const importedInputs = new Map<string, Dataset>();
       const imported = () => [...importedInputs].filter(([id]) => useApp.getState().datasets.some((d) => d.id === id)).map(([, d]) => d);
+      // Audit D1: the batch belongs to the project it started in. Its signal also aborts the moment another
+      // project is opened, so the upload, the steps and the report all stop at their next check; from then on
+      // the batch writes nothing (no file, no summary sheet, no rollback by id) and says so once.
+      const guard = projectGuard();
       try {
-        const completed = await runCancellable(`Running “${t.name}” on ${files.length} files…`, async (signal) => {
+        const completed = await runCancellable(`Running “${t.name}” on ${files.length} files…`, async (cancel) => {
+          const signal = guard.signal(cancel);
           for (let i = 0; i < files.length; i++) {
             signal.throwIfAborted();
             const file = files[i];
@@ -223,12 +229,14 @@ export function useTemplates(): TemplatesState {
               if (input) importedInputs.set(importedId, input);
               // Shared core: steps + output extraction + the per-file #36 report.
               const row = await runTemplateOnDataset(t, importedId, file.name, signal, { matchBy });
+              signal.throwIfAborted(); // a row that came back as the project was replaced is not this project's
               rows.push(row);
               if (row.failed) failures.push(file.name);
               // This file is complete. A later Cancel keeps completed files;
               // only an in-flight file and its partial derived outputs roll back.
               importedId = null;
             } catch (e) {
+              if (guard.moved()) return; // nothing of this batch is in the project now open: nothing to take back
               if (signal.aborted) {
                 const partial = e instanceof PipelineCancelledError ? e.created : [];
                 const own = [...(importedId ? [importedId] : []), ...partial];
@@ -257,7 +265,14 @@ export function useTemplates(): TemplatesState {
             ...notesOf(rows),
           });
         });
-        if (completed) {
+        if (guard.moved()) {
+          const left = files.length - rows.length;
+          guard.tell(
+            `“${t.name}” stopped: another project was opened while it ran. `
+              + `${left} of ${files.length} file${files.length === 1 ? "" : "s"} ${left === 1 ? "was" : "were"} not processed and no summary sheet was made; `
+              + "nothing was added to the project now open.",
+          );
+        } else if (completed) {
           const blank = templateSummaryX(rows, xChoice).missing;
           const how = [...new Set(rows.flatMap((r) => (r.matching && r.matching !== "name" ? [r.matching] : [])))];
           toast(
@@ -288,6 +303,7 @@ export function useTemplates(): TemplatesState {
           );
         }
       } finally {
+        guard.release();
         setReport(batchReportLines(rows));
         setPipelineRunning(false);
         setBatch(null);

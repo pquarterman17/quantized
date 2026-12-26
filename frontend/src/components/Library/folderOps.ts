@@ -22,6 +22,7 @@ import { toast } from "../../store/toasts";
 import { asOneEditStep } from "../../store/undoStep";
 import { nextDatasetId, useApp } from "../../store/useApp";
 import { askParams, type ParamField } from "../overlays/ParamDialog";
+import { projectGuard } from "../../store/projectGuard";
 import { runTemplateOnDataset } from "../workshops/pipeline/runTemplate";
 
 /** The folder's whole-subtree datasets, in Library render order. */
@@ -185,14 +186,21 @@ export async function runTemplateOnFolder(folder: FolderNode): Promise<void> {
   /** Each member as the template found it (C9): a step may append a column to its target in
    *  place, so the store's copy after the run is no longer the input. */
   const inputs = new Map<string, Dataset | undefined>();
+  // Audit D1: the run belongs to the project it started in (store/projectGuard.ts). Another project opened
+  // meanwhile stops it: no later dataset, no summary sheet, nothing written there, and one notice.
+  const guard = projectGuard();
+  const signal = guard.signal();
   try {
     for (const d of members) {
       try {
         inputs.set(d.id, await useApp.getState().resolveDataset(d.id).catch(() => undefined));
-        const row = await runTemplateOnDataset(t, d.id, d.name);
+        if (guard.moved()) break;
+        const row = await runTemplateOnDataset(t, d.id, d.name, signal);
+        if (guard.moved()) break;
         rows.push(row);
         if (row.failed) failures++;
       } catch (e) {
+        if (guard.moved()) break;
         // One bad dataset yields a flagged row, never a dead run (#3 parity).
         rows.push({
           file: d.name,
@@ -202,6 +210,14 @@ export async function runTemplateOnFolder(folder: FolderNode): Promise<void> {
         });
         failures++;
       }
+    }
+    if (guard.moved()) {
+      const left = members.length - rows.length;
+      return guard.tell(
+        `“${t.name}” on “${folder.name}” stopped: another project was opened while it ran. `
+          + `${left} of ${members.length} dataset${members.length === 1 ? "" : "s"} ${left === 1 ? "was" : "were"} not processed and no summary sheet was made; `
+          + "nothing was added to the project now open.",
+      );
     }
     const data = summaryDataset(t.name, t.outputs.length ? t.outputs : ["R2"], rows, xChoice, members.map((m) => inputs.get(m.id)));
     useApp.getState().addDataset({ id: nextDatasetId(), name: `${t.name} — ${folder.name} (${rows.length})`, data });
@@ -214,6 +230,7 @@ export async function runTemplateOnFolder(folder: FolderNode): Promise<void> {
       failures || blank.length ? "danger" : undefined,
     );
   } finally {
+    guard.release();
     useApp.getState().setPipelineRunning(false);
   }
 }

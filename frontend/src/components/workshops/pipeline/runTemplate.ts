@@ -128,6 +128,7 @@ export async function runTemplateOnDataset(
   } catch (e) {
     return refusedRow(t, displayName, listed, `couldn't load full data — ${e instanceof Error ? e.message : "error"}`);
   }
+  signal?.throwIfAborted(); // cancelled, or another project opened (store/projectGuard.ts), while the data loaded
   if (target?.pending) return refusedRow(t, displayName, listed, "its full data could not be loaded");
   const bind = target ? bindForBatch(t, target, new Set(useApp.getState().datasets.map((d) => d.id)), opts.matchBy ?? "name") : null;
   if (bind?.refusal) return refusedRow(t, displayName, target, bind.refusal, bind);
