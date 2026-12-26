@@ -36,6 +36,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Tick labels typed by hand in Origin (for example 0.5 to 2.5 written over the values 0.002 to 0.01) now show on imported graphs, on screen and in exports. Where quantized cannot draw them as Origin does, the import's list of what is missing names the axis (.opju projects). (#@@PR@@)
+- An exported figure with ticks you typed on a log axis no longer adds numbers on the small ticks between them; it now matches the screen. (#@@PR@@)
 - Some imported Origin graphs wrote their axis numbers as percent (such as 100 % and 8000 %) where Origin shows plain numbers (1.0 and 80). An axis is now written in percent only when the file says so, and the right axis no longer copies the left axis' percent. Check any figure you exported from such a graph (#@@PR@@).
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
