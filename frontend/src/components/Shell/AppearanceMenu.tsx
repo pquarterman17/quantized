@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { lazyRegion, useRegionLoaded } from "../../lib/lazyRegion";
 import { toast } from "../../store/toasts";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { GEAR } from "../../lib/glyphPaths";
 
 const Panel = lazyRegion(() => import("./AppearancePanel"), "Appearance");

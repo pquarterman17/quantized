@@ -16,7 +16,7 @@ import { askParams } from "../../overlays/ParamDialog";
 import { IconButton } from "../../primitives/IconButton";
 import { Button, StatusDot } from "../../primitives";
 import Card from "../../primitives/Card";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { COPY, PENCIL, TRASH } from "../../../lib/glyphPathsPanels";
 
 export interface PlotSpecBarProps {

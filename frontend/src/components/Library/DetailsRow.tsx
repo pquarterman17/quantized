@@ -28,7 +28,7 @@ import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
 import { isDeleteKey } from "../../lib/deleteKey";
 import type { PageInfo } from "../../lib/libraryPagesViews";
 import { togglePage } from "./usePageRows";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT, LOCATE } from "../../lib/glyphPaths";
 
 /** A genuine text-editing control, whose Delete/Backspace/Enter/arrows are

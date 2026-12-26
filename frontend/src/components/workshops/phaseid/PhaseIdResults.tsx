@@ -9,7 +9,7 @@ import { overlayGroups, stickLabel, togglePhaseSticks } from "../../../store/pha
 import { useApp } from "../../../store/useApp";
 import { Badge, Button } from "../../primitives";
 import type { PhaseIdAnswer } from "./usePhaseIdentify";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const TONE: Readonly<Record<PhaseConfidence, "ok" | "warn" | "neutral">> = {

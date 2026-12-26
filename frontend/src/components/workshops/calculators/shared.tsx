@@ -14,7 +14,7 @@ import { toast } from "../../../store/toasts";
 import { IconButton } from "../../primitives/IconButton";
 import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { COPY } from "../../../lib/glyphPathsPanels";
 
 /** A successful result carries separate display and clipboard strings so

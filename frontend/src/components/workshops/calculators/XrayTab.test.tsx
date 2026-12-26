@@ -122,7 +122,7 @@ describe("XrayTab", () => {
       vi.mocked(xrayCalc).mockResolvedValue({ result: 1.540598, unit: "Å", description: "λ from E" });
       openXrayTab();
 
-      fireEvent.click(screen.getByText("→ λ"));
+      fireEvent.click(screen.getByRole("button", { name: "λ" }));
       await vi.waitFor(() => {
         // The wavelength INPUT carries the full backend precision, not the
         // display text — display sig-figs never alter a chained calculation.
@@ -177,7 +177,7 @@ describe("XrayTab", () => {
     vi.mocked(xrayCalc).mockResolvedValue({ result: 1.540598, unit: "Å", description: "λ from E" });
     openXrayTab();
 
-    fireEvent.click(screen.getByText("→ λ"));
+    fireEvent.click(screen.getByRole("button", { name: "λ" }));
 
     await vi.waitFor(() => {
       expect(xrayCalc).toHaveBeenCalledWith("wavelength_from_energy", 0, 8.0478);
@@ -189,7 +189,7 @@ describe("XrayTab", () => {
     vi.mocked(xrayCalc).mockImplementation(() => new Promise((res) => (resolveCalc = res)));
     openXrayTab();
 
-    fireEvent.click(screen.getByText("→ λ")); // pending for energy 8.0478...
+    fireEvent.click(screen.getByRole("button", { name: "λ" })); // pending for energy 8.0478...
     fireEvent.change(screen.getByDisplayValue("8.0478"), { target: { value: "9.0" } }); // ...edited
     resolveCalc({ result: 1.540598, unit: "Å", description: "λ from E" });
     await act(() => Promise.resolve());
@@ -198,7 +198,7 @@ describe("XrayTab", () => {
     // wavelength, surface an error, or leave the helper busy.
     expect(screen.queryByDisplayValue("1.540598")).not.toBeInTheDocument();
     expect(screen.getByDisplayValue("1.5406")).toBeInTheDocument(); // untouched default
-    expect((screen.getByText("→ λ") as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "λ" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("→ λ helper: an older overlapping request never overwrites the newer result (review round 2)", async () => {
@@ -206,11 +206,11 @@ describe("XrayTab", () => {
     vi.mocked(xrayCalc).mockImplementation(() => new Promise((res) => pending.push(res)));
     openXrayTab();
 
-    fireEvent.click(screen.getByText("→ λ")); // request A (energy 8.0478)
+    fireEvent.click(screen.getByRole("button", { name: "λ" })); // request A (energy 8.0478)
     // Editing re-arms the helper (invalidation drops busy), enabling a second
     // request while A is still in flight.
     fireEvent.change(screen.getByDisplayValue("8.0478"), { target: { value: "9.0" } });
-    fireEvent.click(screen.getByText("→ λ")); // request B (energy 9.0)
+    fireEvent.click(screen.getByRole("button", { name: "λ" })); // request B (energy 9.0)
     expect(pending).toHaveLength(2);
 
     pending[1]({ result: 1.377, unit: "Å", description: "λ from E" }); // B resolves first

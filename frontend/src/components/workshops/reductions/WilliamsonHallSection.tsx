@@ -23,7 +23,7 @@ import { williamsonHallInWindow, williamsonHallWindowProblem } from "../../../li
 import AddToReportButton from "../windowreport/AddToReportButton";
 import { useWilliamsonHall } from "./useWilliamsonHall";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const WilliamsonHallPresetBar = lazyRegion(() => import("./WilliamsonHallPresetBar"), "Presets");

@@ -24,7 +24,7 @@ import { Button } from "../primitives";
 import ShapeCoordField from "./ShapeCoordField";
 import Card from "../primitives/Card";
 import { shapeNoun } from "../../lib/shapeNoun";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { TRASH } from "../../lib/glyphPathsPanels";
 
 const KIND_GLYPH: Record<string, string> = { arrow: "↗", line: "╱", rect: "▭", ellipse: "◯", slope: "◿", distance: "⟷", angle: "∠", scalebar: "⊣" };

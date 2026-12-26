@@ -4,7 +4,7 @@
 // that belongs to that page — a picture of the graph, not an editable plot.
 
 import type { OriginUnrecoveredGraph } from "../../lib/originFidelityTypes";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { WARNING } from "../../lib/glyphPaths";
 
 export default function UnrecoveredGraphs({

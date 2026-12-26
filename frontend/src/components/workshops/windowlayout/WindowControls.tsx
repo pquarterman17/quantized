@@ -12,7 +12,7 @@ import ToolbarIcon from "../../Stage/ToolbarIcons";
 import { closeFromChrome } from "./chromeActions";
 import DockButtons from "./DockButtons";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CLOSE, DOT } from "../../../lib/glyphPaths";
 
 // A press on a button is not a drag of the bar, and two quick ones are not its double-click.

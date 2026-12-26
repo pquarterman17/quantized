@@ -15,7 +15,7 @@ import { smartFolderMembers } from "../../lib/smartfolders";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT, STAR } from "../../lib/glyphPaths";
 import { PENCIL, TRASH } from "../../lib/glyphPathsPanels";
 

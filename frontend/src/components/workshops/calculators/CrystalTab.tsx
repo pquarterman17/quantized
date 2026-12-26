@@ -29,7 +29,7 @@ import {
   type CellAngle,
   type CrystalForm,
 } from "./useCalculators";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const ANGLE_GLYPH: Record<CellAngle, string> = { alpha: "α", beta: "β", gamma: "γ" };

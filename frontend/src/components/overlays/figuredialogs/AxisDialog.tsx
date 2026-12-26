@@ -59,7 +59,7 @@ import DialogSubject from "./DialogSubject";
 import { CU_KALPHA, DASHES, GRID_LINES, LOG_SCALES, MODES, SCALES, TICKS, TOP_KINDS } from "./axisDialogOptions";
 import { useStatRightAxis } from "./useStatRightAxis";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { DOT } from "../../../lib/glyphPaths";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };

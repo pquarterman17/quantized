@@ -30,7 +30,7 @@ import { setDataChoice, useDataChoice } from "./dataWindowChoice";
 import { markInspected } from "./inspectedDatasets";
 import { announce } from "./layoutAnnounce";
 import { useSeenName } from "./useSeenName";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PIN } from "../../../lib/glyphPathsPanels";
 
 const WorksheetPane = lazyRegion(() => import("../../Stage/worksheet/WorksheetPane"), "Data");

@@ -30,7 +30,7 @@ import GraphPreview from "./GraphPreview";
 import PlotSpecBar from "./PlotSpecBar";
 import { useGraphBuilder } from "./useGraphBuilder";
 import ZoneWell from "./ZoneWell";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { RETRY } from "../../../lib/glyphPaths";
 
 const MARK_GLYPH: Record<string, string> = {

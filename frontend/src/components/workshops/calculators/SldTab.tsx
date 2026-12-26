@@ -20,7 +20,7 @@ import {
   WAVELENGTHS,
   type CalculatorsState,
 } from "./useCalculators";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 /** 1/e penetration depth (cm) → a human-friendly cm / mm / µm string. */

@@ -8,7 +8,7 @@ import { pipelineToScript } from "../../lib/pipelineScript";
 import { useApp } from "../../store/useApp";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { DOT } from "../../lib/glyphPaths";
 import { PAUSE } from "../../lib/glyphPathsPanels";
 

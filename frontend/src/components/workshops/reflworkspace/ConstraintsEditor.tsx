@@ -12,7 +12,7 @@ import { targetOptions, toFriendly, toWire, type TargetOption } from "./modelPan
 import { isDomainTie } from "../../../lib/reflWsDomain";
 import { isGroupTie } from "./reflWsSharing";
 import type { WsConstraint, WsModel } from "./reflWsTypes";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 /** `null` = fine; otherwise the reason, in one short sentence. */

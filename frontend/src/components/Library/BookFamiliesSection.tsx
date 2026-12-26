@@ -12,7 +12,7 @@ import type { Dataset } from "../../lib/types";
 import { askParams, type ParamField } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 export default function BookFamiliesSection() {

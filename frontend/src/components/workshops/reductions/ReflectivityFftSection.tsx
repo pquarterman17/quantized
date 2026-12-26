@@ -16,7 +16,7 @@ import { ReflectivityFftBatch } from "./ReductionBatchSections";
 import { REFLECTIVITY_FFT_PREPROCESS, REFLECTIVITY_FFT_WINDOWS } from "./reflectivityFftOptions";
 import { type ReflFftPreprocess, useReflectivityFft } from "./useReflectivityFft";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const ReflectivityFftPresetBar = lazyRegion(() => import("./ReflectivityFftPresetBar"), "Presets");

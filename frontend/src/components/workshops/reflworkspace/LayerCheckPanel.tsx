@@ -13,7 +13,7 @@ import { useCheckContext } from "./LayerCheckContext";
 import { checkRows, movedValues, named, STATE_COLOUR, STATE_MARK, STATE_WORD } from "./reflWsCheckView";
 import { cancelCheck, partKey, runCheck, stampOf, useReflWsChecks } from "./reflWsCheck";
 import "./reflWsCheck.css";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CLOSE } from "../../../lib/glyphPaths";
 
 const THOROUGH = "Also weighs how much the model gains from having it, over all the values it could take. Ten to thirty seconds.";

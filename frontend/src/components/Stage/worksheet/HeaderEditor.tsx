@@ -23,7 +23,7 @@ import { userParamRows, userParamValue } from "../../../lib/userParams";
 import { applyHeaderEdit } from "../../../store/userParamActions";
 import { useDialogFocus } from "../../overlays/useDialogFocus";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 export interface HeaderEditTarget {

@@ -25,7 +25,7 @@ import { FORMULA_HELP } from "./formulaHelp";
 import type { BlockOpsApi } from "./useWorksheetBlockOps";
 import { useWorksheetToolbarFit } from "./worksheetToolbarOverflow";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN } from "../../../lib/glyphPaths";
 import { COPY, DOWNLOAD, MORE } from "../../../lib/glyphPathsPanels";
 
@@ -95,7 +95,7 @@ interface ToolbarGroup {
   items: ContextMenuItem[];
 }
 
-const btnItem = (label: string, run: () => void, disabled?: boolean): ContextMenuItem => ({ label, run, disabled });
+const btnItem = (label: string, run: () => void, disabled?: boolean, d?: string): ContextMenuItem => ({ label, run, disabled, icon: d && <Icon d={d} /> });
 
 export default function WorksheetToolbar({
   formula,
@@ -200,8 +200,8 @@ export default function WorksheetToolbar({
       ),
       items: [
         btnItem("Σ Stats", onToggleStats),
-        btnItem("⧉ Copy", onCopy),
-        btnItem("⇩ Export…", onExport),
+        btnItem("Copy", onCopy, false, COPY),
+        btnItem("Export…", onExport, false, DOWNLOAD),
       ],
     },
   ];
@@ -225,7 +225,7 @@ export default function WorksheetToolbar({
           <Button onClick={blockOps.pasteBlock} title="Paste clipboard cells at the top-left of the selection (⌘V)">
             Paste
           </Button>
-          <Button onClick={blockOps.fillDown} title="Copy the top selected row down the rest of the selection">
+          <Button aria-label="Fill down" onClick={blockOps.fillDown} title="Copy the top selected row down the rest of the selection">
             <span>Fill <Icon d={ARROW_DOWN} /></span>
           </Button>
           <Button onClick={blockOps.clearBlock} title="Blank every selected cell (undoable)">
@@ -234,10 +234,10 @@ export default function WorksheetToolbar({
         </>
       ),
       items: [
-        btnItem("⧉ Block", blockOps.copyBlock),
+        btnItem("Block", blockOps.copyBlock, false, COPY),
         btnItem("Cut", blockOps.cutBlock),
         btnItem("Paste", blockOps.pasteBlock),
-        btnItem("Fill ↓", blockOps.fillDown),
+        btnItem("Fill down", blockOps.fillDown, false, ARROW_DOWN),
         btnItem("Clear", blockOps.clearBlock),
       ],
     });

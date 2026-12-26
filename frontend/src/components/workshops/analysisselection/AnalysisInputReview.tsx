@@ -16,7 +16,7 @@ import NamedRangeInput from "../namedranges/NamedRangeInput";
 import RowRangeFields from "./RowRangeFields";
 import "./analysisInputReview.css";
 import { useCurveRows } from "../../../store/useCurveRows";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {

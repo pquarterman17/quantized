@@ -14,7 +14,7 @@ import { runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import { Button } from "../primitives";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 /** The distinct imported Origin logs (the same text on several books of one project shows once), as [first book's name, text]. */

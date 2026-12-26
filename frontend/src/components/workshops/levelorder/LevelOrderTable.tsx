@@ -13,7 +13,7 @@ import type { DataStruct } from "../../../lib/types";
 import { useLevelOrder } from "../../../store/levelOrder";
 import LevelNameCell from "./LevelNameCell";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP } from "../../../lib/glyphPaths";
 
 // Review round LOW 9: two levels may legitimately share a display label

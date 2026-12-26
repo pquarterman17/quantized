@@ -115,7 +115,7 @@ How Quantized writes.
 
 - Chrome icons are **small inline SVG drawings** (16 px grid, 1.4 stroke,
   `currentColor`, one em of the control's type size), drawn by
-  `components/primitives/Icon` from `lib/glyphPaths.ts` (startup) and
+  `lib/Icon` from `lib/glyphPaths.ts` (startup) and
   `lib/glyphPathsPanels.ts` (lazy panels). No icon library.
   `lib/glyphs.ts` still names the characters the toolbar, plot-type and Library
   registries use. `iconRatchets.test.ts` pins the literal icon characters left.

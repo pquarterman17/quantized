@@ -20,7 +20,7 @@ import FitPreviewControls from "./FitPreviewControls";
 import type { FitPreviewInput } from "./useFitPreview";
 import { useFitPreview } from "./useFitPreview";
 import TieFields from "./TieFields";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export interface FitParamsSectionProps {

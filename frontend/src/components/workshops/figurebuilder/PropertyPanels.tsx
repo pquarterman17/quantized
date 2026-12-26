@@ -40,7 +40,7 @@ export type {
 } from "./propertyPanelTypes";
 import type { GroupingPanelProps } from "./propertyPanelTypes";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 function Group({

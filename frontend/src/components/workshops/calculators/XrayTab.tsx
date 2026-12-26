@@ -22,7 +22,7 @@ import {
 } from "./useCalculators";
 import { CoDepositionCard, WeightAtomicCard } from "./CompositionCards";
 import { Card, CopyButton, ROW, dual, resultLine, useCard, withTouch } from "./shared";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const NEUTRON_QUANTITIES: { value: string; label: string; unit: string }[] = [

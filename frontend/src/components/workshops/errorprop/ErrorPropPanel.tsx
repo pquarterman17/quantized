@@ -9,7 +9,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { WorkbenchMessage } from "../workbench/WorkbenchParts";
 import ErrorPropResult from "./ErrorPropResult";
 import { useErrorProp } from "./useErrorProp";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const grid = { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 0.8fr) auto", gap: 6, alignItems: "center", marginTop: 4 } as const;

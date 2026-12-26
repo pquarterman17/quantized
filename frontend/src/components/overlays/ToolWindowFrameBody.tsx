@@ -45,7 +45,7 @@ import { useToolWindowDrag } from "./useToolWindowDrag";
 import { escapeRunIn } from "./toolFooterRegistry";
 import { useToolWindowMenu } from "./useToolWindowMenu";
 import { openHelpTopic } from "../../store/help";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 export interface ToolWindowProps {

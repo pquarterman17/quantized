@@ -18,7 +18,7 @@ import { Badge } from "../../primitives";
 import { IconButton } from "../../primitives/IconButton";
 import ReportLinkBar from "./ReportLinkBar";
 import { reportBlockTable } from "./reportBlockTable";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
 import { COPY, DOWNLOAD } from "../../../lib/glyphPathsPanels";
 

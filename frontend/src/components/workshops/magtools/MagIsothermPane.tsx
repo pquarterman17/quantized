@@ -4,7 +4,7 @@ import { SegmentedControl } from "../../primitives/SegmentedControl";
 import type { IsothermView } from "../../../store/magIsothermRun";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import type { MagIsothermState } from "./useMagIsotherms";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const grid = { display: "grid", gridTemplateColumns: "1fr auto", gap: "6px 10px", alignItems: "center", marginTop: 8 } as const;

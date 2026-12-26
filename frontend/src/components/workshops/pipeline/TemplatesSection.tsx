@@ -20,7 +20,7 @@ import ApplyRecipeSection from "./ApplyRecipeSection";
 import { useTemplates } from "./useTemplates";
 import { deriveExpectations, expectationsText, recordingInputId } from "../../../lib/recipeExpect";
 import { useApp } from "../../../store/useApp";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CLOSE } from "../../../lib/glyphPaths";
 
 export default function TemplatesSection() {

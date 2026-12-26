@@ -43,7 +43,7 @@ function openBook(result: AnalysisResult, datasets = [source]) {
 }
 
 const toggles = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLButtonElement>(".qz-result-book-toggle")];
-const titles = (panel: HTMLElement) => toggles(panel).map((button) => button.textContent!.replace(/^[▸▾]\s*/, ""));
+const titles = (panel: HTMLElement) => toggles(panel).map((button) => button.textContent!.trim());
 
 describe("result book", () => {
   it("is an added tab: Overview stays the default", () => {

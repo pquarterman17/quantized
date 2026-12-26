@@ -7,7 +7,7 @@ import { addToCurrentGraph, addToGraphBlock } from "../../lib/addToGraph";
 import { stateNow } from "../../store/importNow";
 import { useApp, type AppState } from "../../store/useApp";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { PLUS } from "../../lib/glyphPaths";
 
 interface Props {

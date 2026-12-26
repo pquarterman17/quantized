@@ -25,7 +25,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { Button } from "../../primitives";
 import PropertyNumberField from "./PropertyNumberField";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { TRASH } from "../../../lib/glyphPathsPanels";
 
 const DEFAULT_FILL = "#3388cc";

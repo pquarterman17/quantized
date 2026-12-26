@@ -9,7 +9,7 @@ import type { RefLine } from "../../../lib/types";
 import SmallUPlot from "../SmallUPlot";
 import type { Frame } from "./mapFrames";
 import type { BandGeometry } from "./reflMapModel";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CLOSE } from "../../../lib/glyphPaths";
 
 const LOOKS = [{ index: 0, width: 1, step: true }, { index: 1, width: 2, step: true }];

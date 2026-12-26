@@ -3,7 +3,7 @@
 // never over a window. Announcements go to the live region.
 
 import type { MoveState } from "./useMoveMode";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MOVE } from "../../../lib/glyphPathsPanels";
 
 export default function MoveBanner({ mode }: { mode: MoveState }) {

@@ -7,7 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useApp } from "../../store/useApp";
 import { trashSlices, visibleTrash } from "../../lib/trashVisible";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { TRASH } from "../../lib/glyphPathsPanels";
 
 export default function LibraryTrashRow() {

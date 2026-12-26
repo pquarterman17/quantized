@@ -10,7 +10,7 @@ import PhasePresetPicker from "../../structures/PhasePresetPicker";
 import { Button, Card, Field, ROW, resultLine } from "../shared";
 import StackResults from "./StackResults";
 import { useFilmStack } from "./useFilmStack";
-import Icon from "../../../primitives/Icon";
+import Icon from "../../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../../lib/glyphPaths";
 import { ARROW_RIGHT } from "../../../../lib/glyphPathsPanels";
 

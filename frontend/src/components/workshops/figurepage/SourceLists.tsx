@@ -4,7 +4,7 @@
 import type { PanelSource } from "../../../lib/figurepageActions";
 import { DATASET_DND } from "../../Library/dnd";
 import { PANEL_SOURCE_MIME } from "./SlotGrid";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MENU } from "../../../lib/glyphPathsPanels";
 
 const SOURCE_GLYPH: Record<PanelSource["kind"], string> = { figure: "◇ ", figdoc: "▣ ", window: "□ ", block: "▦ " };

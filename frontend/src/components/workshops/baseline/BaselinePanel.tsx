@@ -26,7 +26,7 @@ import BaselineBatchSection from "./BaselineBatchSection";
 import BaselineByLevel from "./BaselineByLevel";
 import { ANCHOR_INTERPOLATIONS, BASELINE_METHODS, type BaselineMethod } from "./baselineMethods";
 import { useBaseline, type BaselineParams } from "./useBaseline";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MARQUEE } from "../../../lib/glyphPathsPanels";
 
 // Named settings: the shared preset bar, lazy.

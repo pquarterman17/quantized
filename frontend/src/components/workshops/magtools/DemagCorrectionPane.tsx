@@ -3,7 +3,7 @@ import { fmtNum } from "../../../lib/format";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { DEMAG_SHAPES, useDemagCorrection, type DemagShape } from "./useDemagCorrection";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const SHAPE_OPTIONS = [

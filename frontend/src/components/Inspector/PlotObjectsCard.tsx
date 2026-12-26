@@ -22,7 +22,7 @@ import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import { duplicateAnnotation } from "../Stage/annotationShapeActions";
 import { shapeNoun } from "../../lib/shapeNoun";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, DOT, GEAR } from "../../lib/glyphPaths";
 import { COPY, RING, TRASH } from "../../lib/glyphPathsPanels";
 

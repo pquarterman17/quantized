@@ -10,7 +10,7 @@ import { useState, type ReactNode } from "react";
 
 import { CHANNEL_DND, decodeChannelDrag } from "../../../lib/dragaxis";
 import { Select } from "../../primitives";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
 
 /** One assignable channel (for the click-to-assign Select). */

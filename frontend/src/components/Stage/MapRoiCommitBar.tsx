@@ -9,7 +9,7 @@ import type { BoxStats } from "../../lib/api/rsm";
 import { fmt } from "./mapRender";
 import { integrateTitle, previewTitle, type CollapseAxes } from "./roiAxisNames";
 import { sparklinePoints, SPARK_H, SPARK_W } from "./roiBarLayout";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 export interface CommitBarProps {

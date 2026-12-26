@@ -15,7 +15,7 @@ import { FftThicknessBatch } from "./ReductionBatchSections";
 import { useFftThickness } from "./useFftThickness";
 import { FFT_X_AXES, type FftXAxis, rangeLabel } from "./xAxisKind";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const FftThicknessPresetBar = lazyRegion(() => import("./FftThicknessPresetBar"), "Presets");

@@ -1,7 +1,7 @@
 import { newGraphWindowView } from "../../lib/plotWindows";
 import type { PlotWindow } from "../../lib/plotview";
 import { useApp } from "../../store/useApp";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { COLUMNS, GRID, RESTORE, SINGLE, TILE } from "../../lib/glyphPathsPanels";
 
 /** Always-visible entry points for the common Origin-style MDI workflows.

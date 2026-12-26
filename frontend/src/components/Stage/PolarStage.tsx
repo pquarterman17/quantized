@@ -23,7 +23,7 @@ import PlotRowRangeChip from "./PlotRowRangeChip";
 import PolarStageCore from "./PolarStageCore";
 import RadarStageCore from "./RadarStageCore";
 import SmithStageCore from "./SmithStageCore";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { GEAR } from "../../lib/glyphPaths";
 import { POLAR, POLAR_MAP } from "../../lib/glyphPathsPanels";
 

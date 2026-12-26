@@ -14,7 +14,7 @@ import { focusRef } from "../../../store/windowLayoutActions";
 import { closeFromChrome } from "./chromeActions";
 import { dragFromPointerDown } from "./layoutDrag";
 import LayoutWindowFrame from "./LayoutWindowFrame";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CLOSE } from "../../../lib/glyphPaths";
 
 /** A result window's tab says what it is; its title bar below names the result. */

@@ -9,7 +9,7 @@ import { useState } from "react";
 import { fmtNum as fmt } from "../../../lib/format";
 import { DataTable } from "../../primitives/DataTable";
 import type { CurveFitLevelResult } from "./useCurveFitByLevel";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export default function CurveFitByLevelSection({

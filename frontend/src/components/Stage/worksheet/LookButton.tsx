@@ -9,7 +9,7 @@ import { lookItems } from "./lookMenu";
 import { lookTargetOf, type LookSelection } from "./lookScope";
 import { useCellLooks } from "./useCellLooks";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 
 export default function LookButton({ ds, selection }: { ds: Dataset; selection: LookSelection }) {

@@ -37,7 +37,7 @@ import { datasetOf, PlotWindowBody } from "./LayoutWindowContent";
 import LayoutWindowContent from "./LayoutWindowContent";
 import { isSingleWindow } from "../../../store/popouts";
 import { useOutIds } from "./useOutIds";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CLOSE } from "../../../lib/glyphPaths";
 
 // The tool-window frame is already a chunk of its own (every workshop uses it);

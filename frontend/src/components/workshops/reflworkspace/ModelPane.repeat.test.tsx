@@ -21,7 +21,7 @@ describe("the Add menu and the superlattice form", () => {
   it("offers Layer and Superlattice, and Layer still adds one row", async () => {
     const user = userEvent.setup();
     render(<ModelPane presets={TEST_PRESETS} />);
-    await user.click(screen.getByRole("button", { name: /^\+ Add layer/ }));
+    await user.click(screen.getByRole("button", { name: /^Add layer/ }));
     expect(screen.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["Layer", "Superlattice"]);
     await user.click(screen.getByRole("menuitem", { name: "Layer" }));
     expect(model().layers).toHaveLength(5);
@@ -31,7 +31,7 @@ describe("the Add menu and the superlattice form", () => {
   it("opens a form of two lines, shows the period and the total as you type, and inserts one group of the count", async () => {
     const user = userEvent.setup();
     render(<ModelPane presets={TEST_PRESETS} />);
-    await user.click(screen.getByRole("button", { name: /^\+ Add layer/ }));
+    await user.click(screen.getByRole("button", { name: /^Add layer/ }));
     await user.click(screen.getByRole("menuitem", { name: "Superlattice" }));
     const form = screen.getByRole("group", { name: "Insert a superlattice" });
     expect(within(form).getAllByRole("combobox")).toHaveLength(2);
@@ -40,7 +40,7 @@ describe("the Add menu and the superlattice form", () => {
     await user.clear(count);
     await user.type(count, "10{Enter}");
     expect(form).toHaveTextContent("total 450 Å");
-    await user.click(within(form).getByRole("button", { name: "+ Layer in the period" }));
+    await user.click(within(form).getByRole("button", { name: "Layer in the period" }));
     expect(within(form).getAllByRole("combobox")).toHaveLength(3);
     await user.click(within(form).getByRole("button", { name: "Remove layer 3 of the period" }));
     await user.click(within(form).getByRole("button", { name: "Insert" }));
@@ -55,7 +55,7 @@ describe("the Add menu and the superlattice form", () => {
   it("the table shows the period once, with the bracket and the count in the gutter", async () => {
     const user = userEvent.setup();
     render(<ModelPane presets={TEST_PRESETS} />);
-    await user.click(screen.getByRole("button", { name: /^\+ Add layer/ }));
+    await user.click(screen.getByRole("button", { name: /^Add layer/ }));
     await user.click(screen.getByRole("menuitem", { name: "Superlattice" }));
     await user.click(screen.getByRole("button", { name: "Insert" }));
     expect(screen.getByRole("button", { name: "Repeated 20 times, edit the count" })).toHaveTextContent("×20");

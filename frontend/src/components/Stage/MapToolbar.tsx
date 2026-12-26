@@ -8,7 +8,6 @@
 // the block it replaces.
 
 import { useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
-
 import type { ColormapName } from "../../lib/colormap";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { useAnalysisExtras } from "../../store/analysisExtras";
@@ -26,7 +25,7 @@ import { dockFits } from "./map3dDockFit";
 import { useMap3dPanelOpen } from "./useMap3dPanelOpen";
 import { isHtml, listen, ownerDoc } from "../../lib/ownDocument";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 import { DOWNLOAD, NEW_WINDOW } from "../../lib/glyphPathsPanels";
 
@@ -322,9 +321,7 @@ export default function MapToolbar(props: MapToolbarProps) {
         onTogglePolygon={onTogglePolygon}
         showPolygon={boxDrawable && !!onTogglePolygon}
       />
-      <Button variant="bare" aria-label="Map operations" className="qzk-tool-btn" title="Map operations: crop, flip, rotate, level, map math" onClick={() => { useAnalysisExtras.getState().show("map-ops"); closeMenu(); }}>
-        <Icon d={NEW_WINDOW} />
-      </Button>
+      <Button variant="bare" aria-label="Map operations" className="qzk-tool-btn" title="Map operations: crop, flip, rotate, level, map math" onClick={() => { useAnalysisExtras.getState().show("map-ops"); closeMenu(); }}><Icon d={NEW_WINDOW} /></Button>
       <span className="qzk-tool-sep" />
       <Button variant="bare" aria-label="Export map" className="qzk-tool-btn" title="Export map (PDF, SVG or PNG)…" onClick={onExport}><Icon d={DOWNLOAD} /></Button>
       {onReport && <Button variant="bare" aria-label="Add map to report" className="qzk-tool-btn" title="Add this map to a report as a labelled snapshot…" onClick={onReport}>+rpt</Button>}

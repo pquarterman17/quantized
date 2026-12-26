@@ -37,7 +37,7 @@ beforeEach(() => {
 describe("a text sidecar column in the worksheet filter", () => {
   it("is offered after the numbered columns, with the text tests", () => {
     render(<Worksheet />);
-    fireEvent.click(screen.getByRole("button", { name: "+ condition" }));
+    fireEvent.click(screen.getByRole("button", { name: "condition" }));
     const options = [...screen.getByLabelText("filter column").querySelectorAll("option")].map((o) => o.textContent);
     expect(options.slice(-1)).toEqual(["Group (text)"]);
     expect(options).toContain("Resistance");

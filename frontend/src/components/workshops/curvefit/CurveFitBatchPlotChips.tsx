@@ -1,6 +1,6 @@
 import { Button } from "../../primitives";
 import { batchParamColumns } from "./curveFitBatchPlot";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {

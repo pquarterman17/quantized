@@ -10,7 +10,7 @@ import { useApp } from "../../../store/useApp";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { askParams } from "../../overlays/ParamDialog";
 import { EXTENSION } from "../../../lib/nameTail";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PLUS } from "../../../lib/glyphPaths";
 
 const actions = () => runLazy("Loading sheets…", () => import("../../../store/sheetActions"));

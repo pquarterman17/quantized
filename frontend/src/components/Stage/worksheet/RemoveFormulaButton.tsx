@@ -1,4 +1,4 @@
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 // The × on a computed column's header: removes the formula column.
 

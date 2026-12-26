@@ -65,7 +65,7 @@ import PanelLegendSelect from "./PanelLegendSelect";
 import type { PanelLegendMode } from "../../store/panelWindowLegend";
 import { usePlotPayload } from "../Stage/usePlotPayload";
 import { observeResize } from "../../lib/ownDocument";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { MINUS } from "../../lib/glyphPaths";
 import { DOWNLOAD } from "../../lib/glyphPathsPanels";
 

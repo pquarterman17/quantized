@@ -20,7 +20,7 @@ import { setDivergence, shownValue } from "./reflWsSetValues";
 import { paletteIndex } from "../../../lib/reflDataSets";
 import type { SetField, WsModel } from "./reflWsTypes";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 import { CHEVRON_UP, PENCIL } from "../../../lib/glyphPathsPanels";
 

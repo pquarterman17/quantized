@@ -11,7 +11,7 @@ import type { CustomFitModel } from "../../../lib/fitmodels";
 import { fmtNum as fmt } from "../../../lib/format";
 import { OutOfDateNote, WorkbenchMessage } from "../workbench/WorkbenchParts";
 import { CUSTOM_PREFIX, useCompareModels } from "./useCompareModels";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 interface Props {

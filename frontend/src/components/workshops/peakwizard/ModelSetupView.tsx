@@ -10,7 +10,7 @@ import { backgroundDropped, freeCount, freeParamWarning } from "./peakDefaults";
 import { MODEL_BACKGROUNDS, MODEL_SHAPES, type ModelBackground, type ModelShape } from "./peakModelParams";
 import type { FitEngine } from "./useModelFit";
 import type { PeakWizardState } from "./usePeakWizard";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 import { RESET } from "../../../lib/glyphPathsPanels";
 

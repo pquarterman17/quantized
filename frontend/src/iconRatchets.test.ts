@@ -1,5 +1,5 @@
 // Icon ratchet (GUI redesign 6.7), in the style of buttonRatchets.test.ts: THE PIN
-// ONLY MOVES DOWN. A chrome icon is a drawing (`primitives/Icon` with a mark from
+// ONLY MOVES DOWN. A chrome icon is a drawing (`lib/Icon` with a mark from
 // `lib/glyphPaths*`), never a literal character. Counted: icon characters in the
 // start or end of the text of a button, menu button or `aria-hidden` span (and of the
 // string literals their braces hold) and of an object `label`, e.g. a menu item.

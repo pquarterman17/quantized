@@ -25,7 +25,7 @@ import { resolveShapeOpacity } from "../../../lib/uplotShapes";
 import { IconButton } from "../../primitives/IconButton";
 import PropertyNumberField from "./PropertyNumberField";
 import ShapeLookFields from "./ShapeLookFields";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { TRASH } from "../../../lib/glyphPathsPanels";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];

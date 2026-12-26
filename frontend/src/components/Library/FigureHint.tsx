@@ -11,7 +11,7 @@ import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import { figureRowCount } from "../../lib/libraryPages";
 import { plural } from "../../lib/plural";
 import { useApp } from "../../store/useApp";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { SPARK } from "../../lib/glyphPathsPanels";
 
 /** The Origin graph pages under `node`, and the containers on the way to them (those must open to show them). */

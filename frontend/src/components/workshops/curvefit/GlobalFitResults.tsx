@@ -12,7 +12,7 @@ import { globalFitTable } from "../../../lib/fitTableLayer";
 import FitTableControls from "./FitTableControls";
 import { resultRows } from "./globalFitData";
 import type { GlobalFitState } from "./useGlobalFit";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { DOT } from "../../../lib/glyphPaths";
 
 export default function GlobalFitResults({ s }: { s: GlobalFitState }) {

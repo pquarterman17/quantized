@@ -8,7 +8,7 @@ import { Button } from "../../primitives";
 import { mapSnapshotsIn, resultChartsIn, isOutOfDate, statusNote, tableBlockOf, type BlockStatus, type PageBlock } from "../../../lib/pageBlock";
 import { liveTableLayers } from "../../../store/pageTableLayers";
 import type { PageBlocks } from "./usePageBlocks";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { GRID, HALF, SIDEBAR } from "../../../lib/glyphPathsPanels";
 
 const ROW: React.CSSProperties = { padding: "3px 6px", borderRadius: 4, border: "1px solid var(--border)", background: "var(--surface-1)", fontSize: 12, textAlign: "left", font: "inherit", color: "inherit", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };

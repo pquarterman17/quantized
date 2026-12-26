@@ -13,7 +13,7 @@ import { primaryChannel } from "../../../lib/plotdataExtras";
 import type { Dataset, LinkedCurve } from "../../../lib/types";
 import CurveSourcePicker, { type CurveBinding } from "./CurveSourcePicker";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 function curveText(c: LinkedCurve, byId: Map<string, Dataset>): string {

@@ -14,7 +14,7 @@ import ToolInputSummary from "../analysisselection/ToolInputSummary";
 import AuxFigureFrame from "../ternary/AuxFigureFrame";
 import { useAuxFigureStore } from "../ternary/auxFigureStore";
 import { usePie } from "./usePie";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PLUS } from "../../../lib/glyphPaths";
 
 const close = () => {

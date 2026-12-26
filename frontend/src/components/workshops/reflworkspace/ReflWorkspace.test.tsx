@@ -107,7 +107,7 @@ describe("ReflWorkspace", () => {
     const weighting = screen.getByLabelText("weighting") as HTMLSelectElement;
     expect((weighting.querySelector('option[value="dr"]') as HTMLOptionElement).disabled).toBe(false);
     await user.click(screen.getByRole("tab", { name: "Data" }));
-    await user.click(screen.getByRole("button", { name: "More ▾" }));
+    await user.click(screen.getByRole("button", { name: "More" }));
     await user.selectOptions(screen.getByLabelText(/ error column$/), "__none__");
     expect((weighting.querySelector('option[value="dr"]') as HTMLOptionElement).disabled).toBe(true);
     expect(weighting.value).toBe("log");

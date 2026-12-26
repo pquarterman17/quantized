@@ -30,7 +30,7 @@ import { splitNameTail } from "../../lib/nameSplit";
 import { EXTENSION } from "../../lib/nameTail";
 import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 import { useApp } from "../../store/useApp";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { DOT, MINUS } from "../../lib/glyphPaths";
 import { MORE } from "../../lib/glyphPathsPanels";
 

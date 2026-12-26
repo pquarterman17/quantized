@@ -26,7 +26,7 @@ import { turnedOf } from "../../lib/uplotOrient";
 import { useApp } from "../../store/useApp";
 import { editPlotTitle, editTopTitle, topTitleBox } from "../../store/inPlaceTitles";
 import { isHtml } from "../../lib/ownDocument";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { PLUS } from "../../lib/glyphPaths";
 
 const AxisGestures = lazyRegion(() => import("./AxisGestures"), "Axis gestures");

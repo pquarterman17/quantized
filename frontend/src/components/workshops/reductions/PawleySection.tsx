@@ -14,7 +14,7 @@ import { PAWLEY_CENTERING_OPTIONS, PAWLEY_TIE_OPTIONS } from "./pawleyOptions";
 import { PawleyBatch } from "./ReductionBatchSections";
 import { type PawleyCentering, usePawley } from "./usePawley";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const PawleyPresetBar = lazyRegion(() => import("./PawleyPresetBar"), "Presets");

@@ -5,7 +5,7 @@ import ToolFooter, { type ToolPrimary } from "../../overlays/ToolFooter";
 import { Button } from "../../primitives";
 import { fitRunningBlock } from "./peakNavGate";
 import { WIZARD_STEPS, type PeakWizardState } from "./usePeakWizard";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_LEFT, ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 /** Step ④'s run: the classic engine's fit, or the model engine's (cancellable). */

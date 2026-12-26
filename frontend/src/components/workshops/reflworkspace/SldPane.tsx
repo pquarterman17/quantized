@@ -20,7 +20,7 @@ import { anglePanel, constantAngle, sldChips, sldPanel, type WsPlotInput } from 
 import type { StripPair } from "./useReflWsStrip";
 import PlotBox from "./PlotBox";
 import "./reflWsPanes.css";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 

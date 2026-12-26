@@ -10,7 +10,7 @@ import { Button } from "../../primitives";
 import { useApp } from "../../../store/useApp";
 import { type Mode, useDigitizer } from "./useDigitizer";
 import { IconButton } from "../../primitives/IconButton";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CLOSE } from "../../../lib/glyphPaths";
 import { ARROW_RIGHT, UPLOAD } from "../../../lib/glyphPathsPanels";
 

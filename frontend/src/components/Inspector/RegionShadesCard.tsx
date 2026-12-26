@@ -25,7 +25,7 @@ import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Button } from "../primitives";
 import BufferedNumberField from "../primitives/BufferedNumberField";
 import Card from "../primitives/Card";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { TRASH } from "../../lib/glyphPathsPanels";
 
 const DEFAULT_FILL = "#3388cc";

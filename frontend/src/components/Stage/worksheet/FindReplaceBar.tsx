@@ -15,7 +15,7 @@ import { useColumnKinds } from "./useColumnKinds";
 import { findCells, replaceCells, type FindCell, type FindOptions } from "../../../lib/worksheetFind";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, CLOSE } from "../../../lib/glyphPaths";
 
 export interface FindSelection {

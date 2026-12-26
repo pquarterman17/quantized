@@ -23,7 +23,7 @@ import { Button, Select } from "../primitives";
 import Card from "../primitives/Card";
 import { IconButton } from "../primitives/IconButton";
 import ComputedErrorRow from "./ComputedErrorRow";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHECK, MINUS } from "../../lib/glyphPaths";
 
 const SIDES: { value: ErrorSide; label: string }[] = [

@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { FRAME_PT } from "../../../lib/panelFrame";
 import type { FrameDraft } from "../../../lib/panelFrameEdit";
 import AxisColorField from "./AxisColorField";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { DOT } from "../../../lib/glyphPaths";
 
 const ROW: CSSProperties = { display: "grid", gridTemplateColumns: "130px minmax(0, 1fr)", alignItems: "center", gap: 8 };

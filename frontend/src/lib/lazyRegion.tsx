@@ -52,7 +52,7 @@ import { flushSync } from "react-dom";
 import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 
 import ToolLoadFailure from "./toolLoadFailure";
-import Icon from "../components/primitives/Icon";
+import Icon from "./Icon";
 import { RETRY, WARNING } from ".//glyphPaths";
 /** Marks "the loader's own promise rejected" without touching the rejected
  *  value itself — mutating a caught error (a `Symbol` property write) would

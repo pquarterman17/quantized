@@ -9,7 +9,7 @@ import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import Card from "../primitives/Card";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { COPY } from "../../lib/glyphPathsPanels";
 
 const DISPLAY_MAX = 220; // chars per value cell; full text goes out via Copy

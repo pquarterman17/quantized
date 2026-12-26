@@ -27,7 +27,7 @@ import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
 import { IconButton } from "../primitives/IconButton";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP } from "../../lib/glyphPaths";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");

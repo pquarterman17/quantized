@@ -8,7 +8,7 @@ import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { useApp } from "../../../store/useApp";
 import { toolTableMenu, ToolTableActions } from "./ToolBookActions";
 import type { Say } from "./tableMenu";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export interface ResultBookSectionSpec {

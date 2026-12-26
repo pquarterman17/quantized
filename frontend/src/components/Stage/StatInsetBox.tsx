@@ -21,7 +21,7 @@ import { BOX_PAD, HEADER, HOST_INSET, insetBox, mainFrame } from "./statInsetLay
 import { plotRect, type StatDrawData } from "./statRender";
 import StatStageCanvas from "./StatStageCanvas";
 import { observeResize } from "../../lib/ownDocument";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 import { EXPAND, RESET } from "../../lib/glyphPathsPanels";
 

@@ -24,7 +24,7 @@ import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { DialogSurface } from "./DialogSurface";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { ARROW_RIGHT } from "../../lib/glyphPathsPanels";
 
 export default function SeparateWorksheetsDialog() {

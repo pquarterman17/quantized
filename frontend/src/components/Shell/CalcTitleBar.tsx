@@ -12,7 +12,7 @@ import AppearanceMenu from "./AppearanceMenu";
 import { IconButton } from "../primitives/IconButton";
 import ToolbarIcon from "../Stage/ToolbarIcons";
 import * as GLYPHS from "../../lib/glyphs";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { OPEN_OUT } from "../../lib/glyphPathsPanels";
 
 /** window.open() the app's own origin+path WITHOUT the `?view=calc` query —

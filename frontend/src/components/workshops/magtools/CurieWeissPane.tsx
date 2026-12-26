@@ -9,7 +9,7 @@ import AddToReportButton from "../windowreport/AddToReportButton";
 import CurieWeissBatch from "./CurieWeissBatch";
 import { useCurieWeiss } from "./useCurieWeiss";
 import type { CurieWeissBasisChoice } from "./curieWeissData";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const BASIS_OPTIONS = [

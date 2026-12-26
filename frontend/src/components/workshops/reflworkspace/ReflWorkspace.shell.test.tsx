@@ -203,7 +203,7 @@ describe("the Data tab", () => {
   it("More holds the background, the columns in plain words and 'a different film'", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(within(sets()[1]).getByRole("button", { name: "More ▾" }));
+    await user.click(within(sets()[1]).getByRole("button", { name: "More" }));
     expect(within(sets()[1]).getByLabelText("R2 background")).toBeVisible();
     expect(within(sets()[1]).getByLabelText("R2 ++ reflectivity column")).toBeVisible();
     expect(within(sets()[1]).getByLabelText("R2 ++ error column")).toBeVisible();

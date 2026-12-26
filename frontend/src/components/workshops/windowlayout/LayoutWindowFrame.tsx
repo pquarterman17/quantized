@@ -25,7 +25,7 @@ import { deferFocusOnLegendPress } from "../../windows/legendPressFocus";
 import { AxisZoneBands } from "../../Stage/AxisZoneBands";
 import ToolTitle from "./ToolTitle";
 import WindowControls, { UnsavedMark } from "./WindowControls";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PLUS } from "../../../lib/glyphPaths";
 
 

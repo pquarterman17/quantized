@@ -1,5 +1,5 @@
 // The chrome icons' drawings (16x16 grid, 1.4 stroke, `currentColor`), drawn by
-// `components/primitives/Icon`. `lib/glyphs.ts` names the app's characters;
+// `lib/Icon`. `lib/glyphs.ts` names the app's characters;
 // these are the marks that are no longer drawn as characters. This half is in
 // the startup bundle: a mark only lazy panels draw goes in `glyphPathsPanels.ts`.
 // One name per drawing and one drawing per name (`glyphPaths.test.ts`).

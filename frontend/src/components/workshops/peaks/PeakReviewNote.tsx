@@ -5,7 +5,7 @@ import type { MouseEvent } from "react";
 
 import { fmtNum } from "../../../lib/format";
 import type { PeakFlag, PeakReview } from "../../../lib/peakFitReview";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { WARNING } from "../../../lib/glyphPaths";
 
 /** Up to this many flagged rows are named in the summary line. */
@@ -27,7 +27,7 @@ export function ReviewCell({ flags }: { flags: readonly PeakFlag[] | undefined }
   const code = kinds.length === 1 ? kinds[0] : `${kinds[0]}+${kinds.length - 1}`;
   return (
     <span title={sentence} aria-label={`needs review: ${kinds.join(", ")}`} style={nowrap}>
-      <Icon d={WARNING} />{code}
+      <Icon d={WARNING} />{" "}{code}
     </span>
   );
 }

@@ -19,7 +19,7 @@ import { useApp } from "../../../store/useApp";
 import CurveSourcePicker, { type CurveBinding } from "./CurveSourcePicker";
 import DialogSubject from "./DialogSubject";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
 
 /** What the list shows for a curve: its legend text, from the source's

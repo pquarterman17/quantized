@@ -103,7 +103,7 @@ describe("WorksheetToolbar — overflow menu (worksheet audit follow-up)", () =>
       expect(screen.getByRole("group", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("button", { name: "Add column" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "⧉ Block" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Block" })).toBeInTheDocument();
   });
 
   it("collapses the groups that don't fit a common width, with a cursor active, and keeps every button reachable from the ⋯ menu — never truncated", () => {
@@ -146,9 +146,9 @@ describe("WorksheetToolbar — overflow menu (worksheet audit follow-up)", () =>
     expect(screen.getByRole("group", { name: "Formula" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Actions" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add column" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "⧉ Copy" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
-    expect(within(screen.getByRole("menu")).getByText("⧉ Copy")).toBeInTheDocument();
+    expect(within(screen.getByRole("menu")).getByText("Copy")).toBeInTheDocument();
   });
 
   it("running a collapsed action from the ⋯ menu calls the same handler the visible button would", () => {
@@ -165,7 +165,7 @@ describe("WorksheetToolbar — overflow menu (worksheet audit follow-up)", () =>
     // hook must never hide anything on a guess (same rule as PlotToolbar's).
     render(<WorksheetToolbar {...baseProps()} />);
     expect(screen.getByRole("button", { name: "Plot selection" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "⧉ Block" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Block" })).toBeInTheDocument();
   });
 
   it("lets the never-collapsing Formula group wrap (and its inputs shrink) in a docked window instead of clipping Add column", () => {

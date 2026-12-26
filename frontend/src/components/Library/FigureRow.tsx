@@ -24,7 +24,7 @@ import * as GLYPHS from "../../lib/glyphs";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { IconButton } from "../primitives/IconButton";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 import { BOX_PICK } from "../../lib/glyphPathsPanels";
 

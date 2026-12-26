@@ -14,7 +14,7 @@ import { Z } from "../../lib/layers";
 import { SIZE_PRESETS, type SizePresetKind } from "../../lib/sizePresets";
 import { listPlacement } from "./IconSelect";
 import { ownerDoc, ownerWin } from "../../lib/ownDocument";
-import Icon from "./Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 interface ChildProps {

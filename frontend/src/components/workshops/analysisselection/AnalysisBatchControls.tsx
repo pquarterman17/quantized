@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-
 import { findIdenticalBatchResult } from "../../../lib/analysisBatchDedupe";
 import { ANALYSIS_RESULT_VERSION, type AnalysisResult, type AnalysisResultValue } from "../../../lib/analysisResult";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
@@ -22,7 +21,7 @@ import { bindingRefusals, statisticsSelection } from "./batchSelectionShapes";
 import { bindSelectionItems, itemColumnsText } from "../../../lib/analysisSelectionBind";
 import type { MatchBy } from "../../../lib/columnMatch";
 import { fmtInt } from "../../../lib/locale";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export interface AnalysisBatchOutcome {

@@ -10,7 +10,7 @@ import { effectiveChannels } from "../../../lib/plotdata";
 import { canvasGroupCol } from "../../../lib/plotGroupSplit";
 import { Button } from "../../primitives";
 import { useApp } from "../../../store/useApp";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const faint = { color: "var(--text-faint)" } as const;

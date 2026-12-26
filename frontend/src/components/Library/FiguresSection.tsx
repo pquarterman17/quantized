@@ -10,7 +10,7 @@ import { useState } from "react";
 
 import FigureRow from "./FigureRow";
 import { useApp } from "../../store/useApp";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 export default function FiguresSection() {

@@ -23,7 +23,7 @@ import { Button } from "../../primitives";
 import AnalysisBatchControls, { type AnalysisBatchOutcome } from "./AnalysisBatchControls";
 import { useToolAnalysisSelection } from "./useToolAnalysisSelection";
 import "./analysisInputReview.css";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {

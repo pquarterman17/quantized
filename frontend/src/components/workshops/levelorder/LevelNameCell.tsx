@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 
 import { renameLevel } from "../../../store/levelRename";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PENCIL } from "../../../lib/glyphPathsPanels";
 
 export default function LevelNameCell({

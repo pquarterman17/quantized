@@ -21,7 +21,7 @@ import { focusRangeTool } from "./rangeEdgeLines";
 import { useAnalysisRange, type RangeOptions } from "./useAnalysisRange";
 import { listenEachDocument } from "../../../lib/focusedDoc";
 import { isElement } from "../../../lib/ownDocument";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const box = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 } as const;

@@ -17,7 +17,7 @@ import LibraryDetails from "./LibraryDetails";
 import { openLibraryNode, opensInStage } from "./libraryOpen";
 import { deriveSelectedKey } from "./librarySelectedKey";
 import { useLibraryHierarchyModel } from "./useLibraryHierarchyRows";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { ARROW_LEFT } from "../../lib/glyphPathsPanels";
 
 const LAYOUTS: { id: LibraryBrowserLayout; label: string }[] = [

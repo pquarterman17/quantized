@@ -874,7 +874,7 @@ describe("PlotLegend greyed excluded rows (audit item 1)", () => {
       <PlotLegend series={withGhosts} plotted={[0, 1]} hidden={[false, false, false, false]} isDarkBg />,
     );
     const rows = [...container.querySelectorAll(".qzk-legend .it")];
-    expect(rows.map((r) => r.textContent)).toEqual(["A▲▼", "B▲▼", "A (left out)", "B (left out)"]);
+    expect(rows.map((r) => r.textContent)).toEqual(["A", "B", "A (left out)", "B (left out)"]);
     for (const row of rows.slice(2)) {
       const sample = row.querySelector(".qzk-legend-sample")!;
       expect(sample).toHaveAttribute("data-line", "false");
@@ -905,7 +905,7 @@ describe("PlotLegend selected-row highlight companions (audit follow-up)", () =>
   it.each([true, false])("draws each selected companion as a filled accent circle (dark bg: %s)", (isDarkBg) => {
     const { container } = render(<PlotLegend series={withSelected} plotted={[0, 1]} isDarkBg={isDarkBg} />);
     const rows = [...container.querySelectorAll(".qzk-legend .it")];
-    expect(rows.map((r) => r.textContent)).toEqual(["A▲▼", "B▲▼", "A (selected)", "B (selected)"]);
+    expect(rows.map((r) => r.textContent)).toEqual(["A", "B", "A (selected)", "B (selected)"]);
     for (const row of rows.slice(2)) {
       const sample = row.querySelector(".qzk-legend-sample")!;
       expect(sample).toHaveAttribute("data-line", "false");

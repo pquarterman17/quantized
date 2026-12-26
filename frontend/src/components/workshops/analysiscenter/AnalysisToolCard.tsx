@@ -1,6 +1,6 @@
 import type { AnalysisTool } from "../../../lib/analysisCenter";
 import { Badge, Button } from "../../primitives";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { STAR } from "../../../lib/glyphPaths";
 
 interface Props {

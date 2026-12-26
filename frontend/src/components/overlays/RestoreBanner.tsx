@@ -10,7 +10,7 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { Button } from "../primitives";
 import { useApp } from "../../store/useApp";
 import { onWorkspaceReplace } from "../../store/workspaceReplace";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 export function RestoreBanner({ what, at, onClose }: { what: string; at: number; onClose: () => void }) {

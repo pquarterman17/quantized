@@ -13,7 +13,7 @@ import { announce } from "./layoutAnnounce";
 import { useSeenName } from "./useSeenName";
 import { workshopHelpTopic } from "../../../lib/workshopHelp";
 import { ToolWindowHelpButton } from "../../overlays/ToolWindowTitleButtons";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PIN } from "../../../lib/glyphPathsPanels";
 
 /** The tool's pin, with what it follows. Pressed = pinned. */

@@ -52,8 +52,8 @@ function toolByTitle(lead: string): HTMLElement {
 describe("MapToolbar drawing-tool glyphs", () => {
   it("does not give the box and the ruler the same silhouette", () => {
     renderToolbar();
-    const box = toolByTitle("Integration box").textContent;
-    const ruler = toolByTitle("Angled line cut").textContent;
+    const box = toolByTitle("Integration box").innerHTML;
+    const ruler = toolByTitle("Angled line cut").innerHTML;
     expect(box).not.toBe(ruler);
     // ▭ vs ▱ was "different string, same picture". Both of those are now out
     // of this toolbar entirely — see the collision test below, which is what

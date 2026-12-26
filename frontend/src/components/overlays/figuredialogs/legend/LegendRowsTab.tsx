@@ -10,7 +10,7 @@ import RichSpanBar from "../RichSpanBar";
 import type { SetLegend } from "./LegendBoxTab";
 import { IconButton } from "../../../primitives/IconButton";
 import { Button } from "../../../primitives/ButtonSelect";
-import Icon from "../../../primitives/Icon";
+import Icon from "../../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP } from "../../../../lib/glyphPaths";
 
 export default function LegendRowsTab({ draft, set, own, natural, off, extra = false, spans = false }: {

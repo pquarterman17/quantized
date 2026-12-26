@@ -8,7 +8,7 @@ import clsx from "clsx";
 import type { ConvertEntry, FilePreview, FormatInfo } from "../../../lib/api/convertQuick";
 import { columnText, folderOf, joinPath, type QcFile, type RowStatus } from "./quickConvertModel";
 import { fmtInt } from "../../../lib/locale";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT, MINUS } from "../../../lib/glyphPaths";
 
 interface Props {

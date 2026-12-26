@@ -5,7 +5,7 @@
 
 import type { MapToolbarProps } from "./MapToolbar";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { BOX_PICK, HATCH, HLINE, SECTOR, VLINE } from "../../lib/glyphPathsPanels";
 
 type CutToolsProps = Pick<

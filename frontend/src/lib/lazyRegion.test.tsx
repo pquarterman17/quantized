@@ -66,7 +66,7 @@ describe("lazyRegion", () => {
       </div>,
     );
 
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
     // The rest of the tree — a stand-in for "the rest of the app" — survives.
     expect(screen.getByTestId("sibling")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("lazyRegion", () => {
     const Region = lazyRegion(load, "Widget");
 
     render(<Region />);
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
     expect(calls()).toBe(1);
 
     await act(async () => {
@@ -91,7 +91,7 @@ describe("lazyRegion", () => {
     // memoized failure.
     expect(await screen.findByText("Loaded content")).toBeInTheDocument();
     expect(calls()).toBe(2);
-    expect(screen.queryByText("⚠ Widget failed to load.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Widget failed to load.")).not.toBeInTheDocument();
   });
 
   it("a second, unrelated retry after a second failure still recovers (not a one-shot fix)", async () => {
@@ -99,12 +99,12 @@ describe("lazyRegion", () => {
     const Region = lazyRegion(load, "Widget");
 
     render(<Region />);
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /retry/i }));
     });
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
     expect(calls()).toBe(2);
 
     await act(async () => {
@@ -137,7 +137,7 @@ describe("lazyRegion", () => {
       </div>,
     );
 
-    expect(await screen.findByText("⚠ Broken failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Broken failed to load.")).toBeInTheDocument();
     expect(await screen.findByText("OK region")).toBeInTheDocument();
   });
 
@@ -207,7 +207,7 @@ describe("lazyRegion", () => {
       </OuterProbe>,
     );
 
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
     expect(screen.queryByText(/OUTER CAUGHT/)).not.toBeInTheDocument();
   });
 
@@ -248,7 +248,7 @@ describe("lazyRegion", () => {
       </div>,
     );
 
-    expect(await screen.findByText("⚠ Shared failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Shared failed to load.")).toBeInTheDocument();
     expect(await screen.findByText("loaded B")).toBeInTheDocument();
     expect(mountsB).toEqual([2]); // B's own (only) load call
 
@@ -278,7 +278,7 @@ describe("lazyRegion", () => {
     const Region = lazyRegion(load, "Widget");
 
     const { unmount } = render(<Region />);
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
     unmount();
 
     render(<Region />);
@@ -328,7 +328,7 @@ describe("lazyRegion", () => {
     const Region = lazyRegion(load, "Widget");
 
     render(<Region />);
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
   });
 
   // Review round 2, finding #3 (LOW): a loader that throws SYNCHRONOUSLY
@@ -343,7 +343,7 @@ describe("lazyRegion", () => {
     const Region = lazyRegion(load, "Widget");
 
     render(<Region />);
-    expect(await screen.findByText("⚠ Widget failed to load.")).toBeInTheDocument();
+    expect(await screen.findByText("Widget failed to load.")).toBeInTheDocument();
   });
 });
 

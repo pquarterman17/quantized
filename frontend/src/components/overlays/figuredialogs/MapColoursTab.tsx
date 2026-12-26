@@ -9,7 +9,7 @@ import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
 import { canCentre, CHOICE_CUSTOM, CHOICE_PAGE, parseStopsText, seedStops, stopsText, type ColourDraft } from "./mapColourDraft";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 interface Props {

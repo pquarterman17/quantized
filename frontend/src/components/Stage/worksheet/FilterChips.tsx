@@ -9,7 +9,7 @@ import { entryIssue } from "../../../lib/filterEngine";
 import { groupOf } from "../../../lib/filterEdit";
 import type { ColumnFilter, Dataset } from "../../../lib/types";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 export interface FilterChipsProps {

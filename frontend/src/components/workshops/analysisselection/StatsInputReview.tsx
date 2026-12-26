@@ -11,7 +11,7 @@ import type { AnalysisInputs } from "../../../lib/analysisInputs";
 import AnalysisInputSummary from "./AnalysisInputSummary";
 import type { ReviewRow } from "./statsInputReviewRows";
 import "./analysisInputReview.css";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {

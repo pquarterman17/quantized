@@ -38,9 +38,9 @@ describe("drop a dataset onto the focused graph's stage (N1)", () => {
     const plot = screen.getByText("plot");
     drag(plot, "dragenter", "b");
     drag(plot, "dragover", "b");
-    expect(screen.getByText("+ Add as curves")).toBeInTheDocument();
+    expect(screen.getByText("Add as curves")).toBeInTheDocument();
     drag(plot, "drop", "b");
-    expect(screen.queryByText("+ Add as curves")).toBeNull();
+    expect(screen.queryByText("Add as curves")).toBeNull();
     await waitFor(() =>
       expect(useApp.getState().datasets.find((d) => d.linkedCurves)?.linkedCurves?.map((c) => c.datasetId)).toEqual(["a", "b"]),
     );

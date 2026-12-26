@@ -26,7 +26,7 @@ import LegendControls from "./LegendControls";
 import "./inspectorSelection.css";
 import { Button } from "../primitives/ButtonSelect";
 import { shapeNoun } from "../../lib/shapeNoun";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 /** The `<select>` value standing for an annotation / shape selection. */

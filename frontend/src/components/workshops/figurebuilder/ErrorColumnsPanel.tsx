@@ -25,7 +25,7 @@ import { asymmetricPair, type ErrorBinding, type ErrorSide } from "../../../lib/
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focusGuard";
 import { IconButton } from "../../primitives/IconButton";
 import { Button, Select } from "../../primitives";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 const SIDES: { value: ErrorSide; label: string }[] = [

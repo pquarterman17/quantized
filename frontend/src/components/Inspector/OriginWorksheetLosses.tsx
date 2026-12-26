@@ -5,7 +5,7 @@
 // count can exceed the names listed).
 
 import { UNVERIFIED_KIND, type BookLoss } from "../../lib/originWorksheetFidelity";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { WARNING } from "../../lib/glyphPaths";
 
 function ColumnList({ loss }: { loss: BookLoss }) {

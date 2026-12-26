@@ -6,7 +6,7 @@ import { maxOf, minOf } from "../../../lib/arrayExtent";
 import { Button } from "../../primitives";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import type { IntegrateWindow } from "./batchIntegrate";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const faint = { color: "var(--text-faint)" } as const;

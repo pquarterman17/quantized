@@ -63,7 +63,6 @@
 // from its own `PlotView` snapshot (`windows/BackgroundAltModes.tsx`).
 
 import "uplot/dist/uPlot.min.css";
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -106,7 +105,7 @@ import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import { panelRangeKey } from "../../lib/panelKey";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { leaveArrange } from "../../store/panelArrange";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { DOWNLOAD, GRID, ROWS, SINGLE, ZOOM_RECT } from "../../lib/glyphPathsPanels";
 
 const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel text");

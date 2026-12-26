@@ -10,7 +10,7 @@ import { useApp } from "../../store/useApp";
 import { useShownDataset } from "../../store/useShownDataset";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 export default function TechniqueChip() {

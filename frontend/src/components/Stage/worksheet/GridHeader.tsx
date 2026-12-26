@@ -53,7 +53,7 @@ import HiddenColumnsMarker from "./HiddenColumnsMarker";
 import type { TextColumnLayout } from "./textColumns";
 import type { ColumnAria } from "../../../lib/worksheetColumnView";
 import { columnDragSource, columnReorderTarget } from "./columnDrag";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { WARNING } from "../../../lib/glyphPaths";
 
 /** The `col` the corner "#" cell reports through `onHeaderContext` (-1 is the X column). */

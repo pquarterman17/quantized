@@ -11,7 +11,7 @@ import type { ContextMenuItem } from "../overlays/contextMenuTypes";
 import BarIcon from "./BarIcon";
 import type { BarButtonSpec, BarControl, BarMenuSpec } from "./barTypes";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 /** Marks a control the toolbar's arrow keys visit (./useBarRoving). */

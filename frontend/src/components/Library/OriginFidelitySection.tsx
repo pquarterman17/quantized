@@ -8,7 +8,7 @@ import { openOriginMigrationReview } from "../../lib/workflowWorkspace";
 import { worksheetSummaryLine } from "../../lib/originWorksheetFidelity";
 import UnrecoveredGraphs from "./UnrecoveredGraphs";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT, WARNING } from "../../lib/glyphPaths";
 
 export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: () => void }) {

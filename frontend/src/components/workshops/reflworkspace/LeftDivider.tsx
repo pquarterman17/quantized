@@ -5,7 +5,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 
 import { LEFT_MIN, LEFT_STEP, useReflWsLayout } from "../../../store/reflWsLayout";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 import { CHEVRON_LEFT } from "../../../lib/glyphPathsPanels";
 

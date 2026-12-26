@@ -25,7 +25,7 @@ import ProposedPipelineResult from "./ProposedPipelineResult";
 import type { PipelineEditPreview as EditPreview } from "./pipelineEditPreview";
 import { usePipeline, type StepStatus } from "./usePipeline";
 import { fmtInt } from "../../../lib/locale";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, MINUS, PLUS } from "../../../lib/glyphPaths";
 import { COPY } from "../../../lib/glyphPathsPanels";
 

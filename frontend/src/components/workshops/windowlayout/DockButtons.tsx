@@ -23,7 +23,7 @@ import { closeFromChrome } from "./chromeActions";
 import { popOutIdOf, popOutRef } from "./popOutRef";
 import { focusTitleBarSoon } from "./useLayoutKeyboard";
 import { windowMenuItems } from "./windowMenuItems";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MORE } from "../../../lib/glyphPathsPanels";
 
 /** Title bars whose right-click is this menu; a tool window's own frame keeps the menu it has. */

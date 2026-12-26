@@ -6,7 +6,7 @@ import type { SusceptibilityOutput } from "../../../lib/api/magnetic";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import type { DerivedQuantity, MagDerivedState } from "./useMagDerived";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const OUTPUTS: { value: SusceptibilityOutput; label: string }[] = [

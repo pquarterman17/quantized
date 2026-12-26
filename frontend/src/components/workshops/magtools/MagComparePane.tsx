@@ -1,7 +1,7 @@
 import { Button } from "../../primitives";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { useMagSeriesCompare } from "./useMagSeriesCompare";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 export default function MagComparePane() {

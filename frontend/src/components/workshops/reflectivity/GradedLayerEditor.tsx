@@ -19,7 +19,7 @@ import {
   SPLINE_METHODS,
   type GradedProfile,
 } from "./reflGraded";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { RESET } from "../../../lib/glyphPathsPanels";
 
 /** `g` with `key` set, or removed when `v` is undefined. */

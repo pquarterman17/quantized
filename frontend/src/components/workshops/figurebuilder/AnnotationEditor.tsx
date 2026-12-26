@@ -7,7 +7,7 @@ import { Select } from "../../primitives";
 import AnnotationLookFields from "./AnnotationLookFields";
 import PropertyNumberField from "./PropertyNumberField";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PLUS } from "../../../lib/glyphPaths";
 
 type Annotation = NonNullable<FigureOverrides["annotations"]>[number];

@@ -10,7 +10,7 @@ import { useLibraryBrowser } from "../../store/libraryBrowser";
 import { closePanelOverlay, openPanelOverlay, usePanelOverlay } from "../../store/panelLayout";
 import { useApp } from "../../store/useApp";
 import { PanelPinButton } from "./PanelPinButton";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { SEARCH } from "../../lib/glyphPaths";
 import { GRID, MENU, SIDEBAR } from "../../lib/glyphPathsPanels";
 

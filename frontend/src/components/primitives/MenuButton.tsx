@@ -5,7 +5,7 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { Button, type ButtonProps } from "./ButtonSelect";
-import Icon from "./Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 export interface MenuButtonProps extends Omit<ButtonProps, "onClick"> {

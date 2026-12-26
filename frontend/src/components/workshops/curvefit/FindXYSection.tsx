@@ -14,7 +14,7 @@ import { fmtNum as fmt } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
 import { findXYTable } from "./findXYTable";
 import { useFindXY, type FindXYTarget } from "./useFindXY";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 interface Props {

@@ -40,7 +40,7 @@ import { askConfirm } from "../../overlays/ConfirmDialog";
 import { EditableBlock } from "./ReportBlockView";
 import { openReport, refreshLinkedBlocks, refreshSummary } from "./reportLinkActions";
 import { readBlockLink } from "../../../lib/reportLinks";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const EXPORTS: { format: ExportFormat; label: string }[] = [

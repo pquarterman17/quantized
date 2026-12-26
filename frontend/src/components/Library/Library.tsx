@@ -58,7 +58,7 @@ const newFolder = () => void runLazy("Loading folder actions…", () => import("
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { askParams } from "../overlays/ParamDialog";
 import { IconButton } from "../primitives/IconButton";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { STAR } from "../../lib/glyphPaths";
 
 

@@ -26,7 +26,7 @@ import {
   primaryActionLabel,
   type ActionResult,
 } from "./recipeActions";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MORE } from "../../../lib/glyphPathsPanels";
 
 export default function RecipeRowActions({

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { browseFolder, type BrowseEntry } from "../../../lib/api/convertQuick";
 import { Button } from "../../primitives";
 import { plainError, sizeText } from "./quickConvertModel";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_UP, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 import { CHECKED, UNCHECKED } from "../../../lib/glyphPathsPanels";
 

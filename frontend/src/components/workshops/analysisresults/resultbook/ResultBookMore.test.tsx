@@ -47,7 +47,7 @@ function openBook(result: AnalysisResult, datasets: Dataset[]) {
   return screen.getByRole("tabpanel");
 }
 const toggles = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLButtonElement>(".qz-result-book-toggle")];
-const titles = (panel: HTMLElement) => toggles(panel).map((button) => button.textContent!.replace(/^[▸▾]\s*/, ""));
+const titles = (panel: HTMLElement) => toggles(panel).map((button) => button.textContent!.trim());
 const status = (panel: HTMLElement, label: string) =>
   expect(within(panel).getByText(label, { selector: ".qz-analysis-status" })).toBeInTheDocument();
 const method = (panel: HTMLElement) => within(panel).getByRole("heading", { level: 3 });

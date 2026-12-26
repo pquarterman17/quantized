@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Button } from "../../primitives";
 import type { LibraryGroup } from "./reflWsGroups";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PLUS } from "../../../lib/glyphPaths";
 
 export default function AddDataSet({ groups, full, onPick }: { groups: LibraryGroup[]; full: boolean; onPick: (g: LibraryGroup) => void }) {

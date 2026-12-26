@@ -12,7 +12,7 @@ import ModelPopover from "./ModelPopover";
 import { RECENT_GROUP, readRecents, subscribeRecents } from "../../../lib/fitModelPicker";
 import type { ModelGroup, ModelOption } from "../../../lib/fitModelCatalog";
 import { searchModels } from "../../../lib/fitModelSearch";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 
 const PAGE = 8;

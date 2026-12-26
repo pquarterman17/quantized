@@ -9,7 +9,7 @@ import { MAX_AXIS_BREAKS } from "../../../lib/axisFormat";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import type { AxisId } from "../../../store/figureDialogs";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 const COLUMNS: { key: keyof BreakRowDraft; label: string; tip?: string; look?: boolean }[] = [

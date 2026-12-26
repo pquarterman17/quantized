@@ -17,7 +17,7 @@ import SmallUPlot from "../SmallUPlot";
 import { OutOfDateNote, WorkbenchMessage, WorkbenchProgress } from "../workbench/WorkbenchParts";
 import { posteriorRequest, posteriorStruct } from "./posterior";
 import { usePosterior } from "./usePosterior";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const show = (v: number | null | undefined, digits = 5) => (v == null ? "—" : String(Number(v.toPrecision(digits))));

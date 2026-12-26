@@ -11,7 +11,7 @@ import type { FitYByXKind, FitYByXLevelResult } from "./useFitYByX";
 import BivariateView from "./BivariateView";
 import ContingencyView from "./ContingencyView";
 import OnewayView from "./OnewayView";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export default function FitYByXLevelSection({

@@ -19,7 +19,7 @@ import type { GadgetChipState } from "./useGadgetChip";
 import GadgetMeasureChip from "./GadgetMeasureChip";
 import { gadgetChipShown, resultChipsVisible } from "./resultChipsVisible";
 import { useChipsRaise } from "./useChipsRaise";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 import { ARROW_RIGHT } from "../../lib/glyphPathsPanels";
 

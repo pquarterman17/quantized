@@ -49,7 +49,7 @@ import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { Badge } from "../primitives";
 import { IconButton } from "../primitives/IconButton";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP } from "../../lib/glyphPaths";
 import { COPY, TRASH } from "../../lib/glyphPathsPanels";
 

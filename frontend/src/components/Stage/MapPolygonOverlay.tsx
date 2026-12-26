@@ -12,7 +12,7 @@ import { dataToPx, fmt, plotRect } from "./mapRender";
 import { barPosition, boundsOfPoints } from "./roiBarLayout";
 import type { UseMapPolygonState } from "./useMapPolygon";
 import { isDeleteKey } from "../../lib/deleteKey";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 interface Props {

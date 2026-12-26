@@ -29,7 +29,7 @@ describe("OverlayOutputsButton", () => {
   it("overlays the outputs as ONE undo step", async () => {
     render(<OverlayOutputsButton ids={["a", "b", "c"]} />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "◇ Overlay these 3" }));
+      fireEvent.click(screen.getByRole("button", { name: "Overlay these 3" }));
     });
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(4));
     expect(useApp.getState().history).toHaveLength(1);

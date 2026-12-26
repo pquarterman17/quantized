@@ -8,7 +8,7 @@ import { Button } from "../../primitives";
 import type { SldPreset } from "../../../lib/types";
 import { fromSlabsText } from "./reflWsFromLegacy";
 import type { WsModel } from "./reflWsTypes";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, PLUS } from "../../../lib/glyphPaths";
 
 export interface SlabsLoad {

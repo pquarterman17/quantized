@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 
 import { everConnected } from "./connectionSeen";
 import { useConnection } from "./lifecycle";
-import Icon from "../components/primitives/Icon";
+import Icon from "./Icon";
 import { RETRY, WARNING } from ".//glyphPaths";
 
 /** "This tool" for a panel / view, "This dialog" for a dialog, by its label. */

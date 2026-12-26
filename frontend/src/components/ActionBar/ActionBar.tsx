@@ -19,7 +19,7 @@ import { useBarTitle } from "./useBarTitle";
 import { useOverlayEscape } from "./useOverlayEscape";
 import { Button } from "../primitives/ButtonSelect";
 import "./actionbar.css";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 /** Keep the store's target on the window in front. With no windows on screen (`idle`) there is none, and the store

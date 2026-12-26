@@ -12,7 +12,7 @@ import HelpButton from "../../primitives/HelpButton";
 import RepeatDrift from "./RepeatDrift";
 import type { RepeatEdits } from "./repeatEdits";
 import type { WsLayer, WsRepeat } from "./reflWsTypes";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP } from "../../../lib/glyphPaths";
 
 export default function RepeatBar({

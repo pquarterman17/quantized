@@ -136,7 +136,7 @@ describe("VariabilityChartPanel", () => {
     render(<VariabilityChartPanel />);
     await screen.findByRole("img", { name: "variability chart" });
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Variability: nested ANOVA and variance components");
-    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.replace(/^[▾▸]\s*/, ""));
+    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.trim());
     expect(titles).toEqual(["Summary", "Nested ANOVA", `Variance components (${VARCOMP.method})`,
       "Cell summaries", "Factor A summaries", "Variability chart"]);
     // The tables the tool did not show before start collapsed; Expand all opens them.

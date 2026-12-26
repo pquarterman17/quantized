@@ -7,7 +7,7 @@ import type { SeriesRamp } from "../../../lib/seriesRamp";
 import { Select } from "../../primitives";
 import { SHAPE_OPTIONS } from "./curve/SymbolShapePicker";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
 
 type Key = "colors" | "dashes" | "symbols";

@@ -20,7 +20,7 @@ import { IconButton } from "../primitives/IconButton";
 import { NumberField } from "../primitives/NumberField";
 import { Button, RichText } from "../primitives";
 import Card from "../primitives/Card";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { TRASH } from "../../lib/glyphPathsPanels";
 
 /** A number field with a visible caption (UX8-I: bare `0 / 0 / 14` boxes gave no

@@ -11,7 +11,7 @@ import {
 } from "../../store/commands";
 import { useApp } from "../../store/useApp";
 import { MENUBAR_ACCESS_EVENT } from "../../lib/menubarAccess";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { SEARCH } from "../../lib/glyphPaths";
 
 const IS_MAC = isMacPlatform();

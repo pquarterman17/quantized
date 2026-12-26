@@ -11,7 +11,7 @@ import RunOptions from "./RunOptions";
 import type { DreamEstimate } from "./useDreamEstimate";
 import type { ReflWsRun } from "./useReflWsRun";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 

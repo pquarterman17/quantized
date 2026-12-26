@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import type { FitParamRow } from "../../../lib/fitParams";
 import { Button } from "../../primitives";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export default function TieFields({ rows, setRow }: { rows: FitParamRow[]; setRow: (index: number, patch: Partial<FitParamRow>) => void }) {

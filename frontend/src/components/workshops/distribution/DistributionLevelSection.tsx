@@ -13,7 +13,7 @@ import { StatusDot } from "../../primitives";
 import BoxStrip from "./BoxStrip";
 import HistogramStrip, { HIST_GUTTER } from "./HistogramStrip";
 import type { DistributionLevelResult } from "./useDistribution";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const STAT_FIELDS: { key: string; label: string }[] = [

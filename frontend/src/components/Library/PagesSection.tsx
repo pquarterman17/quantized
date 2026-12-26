@@ -27,7 +27,7 @@ import { buildPageSpecFromDocument } from "../workshops/figurepage/panelResolve"
 import { askConfirm } from "../overlays/ConfirmDialog";
 import type { PageDocument } from "../../lib/pageDocument";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 import { COPY, DOWNLOAD, PENCIL, TRASH } from "../../lib/glyphPathsPanels";
 

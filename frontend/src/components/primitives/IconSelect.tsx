@@ -12,7 +12,7 @@ import clsx from "clsx";
 
 import { Z } from "../../lib/layers";
 import { ownerDoc, ownerWin } from "../../lib/ownDocument";
-import Icon from "./Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 export interface IconOption {

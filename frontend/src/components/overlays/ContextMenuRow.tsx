@@ -5,7 +5,7 @@
 import { useId } from "react";
 
 import { CHECK, CHEVRON_RIGHT, DOT } from "../../lib/glyphPaths";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { fixFor, offerFix, type DisabledFix } from "../../store/disabledFix";
 import type { ContextMenuItem } from "./contextMenuTypes";
 

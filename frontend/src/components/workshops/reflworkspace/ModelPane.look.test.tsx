@@ -39,7 +39,7 @@ describe("controls that must be reachable", () => {
   it("shows the add control without hovering and adds after the selected layer", async () => {
     const user = userEvent.setup();
     render(<ModelPane />);
-    await user.click(screen.getByRole("button", { name: "+ Add layer" }));
+    await user.click(screen.getByRole("button", { name: "Add layer" }));
     expect(model().layers).toHaveLength(5);
     expect(model().layers[model().layers.length - 2].id).not.toBe("b"); // before the substrate, after the last film
   });

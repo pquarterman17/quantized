@@ -25,7 +25,7 @@ import { RecipeDetails } from "./RecipeDetails";
 import RecipeRowActions from "./RecipeRowActions";
 import { renameRecipe, type ActionResult } from "./recipeActions";
 import { fmtWhen } from "../../../lib/locale";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT, PLUS, STAR } from "../../../lib/glyphPaths";
 
 /** The row's identity in the list. Also its React key, so a rename that

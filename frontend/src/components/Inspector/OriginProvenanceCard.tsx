@@ -25,7 +25,7 @@ import { useApp } from "../../store/useApp";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import OriginWorksheetLosses from "./OriginWorksheetLosses";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { WARNING } from "../../lib/glyphPaths";
 import { COPY } from "../../lib/glyphPathsPanels";
 

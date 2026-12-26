@@ -18,7 +18,7 @@ import { effectiveLimits, outside as outsideLimits } from "./reflWsLimits";
 import { layerColorVar, layerKind, tiedKey } from "./layerLook";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, CHEVRON_DOWN, MINUS, PLUS } from "../../../lib/glyphPaths";
 import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 

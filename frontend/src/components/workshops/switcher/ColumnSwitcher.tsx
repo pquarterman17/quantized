@@ -8,7 +8,7 @@ import { effectiveChannels } from "../../../lib/plotdata";
 import { useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button, Select } from "../../primitives";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 import { CHEVRON_LEFT } from "../../../lib/glyphPathsPanels";
 

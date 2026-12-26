@@ -566,7 +566,7 @@ describe("Library — smart-folder query grammar in the filter box (item 9)", ()
     });
     render(<Library />);
     expect(await screen.findByText("Smart folders")).toBeInTheDocument();
-    expect(screen.getByText("☆ Loops")).toBeInTheDocument();
+    expect(screen.getByText("Loops")).toBeInTheDocument();
   });
 });
 

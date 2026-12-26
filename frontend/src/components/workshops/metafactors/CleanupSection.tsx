@@ -12,7 +12,7 @@ import type { LetterCase, MetaChange } from "../../../lib/metadataCleanup";
 import { pathId, pathLabel } from "../../../lib/metadataKeys";
 import { WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import type { MetaFactorsState } from "./useMetaFactors";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 const gap = { marginTop: 8 };

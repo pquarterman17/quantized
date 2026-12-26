@@ -1,7 +1,7 @@
 import type { LibraryContentFilter } from "../../lib/libraryExplorer";
 import type { LibraryNode, LibraryNodeKey } from "../../lib/libraryHierarchy";
 import { IconButton } from "../primitives/IconButton";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { LOCATE, MINUS } from "../../lib/glyphPaths";
 
 interface Props {

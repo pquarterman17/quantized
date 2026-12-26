@@ -19,7 +19,7 @@ import { analysisBatchRuntime } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import "../analysisselection/analysisInputReview.css";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 type RowStatus = "ready" | "loads on run" | "running" | "completed" | "failed" | "cancelled";

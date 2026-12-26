@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
 import { observeResize } from "../../../lib/ownDocument";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 import { CHEVRON_LEFT } from "../../../lib/glyphPathsPanels";
 

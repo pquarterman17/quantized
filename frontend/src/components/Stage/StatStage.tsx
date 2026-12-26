@@ -52,7 +52,7 @@ import { statInsetRefusalOf } from "./statInsetDomain";
 import { INSET_MODE } from "../../lib/plotToolbarDefs";
 import ToolbarIcon from "./ToolbarIcons";
 import StatTrayToggle, { TRAY_OPEN_SHARE, trayStartsOpen, useTrayRowCap } from "./StatTrayToggle";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { DOWNLOAD, GRID } from "../../lib/glyphPathsPanels";
 
 const MODE_OPTIONS: { value: StatMode; label: string }[] = [

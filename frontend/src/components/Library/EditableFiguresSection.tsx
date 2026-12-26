@@ -14,7 +14,7 @@ import { askConfirm } from "../overlays/ConfirmDialog";
 import FigurePdfTick from "./FigurePdfTick";
 import { warmFigureLifecycle } from "../../store/figureLifecycleLazy";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 import { COPY, PENCIL, PRINT, TRASH } from "../../lib/glyphPathsPanels";
 

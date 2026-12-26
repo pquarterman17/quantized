@@ -14,7 +14,7 @@ import { NumberField } from "../primitives/NumberField";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { TRASH } from "../../lib/glyphPathsPanels";
 
 /** The empty field of a frame-edge line: a value typed there (Enter) makes it an ordinary line at that value. */

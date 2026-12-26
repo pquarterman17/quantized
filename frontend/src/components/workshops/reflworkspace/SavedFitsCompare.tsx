@@ -10,7 +10,7 @@ import { formatNum } from "../reflectivity/reflFitModel";
 import type { ReflFitHistory } from "../reflectivity/useReflFitHistory";
 import { incomparable, ordered, rankRecords, type Ranked } from "./reflWsRank";
 import "./reflWsCheck.css";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 

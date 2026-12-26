@@ -22,7 +22,7 @@ import { prominenceFloor } from "./peakDefaults";
 import StepFindAdvanced from "./StepFindAdvanced";
 import { clamped, faint, Num } from "./stepFields";
 import type { PeakWizardState } from "./usePeakWizard";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 export { StepRangeBaseline } from "./StepRangeBaseline";

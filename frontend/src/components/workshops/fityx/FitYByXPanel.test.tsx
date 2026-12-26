@@ -159,7 +159,7 @@ describe("FitYByXPanel", () => {
     const save = await screen.findByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
     expect(screen.getByRole("heading", { level: 3 }).textContent).toMatch(/^Fit Y by X: /);
-    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.replace(/^[▾▸]\s*/, ""));
+    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.trim());
     expect(titles.slice(0, 3)).toEqual(["Group comparison", "Oneway tests", "Group summaries"]);
     // The saved tables are new in the tool: collapsed, so the view reads as before.
     expect(screen.getByRole("button", { name: "Oneway tests", expanded: false })).toBeInTheDocument();

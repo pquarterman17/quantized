@@ -3,7 +3,7 @@
 
 import { Button } from "../primitives";
 import { plotSelectedTogether } from "../../lib/plotSelectedTogether";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { DIAMOND } from "../../lib/glyphPathsPanels";
 
 export default function OverlayOutputsButton({ ids }: { ids: readonly string[] }) {

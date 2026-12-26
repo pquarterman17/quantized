@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { columnViewItems, type ColumnViewControls } from "./columnViewMenu";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 
 export default function ColumnViewButton({ controls }: { controls: ColumnViewControls }) {

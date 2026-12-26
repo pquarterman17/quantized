@@ -37,7 +37,7 @@ import { patchBackgroundView } from "../../store/windowViewEdit";
 import { insetCellStyle } from "./insetStyle";
 import { mountUPlot } from "../../lib/mountUPlot";
 import { observeResize, ownerWin } from "../../lib/ownDocument";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 import { EXPAND } from "../../lib/glyphPathsPanels";
 

@@ -38,7 +38,7 @@ import SeriesDashControl from "./SeriesDashControl";
 import { PT_EXPORT_HINT } from "../../lib/exportPoints";
 import { originSymbolNumber, shownSymbolSize } from "../../lib/originSymbolShown";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { RESET } from "../../lib/glyphPathsPanels";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];

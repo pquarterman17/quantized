@@ -16,7 +16,7 @@ import { activeRecodePreview, useRecode } from "../../../store/recode";
 import { useApp } from "../../../store/useApp";
 import { WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import RecodeMappingTable from "./RecodeMappingTable";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { TRASH } from "../../../lib/glyphPathsPanels";
 
 export default function RecodePanel() {

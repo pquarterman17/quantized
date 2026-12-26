@@ -7,7 +7,7 @@ import { askConfirm } from "../../overlays/ConfirmDialog";
 import { IconButton } from "../../primitives/IconButton";
 import { Button } from "../../primitives";
 import { useCalcHistory } from "../../../store/calcHistory";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { STAR } from "../../../lib/glyphPaths";
 
 const META: React.CSSProperties = {

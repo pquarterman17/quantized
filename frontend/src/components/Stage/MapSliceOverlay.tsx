@@ -29,7 +29,7 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import { extentRanges } from "./mapPageDraw";
 import { dataToPx, fmt, plotRect } from "./mapRender";
 import { FIGURE_FAMILY } from "../../lib/figureFont";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 export interface MapSliceOverlayProps {

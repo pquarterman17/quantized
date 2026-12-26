@@ -46,7 +46,7 @@ import ContextMenu from "../../overlays/ContextMenu";
 import { buildPanelMenuItems, primaryPanelAction, type PanelMenuActions } from "./panelMenu";
 import { isDeleteKey } from "../../../lib/deleteKey";
 import { DATASET_DND } from "../../Library/dnd";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { WARNING } from "../../../lib/glyphPaths";
 import { BOX_PICK, DIAMOND, GRID, SINGLE } from "../../../lib/glyphPathsPanels";
 

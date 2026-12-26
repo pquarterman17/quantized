@@ -8,7 +8,7 @@ import type { PointerEvent } from "react";
 import PopOutIcon from "./PopOutIcon";
 import { helpBeside } from "../../lib/helpBeside";
 import { useCanPopOut } from "../../store/popouts";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT, DOCK_RIGHT } from "../../lib/glyphPaths";
 import { COPY } from "../../lib/glyphPathsPanels";
 

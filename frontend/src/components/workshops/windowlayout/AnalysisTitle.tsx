@@ -9,7 +9,7 @@ import { pinAnalysis, unpinAnalysis } from "../../../store/windowLayoutActions";
 import { useApp } from "../../../store/useApp";
 import { announce } from "./layoutAnnounce";
 import { useSeenName } from "./useSeenName";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PIN } from "../../../lib/glyphPathsPanels";
 
 /** What the Analysis window shows, from the live store. */

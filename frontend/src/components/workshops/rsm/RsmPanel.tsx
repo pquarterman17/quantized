@@ -20,7 +20,7 @@ import { useApp } from "../../../store/useApp";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 import { strainPair, useRsm } from "./useRsm";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 function fmt(v: number | null | undefined, digits = 4): string {

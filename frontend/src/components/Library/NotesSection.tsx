@@ -15,7 +15,7 @@ import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import { askParams } from "../overlays/ParamDialog";
 import { nodeNote } from "../../lib/glyphs";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 import { MORE } from "../../lib/glyphPathsPanels";
 

@@ -22,7 +22,7 @@ import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../lib/focusGu
 import { useApp } from "../../store/useApp";
 import { useWorkingPaths } from "../../store/workingPaths";
 import { IconButton } from "../primitives/IconButton";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { MINUS, STAR, WARNING } from "../../lib/glyphPaths";
 
 /** Short badge for a source's reachability. `ok`/`unknown` render nothing —

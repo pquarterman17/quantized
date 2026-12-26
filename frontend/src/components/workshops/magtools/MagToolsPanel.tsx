@@ -37,7 +37,7 @@ import MagBackgroundBatch from "./MagBackgroundBatch";
 import NormalizationPane from "./NormalizationPane";
 import { useMagNormalization } from "./useMagNormalization";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const BG_MODE_OPTS: { value: MagBgMode; label: string }[] = [

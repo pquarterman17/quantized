@@ -16,7 +16,7 @@ import { GroupLetters, SharingSelect } from "./SharingPick";
 import SliderLine from "./SliderLine";
 import type { Choice, Sharing } from "./reflWsSharing";
 import type { LayerField, SampleId, WsLayer, WsParam } from "./reflWsTypes";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 type Share = Exclude<Choice, { state: "fixed" }>;

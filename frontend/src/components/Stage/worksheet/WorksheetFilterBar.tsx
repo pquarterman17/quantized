@@ -14,7 +14,7 @@ import FilterChips from "./FilterChips";
 import FilterCondition from "./FilterCondition";
 import { type FilterList, type SheetFilter } from "./useSheetFilter";
 import { Button } from "../../primitives/ButtonSelect";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { PLUS } from "../../../lib/glyphPaths";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 

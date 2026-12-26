@@ -20,7 +20,7 @@ import { sansRows, useSansActions } from "./useSansActions";
 import { notSmeared, resolutionWarnings, smearChip } from "./sansResolution";
 import { detachedNote } from "./sansOutput";
 import type { SansState } from "./useSans";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 export default function SansResults({ s }: { s: SansState }) {

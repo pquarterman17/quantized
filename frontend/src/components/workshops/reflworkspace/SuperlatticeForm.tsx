@@ -12,7 +12,7 @@ import HelpButton from "../../primitives/HelpButton";
 import { IconButton } from "../../primitives/IconButton";
 import { fromLegacy } from "./reflWsFromLegacy";
 import type { Radiation, WsLayer } from "./reflWsTypes";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 interface Line {

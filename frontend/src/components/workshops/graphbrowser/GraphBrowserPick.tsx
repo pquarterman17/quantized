@@ -6,7 +6,7 @@ import { useState } from "react";
 import { fmtNum } from "../../../lib/format";
 import { makePickedWorksheet, usePickedPoints } from "../../../store/pickedPoints";
 import { Button } from "../../primitives";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { MINUS } from "../../../lib/glyphPaths";
 
 export function GraphBrowserPick({ armed, arm }: { armed: boolean; arm: (on: boolean) => void }) {

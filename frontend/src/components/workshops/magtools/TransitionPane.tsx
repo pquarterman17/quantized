@@ -10,7 +10,7 @@ import AddToReportButton from "../windowreport/AddToReportButton";
 import TransitionBatch from "./TransitionBatch";
 import TransitionResult from "./TransitionResult";
 import { useTransition, type MethodChoice } from "./useTransition";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const OPTIONS: { value: MethodChoice; label: string }[] = [

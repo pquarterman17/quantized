@@ -18,7 +18,7 @@ import { retryAutosaveRestoreNow } from "../../autosaveStartupRestore";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { CHECKING_DRIVE, statusTitle } from "../../lib/statusLine";
 import { useOfflineLabel } from "./useOfflineLabel";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE, WARNING } from "../../lib/glyphPaths";
 
 /** Clock time of the last successful autosave, or "" when there isn't one. */

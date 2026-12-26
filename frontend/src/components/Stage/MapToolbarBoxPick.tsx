@@ -5,7 +5,7 @@
 
 import { mapPickPoint, mapPolygonRoi } from "../../lib/glyphs";
 import type { MapToolbarProps } from "./MapToolbar";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { BOX_PICK } from "../../lib/glyphPathsPanels";
 
 type Props = Pick<MapToolbarProps, "roiMode" | "onToggleRoi" | "pickMode" | "onTogglePick" | "polygonMode" | "onTogglePolygon"> & {

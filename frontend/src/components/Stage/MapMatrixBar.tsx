@@ -11,7 +11,7 @@ import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { matrixMenuItems } from "./matrixMenu";
 import { Button } from "../primitives/ButtonSelect";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 // a colour picture has the stage of its own (PictureStage) and only a 2 x 2 placeholder under it: no matrix bar for it

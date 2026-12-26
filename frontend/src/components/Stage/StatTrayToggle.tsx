@@ -5,7 +5,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { Button } from "../primitives";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 import { CHEVRON_UP } from "../../lib/glyphPathsPanels";
 

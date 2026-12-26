@@ -6,7 +6,7 @@
 import { closePanelOverlay } from "../../store/panelLayout";
 import { toggleInspector } from "../../store/inspectorToggle";
 import { useApp } from "../../store/useApp";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { DOCK_LEFT, DOCK_RIGHT } from "../../lib/glyphPaths";
 
 const NAME = { left: "Library", right: "Format panel" } as const;

@@ -21,7 +21,7 @@ import {
   type SeriesMode,
 } from "./canonicalSeries";
 import PropertyNumberField from "./PropertyNumberField";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { ARROW_DOWN, ARROW_UP, DOT } from "../../../lib/glyphPaths";
 import { RING } from "../../../lib/glyphPathsPanels";
 

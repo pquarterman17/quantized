@@ -9,7 +9,7 @@ import { plotRowWindow } from "../../lib/glyphs";
 import { plotRowRangeState } from "../../lib/plotRowRangeState";
 import { setPlotRowRange } from "../../store/plotRowRangeSet";
 import { useApp } from "../../store/useApp";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CLOSE } from "../../lib/glyphPaths";
 
 /** `alt`: the stage showing this chip is not the XY plot, so the chip sits at the bottom-left (the XY plot's own chip

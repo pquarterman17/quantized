@@ -12,7 +12,7 @@ import { setPlots2Mode, type Plots2Kind } from "../../../lib/plots2Mode";
 import Plots2Controls from "./Plots2Controls";
 import { useAuxFigureMenu } from "./useAuxFigureMenu";
 import { usePlots2 } from "./usePlots2";
-import Icon from "../../primitives/Icon";
+import Icon from "../../../lib/Icon";
 import { POLAR } from "../../../lib/glyphPathsPanels";
 
 const TITLES: Record<Plots2Kind, string> = {

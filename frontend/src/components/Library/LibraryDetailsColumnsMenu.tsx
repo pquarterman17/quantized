@@ -8,7 +8,7 @@
 import { useEffect, useRef } from "react";
 import { listen, ownerWin } from "../../lib/ownDocument";
 import { LIBRARY_DETAILS_COLUMNS, type LibraryDetailsColumnKey } from "../../lib/libraryDetailsColumns";
-import Icon from "../primitives/Icon";
+import Icon from "../../lib/Icon";
 import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 interface Props {
@@ -45,6 +45,7 @@ export default function LibraryDetailsColumnsMenu({ open, visibleColumns, onTogg
         ref={button}
         type="button"
         className="qzk-details-manual"
+        aria-label="Choose columns"
         aria-haspopup="true"
         aria-expanded={open}
         onClick={onToggleOpen}
