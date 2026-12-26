@@ -29,6 +29,7 @@ _ModelFn = Callable[[_Arr, _Arr], _Arr]
 _MAX_POWER = 9
 _MATERIAL = 1e-10  # excess residual sum of squares, as a fraction of the total
 _REPRODUCES = 1e-6  # allowed |model(x, params) - yFit|, as a fraction of its span
+_FLAT = 64 * float(np.finfo(float).eps)  # a span this small beside the values is rounding
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,13 @@ def _powers(model_fcn: _ModelFn, x: _Arr, m: int) -> list[int] | None:
             return powers if all(_adds_up(at(p), p, cols) for p in (probe, -probe, mixed)) else None
     except Exception:  # a strict model may raise anything outside its domain
         return None
+
+
+def _span(y_fit: _Arr) -> float:
+    """What a rebuild error is measured against: the curve's span, or the size of
+    its values where the curve is constant and its span only rounding noise."""
+    span, size = float(np.ptp(y_fit)), float(np.max(np.abs(y_fit)))
+    return (span if span > _FLAT * size else size) or 1.0
 
 
 def solve_polynomial_model(
@@ -167,7 +175,7 @@ def solve_polynomial_model(
     half_cov = to_x @ r_inv
     unit_cov[np.ix_(free, free)] = half_cov @ half_cov.T
     scaled = None
-    if not np.all(np.abs(again - y_fit) <= _REPRODUCES * (float(np.ptp(y_fit)) or 1.0)):
+    if not np.all(np.abs(again - y_fit) <= _REPRODUCES * _span(y_fit)):
         if shifted:
             u_coeffs = total_u
         else:

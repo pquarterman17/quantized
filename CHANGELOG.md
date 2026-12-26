@@ -51,6 +51,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Curve fits: fitting a line or polynomial to constant data of small size (for example 7e-10) no longer says that X is too far from zero. (#2115)
 - **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits keeps its text size and its panels where they are. (#2108)
 - What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)
 - Multi-panel figure: where panels you placed lie on each other, a message names them if their text touches or is covered, and the legend of the lower panel is put where the upper one does not hide it. (#2108)

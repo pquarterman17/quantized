@@ -52,11 +52,15 @@ def test_the_six_field_case_is_within_the_cost_cap_with_room() -> None:
 def test_the_preview_of_24_curves_is_fast() -> None:
     body = _body()
     client.post("/api/reflectivity/evaluate", json=body)  # imports, first pool start
-    t = time.perf_counter()
-    r = client.post("/api/reflectivity/evaluate", json=body)
-    assert r.status_code == 200 and len(r.json()["curves"]) == 24
-    assert [s["set"] for s in r.json()["sets"]] == [f"S{k}" for k in range(1, 7)]
-    assert time.perf_counter() - t < 1.0  # about 0.1 s here; a tripwire, not a benchmark
+    took: list[float] = []
+    for _ in range(3):
+        t = time.perf_counter()
+        r = client.post("/api/reflectivity/evaluate", json=body)
+        took.append(time.perf_counter() - t)
+        assert r.status_code == 200 and len(r.json()["curves"]) == 24
+        assert [s["set"] for s in r.json()["sets"]] == [f"S{k}" for k in range(1, 7)]
+    # about 0.1 s here; a tripwire, not a benchmark, so a busy runner's hiccup does not count
+    assert min(took) < 1.0
 
 
 def test_a_jobs_budget_grows_with_the_work_and_the_synchronous_route_keeps_30_s() -> None:
