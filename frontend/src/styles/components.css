@@ -232,6 +232,8 @@
   background: var(--accent-soft);
   color: var(--accent-text);
 }
+/* On a card (surface-2) the tint is darker: plain accent text was 4.46:1 in the light theme. */
+.qz-card .qz-seg-btn.qz-active { color: color-mix(in oklch, var(--accent-text) 80%, var(--text)); }
 
 /* ── Pill (filter) ─────────────────────────────────────────────────────── */
 .qz-pill {
