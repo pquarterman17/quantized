@@ -94,9 +94,10 @@ class CloseGuard:
         self._spawn = spawn
         self._later = later
         self._clock = clock
-        self._lock = threading.Lock()  # _state, _requests, _asking
+        self._lock = threading.Lock()  # _state, _requests, _sends, _asking
         self._state = rules.State()
         self._requests = 0  # close requests so far: the last number given out
+        self._sends = rules.Sends()  # the requests on their way to the page
         self._asking = False  # the "not responding" question is on screen
         self._minimized = False
 
@@ -113,10 +114,13 @@ class CloseGuard:
         """pywebview's ``closing`` handler (UI thread): False keeps the window."""
         with self._lock:  # numbered where it is fed, so numbers arrive in order
             self._requests += 1
+            before = rules.held(self._state)
             self._state, action = rules.step(
                 self._state, rules.CloseRequested(self._clock(), self._requests)
             )
             asked = self._state
+            if action is rules.Action.ASK:
+                self._sends.sending(asked.seq, before)
         if action is rules.Action.PROCEED:
             return True
         self._spawn(lambda: self._perform(action, asked))
@@ -172,9 +176,17 @@ class CloseGuard:
             if self._minimized:
                 self._window.restore()
             self._window.show()
+            # Numbers are given out in order but each is sent from its own
+            # thread, so they can arrive out of order: the page drops an older one.
             self._window.run_js(ask_script(asked.seq))
         except Exception:  # the timer's question still lets the user close
             _log.exception("could not ask the page about closing")
+            # The page never got this number: hold the one its question names.
+            with self._lock:
+                self._state, _ = rules.step(self._state, self._sends.lost(asked.seq))
+        else:
+            with self._lock:
+                self._sends.arrived(asked.seq)
 
     def _ask_user(self) -> None:
         # One question at a time: an answer applies to whatever is pending then.

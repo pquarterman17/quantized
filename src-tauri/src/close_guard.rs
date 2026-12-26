@@ -12,6 +12,14 @@
 // for a number never sent, or with no number at all is ignored, so the window
 // stays and the newest request stays held. The acknowledgement is not
 // numbered: it only says the page is alive.
+//
+// A request that did not reach the page: the number is taken when the request
+// is decided, before it is sent, because the page may answer before the send
+// returns. If the send then fails, the page's question (if it has one) still
+// names the request before it, and the caller says so with `Unsent`: the guard
+// goes back to holding that number, phase and deadline unchanged, so the "not
+// responding" question comes when it would have. `Sends` keeps, for each
+// request on its way, the number to go back to.
 
 use std::time::{Duration, Instant};
 
@@ -83,6 +91,9 @@ pub enum Event {
     Tick { now: Instant },
     /// The user's answer to the "not responding" question.
     Override { close: bool },
+    /// The send of request `seq` failed: the page never got it. `previous` is
+    /// the request held before it; None: there was none.
+    Unsent { seq: u64, previous: Option<u64> },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,6 +154,40 @@ pub fn step(state: State, event: Event) -> (State, Action) {
                 (Armed, Nothing)
             }
         }
+        // Back to the number the page can still answer. With none before it
+        // the lost number stays: nobody can name it, and the deadline still
+        // runs.
+        (
+            Asked {
+                deadline,
+                intent,
+                seq,
+            },
+            Event::Unsent {
+                seq: lost,
+                previous: Some(previous),
+            },
+        ) if seq == lost => (
+            Asked {
+                deadline,
+                intent,
+                seq: previous,
+            },
+            Nothing,
+        ),
+        (
+            Acknowledged { intent, seq },
+            Event::Unsent {
+                seq: lost,
+                previous: Some(previous),
+            },
+        ) if seq == lost => (
+            Acknowledged {
+                intent,
+                seq: previous,
+            },
+            Nothing,
+        ),
         // Nothing is sent while the "not responding" question is up, so the
         // held number stands.
         (
@@ -229,6 +274,44 @@ pub fn step(state: State, event: Event) -> (State, Action) {
         // It answered late, but the user has already said "close anyway".
         (Acknowledged { intent, .. }, Event::Override { close: true }) => approve(intent),
         (Acknowledged { .. }, _) => same,
+    }
+}
+
+/// The number of the request `state` holds; None when it holds none.
+pub fn held_seq(state: State) -> Option<u64> {
+    match state {
+        State::Asked { seq, .. } | State::Acknowledged { seq, .. } => Some(seq),
+        _ => None,
+    }
+}
+
+/// The requests on their way to the page, each with the number that was held
+/// when it was sent. Sends overlap and can fail in any order, so a failed one
+/// is taken out of the chain: a later request then goes back past it.
+#[derive(Debug, Default)]
+pub struct Sends {
+    before: Vec<(u64, Option<u64>)>,
+}
+
+impl Sends {
+    pub fn sending(&mut self, seq: u64, before: Option<u64>) {
+        self.before.push((seq, before));
+    }
+
+    pub fn arrived(&mut self, seq: u64) {
+        self.before.retain(|(sent, _)| *sent != seq);
+    }
+
+    /// The event for a failed send of `seq`.
+    pub fn lost(&mut self, seq: u64) -> Event {
+        let at = self.before.iter().position(|(sent, _)| *sent == seq);
+        let previous = at.and_then(|i| self.before.remove(i).1);
+        for (_, before) in &mut self.before {
+            if *before == Some(seq) {
+                *before = previous;
+            }
+        }
+        Event::Unsent { seq, previous }
     }
 }
 

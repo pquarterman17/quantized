@@ -12,7 +12,7 @@ use std::time::Instant;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-use crate::close_guard::{step, Action, Event, Intent, State, ACK_TIMEOUT};
+use crate::close_guard::{held_seq, step, Action, Event, Intent, Sends, State, ACK_TIMEOUT};
 use crate::popout::{self, MAIN_LABEL};
 use crate::server_proc::quit;
 use crate::shell_channel::Notice;
@@ -22,12 +22,14 @@ fn ask_script(seq: u64) -> String {
     format!("window.dispatchEvent(new CustomEvent('qz:close-requested',{{detail:{{seq:{seq}}}}}))")
 }
 
-/// The guard's state and the number of close requests so far (the last number
-/// given out), under one lock so that numbers reach the state in order.
+/// The guard's state, the number of close requests so far (the last number
+/// given out) and the requests on their way to the page, under one lock so
+/// that numbers reach the state in order.
 #[derive(Default)]
 struct Held {
     state: State,
     requests: u64,
+    sends: Sends,
 }
 
 type Install = Box<dyn FnOnce() + Send>;
@@ -59,9 +61,26 @@ fn feed_request(app: &AppHandle, intent: Intent) -> Action {
         now: Instant::now(),
         seq: held.requests,
     };
+    let before = held_seq(held.state);
     let (next, action) = step(held.state, event);
     held.state = next;
+    if let Action::Ask(seq) = action {
+        held.sends.sending(seq, before);
+    }
     action
+}
+
+/// How the send of request `seq` went. Not sent: the page never got this
+/// number, so the guard goes back to the one the page's question names.
+fn sent(app: &AppHandle, seq: u64, ok: bool) {
+    let guard = app.state::<CloseGuard>();
+    let mut held = guard.held.lock().unwrap_or_else(|e| e.into_inner());
+    if ok {
+        held.sends.arrived(seq);
+    } else {
+        let event = held.sends.lost(seq);
+        held.state = step(held.state, event).0;
+    }
 }
 
 /// Ask to close. True: go ahead now. False: the request is held, and
@@ -145,13 +164,17 @@ fn perform(app: &AppHandle, action: Action) {
 
 fn ask_page(app: &AppHandle, seq: u64) {
     let Some(window) = app.get_webview_window(MAIN_LABEL) else {
+        sent(app, seq, false);
         return;
     };
     // The question must be visible (tray Quit with the window minimized).
     let _ = window.show();
     let _ = window.unminimize();
     let _ = window.set_focus();
-    let _ = window.eval(&ask_script(seq));
+    // Numbers are given out in order, under the lock, but sent outside it, so
+    // they can arrive out of order: the page drops an older one.
+    let ok = window.eval(&ask_script(seq)).is_ok();
+    sent(app, seq, ok);
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(ACK_TIMEOUT);

@@ -20,8 +20,11 @@ from quantized.desktop_close_guard import (
     Override,
     PageGone,
     Phase,
+    Sends,
     State,
     Tick,
+    Unsent,
+    held,
     step,
 )
 from quantized.desktop_pywebview import CloseGuard, ask_script
@@ -193,6 +196,72 @@ def test_no_number_is_taken_while_the_not_responding_question_is_up() -> None:
     has still counts, as before."""
     assert step(SILENT, CloseRequested(NOW, NEXT)) == _same(SILENT)
     assert step(SILENT, Decision(True, HELD)) == CLOSE
+
+
+@pytest.mark.parametrize("state", [WAITING, SILENT, ACKED])
+def test_a_request_that_was_not_sent_gives_the_number_back(state: State) -> None:
+    """Phase and deadline stay: the page is no more alive than it was."""
+    back = State(state.phase, state.deadline, 2)
+    assert step(state, Unsent(HELD, 2)) == (back, Action.NOTHING)
+    # The page can answer the request it has, and only that one.
+    assert step(back, Decision(True, HELD)) == _same(back)
+    assert step(back, Decision(True, 2)) == (CLOSING, Action.PROCEED)
+    assert step(back, Decision(False, 2)) == (ARMED, Action.NOTHING)
+
+
+@pytest.mark.parametrize("state", [DISARMED, ARMED, WAITING, SILENT, ACKED, CLOSING])
+def test_an_unsent_notice_for_another_request_or_with_nothing_before_changes_nothing(
+    state: State,
+) -> None:
+    assert step(state, Unsent(HELD - 1, 2)) == _same(state)  # an older send: not the one held
+    assert step(state, Unsent(NEXT, HELD)) == _same(state)
+    assert step(state, Unsent(HELD, None)) == _same(state)  # nothing to go back to
+
+
+def test_the_timeout_of_a_lost_repeat_is_the_one_it_had() -> None:
+    lost = step(_press(WAITING, NEXT, NOW + 1), Unsent(NEXT, HELD))[0]
+    assert lost == WAITING
+    again = step(_press(ACKED, NEXT, NOW + 1), Unsent(NEXT, HELD))[0]
+    assert again == State(Phase.ASKED, NOW + 1 + rules.ACK_TIMEOUT, HELD)
+    assert step(again, Tick(NOW + 1 + rules.ACK_TIMEOUT))[1] is Action.NOT_RESPONDING
+
+
+def test_held_is_the_number_only_while_a_request_is_held() -> None:
+    assert [held(s) for s in (DISARMED, ARMED, WAITING, SILENT, ACKED, CLOSING)] == [
+        None, None, HELD, HELD, HELD, None,
+    ]  # fmt: skip
+
+
+def test_sends_name_the_request_to_go_back_to() -> None:
+    sends = Sends()
+    sends.sending(1, None)
+    sends.arrived(1)
+    sends.sending(2, 1)
+    assert sends.lost(2) == Unsent(2, 1)
+    assert sends.lost(2) == Unsent(2, None)  # told once
+    sends.sending(3, None)
+    assert sends.lost(3) == Unsent(3, None)
+
+
+@pytest.mark.parametrize("first", [2, 3])
+def test_sends_lost_in_either_order_go_back_past_each_other(first: int) -> None:
+    """Requests 2 and 3 both on their way, 1 delivered: whichever fails first,
+    the machine fed both notices ends holding 1."""
+    sends = Sends()
+    sends.sending(2, 1)
+    sends.sending(3, 2)
+    state = State(Phase.ASKED, DUE, 3)
+    for seq in (first, 5 - first):
+        state = step(state, sends.lost(seq))[0]
+    assert state == State(Phase.ASKED, DUE, 1)
+
+
+def test_a_lost_send_goes_back_to_a_later_delivered_request_not_past_it() -> None:
+    sends = Sends()
+    sends.sending(2, 1)
+    sends.sending(3, 2)
+    sends.arrived(2)
+    assert sends.lost(3) == Unsent(3, 2)
 
 
 # -- the wiring ----------------------------------------------------------------
@@ -499,3 +568,132 @@ def test_a_silent_page_still_gets_the_native_question_for_a_numbered_repeat() ->
     rig.timers[-1]()
     rig.run()
     assert len(rig.window.confirms) == 1 and rig.window.destroyed is True
+
+
+# -- a request that did not reach the page ---------------------------------------
+
+
+def _boom(_script: str) -> None:
+    raise RuntimeError("eval failed")
+
+
+def _held_then_lost(rig: Rig, *, acknowledged: bool) -> None:
+    """Request 1 reaches the page; request 2 is pressed and its script fails."""
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    if acknowledged:
+        rig.guard.close_ack()
+    rig.window.run_js = _boom  # type: ignore[method-assign]
+    rig.now = NOW + 1
+    assert rig.window.close() is False
+    rig.run()
+
+
+@pytest.mark.parametrize("acknowledged", [True, False])
+def test_a_request_the_page_never_got_leaves_its_question_answerable(acknowledged: bool) -> None:
+    """The page's question still names request 1: "Don't save" there has
+    already left the page, so the shell must not be holding a number it never
+    delivered."""
+    rig = Rig()
+    _held_then_lost(rig, acknowledged=acknowledged)
+    if not acknowledged:
+        rig.guard.close_ack()  # the first request's, still on its way
+    assert rig.guard._state.seq == 1
+    rig.guard.close_decision(True, 2)  # never delivered: nobody can mean it
+    rig.run()
+    assert rig.window.destroyed is False
+    rig.guard.close_decision(True, 1)
+    rig.run()
+    assert rig.window.destroyed is True
+    assert rig.window.confirms == []
+
+
+def test_keep_open_for_the_question_the_page_has_is_taken_after_a_lost_repeat() -> None:
+    rig = Rig()
+    _held_then_lost(rig, acknowledged=False)
+    rig.guard.close_ack()
+    rig.guard.close_decision(False, 1)
+    rig.run()
+    assert rig.guard._state == ARMED
+    rig.now = DUE
+    for timer in rig.timers:
+        timer()
+    rig.run()
+    assert rig.window.confirms == [] and rig.window.destroyed is False
+
+
+def test_a_lost_repeat_in_the_wait_still_brings_the_question_at_the_first_deadline() -> None:
+    """Frozen page, as before the numbers: nothing is acknowledged, and the
+    native question comes when the FIRST request's time is up."""
+    rig = Rig()
+    _held_then_lost(rig, acknowledged=False)
+    assert rig.guard._state == State(Phase.ASKED, DUE, 1)
+    rig.now = DUE
+    rig.timers[0]()
+    rig.run()
+    assert len(rig.window.confirms) == 1
+
+
+def test_a_lost_repeat_after_the_acknowledgement_must_be_acknowledged_like_any_repeat() -> None:
+    """As before the numbers: asked again, the page gets three seconds from
+    that press; a page that says nothing gets the native question then."""
+    rig = Rig()
+    rig.window.answer = True
+    _held_then_lost(rig, acknowledged=True)
+    assert rig.guard._state == State(Phase.ASKED, NOW + 1 + rules.ACK_TIMEOUT, 1)
+    rig.now = NOW + 1 + rules.ACK_TIMEOUT
+    rig.timers[-1]()
+    rig.run()
+    assert len(rig.window.confirms) == 1 and rig.window.destroyed is True
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_two_lost_requests_in_either_order_fall_back_to_the_one_delivered(
+    order: tuple[int, int],
+) -> None:
+    """Each request is sent from its own thread, so two failures can come back
+    in either order: the shell ends holding the last number the page has."""
+    rig = Rig()
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    rig.guard.close_ack()
+    rig.window.run_js = _boom  # type: ignore[method-assign]
+    assert rig.window.close() is False
+    assert rig.window.close() is False
+    sends = [rig.queue.pop(0), rig.queue.pop(0)]
+    assert rig.guard._state.seq == 3
+    for i in order:
+        sends[i]()
+    assert rig.guard._state.seq == 1
+    rig.guard.close_decision(True, 1)
+    rig.run()
+    assert rig.window.destroyed is True
+
+
+def test_a_lost_first_request_is_as_before_the_question_at_the_deadline() -> None:
+    """Nothing was held before it, so there is nothing to put back."""
+    rig = Rig()
+    rig.window.run_js = _boom  # type: ignore[method-assign]
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    assert rig.guard._state == State(Phase.ASKED, DUE, 1)
+    rig.guard.close_decision(True, 1)  # not from the page: it never got request 1
+    rig.run()
+
+
+def test_a_request_delivered_after_a_lost_one_is_the_one_held() -> None:
+    rig = Rig()
+    _held_then_lost(rig, acknowledged=True)
+    del rig.window.run_js  # the instance's failing one: back to the class's
+    assert rig.window.close() is False
+    rig.run()
+    assert rig.guard._state.seq == 3
+    rig.guard.close_decision(True, 1)
+    rig.run()
+    assert rig.window.destroyed is False
+    rig.guard.close_decision(True, 3)
+    rig.run()
+    assert rig.window.destroyed is True

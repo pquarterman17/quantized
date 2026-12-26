@@ -20,6 +20,14 @@ sent, or with no number at all is ignored, so the window stays and the newest
 request stays held. The acknowledgement is not numbered: it only says the page
 is alive.
 
+**A request that did not reach the page.** The number is taken when the request
+is decided, before it is sent, because the page may answer before the send
+returns. If the send then fails, the page's question (if it has one) still
+names the request before it, and the caller says so with :class:`Unsent`: the
+guard goes back to holding that number, phase and deadline unchanged, so the
+"not responding" question comes when it would have. :class:`Sends` keeps, for
+each request on its way, the number to go back to.
+
 Pure: no threads, clock or window in here.
 """
 
@@ -39,8 +47,11 @@ __all__ = [
     "Override",
     "PageGone",
     "Phase",
+    "Sends",
     "State",
     "Tick",
+    "Unsent",
+    "held",
     "step",
 ]
 
@@ -101,7 +112,13 @@ class Override:
     close: bool
 
 
-Event = Guard | PageGone | CloseRequested | Ack | Decision | Tick | Override
+@dataclass(frozen=True)
+class Unsent:
+    seq: int  # the request whose send failed: the page never got it
+    previous: int | None  # the request held before it; None: there was none
+
+
+Event = Guard | PageGone | CloseRequested | Ack | Decision | Tick | Override | Unsent
 
 
 class Action(Enum):
@@ -142,6 +159,12 @@ def step(state: State, event: Event) -> tuple[State, Action]:
     if phase is Phase.ARMED:
         # Unasked, the page cannot close the app.
         return (_asked(event), Action.ASK) if isinstance(event, CloseRequested) else same
+    if isinstance(event, Unsent):
+        # Back to the number the page can still answer. With none before it the
+        # lost number stays: nobody can name it, and the deadline still runs.
+        if event.seq != state.seq or event.previous is None:
+            return same
+        return State(phase, state.deadline, event.previous), Action.NOTHING
     if isinstance(event, Decision):
         # Only the answer to the newest request sent. An older one must not
         # stand in for it: the user has closed again since.
@@ -167,3 +190,31 @@ def step(state: State, event: Event) -> tuple[State, Action]:
     if isinstance(event, Override) and event.close:
         return _CLOSING, Action.PROCEED
     return same
+
+
+def held(state: State) -> int | None:
+    """The number of the request ``state`` holds; None when it holds none."""
+    return state.seq if state.phase in (Phase.ASKED, Phase.ACKNOWLEDGED) else None
+
+
+class Sends:
+    """The requests on their way to the page, each with the number that was
+    held when it was sent. Sends overlap and can fail in any order, so a failed
+    one is taken out of the chain: a later request then goes back past it."""
+
+    def __init__(self) -> None:
+        self._before: dict[int, int | None] = {}
+
+    def sending(self, seq: int, before: int | None) -> None:
+        self._before[seq] = before
+
+    def arrived(self, seq: int) -> None:
+        self._before.pop(seq, None)
+
+    def lost(self, seq: int) -> Unsent:
+        """The event for a failed send of ``seq``."""
+        previous = self._before.pop(seq, None)
+        for later, before in self._before.items():
+            if before == seq:
+                self._before[later] = previous
+        return Unsent(seq, previous)

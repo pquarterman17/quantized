@@ -379,3 +379,121 @@ fn no_number_is_taken_while_the_not_responding_question_is_up() {
     );
     assert_eq!(step(silent, decide(true, HELD)), (Closing, Proceed(Exit)));
 }
+
+// -- a request that did not reach the page ---------------------------------------
+// The same cases as tests/test_desktop_close_guard.py.
+
+fn unsent(seq: u64, previous: Option<u64>) -> Event {
+    Event::Unsent { seq, previous }
+}
+
+#[test]
+fn a_request_that_was_not_sent_gives_the_number_back() {
+    // Phase and deadline stay: the page is no more alive than it was.
+    let now = Instant::now();
+    for state in holding(now) {
+        let back = match state {
+            Asked { deadline, .. } => asked_n(deadline, Exit, 2),
+            _ => Acknowledged {
+                intent: Exit,
+                seq: 2,
+            },
+        };
+        assert_eq!(step(state, unsent(HELD, Some(2))), (back, Nothing));
+        // The page can answer the request it has, and only that one.
+        assert_eq!(step(back, decide(true, HELD)), (back, Nothing));
+        assert_eq!(step(back, decide(true, 2)), (Closing, Proceed(Exit)));
+        assert_eq!(step(back, decide(false, 2)), (Armed, Nothing));
+    }
+}
+
+#[test]
+fn an_unsent_notice_for_another_request_or_with_nothing_before_changes_nothing() {
+    let [waiting, silent, acknowledged] = holding(Instant::now());
+    for state in [Disarmed, Armed, waiting, silent, acknowledged, Closing] {
+        for event in [
+            unsent(HELD - 1, Some(2)), // an older send: not the one held
+            unsent(NEXT, Some(HELD)),
+            unsent(HELD, None), // nothing to go back to
+        ] {
+            assert_eq!(
+                step(state, event),
+                (state, Nothing),
+                "{state:?} + {event:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_timeout_of_a_lost_repeat_is_the_one_it_had() {
+    let now = Instant::now();
+    let later = now + Duration::from_secs(1);
+    let waiting = asked(Some(now + ACK_TIMEOUT), Exit);
+    let lost = step(press(waiting, NEXT, later), unsent(NEXT, Some(HELD))).0;
+    assert_eq!(lost, waiting);
+    let again = step(press(acked(Exit), NEXT, later), unsent(NEXT, Some(HELD))).0;
+    assert_eq!(again, asked(Some(later + ACK_TIMEOUT), Exit));
+    let due = Event::Tick {
+        now: later + ACK_TIMEOUT,
+    };
+    assert_eq!(step(again, due), (asked(None, Exit), NotResponding));
+}
+
+#[test]
+fn a_lost_update_request_is_still_an_update_when_the_page_agrees() {
+    // The second request was not delivered, but it was asked for: the page's
+    // "close" to the question it has installs the update.
+    let now = Instant::now();
+    let (state, _) = step(press(Armed, 1, now), Event::Ack);
+    let (state, _) = step(state, close_n(Update, now, 2));
+    let (state, _) = step(state, unsent(2, Some(1)));
+    assert_eq!(step(state, decide(true, 1)), (Closing, Proceed(Update)));
+}
+
+#[test]
+fn held_is_the_number_only_while_a_request_is_held() {
+    let [waiting, silent, acknowledged] = holding(Instant::now());
+    assert_eq!(
+        [Disarmed, Armed, waiting, silent, acknowledged, Closing].map(held_seq),
+        [None, None, Some(HELD), Some(HELD), Some(HELD), None]
+    );
+}
+
+#[test]
+fn sends_name_the_request_to_go_back_to() {
+    let mut sends = Sends::default();
+    sends.sending(1, None);
+    sends.arrived(1);
+    sends.sending(2, Some(1));
+    assert_eq!(sends.lost(2), unsent(2, Some(1)));
+    assert_eq!(sends.lost(2), unsent(2, None)); // told once
+    sends.sending(3, None);
+    assert_eq!(sends.lost(3), unsent(3, None));
+}
+
+#[test]
+fn sends_lost_in_either_order_go_back_past_each_other() {
+    // Requests 2 and 3 both on their way, 1 delivered: whichever fails first,
+    // the machine fed both notices ends holding 1.
+    let due = Some(Instant::now() + ACK_TIMEOUT);
+    for order in [[2, 3], [3, 2]] {
+        let mut sends = Sends::default();
+        sends.sending(2, Some(1));
+        sends.sending(3, Some(2));
+        let mut state = asked_n(due, Exit, 3);
+        for seq in order {
+            state = step(state, sends.lost(seq)).0;
+        }
+        assert_eq!(state, asked_n(due, Exit, 1), "{order:?}");
+    }
+}
+
+#[test]
+fn a_lost_send_goes_back_to_a_later_delivered_request_not_past_it() {
+    let mut sends = Sends::default();
+    sends.sending(2, Some(1));
+    sends.sending(3, Some(2));
+    sends.arrived(2);
+    assert_eq!(sends.lost(3), unsent(3, Some(2)));
+}
