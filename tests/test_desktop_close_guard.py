@@ -210,12 +210,24 @@ def test_a_request_that_was_not_sent_gives_the_number_back(state: State) -> None
 
 
 @pytest.mark.parametrize("state", [DISARMED, ARMED, WAITING, SILENT, ACKED, CLOSING])
-def test_an_unsent_notice_for_another_request_or_with_nothing_before_changes_nothing(
-    state: State,
-) -> None:
+def test_an_unsent_notice_for_another_request_changes_nothing(state: State) -> None:
     assert step(state, Unsent(HELD - 1, 2)) == _same(state)  # an older send: not the one held
     assert step(state, Unsent(NEXT, HELD)) == _same(state)
-    assert step(state, Unsent(HELD, None)) == _same(state)  # nothing to go back to
+    assert step(state, Unsent(NEXT, None)) == _same(state)
+
+
+@pytest.mark.parametrize("state", [WAITING, SILENT, ACKED])
+def test_a_lost_request_with_none_before_it_leaves_no_number_to_answer(state: State) -> None:
+    """The page was sent nothing it could answer, so no decision is taken,
+    whatever number it names; the deadline and the native question stand."""
+    nothing = State(state.phase, state.deadline, 0)
+    assert step(state, Unsent(HELD, None)) == (nothing, Action.NOTHING)
+    assert held(nothing) is None
+    for close in (True, False):
+        for seq in (HELD, 0, None):
+            assert step(nothing, Decision(close, seq)) == _same(nothing)
+    assert step(State(Phase.ASKED, DUE, 0), Tick(DUE))[1] is Action.NOT_RESPONDING
+    assert step(State(Phase.ASKED, None, 0), Override(True)) == (CLOSING, Action.PROCEED)
 
 
 def test_the_timeout_of_a_lost_repeat_is_the_one_it_had() -> None:
@@ -241,6 +253,16 @@ def test_sends_name_the_request_to_go_back_to() -> None:
     assert sends.lost(2) == Unsent(2, None)  # told once
     sends.sending(3, None)
     assert sends.lost(3) == Unsent(3, None)
+
+
+def test_a_request_lost_after_a_lost_first_one_also_leaves_no_number() -> None:
+    sends = Sends()
+    state = _press(ARMED, 1)
+    sends.sending(1, None)
+    state = step(state, sends.lost(1))[0]
+    sends.sending(2, held(state))
+    state = step(_press(state, 2), sends.lost(2))[0]
+    assert state == State(Phase.ASKED, DUE, 0)
 
 
 @pytest.mark.parametrize("first", [2, 3])
@@ -672,16 +694,21 @@ def test_two_lost_requests_in_either_order_fall_back_to_the_one_delivered(
     assert rig.window.destroyed is True
 
 
-def test_a_lost_first_request_is_as_before_the_question_at_the_deadline() -> None:
-    """Nothing was held before it, so there is nothing to put back."""
+def test_a_lost_first_request_cannot_be_answered_and_the_question_comes_at_the_deadline() -> None:
+    """Nothing was held before it, so there is no number to put back."""
     rig = Rig()
     rig.window.run_js = _boom  # type: ignore[method-assign]
     rig.guard.close_guard(True)
     rig.window.close()
     rig.run()
-    assert rig.guard._state == State(Phase.ASKED, DUE, 1)
+    assert rig.guard._state == State(Phase.ASKED, DUE, 0)
     rig.guard.close_decision(True, 1)  # not from the page: it never got request 1
     rig.run()
+    assert rig.window.destroyed is False
+    rig.now = DUE
+    rig.timers[0]()
+    rig.run()
+    assert len(rig.window.confirms) == 1
 
 
 def test_a_request_delivered_after_a_lost_one_is_the_one_held() -> None:

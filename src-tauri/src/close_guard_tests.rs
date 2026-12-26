@@ -408,13 +408,13 @@ fn a_request_that_was_not_sent_gives_the_number_back() {
 }
 
 #[test]
-fn an_unsent_notice_for_another_request_or_with_nothing_before_changes_nothing() {
+fn an_unsent_notice_for_another_request_changes_nothing() {
     let [waiting, silent, acknowledged] = holding(Instant::now());
     for state in [Disarmed, Armed, waiting, silent, acknowledged, Closing] {
         for event in [
             unsent(HELD - 1, Some(2)), // an older send: not the one held
             unsent(NEXT, Some(HELD)),
-            unsent(HELD, None), // nothing to go back to
+            unsent(NEXT, None),
         ] {
             assert_eq!(
                 step(state, event),
@@ -423,6 +423,51 @@ fn an_unsent_notice_for_another_request_or_with_nothing_before_changes_nothing()
             );
         }
     }
+}
+
+#[test]
+fn a_lost_request_with_none_before_it_leaves_no_number_to_answer() {
+    // The page was sent nothing it could answer, so no decision is taken,
+    // whatever number it names; the deadline and the native question stand.
+    let now = Instant::now();
+    for state in holding(now) {
+        let nothing = match state {
+            Asked { deadline, .. } => asked_n(deadline, Exit, 0),
+            _ => Acknowledged {
+                intent: Exit,
+                seq: 0,
+            },
+        };
+        assert_eq!(step(state, unsent(HELD, None)), (nothing, Nothing));
+        assert_eq!(held_seq(nothing), None);
+        for close in [true, false] {
+            for seq in [Some(HELD), Some(0), None] {
+                let event = Event::Decision { close, seq };
+                assert_eq!(step(nothing, event), (nothing, Nothing));
+            }
+        }
+    }
+    let due = now + ACK_TIMEOUT;
+    assert_eq!(
+        step(asked_n(Some(due), Exit, 0), Event::Tick { now: due }),
+        (asked_n(None, Exit, 0), NotResponding)
+    );
+    assert_eq!(
+        step(asked_n(None, Exit, 0), Event::Override { close: true }),
+        (Closing, Proceed(Exit))
+    );
+}
+
+#[test]
+fn a_request_lost_after_a_lost_first_one_also_leaves_no_number() {
+    let now = Instant::now();
+    let mut sends = Sends::default();
+    let state = press(Armed, 1, now);
+    sends.sending(1, None);
+    let state = step(state, sends.lost(1)).0;
+    sends.sending(2, held_seq(state));
+    let state = step(press(state, 2, now), sends.lost(2)).0;
+    assert_eq!(state, asked_n(Some(now + ACK_TIMEOUT), Exit, 0));
 }
 
 #[test]

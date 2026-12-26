@@ -24,8 +24,9 @@ is alive.
 is decided, before it is sent, because the page may answer before the send
 returns. If the send then fails, the page's question (if it has one) still
 names the request before it, and the caller says so with :class:`Unsent`: the
-guard goes back to holding that number, phase and deadline unchanged, so the
-"not responding" question comes when it would have. :class:`Sends` keeps, for
+guard goes back to holding that number (or, with none before it, no number at
+all: no decision is then taken), phase and deadline unchanged, so the "not
+responding" question comes when it would have. :class:`Sends` keeps, for
 each request on its way, the number to go back to.
 
 Pure: no threads, clock or window in here.
@@ -72,6 +73,7 @@ class State:
     # ASKED only. None: the "not responding" question is up.
     deadline: float | None = None
     # ASKED and ACKNOWLEDGED: the number of the newest request sent to the page.
+    # 0: the page was sent none it can answer (the only send failed).
     seq: int = 0
 
 
@@ -160,15 +162,15 @@ def step(state: State, event: Event) -> tuple[State, Action]:
         # Unasked, the page cannot close the app.
         return (_asked(event), Action.ASK) if isinstance(event, CloseRequested) else same
     if isinstance(event, Unsent):
-        # Back to the number the page can still answer. With none before it the
-        # lost number stays: nobody can name it, and the deadline still runs.
-        if event.seq != state.seq or event.previous is None:
+        # Back to the number the page can still answer; with none before it, to
+        # no number. The deadline still runs.
+        if event.seq != state.seq:
             return same
-        return State(phase, state.deadline, event.previous), Action.NOTHING
+        return State(phase, state.deadline, event.previous or 0), Action.NOTHING
     if isinstance(event, Decision):
         # Only the answer to the newest request sent. An older one must not
         # stand in for it: the user has closed again since.
-        return _answer(event.close) if event.seq == state.seq else same
+        return _answer(event.close) if state.seq and event.seq == state.seq else same
     if phase is Phase.ASKED:
         if isinstance(event, Ack):
             return State(Phase.ACKNOWLEDGED, None, state.seq), Action.NOTHING
@@ -194,7 +196,7 @@ def step(state: State, event: Event) -> tuple[State, Action]:
 
 def held(state: State) -> int | None:
     """The number of the request ``state`` holds; None when it holds none."""
-    return state.seq if state.phase in (Phase.ASKED, Phase.ACKNOWLEDGED) else None
+    return (state.seq or None) if state.phase in (Phase.ASKED, Phase.ACKNOWLEDGED) else None
 
 
 class Sends:

@@ -17,7 +17,8 @@
 // is decided, before it is sent, because the page may answer before the send
 // returns. If the send then fails, the page's question (if it has one) still
 // names the request before it, and the caller says so with `Unsent`: the guard
-// goes back to holding that number, phase and deadline unchanged, so the "not
+// goes back to holding that number (or, with none before it, no number at all:
+// no decision is then taken), phase and deadline unchanged, so the "not
 // responding" question comes when it would have. `Sends` keeps, for each
 // request on its way, the number to go back to.
 
@@ -57,7 +58,7 @@ pub enum State {
     /// Asked, not yet acknowledged. No deadline: the "not responding"
     /// question is up.
     /// `seq`, here and below: the number of the newest request sent to the
-    /// page.
+    /// page. 0: the page was sent none it can answer (the only send failed).
     Asked {
         deadline: Option<Instant>,
         intent: Intent,
@@ -146,7 +147,7 @@ pub fn step(state: State, event: Event) -> (State, Action) {
                 seq: answered,
             },
         ) => {
-            if answered != Some(seq) {
+            if seq == 0 || answered != Some(seq) {
                 same
             } else if close {
                 approve(intent)
@@ -154,9 +155,8 @@ pub fn step(state: State, event: Event) -> (State, Action) {
                 (Armed, Nothing)
             }
         }
-        // Back to the number the page can still answer. With none before it
-        // the lost number stays: nobody can name it, and the deadline still
-        // runs.
+        // Back to the number the page can still answer; with none before it,
+        // to no number. The deadline still runs.
         (
             Asked {
                 deadline,
@@ -165,13 +165,13 @@ pub fn step(state: State, event: Event) -> (State, Action) {
             },
             Event::Unsent {
                 seq: lost,
-                previous: Some(previous),
+                previous,
             },
         ) if seq == lost => (
             Asked {
                 deadline,
                 intent,
-                seq: previous,
+                seq: previous.unwrap_or(0),
             },
             Nothing,
         ),
@@ -179,12 +179,12 @@ pub fn step(state: State, event: Event) -> (State, Action) {
             Acknowledged { intent, seq },
             Event::Unsent {
                 seq: lost,
-                previous: Some(previous),
+                previous,
             },
         ) if seq == lost => (
             Acknowledged {
                 intent,
-                seq: previous,
+                seq: previous.unwrap_or(0),
             },
             Nothing,
         ),
@@ -280,7 +280,7 @@ pub fn step(state: State, event: Event) -> (State, Action) {
 /// The number of the request `state` holds; None when it holds none.
 pub fn held_seq(state: State) -> Option<u64> {
     match state {
-        State::Asked { seq, .. } | State::Acknowledged { seq, .. } => Some(seq),
+        State::Asked { seq, .. } | State::Acknowledged { seq, .. } if seq != 0 => Some(seq),
         _ => None,
     }
 }
