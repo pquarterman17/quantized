@@ -69,7 +69,7 @@ export function figureDivides(main: OriginFigure, upper?: OriginFigure | null): 
   const own = sides(main);
   const right = upper ? sides(upper) : own;
   const ticks = figureTickMarks(main, upper);
-  const percent = figurePercent(main, upper);
+  const percent = figurePercent(main);
   const names = figureTickNames(main);
   return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right, ...hiddenPart(main, upper), ...(Object.keys(ticks).length ? { ticks } : {}), ...(Object.keys(percent).length ? { percent } : {}), ...(Object.keys(names).length ? { names } : {}) };
 }
@@ -102,7 +102,7 @@ export function originPanelFmt(fig: OriginFigure, upper?: OriginFigure): PanelFm
 export function withY2PanelFmt(fmt: PanelFmt | undefined, upper: OriginFigure, host = upper): PanelFmt | undefined {
   const own = sides(upper);
   const v = own.right ?? own.left;
-  const y2 = panelAxis(v ? divideBy(v) : {}, figureHiddenLabels(upper).y, figureTickMarks(host, upper).y2, figurePercent(upper).y);
+  const y2 = panelAxis(v ? divideBy(v) : {}, figureHiddenLabels(upper).y, figureTickMarks(host, upper).y2);
   return Object.keys(y2).length ? { ...fmt, y2: { ...fmt?.y2, ...y2 } } : fmt;
 }
 
@@ -116,11 +116,11 @@ interface Fmts {
  *  defaults to the store's own (pass the top-axis-patched one when there is
  *  one). Y2 is set explicitly only when a factor is involved: a null y2Fmt
  *  inherits yFmt, which would otherwise divide the right axis by the left
- *  axis' factor. */
+ *  axis' factor (or write it in the left axis' percent, F-1700). */
 export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = s.xFmt): Fmts {
   const yFmt = originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y), d.ticks?.y), d.percent?.y), d.names?.y);
   const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir || f?.minor !== undefined || !!f?.lines?.opposite || f?.lines?.line?.show === false; // an earlier page's ticks
-  const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false || d.ticks?.y2 !== undefined || d.percent?.y2 !== undefined || s.y2Fmt?.percent === true || marked(s.y2Fmt);
-  const y2Fmt = involved ? originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2), d.ticks?.y2), d.percent?.y2) : s.y2Fmt;
+  const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false || d.ticks?.y2 !== undefined || d.percent?.y !== undefined || s.y2Fmt?.percent === true || marked(s.y2Fmt);
+  const y2Fmt = involved ? originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2), d.ticks?.y2), false) : s.y2Fmt;
   return { xFmt: originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), d.ticks?.x), d.percent?.x), d.names?.x), yFmt, y2Fmt };
 }

@@ -17,6 +17,12 @@ worksheet column the bars plot (``Book1`` ``A``, a numeric column 1 2 3) names n
 FIRST leaf of the X or the Y group, on a layer window that holds exactly one ``_cart_object``
 whose tree parses to its last byte. Anything else reads nothing (fail closed).
 
+**The custom display string (F-1700).** A Y or X axis whose numbers Origin writes in "Custom"
+display (``numFormat`` 6) keeps the format string in the same leaf, typed ``<len> <text>``. It is
+read ONLY from the short form in which the string is the leaf's last value,
+``0d 04 <N> <N flags> <len> <text> 00 00``, the form every specimen that set the string alone
+kept. A leaf with further values (typed tick tables, a second layer's long form) reads nothing.
+
 Pure library: bytes in, names out.
 """
 
@@ -27,7 +33,7 @@ from typing import Any
 
 from quantized.io.origin_project.opju_right_axis_range import cart_objects, parse_cart
 
-__all__ = ["MAX_NAMES", "cart_tick_names", "leaf_tick_table"]
+__all__ = ["MAX_NAMES", "cart_custom_formats", "cart_tick_names", "leaf_tick_table"]
 
 MAX_NAMES = 50  # the typed-tick limit of the axis format (``MAX_CUSTOM_TICKS``)
 _MAX_LEN = 100
@@ -84,3 +90,34 @@ def cart_tick_names(b: bytes, start: int, end: int) -> dict[str, Any]:
         if all(t.strip() and len(t) <= _MAX_LEN for t in texts):
             names[axis] = texts
     return {"tick_names": names} if names else {}
+
+
+def leaf_custom_format(leaf: bytes) -> str | None:
+    """The custom display string of a leaf in the short form (module docstring), else ``None``."""
+    if len(leaf) < 6 or leaf[1] != 4:
+        return None
+    at = 3 + leaf[2]
+    if at >= len(leaf):
+        return None
+    ln = leaf[at]
+    if not 0 < ln < 0x80 or leaf[at + 1 + ln :] != b"\x00\x00":
+        return None
+    try:
+        return leaf[at + 1 : at + 1 + ln].decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def cart_custom_formats(b: bytes, start: int, end: int) -> dict[str, str]:
+    """``{"y": "#%"}``: the custom display strings of the FIRST (bottom / left) side of each axis
+    of the layer window ``b[start:end)``; same one-object, fully-parsing rule as the names."""
+    objs = cart_objects(b, start, end)
+    cart = parse_cart(objs[0]) if len(objs) == 1 else None
+    if cart is None:
+        return {}
+    out: dict[str, str] = {}
+    for axis, (_group, leaves) in zip(("x", "y"), cart[1], strict=True):
+        text = leaf_custom_format(leaves[0])
+        if text is not None:
+            out[axis] = text
+    return out
