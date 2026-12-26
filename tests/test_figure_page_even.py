@@ -1,5 +1,5 @@
 """An axis with a number missing in the middle (``calc.figure_page_even``): the number comes back
-where it has room, and else the rest is thinned only where that costs no more than the hole."""
+where it has room, and else the rest is thinned only where that costs no number one can read."""
 
 from __future__ import annotations
 
@@ -77,12 +77,33 @@ def test_evening_never_takes_more_numbers_than_the_crowding_took() -> None:
     assert _shown(ax) == [0, 1, 1.5, 2, 2.5, 3]  # an even step would cost 1.5 and 2.5
 
 
-def test_a_hole_that_costs_one_number_is_evened() -> None:
+def test_a_number_that_can_be_read_is_never_evened_away() -> None:
     ax = _axis([1, 2, 3, 4])
     _block(ax, 2)
     _hide(ax, 1)
     even_numbers(ax.figure)
+    assert _shown(ax) == [1, 3, 4]  # 1, 4 is even, and says less
+
+
+def test_a_hole_is_evened_by_a_number_another_text_lies_on() -> None:
+    ax = _axis([1, 2, 3, 4])
+    _block(ax, 2)
+    _block(ax, 3)
+    _hide(ax, 1)
+    even_numbers(ax.figure)
     assert _shown(ax) == [1, 4]
+
+
+@pytest.mark.parametrize(("k", "kept"), [(0.6, [2.5, 3, 3.5, 4]), (1.0, [2.5, 3.5])])
+def test_two_numbers_on_a_smaller_page_get_back_all_that_stand_clear(
+    k: float, kept: list[float]
+) -> None:
+    """2.5, 3.5 is an even step, but 3 and 4 were crowded off at the full text size."""
+    ax = _axis([2.5, 3, 3.5, 4])
+    ax.figure.qz_reduced = k
+    _hide(ax, 1, 3)
+    even_numbers(ax.figure)
+    assert _shown(ax) == kept
 
 
 def test_evening_never_takes_the_zero() -> None:

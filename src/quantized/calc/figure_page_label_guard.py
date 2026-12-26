@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from quantized.calc.figure_page_even import even_axis
+from quantized.calc.figure_page_even import even_axis, touched
 from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_labels import clear_labels_of_titles
 from quantized.calc.figure_page_left_out import title_shown, title_wanted
@@ -261,8 +261,13 @@ def _clear_of_text(
         if stuck and numbers_of(axis):
             # else they were always there: keep some
             saved = not reduced and getattr(axis, "_qz_saved", False)
+            before = _numbers(axis)
             if _fit_numbers(axis, which, stuck, renderer, keep=not saved):
                 dropped.append((ax, which))
+            elif reduced:  # only the boxes met: a number whose letters stand clear stays
+                for label in (t for t in before if not t.get_visible()):
+                    label.set_visible(True)
+                    label.set_visible(not touched(axis, label))
             even_axis(axis)
     if reduced:
         return

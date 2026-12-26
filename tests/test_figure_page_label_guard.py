@@ -176,3 +176,31 @@ def test_a_page_label_with_no_place_beside_the_numbers_stands_over_its_frame(
             assert not labels.boxes_meet(
                 (moved.x0, moved.y0, moved.width, moved.height), (b.x0, b.y0, b.width, b.height)
             )
+
+
+@pytest.mark.parametrize(("lift", "stays"), [(-2.0, True), (-7.0, False)])
+def test_on_a_smaller_page_a_number_gives_way_to_letters_and_not_to_a_box(
+    lift: float, stays: bool
+) -> None:
+    """The panel letter "C" over the axis' top number: the boxes met, the letters did not."""
+    fig = _page(60.0)
+    fig.qz_reduced = 0.6
+    ax = fig.axes[1]
+    ax.set_yticks([0, 300, 600, 900])
+    fig.canvas.draw()
+    number = ax.yaxis.get_major_ticks()[2].label1.get_window_extent()
+    middle = (number.x0 + number.x1) / 2
+    # tied to a point of the page, so it is not moved
+    ax.annotate(
+        "C",
+        xy=(middle, number.y1 + lift),
+        xycoords="figure pixels",
+        xytext=(middle, number.y1 + lift),
+        textcoords="figure pixels",
+        ha="center",
+        va="bottom",
+        fontsize=8,
+    )
+    guard_page_labels(fig)
+    assert ("600" in _shown(fig)) is stays
+    assert {"0", "300", "900"} <= set(_shown(fig))

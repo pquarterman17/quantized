@@ -2,11 +2,11 @@
 (:func:`even_axis`): 0, 1, 1.5, 2 has a hole that looks like a mistake.
 
 A number is often missing for a pixel of rounding, or because its tick stood for another value when
-the crowding rule (``figure_tick_crowd``) hid it. So the missing ones are first brought back where
-they stand clear of every other text and no nearer to the next number than the others stand. Only
-where that fails are the numbers thinned to an even step, and never at a loss: thinning takes no
-more numbers than the crowding took, never the zero, and none that was typed for its tick. Else the
-axis stays as the crowding left it.
+the crowding rule (``figure_tick_crowd``) hid it. So the missing ones are brought back where they
+stand clear of every other text and no nearer to the next number than the others stand. Only where
+that fails are the numbers thinned to an even step, and never at a loss: thinning takes no number
+that stands clear, no more of them than the crowding took, never the zero, and none that was typed
+for its tick. Else the axis stays as the crowding left it.
 
 Pure layer: no fastapi / pydantic imports.
 """
@@ -19,14 +19,16 @@ from typing import Any
 from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_judge import page_texts
+from quantized.calc.figure_reduction import reduction
 from quantized.calc.figure_text_ink import Ink
 from quantized.calc.figure_tick_crowd import is_numbers
 
-__all__ = ["even_axis", "even_numbers", "even_step"]
+__all__ = ["even_axis", "even_numbers", "even_step", "touched"]
 
 # the least room between the boxes of two numbers, in font sizes: side by side, and stacked, where
 # the box is half as tall again as its digits
 _APART_EM = (0.2, -0.35)
+_FEW = 3  # on a page drawn smaller an axis with fewer numbers takes back all that stand clear
 _BY_EVENING = "_qz_evened"  # a number this module left off: not one the crowding took
 
 
@@ -125,18 +127,30 @@ def even_axis(axis: Any) -> None:
         shown = [i for i, t in enumerate(labels) if _shown(t)]
         if not is_numbers([labels[i] for i in shown]):
             continue  # names are never dropped for the look of the step
-        if len(even_step(shown)) < len(shown):
+        few = 0 < len(shown) < _FEW and reduction(axis.figure) < 1.0
+        if few or len(even_step(shown)) < len(shown):
             shown = _closed(axis, labels, shown, zero, bool(typed))
         _parted(axis, labels, shown, zero, typed)
+
+
+def touched(axis: Any, label: Any) -> bool:
+    """Whether another text of the page lies on ``label``."""
+    renderer, ink = axis.figure.canvas.get_renderer(), Ink(axis.figure)
+    texts = page_texts(axis.figure, renderer)
+    own = next((t for t in texts if t.art is label), None)
+    return own is not None and any(
+        ink.touch(label, own.box, t.art, t.box) for t in texts if t.art is not label
+    )
 
 
 def _closed(
     axis: Any, labels: Sequence[Any], shown: list[int], zero: int | None, typed: bool
 ) -> list[int]:
     """``shown`` made an even step, or as it was; the labels follow."""
+    few = len(shown) < _FEW  # then the ends as well
     holes = [
         i
-        for i in range(shown[0], shown[-1])
+        for i in (range(len(labels)) if few else range(shown[0], shown[-1]))
         if not labels[i].get_visible()
         and labels[i].get_text().strip()
         and not getattr(labels[i], _BY_EVENING, False)
@@ -147,6 +161,8 @@ def _closed(
     taken = [i for i in shown if i not in kept]
     if taken and (typed or len(taken) > len(holes) - len(back)):
         kept = shown  # it would cost more than the hole did
+    elif not all(touched(axis, labels[i]) for i in taken):
+        kept = shown  # a number that can be read stays, whatever the look of the step
     for i in now:
         if i not in kept:
             labels[i].set_visible(False)
