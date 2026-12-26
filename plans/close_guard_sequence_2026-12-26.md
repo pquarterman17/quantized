@@ -283,10 +283,10 @@ number of the request its Cancel answers.
 Run in this container (2026-12-26):
 - `ruff check src tests tools`, `mypy src`: clean
 - `pytest` on `tests/test_desktop_*.py`, `test_shell_channel_protocol.py`, `test_openapi_snapshot.py`,
-  `test_repo_integrity.py`: 832 passed, 8 skipped, 8 failed. The 8 are in `test_desktop_bridge.py`,
+  `test_repo_integrity.py`: 834 passed, 8 skipped, 8 failed. The 8 are in `test_desktop_bridge.py`,
   `test_desktop_bridge_path_shapes.py` and `test_desktop_project_open.py` and fail identically on `main` (the same
   list, compared; the container runs as root: project-file naming and permissions, not touched here).
-  `tests/test_desktop_close_guard.py` alone: 91 passed
+  `tests/test_desktop_close_guard.py` alone: 93 passed
 - every sequence of up to 5 events through the real `CloseGuard` wiring, the reviewer's enumerator extended with
   a press whose send fails and decisions naming the lost number: 2,000,718 sequences, 0 with a violation
   (1,508,597 of them without a failed send, 0). Checked in each: the window is destroyed only by `close` for the

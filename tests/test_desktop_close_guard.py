@@ -809,3 +809,73 @@ def test_a_request_lost_after_a_stray_acknowledgement_gets_the_native_question()
     rig.window.run_js = _boom  # type: ignore[method-assign]
     rig.run()
     assert len(rig.window.confirms) == 1 and rig.window.destroyed is True
+
+
+# -- a lost send is recorded and stepped as one ----------------------------------
+
+
+class _GapLock:
+    """The guard's lock, with a hook that runs once just after a release:
+    another thread getting in between two critical sections, forced."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.after_release: Callable[[], None] | None = None
+
+    def __enter__(self) -> None:
+        self._lock.acquire()
+
+    def __exit__(self, *_exc: object) -> None:
+        self._lock.release()
+        hook, self.after_release = self.after_release, None
+        if hook is not None:
+            hook()
+
+
+def test_two_sends_failing_into_each_other_fall_back_to_the_one_delivered() -> None:
+    """Request 1 delivered; 2 and 3 on their way. Send 3 fails, and send 2
+    fails completely the moment thread 3 first lets go of the lock. Reading
+    the ledger and stepping must be one critical section, or the shell ends
+    holding the lost number 2 and ignores the page's answer naming 1."""
+    rig = Rig()
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    rig.guard.close_ack()
+    rig.window.close()
+    rig.window.close()
+    second, third = rig.queue.pop(0), rig.queue.pop(0)
+    rig.window.run_js = _boom  # type: ignore[method-assign]
+    gap = _GapLock()
+    rig.guard._lock = gap  # type: ignore[assignment]
+    gap.after_release = second
+    third()
+    assert rig.guard._state.seq == 1
+    rig.guard.close_decision(True, 1)
+    rig.run()
+    assert rig.window.destroyed is True
+
+
+def test_a_press_landing_as_the_first_send_fails_does_not_bring_its_number_back() -> None:
+    """Request 1's send fails with nothing held before it, and a press lands
+    the moment that thread first lets go of the lock; its send fails too. The
+    page was sent nothing: the shell must hold no number, not the lost 1."""
+    rig = Rig()
+    rig.window.run_js = _boom  # type: ignore[method-assign]
+    rig.guard.close_guard(True)
+    rig.window.close()
+    first = rig.queue.pop(0)
+    gap = _GapLock()
+    rig.guard._lock = gap  # type: ignore[assignment]
+    gap.after_release = lambda: _press_held(rig)
+    first()
+    rig.run()  # the second send fails as well
+    assert rig.guard._state == State(Phase.ASKED, DUE, 0)
+    rig.guard.close_decision(True, 1)
+    rig.guard.close_decision(True, 2)
+    rig.run()
+    assert rig.window.destroyed is False
+
+
+def _press_held(rig: Rig) -> None:
+    assert rig.window.close() is False

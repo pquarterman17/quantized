@@ -10319,11 +10319,11 @@ body without one). Protocol, every interleaving and what each test proves: `plan
 - [x] The browser tests' fake shell (`e2e/utils/fakeShell.ts`) holds a request and marks each decision honoured or not
 
 **Run 2026-12-26, in the build container:**
-- Python: `tests/test_desktop_close_guard.py`, 91 passed (pure machine, the ledger of sends, the pywebview wiring with
+- Python: `tests/test_desktop_close_guard.py`, 93 passed (pure machine, the ledger of sends, the pywebview wiring with
   forced threads and a failing `run_js`). Every sequence of up to 5 events driven through the real wiring, with a
   failed send in the alphabet: 2,000,718 sequences, no violation, and phase and deadline equal to `main`'s machine in
   each. `tests/test_desktop_*.py` with the OpenAPI snapshot, repo-integrity and
-  shell-channel protocol tests: 832 passed, 8 failed, 8 skipped; the same 8 fail on `main` here (the container runs as
+  shell-channel protocol tests: 834 passed, 8 failed, 8 skipped; the same 8 fail on `main` here (the container runs as
   root; project-file naming and permissions, not touched). `ruff check src tests tools` and `mypy src` clean
 - Rust: the whole Tauri crate built offline in a scratch copy with a stub `src/quantized/web` folder (not committed).
   `cargo test --offline close_guard`: 31 passed (30 in the pure module, 1 notice-parsing test);

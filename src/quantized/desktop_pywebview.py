@@ -182,9 +182,12 @@ class CloseGuard:
         except Exception:  # the timer's question still lets the user close
             _log.exception("could not ask the page about closing")
             # The page never got this number: hold the one its question names.
+            # One critical section: another failing send in between would be
+            # sent back to this number after the ledger had dropped it.
             with self._lock:
-                lost = self._sends.lost(asked.seq)
-            self._handle(lost)
+                self._state, action = rules.step(self._state, self._sends.lost(asked.seq))
+            if action is not rules.Action.NOTHING:
+                self._spawn(lambda: self._perform(action))
         else:
             with self._lock:
                 self._sends.arrived(asked.seq)
