@@ -109,6 +109,69 @@ test.describe("menu focus and Delete @core", () => {
     await expect.poll(() => focusAt(page)).not.toBe("body");
   });
 
+  // The Delete key's targets, from the running app: a note the graph shows selected, never the dataset behind it.
+  test("a note typed on the graph is removed by Delete; the dataset stays", async ({ page }) => {
+    await load(page);
+    const notes = () => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { annotations: unknown[] } } } }).__qz.useApp.getState().annotations.length);
+    await page.locator(".u-over").first().click({ button: "right", position: { x: 200, y: 200 } });
+    await item(page, /add text here/i).click();
+    const box = page.getByTestId("inplace-text-input");
+    await expect(box).toBeFocused();
+    await page.keyboard.type("hello");
+    await page.keyboard.press("Enter");
+    await expect(box).toHaveCount(0);
+    await expect.poll(notes).toBe(1);
+    // The box is gone: the keyboard is back on the graph, which shows the new note selected.
+    await expect.poll(() => focusAt(page)).toBe("surface");
+
+    // A menu command in between changes nothing about that.
+    await runMenu(page, "p", [/grid lines/i]);
+    await expect.poll(() => focusAt(page)).toBe("surface");
+    await page.keyboard.press("Delete");
+    await expect.poll(notes).toBe(0);
+    expect(await datasets(page)).toBe(1);
+
+    // One undo step brings it back, and the keyboard has not moved.
+    await page.keyboard.press("Control+z");
+    await expect.poll(notes).toBe(1);
+    await expect.poll(() => focusAt(page)).toBe("surface");
+  });
+
+  test("after a menu command the Library row still has its keys: arrows, Ctrl+A, F2, Escape, Ctrl+D, Ctrl+Z", async ({ page }) => {
+    await load(page);
+    await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
+    await waitForDatasetCount(page, 2);
+    const rows = page.locator("[data-ds-id]");
+    const selected = () => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { selectedIds: string[] } } } }).__qz.useApp.getState().selectedIds.length);
+    await rows.first().click();
+    await expect(rows.first()).toBeFocused();
+
+    await runMenu(page, "p", [/grid lines/i]);
+    await expect(rows.first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(rows.nth(1)).toBeFocused();
+
+    await runMenu(page, "p", [/grid lines/i]);
+    await page.keyboard.press("Control+a");
+    await expect.poll(selected).toBe(2);
+
+    await runMenu(page, "p", [/grid lines/i]);
+    await page.keyboard.press("F2");
+    const rename = page.locator(".qzk-library input.qzk-ds-name");
+    await expect(rename).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(rename).toHaveCount(0);
+    await expect(rows.nth(1)).toBeFocused();
+    expect(await datasets(page)).toBe(2);
+
+    await runMenu(page, "p", [/grid lines/i]);
+    await page.keyboard.press("Control+d");
+    await waitForDatasetCount(page, 3);
+    await page.keyboard.press("Control+z");
+    await waitForDatasetCount(page, 2);
+    await expect.poll(() => focusAt(page)).toBe("library");
+  });
+
   test("a right-click menu command and a menu-bar dialog leave focus deliberately", async ({ page }) => {
     await load(page);
     await page.locator(".u-over").first().click({ button: "right", position: { x: 60, y: 60 } });

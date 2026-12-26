@@ -10291,6 +10291,8 @@ the menu closes, and the page-level Delete moves the active dataset to the Trash
 where focus was, else the graph, worksheet or Library row, never `<body>`; restored before the command runs, so a
 dialog it opens keeps focus and returns there. The technique chip's special case is gone. The Delete key
 (`deleteByKey`, `lib/deleteSelection.ts`) removes datasets only from the Library, and on a graph or worksheet only
-the selected object or cells. Edit > Delete is unchanged. Tests: `lib/focusReturn.test.tsx`,
+the selected object or cells (the Format panel counts: it names the selected object). The type-in-place text box
+gives focus back to its graph when a key closes it. Edit > Delete is unchanged. Tests: `lib/focusReturn.test.tsx`,
+`useGlobalShortcuts.deleteTarget.test.ts`, `components/overlays/InPlaceTextEditor.test.tsx`,
 `e2e/specs/menu-focus.spec.ts`.
 - [x] Set technique, from the status-bar chip and from Analyze, leaves focus on the chip (redesign step 6.3)
