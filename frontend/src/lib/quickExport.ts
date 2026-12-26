@@ -3,17 +3,16 @@
 // export from the Export figure window, else the Preferences defaults. Where the
 // file goes is lib/figureDelivery.ts's business.
 
-import { askParams } from "../components/overlays/ParamDialog";
+import { askParams } from "../store/paramDialog";
 import { toast } from "../store/toasts";
-import { AUX_VIEW_HAS_OWN_EXPORT, auxFigureViewShown } from "../lib/auxFigureView";
-import type { StoreGet } from "../lib/exportActive";
-import { lastFigureExport } from "../lib/exportAgain";
-import { FORMAT_LABELS } from "../lib/exportFields";
-import { runExportFigureCommand } from "../lib/exportFigureCommand";
-import { EXPORT_FORMATS, exportFormatFor } from "../lib/exportPrefs";
-import { routeFigureTarget } from "../lib/figureTarget";
-import { quickExportFormat } from "../lib/quickExportFormat";
-import { quickExportSlot, type QuickExportPrefs } from "../lib/quickExportPrefs";
+import { AUX_VIEW_HAS_OWN_EXPORT, auxFigureViewShown } from "./auxFigureView";
+import type { StoreGet } from "./exportActive";
+import { lastFigureExport } from "./exportAgain";
+import { FORMAT_LABELS } from "./exportFields";
+import { runExportFigureCommand } from "./exportFigureCommand";
+import { EXPORT_FORMATS, exportFormatFor } from "./exportPrefs";
+import { routeFigureTarget } from "./figureTarget";
+import { quickExportFormat, quickExportSlot, type QuickExportPrefs } from "./quickExportPrefs";
 
 async function chooseFormat(): Promise<boolean> {
   const answer = await askParams("Quick export", [{
@@ -23,8 +22,7 @@ async function chooseFormat(): Promise<boolean> {
     default: exportFormatFor(),
     options: ["last", ...EXPORT_FORMATS],
     optionLabels: { last: "Last used", ...FORMAT_LABELS },
-    hint: "Every Quick export uses this; change it in Preferences, under Export.",
-  }], { confirmLabel: "Export" });
+  }], { confirmLabel: "Export", message: "Every Quick export uses this. You can change it in Preferences, under Export." });
   if (!answer) return false;
   quickExportSlot.save({ ...quickExportSlot.load(), format: answer.format as QuickExportPrefs["format"] });
   return true;

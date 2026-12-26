@@ -347,3 +347,19 @@ def test_the_write_grants_no_other_access(api: DesktopApi, tmp_path: Path) -> No
     assert not consent.is_consented(out["path"])
     assert not consent.is_write_consented(out["path"])
     assert json.dumps(out)  # a plain dict, as the route returns it
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+def test_a_chosen_file_gets_ordinary_permissions_and_keeps_its_own(
+    api: DesktopApi, window: Window, tmp_path: Path
+) -> None:
+    plain = tmp_path / "plain"
+    plain.write_bytes(b"x")
+    old = tmp_path / "old.pdf"
+    old.write_bytes(b"old")
+    old.chmod(0o640)
+    for name, mode in (("new.pdf", plain.stat().st_mode), ("old.pdf", old.stat().st_mode)):
+        window.answer = str(tmp_path / name)
+        api.pick_figure_file("pdf", "a", "g1", "", "")
+        write(api, picked=True)
+        assert (tmp_path / name).stat().st_mode == mode, name

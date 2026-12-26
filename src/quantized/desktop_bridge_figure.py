@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import tempfile
 from collections import OrderedDict
 from typing import Any
@@ -102,18 +103,23 @@ def _create(path: str, content: bytes) -> str:
     raise OSError("too many files of that name")
 
 
-def _replace(path: str, content: bytes) -> None:
-    """The person confirmed this name: swap the new file in whole."""
+def _replace(path: str, content: bytes) -> str:
+    """The person confirmed this name: swap the new file in whole, with the old
+    one's permissions."""
+    if not os.path.lexists(path):
+        return _create(path, content)
     handle, temporary = tempfile.mkstemp(prefix=".qz-figure-", dir=os.path.dirname(path))
     try:
         with os.fdopen(handle, "wb") as f:
             f.write(content)
             f.flush()
             os.fsync(f.fileno())
+        shutil.copymode(path, temporary)
         os.replace(temporary, path)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+    return path
 
 
 def _forbidden(path: str) -> str | None:
@@ -215,10 +221,7 @@ class DesktopFigureBridge:
             if (why := _forbidden(path)) is not None:
                 return {"ok": False, "error": why}
             try:
-                if confirmed:
-                    _replace(path, content)
-                else:
-                    path = _create(path, content)
+                path = (_replace if confirmed else _create)(path, content)
             except OSError as exc:
                 return failed_write(exc, path)
             self._remember_figure(graph, project_path, path)

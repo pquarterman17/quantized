@@ -17,6 +17,9 @@ import "../store/figureLifecycleReady";
 // Bundle: click-only — dynamic import keeps lib/exportFigureCommand
 // (and the figureSpec transport builder behind it) off the eager path.
 // runLazy (F5) — see that function's own doc.
+export function runQuickExport(s: StoreGet): Promise<void> {
+  return runLazy("Loading figure export…", () => import("./quickExport")).then((m) => m.runQuickExport(s), onLoadFailure);
+}
 /** The settings dialog (no preview), for the views the preview cannot draw. Resolves once it is done. */
 export function runExportDialog(s: StoreGet, fmt?: string): Promise<void> {
   return runLazy("Loading figure export…", () => import("./exportFigureCommand"))

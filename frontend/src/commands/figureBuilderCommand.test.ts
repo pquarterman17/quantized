@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withCommandDocs } from "./commandDocs";
+import { buildDiscoveryCommands } from "./discoveryCommands";
 import { buildFileCommands, figureViewSettled } from "./fileCommands";
 import { fuzzy } from "../lib/fuzzy";
 import { defaultPlotView } from "../lib/plotview";
@@ -267,7 +268,7 @@ describe("Publication Preview command", () => {
     localStorage.setItem("qz.quickExport", JSON.stringify({ format: "pdf", last: "" }));
     useApp.setState({ datasets: [sampleDataset()], activeId: "d1" });
     const called = quickCalled();
-    const command = withCommandDocs(buildFileCommands(useApp.getState)).find((item) => item.id === "export-figure-quick");
+    const command = withCommandDocs(buildDiscoveryCommands(useApp.getState)).find((item) => item.id === "export-figure-quick");
     expect(command).toMatchObject({ label: "Quick export figure", retired: true }); // an old name: by id only
     await runAndSettle(command);
     await called;

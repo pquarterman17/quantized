@@ -4,8 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ quick: vi.fn(async () => {}), view: vi.fn(async () => {}) }));
-vi.mock("./quickExport", () => ({ runQuickExport: mocks.quick }));
-vi.mock("../lib/exportFigureView", () => ({ runExportFigureView: mocks.view }));
+vi.mock("../lib/quickExport", () => ({ runQuickExport: mocks.quick }));
+vi.mock("../lib/exportFigureView", () => ({ runExportFigureView: mocks.view, runQuickExport: mocks.quick }));
 
 import { buildAppActions } from "../appCommands";
 import { forgetFigureExports, lastFigureExport, rememberFigureExport } from "../lib/exportAgain";

@@ -44,7 +44,6 @@ const figureView = (act: (m: typeof import("../lib/exportFigureView")) => unknow
 };
 /** Test seam: settles when the most recent figure export/preview opener has run (tests await it instead of polling). */
 export const figureViewSettled = (): Promise<void> => lastFigureView;
-const quickExport = (s: StoreGet) => () => void runLazy("Loading figure export…", () => import("./quickExport")).then((m) => m.runQuickExport(s), onLoadFailure);
 
 let demoCounter = 0;
 
@@ -270,7 +269,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       run: () => s().setFigurePageOpen(true),
     },
     // Two ways to export a figure: one click (lib/quickExport.ts), or the full window.
-    { id: "quick-export", group: "Plot", section: "Export", label: "Quick export", labelFn: () => quickExportLabel(), run: quickExport(s) },
+    { id: "quick-export", group: "Plot", section: "Export", label: "Quick export", labelFn: quickExportLabel, run: () => figureView((m) => m.runQuickExport(s)) },
     {
       id: "export-figure",
       group: "Plot",
@@ -279,9 +278,6 @@ export function buildFileCommands(s: StoreGet): Action[] {
       shortcut: "⌘E",
       run: () => figureView((m) => m.runExportFigureView(s)),
     },
-    // Old ids, kept for scripts, recipes and the command search.
-    { id: "export-figure-again", paletteOnly: true, retired: true, group: "Plot", section: "Export", label: "Export figure again", run: quickExport(s) },
-    { id: "export-figure-quick", paletteOnly: true, retired: true, group: "Plot", section: "Export", label: "Quick export figure", run: quickExport(s) },
     {
       // Owner decision 2026-11-25: Export animation lives under File > Export beside the other
       // figure exports. Same window as the Recipe library button (store/animationExportOpen.ts).

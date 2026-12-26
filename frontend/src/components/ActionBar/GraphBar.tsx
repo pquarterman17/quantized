@@ -177,7 +177,7 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
     {
       id: "export", label: "Export",
       controls: [{
-        type: "split", id: "export", main: cmd.button("quick-export", quickLabel, { text: "Export", glyph: G.actionSavePng, off: kind === "panel" ? null : none }),
+        type: "split", id: "export", main: cmd.button("quick-export", "Quick export", { name: quickLabel, text: "Export", glyph: G.actionSavePng, off: kind === "panel" ? null : none }),
         menu: { type: "menu", id: "export-as", name: "Export as", desc: "The export window, data, page layouts and the report", off: none, items: () => [
           ...row2("quick-export"), ...cmd.items(["export-figure"]), { separator: true },
           act("Screen picture as PNG", canvasOnly, () => withStage((a) => a.savePng())), { separator: true },

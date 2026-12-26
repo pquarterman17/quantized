@@ -2,6 +2,7 @@
 // The Action bar on the real window-layout host: whose window it acts on, what each set holds, what stays put, the
 // reasons on what does not apply, the view switch and its Escape, and the toolbar keyboard pattern.
 
+import { quickExportSlot } from "../../lib/quickExportPrefs";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -226,6 +227,10 @@ describe("the graph set", () => {
     expect(btn("Copy figure").textContent).toContain("Copy");
     expect(btn("Quick export").textContent).toContain("Export");
     expect(btn("Layout")).toBeTruthy();
+    act(() => { // the button follows the preference
+      quickExportSlot.save({ format: "tiff", last: "" });
+    });
+    expect(btn("Quick export (TIFF)")).toBeTruthy();
     openBarMenu("Copy as");
     expect(row("Data (TSV)")).toBeTruthy();
   });

@@ -59,6 +59,19 @@ function exportAs(id: string, fmt: "pdf" | "svg" | "png", label: string, descrip
   };
 }
 
+/** The retired ids that now mean Quick export. */
+function oldQuickExport(id: string, label: string, s: StoreGet): Action {
+  return {
+    id,
+    group: "Plot",
+    section: "Export",
+    label,
+    paletteOnly: true,
+    retired: true,
+    run: () => void runLazy("Loading figure export…", () => import("../lib/quickExport")).then((m) => m.runQuickExport(s), onLoadFailure),
+  };
+}
+
 function axisScale(id: string, axis: "x" | "y", scale: "linear" | "log", s: StoreGet): Action {
   const A = axis.toUpperCase();
   const log = scale === "log";
@@ -117,6 +130,8 @@ export function buildDiscoveryCommands(s: StoreGet): Action[] {
       },
     },
     signal("median", "median", "Median filter…", "Smooth with a running median that preserves sharp edges.", "running median window edge preserving", s),
+    oldQuickExport("export-figure-again", "Export figure again", s),
+    oldQuickExport("export-figure-quick", "Quick export figure", s),
     exportAs("pdf", "pdf", "Export PDF…", "Export the current graph as a vector PDF, choosing style, size and labels first.", "vector publication figure save print", s),
     exportAs("svg", "svg", "Export SVG…", "Export the current graph as an editable vector SVG, choosing style, size and labels first.", "vector publication figure save inkscape illustrator", s),
     exportAs("png", "png", "Export PNG…", "Export the current graph as a raster PNG at the chosen resolution.", "raster image picture figure save slide", s),

@@ -3,16 +3,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ ask: vi.fn(), exportFigure: vi.fn(async () => {}) }));
-vi.mock("../components/overlays/ParamDialog", () => ({ askParams: mocks.ask }));
-vi.mock("../lib/api/figures", async (actual) => ({ ...(await actual<typeof import("../lib/api/figures")>()), exportFigure: mocks.exportFigure }));
+vi.mock("../store/paramDialog", () => ({ askParams: mocks.ask }));
+vi.mock("./api/figures", async (actual) => ({ ...(await actual<typeof import("./api/figures")>()), exportFigure: mocks.exportFigure }));
 
 import { useApp } from "../store/useApp";
 import { useToasts } from "../store/toasts";
-import { forgetFigureExports, lastFigureExport, rememberFigureExport } from "../lib/exportAgain";
-import { exportPrefsSlot, EXPORT_PREF_DEFAULTS } from "../lib/exportPrefs";
+import { forgetFigureExports, lastFigureExport, rememberFigureExport } from "./exportAgain";
+import { exportPrefsSlot, EXPORT_PREF_DEFAULTS } from "./exportPrefs";
 import { runQuickExport } from "./quickExport";
-import { quickExportFormat } from "../lib/quickExportFormat";
-import { quickExportSlot } from "../lib/quickExportPrefs";
+import { quickExportFormat, quickExportSlot } from "./quickExportPrefs";
 
 const data = { time: [1, 2], values: [[10], [20]], labels: ["I"], units: ["cps"], metadata: {} };
 const posted = () => (mocks.exportFigure.mock.calls.at(-1) as unknown as [Record<string, unknown>])[0];
@@ -32,8 +31,7 @@ describe("the first Quick export", () => {
     await runQuickExport(useApp.getState);
     const [, fields, opts] = mocks.ask.mock.calls[0]!;
     expect(fields[0].options).toEqual(["last", "pdf", "svg", "eps", "png", "tiff"]);
-    expect(fields[0].hint).toContain("Preferences");
-    expect(opts).toEqual({ confirmLabel: "Export" });
+    expect(opts).toMatchObject({ confirmLabel: "Export", message: expect.stringContaining("Preferences") });
     expect(posted().fmt).toBe("svg");
     expect(quickExportSlot.load().format).toBe("svg");
 

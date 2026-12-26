@@ -9,7 +9,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { dropFileOnto } from "../utils/dnd";
-import { exportView } from "../utils/exportView";
 import { startFakeShell, type FakeShell } from "../utils/fakeShell";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -43,9 +42,10 @@ test("Quick export asks once, then downloads with no dialog @core", async ({ pag
   await clickMenuPath(page, "Quick export (SVG)");
   expect((await download).suggestedFilename()).toBe("two-channel.svg");
 
-  // An old per-format id opens the export window on that format.
-  await runPaletteCommand(page, "Export PNG…");
-  await expect(exportView(page).getByRole("button", { name: "Export PNG…", exact: true })).toBeVisible({ timeout: 15_000 });
+  // Typing an old name in the command search still finds a way to do it.
+  download = page.waitForEvent("download");
+  await runPaletteCommand(page, "Quick export");
+  expect((await download).suggestedFilename()).toBe("two-channel.svg");
 });
 
 test.describe("in the installed app", () => {

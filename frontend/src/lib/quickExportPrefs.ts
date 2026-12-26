@@ -1,6 +1,6 @@
 // The "Quick export format" preference, and the format a figure export last used.
 
-import { EXPORT_FORMATS, type ExportFormat } from "./exportPrefs";
+import { EXPORT_FORMATS, exportFormatFor, type ExportFormat } from "./exportPrefs";
 import { definePrefSlot } from "./prefSlots";
 import { QUICK_EXPORT_KEY } from "./quickExportFormat";
 
@@ -22,4 +22,12 @@ export const quickExportSlot = definePrefSlot<QuickExportPrefs>(QUICK_EXPORT_KEY
 export function noteFigureFormat(fmt: string): void {
   const p = quickExportSlot.load();
   if (known(fmt) && p.last !== fmt) quickExportSlot.save({ ...p, last: fmt });
+}
+
+/** The format the next Quick export writes; null until the first one has asked.
+ *  "Last used" before any export is the Preferences default format. */
+export function quickExportFormat(): ExportFormat | null {
+  const { format, last } = quickExportSlot.load();
+  if (format !== "last") return format || null;
+  return last || (exportFormatFor() as ExportFormat);
 }
