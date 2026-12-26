@@ -1,8 +1,9 @@
 // The close guard's effects (close_guard.rs has the rules): ask the page, show
 // the "not responding" question, and close or install once approved. The page
-// is told with a constant script dispatching a DOM event; nothing is ever
-// interpolated into evaluated script, and the page's answers arrive over the
-// sidecar's pipe (shell_channel.rs), never through Tauri IPC.
+// is told with a script dispatching a DOM event. The script is constant but
+// for the request's number, an integer formatted here; nothing from the page
+// or a file is ever interpolated into evaluated script, and the page's answers
+// arrive over the sidecar's pipe (shell_channel.rs), never through Tauri IPC.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -11,19 +12,32 @@ use std::time::Instant;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-use crate::close_guard::{step, Action, Event, Intent, State, ACK_TIMEOUT};
+use crate::close_guard::{held_seq, step, Action, Event, Intent, Sends, State, ACK_TIMEOUT};
 use crate::popout::{self, MAIN_LABEL};
 use crate::server_proc::quit;
 use crate::shell_channel::Notice;
 
-const ASK_SCRIPT: &str = "window.dispatchEvent(new CustomEvent('qz:close-requested'))";
+/// The script that asks the page about close request `seq`.
+fn ask_script(seq: u64) -> String {
+    format!("window.dispatchEvent(new CustomEvent('qz:close-requested',{{detail:{{seq:{seq}}}}}))")
+}
+
+/// The guard's state, the number of close requests so far (the last number
+/// given out) and the requests on their way to the page, under one lock so
+/// that numbers reach the state in order.
+#[derive(Default)]
+struct Held {
+    state: State,
+    requests: u64,
+    sends: Sends,
+}
 
 type Install = Box<dyn FnOnce() + Send>;
 
 /// Managed state.
 #[derive(Default)]
 pub struct CloseGuard {
-    state: Mutex<State>,
+    held: Mutex<Held>,
     /// The "not responding" question is on screen.
     asking: AtomicBool,
     install: Mutex<Option<Install>>,
@@ -31,20 +45,54 @@ pub struct CloseGuard {
 
 fn feed(app: &AppHandle, event: Event) -> Action {
     let guard = app.state::<CloseGuard>();
-    let mut state = guard.state.lock().unwrap_or_else(|e| e.into_inner());
-    let (next, action) = step(*state, event);
-    *state = next;
+    let mut held = guard.held.lock().unwrap_or_else(|e| e.into_inner());
+    let (next, action) = step(held.state, event);
+    held.state = next;
     action
+}
+
+/// Feed a close request, numbered under the state's lock.
+fn feed_request(app: &AppHandle, intent: Intent) -> Action {
+    let guard = app.state::<CloseGuard>();
+    let mut held = guard.held.lock().unwrap_or_else(|e| e.into_inner());
+    held.requests += 1;
+    let event = Event::CloseRequested {
+        intent,
+        now: Instant::now(),
+        seq: held.requests,
+    };
+    let before = held_seq(held.state);
+    let (next, action) = step(held.state, event);
+    held.state = next;
+    if let Action::Ask(seq) = action {
+        held.sends.sending(seq, before);
+    }
+    action
+}
+
+/// How the send of request `seq` went. Not sent: the page never got this
+/// number, so the guard goes back to the one the page's question names.
+fn sent(app: &AppHandle, seq: u64, ok: bool) {
+    let guard = app.state::<CloseGuard>();
+    let mut held = guard.held.lock().unwrap_or_else(|e| e.into_inner());
+    let action = if ok {
+        held.sends.arrived(seq);
+        Action::Nothing
+    } else {
+        let event = held.sends.lost(seq);
+        let (next, action) = step(held.state, event);
+        held.state = next;
+        action
+    };
+    drop(held);
+    // Only ever the native question (nothing the page can answer is left).
+    perform(app, action);
 }
 
 /// Ask to close. True: go ahead now. False: the request is held, and
 /// `approve` runs if the page (or the user) says so.
 pub fn request(app: &AppHandle, intent: Intent) -> bool {
-    let event = Event::CloseRequested {
-        intent,
-        now: Instant::now(),
-    };
-    match feed(app, event) {
+    match feed_request(app, intent) {
         Action::Proceed(_) => true,
         action => {
             perform(app, action);
@@ -65,7 +113,7 @@ pub fn on_notice(app: &AppHandle, notice: Notice) {
         match notice {
             Notice::Guard { armed } => Event::Guard { armed },
             Notice::Ack => Event::Ack,
-            Notice::Decision { close } => Event::Decision { close },
+            Notice::Decision { close, seq } => Event::Decision { close, seq },
             Notice::Gone => Event::PageGone,
         },
     );
@@ -115,20 +163,24 @@ fn perform(app: &AppHandle, action: Action) {
     match action {
         Action::Nothing => {}
         Action::Proceed(intent) => approve(app, intent),
-        Action::Ask => ask_page(app),
+        Action::Ask(seq) => ask_page(app, seq),
         Action::NotResponding => ask_user(app),
     }
 }
 
-fn ask_page(app: &AppHandle) {
+fn ask_page(app: &AppHandle, seq: u64) {
     let Some(window) = app.get_webview_window(MAIN_LABEL) else {
+        sent(app, seq, false);
         return;
     };
     // The question must be visible (tray Quit with the window minimized).
     let _ = window.show();
     let _ = window.unminimize();
     let _ = window.set_focus();
-    let _ = window.eval(ASK_SCRIPT);
+    // Numbers are given out in order, under the lock, but sent outside it, so
+    // they can arrive out of order: the page drops an older one.
+    let ok = window.eval(ask_script(seq)).is_ok();
+    sent(app, seq, ok);
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(ACK_TIMEOUT);

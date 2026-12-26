@@ -9,8 +9,8 @@
 {"case": "notice", "name": "arm", "line": "{\"op\": \"close_guard\", \"armed\": true}", "want": {"op": "close_guard", "armed": true}}
 {"case": "notice", "name": "disarm", "line": "{\"op\": \"close_guard\", \"armed\": false}", "want": {"op": "close_guard", "armed": false}}
 {"case": "notice", "name": "acknowledge", "line": "{\"op\": \"close_ack\"}", "want": {"op": "close_ack"}}
-{"case": "notice", "name": "close", "line": "{\"op\": \"close_decision\", \"close\": true}", "want": {"op": "close_decision", "close": true}}
-{"case": "notice", "name": "keep open", "line": "{\"op\": \"close_decision\", \"close\": false}", "want": {"op": "close_decision", "close": false}}
+{"case": "notice", "name": "close", "line": "{\"op\": \"close_decision\", \"close\": true, \"seq\": 2}", "want": {"op": "close_decision", "close": true, "seq": 2}}
+{"case": "notice", "name": "keep open", "line": "{\"op\": \"close_decision\", \"close\": false, \"seq\": 1}", "want": {"op": "close_decision", "close": false, "seq": 1}}
 {"case": "shutdown", "line": "{\"op\":\"shutdown\"}"}
 {"case": "shell_ignores", "line": ""}
 {"case": "shell_ignores", "line": "noise from a child"}
@@ -20,3 +20,6 @@
 {"case": "shell_ignores", "line": "{\"op\": \"dialog\", \"id\": \"7\"}"}
 {"case": "shell_ignores", "line": "{\"op\": \"close_guard\"}"}
 {"case": "shell_ignores", "line": "{\"op\": \"close_decision\", \"close\": \"yes\"}"}
+{"case": "shell_ignores", "line": "{\"op\": \"close_decision\", \"close\": true, \"seq\": \"2\"}"}
+{"case": "shell_ignores", "line": "{\"op\": \"close_decision\", \"close\": true, \"seq\": -1}"}
+{"case": "shell_ignores", "line": "{\"op\": \"close_decision\", \"close\": true, \"seq\": 1.5}"}

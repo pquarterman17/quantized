@@ -5,8 +5,10 @@ Not ``DesktopApi`` methods: each forwards one notice to the shell's guard,
 under the same gate as the other bridge routes: over the private pipe in the
 installed app (``desktop_shell_channel``), in process for ``qz --desktop``
 (``desktop_pywebview``). Nothing here can close the window by itself: the guard
-honours a decision only while it is holding a close the user asked for
-(src-tauri/src/close_guard.rs, desktop_close_guard.py). With no guard each
+honours a decision only while it is holding a close the user asked for, and
+only one that names the newest request the shell sent
+(src-tauri/src/close_guard.rs, desktop_close_guard.py). A decision without a
+number is refused here (422) and tells the shell nothing. With no guard each
 answers ``{"ok": false, "error": "no shell window", "supported": false}`` and
 does nothing: ``supported`` tells the page this shell cannot hold a close back
 (an old pywebview), which is not a failure to report.
@@ -18,6 +20,7 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import APIRouter
+from pydantic import Field
 
 from quantized.desktop_bridge_exit import CloseControl
 from quantized.desktop_shell_channel import ShellChannelError
@@ -36,6 +39,8 @@ class CloseGuardBody(BridgeBody):
 
 class CloseDecisionBody(BridgeBody):
     close: bool
+    # The ``detail.seq`` of the ``qz:close-requested`` event being answered.
+    seq: int = Field(ge=1)
 
 
 def _tell(api: Bridge, send: Callable[[CloseControl], None]) -> dict[str, Any]:
@@ -66,4 +71,4 @@ def close_ack(api: Bridge) -> dict[str, Any]:
 
 @router.post("/close_decision")
 def close_decision(body: CloseDecisionBody, api: Bridge) -> dict[str, Any]:
-    return _tell(api, lambda window: window.close_decision(body.close))
+    return _tell(api, lambda window: window.close_decision(body.close, body.seq))

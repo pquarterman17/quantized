@@ -253,10 +253,28 @@ fn notices_are_delivered_past_the_dialog_queue_and_eof_is_reported() {
             Notice::Guard { armed: true },
             Notice::Guard { armed: false },
             Notice::Ack,
-            Notice::Decision { close: true },
-            Notice::Decision { close: false },
+            Notice::Decision {
+                close: true,
+                seq: Some(2),
+            },
+            Notice::Decision {
+                close: false,
+                seq: Some(1),
+            },
             Notice::Gone,
         ]
     );
     assert!(queue.try_recv().is_err());
+}
+
+#[test]
+fn a_decision_without_a_number_parses_as_unnumbered() {
+    // The guard refuses it (close_guard.rs); it is not junk on the wire.
+    assert_eq!(
+        parse_line(br#"{"op": "close_decision", "close": true}"#),
+        Some(Incoming::Notice(Notice::Decision {
+            close: true,
+            seq: None,
+        }))
+    );
 }
