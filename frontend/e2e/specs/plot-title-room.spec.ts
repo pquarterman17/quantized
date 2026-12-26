@@ -158,3 +158,32 @@ test("the statistics plot, a broken X axis and floating windows give such a titl
   await set(page, { plotTitle: BROKEN, titleFont: { size: 30 } });
   await holds(await page.locator(".qzk-stage, .qzk-bg-stage").count());
 });
+
+test("a very short stage keeps its frame, and the statistics title follows its font after it was too large", async ({ page }) => {
+  await watchTexts(page);
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("two-channel.csv"));
+  await waitForDatasetCount(page, 1);
+  await set(page, { leftCollapsed: true, rightCollapsed: true, xAxisLabel: X_TITLE });
+  await sizeStage(page, 404, 140);
+  for (const plotTitle of [BROKEN, LONG, `${LONG} `.repeat(8)]) { // one long title after another
+    await set(page, { plotTitle });
+    await expect(async () => {
+      const s = (await seen(page))!;
+      expect(s.frame[3] - s.frame[1], "a frame is left").toBeGreaterThan(10);
+      expect(s.title[3]).toBeLessThanOrEqual(s.frame[1] + 1);
+    }).toPass({ timeout: 8000 });
+  }
+
+  await sizeStage(page, 500, 400);
+  await set(page, { statMode: true, plotTitle: `${LONG} `.repeat(3), titleFont: { size: 40 } });
+  const title = page.getByTestId("stat-plot-title");
+  const px = () => title.locator("> div").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  await expect.poll(px).toBeLessThan(40);
+  const tall = (await title.boundingBox())!.height;
+  await set(page, { titleFont: { size: 10 } });
+  await expect.poll(px).toBe(10);
+  expect((await title.boundingBox())!.height).toBeLessThan(tall / 2);
+  await set(page, { titleFont: undefined });
+  await expect.poll(px).toBe(14);
+});

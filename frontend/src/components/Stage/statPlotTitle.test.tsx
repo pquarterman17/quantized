@@ -70,6 +70,19 @@ describe("the screen", () => {
     laid.mockRestore();
     high.mockRestore();
   });
+  it("follows the title font after a title that was too large to fit", () => {
+    const laid = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) { return 6 * (parseFloat(this.style.fontSize) || 14) * 1.25; });
+    const high = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    const at = (size: number) => <StatStagePlot draw={box} drawFacets={null} theme="dark" accent="violet" sel={null} right={0} title="A long title" titleFont={{ size }} />;
+    const { rerender } = render(at(40));
+    const el = screen.getByTestId("stat-plot-title"), text = el.firstElementChild as HTMLElement;
+    expect(parseFloat(text.style.fontSize)).toBeLessThan(40);
+    rerender(at(10));
+    expect(text.style.fontSize).toBe("10px");
+    expect(parseFloat(el.style.height)).toBeLessThan(90);
+    laid.mockRestore();
+    high.mockRestore();
+  });
   it("draws none for an empty title", () => {
     render(<StatStagePlot draw={box} drawFacets={null} theme="dark" accent="violet" sel={null} right={0} title="" />);
     expect(screen.queryByTestId("stat-plot-title")).toBeNull();

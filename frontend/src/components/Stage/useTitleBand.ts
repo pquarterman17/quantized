@@ -4,7 +4,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { observeResize } from "../../lib/ownDocument";
-import { fitTitle } from "../../lib/titleRoom";
+import { fitTitle, titleMost } from "../../lib/titleRoom";
 import type { AxisLabelStyle } from "../../lib/types";
 
 /** `ref` goes on the title's text, `host` is the box it and the plot share; `band` is 0 until there is a title. `font`: set on that element itself. */
@@ -14,7 +14,7 @@ export function useTitleBand(title: string, font: AxisLabelStyle | undefined, ho
   useLayoutEffect(() => {
     const host = el && hostOf(el);
     if (!host) return setBand(0);
-    const read = () => setBand(host.clientHeight ? fitTitle(el, host.clientHeight / 2, font) : 0);
+    const read = () => setBand(host.clientHeight ? fitTitle(el, titleMost(host.clientHeight), font) : 0);
     read();
     return observeResize([el, host], read);
   }, [el, title, font, hostOf]);

@@ -1,18 +1,22 @@
 // The room a plot's title takes above it, as the title is really laid out: a long one wraps, a line break is kept, and a superscript makes its
 // line taller. uPlot does not count the title in the height it is given, and its host cuts what stands out, so the plot gets the rest.
-// Never more than half of the height there is: over that the text gets smaller (the panel titles' steps, `lib/panelTitles`), and last it ends
+// Never more than half of the height there is, nor what the axes need (`titleMost`): over that the text gets smaller (the panel titles' steps, `lib/panelTitles`), and last it ends
 // in an ellipsis. The estimate `titleBandPx` serves until there is a title to measure.
 
-import { textFontCss, titleBandPx } from "./textFontCss";
+import { titleBandPx, titleLinePx } from "./textFontCss";
 import type { AxisLabelStyle } from "./types";
 
 const SCALES = [1, 0.9, 0.8, 0.7];
 const MIN_PX = 8;
 const PAD = 4; // `.u-title`'s own, below its last line
+const AXES_PX = 120; // the X axis with its title and a frame that can still be read and zoomed
+
+/** The most px a title may take of a plot `height` px high: half, less on a short one, and always the band of one ordinary line. */
+export const titleMost = (height: number, needs = AXES_PX): number => Math.min(height / 2, Math.max(titleBandPx(undefined), height - needs));
 
 /** Lay the title out in at most `most` px: whole, then smaller, then shortened. Returns its height. `font`: the size the user set. */
 export function fitTitle(el: HTMLElement, most: number, font?: AxisLabelStyle): number {
-  const { fontSize = "", lineHeight = "" } = textFontCss(font);
+  const set = font?.size, fontSize = set ? `${set}px` : "", lineHeight = set ? `${titleLinePx(set)}px` : ""; // `textFontCss`, which loads on demand
   const style = el.style;
   Object.assign(style, { fontSize, lineHeight, display: "", overflow: "", webkitLineClamp: "" });
   const css = el.ownerDocument.defaultView!.getComputedStyle(el);
@@ -47,7 +51,7 @@ export function titleRoom(host: HTMLElement, title: string | undefined, font: Ax
   // the height with the room a legend above the plot took of it (`--qz-lg-room`): the title does not depend on the legend's
   const full = host.clientHeight + (parseFloat(getComputedStyle(host).getPropertyValue("--qz-lg-room")) || 0);
   const at = `${host.clientWidth},${el.offsetWidth},${full},${title}`;
-  const now = fitTitle(el, full / 2, font);
+  const now = fitTitle(el, titleMost(full), font);
   const band = was?.el === el && was.at === at ? Math.max(was.band, now) : now;
   seen.set(host, { el, at, band });
   return band;

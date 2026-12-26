@@ -125,7 +125,7 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
 const stageOf = (text: HTMLElement) => text.parentElement!.parentElement;
 
 export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, facetSource, legendRows, notes, room = 0, onContextMenu, onPointerDown }: Props) {
-  const [titleRef, laid] = useTitleBand(title, undefined, stageOf);
+  const [titleRef, laid] = useTitleBand(title, titleFont, stageOf);
   const titleH = title ? Math.max(TITLE_H, titleBandPx(titleFont), laid && laid + 4) : 0; // a larger font, a long or a broken title takes its own room, never the plot's
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;

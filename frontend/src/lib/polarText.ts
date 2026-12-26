@@ -6,6 +6,7 @@
 import { cssFamily } from "./annotationFont";
 import { FIGURE_FAMILY, figureFont } from "./figureFont";
 import { MIN_PX, SCALES, shorten, wrap } from "./panelTitles";
+import { titleMost } from "./titleRoom";
 import { isBlankTitle } from "./sharedAxisTitle";
 import { lookOf } from "./titleLook";
 import type { AxisLabelStyle } from "./types";
@@ -21,6 +22,7 @@ export interface PolarText {
 export interface TextPlan { font: string; color: string; px: number }
 
 const MARGIN = 12; // px left and right of the plot title
+const CIRCLE_PX = 200; // a circle that can still be read, with its angles and its note
 
 /** The canvas font and colour of a title of `px` pixels set by `style`: its own size, bold, italic, family and colour over the defaults. */
 export function textPlan(style: AxisLabelStyle | undefined, px: number, ink: string): TextPlan {
@@ -31,7 +33,7 @@ export function textPlan(style: AxisLabelStyle | undefined, px: number, ink: str
   return { font: family ? `${lead}${size}px ${family}` : figureFont(size, lead), color: look.color ?? ink, px: size };
 }
 
-/** The plot title as a `W` x `H` canvas holds it: wrapped at spaces and at its own breaks, smaller where it would take over half the height,
+/** The plot title as a `W` x `H` canvas holds it: wrapped at spaces and at its own breaks, smaller where it would take over half the height or the circle's room,
  *  then shortened (the rule of the other stages' titles, `lib/titleRoom`). `band`: the px it takes above the circle, 0 = no title. */
 export function laidTitle(ctx: CanvasRenderingContext2D | null, t: PolarText | undefined, px: number, W: number, H: number): { lines: string[]; px: number; band: number } {
   const size = t?.titleFont?.size ?? px, one = titleLine(t, px), room = W - 2 * MARGIN;
@@ -42,13 +44,14 @@ export function laidTitle(ctx: CanvasRenderingContext2D | null, t: PolarText | u
     return ctx.measureText(s).width;
   };
   const band = (n: number, at: number): number => Math.ceil(n * at * 1.25) + 6;
+  const most = titleMost(H, CIRCLE_PX);
   let at = size, lines = [t!.title];
   for (const s of SCALES) {
     at = Math.max(Math.min(MIN_PX, size), size * s);
     lines = wrap(t!.title, room, at, measure);
-    if (band(lines.length, at) <= H / 2 && lines.every((l) => measure(l, at) <= room)) break;
+    if (band(lines.length, at) <= most && lines.every((l) => measure(l, at) <= room)) break;
   }
-  const n = Math.max(1, Math.min(lines.length, Math.floor((H / 2 - 6) / (at * 1.25))));
+  const n = Math.max(1, Math.min(lines.length, Math.floor((most - 6) / (at * 1.25))));
   lines = lines.slice(0, n).map((l, i) => (measure(l, at) > room || (i === n - 1 && n < lines.length) ? shorten(l, room, at, measure) : l));
   ctx.font = was;
   return { lines, px: at, band: band(n, at) };

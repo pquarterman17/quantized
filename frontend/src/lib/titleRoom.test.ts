@@ -55,6 +55,13 @@ describe("titleRoom", () => {
     expect(room("Short")).toBe(24); // and all of it goes with a shorter text
     expect([title.style.fontSize, title.style.lineHeight, title.style.webkitLineClamp, title.style.overflow]).toEqual(["", "", "", ""]);
   });
+  it("leaves a short plot its axes and a frame: one line's band is all a long title gets there", () => {
+    for (const [height, most] of [[139, 24], [180, 60], [40, 20]]) {
+      Object.defineProperty(host, "clientHeight", { configurable: true, value: height });
+      for (const text of ["one\ntwo", "x".repeat(400)]) expect(room(text)).toBeLessThanOrEqual(most);
+    }
+    expect(room("Short")).toBeGreaterThan(0);
+  });
   it("keeps the size the user set until it does not fit", () => {
     expect(room("Short", { size: 40 })).toBe(54);
     expect(title.style.fontSize).toBe("40px");
