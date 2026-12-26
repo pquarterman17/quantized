@@ -1,5 +1,6 @@
 """The radius numbers of a polar export: the centre one stands clear of the crossing spokes, and
-numbers that would touch are thinned (every ``m``-th ring from the rim inwards keeps its number).
+numbers that would touch are thinned to an even step (every ``m``-th ring from the rim inwards keeps
+its number).
 
 The rings themselves stay; only numbers move or go. A figure whose numbers already clear each other
 keeps them as they were. Pure layer: mutates the passed figure.
@@ -64,37 +65,46 @@ def _clear(boxes: Sequence[Any], gap: float) -> bool:
 
 def _most(numbers: list[tuple[float, Any, Any]], gap: float, more_than: int) -> list[int]:
     """Three numbers that do not touch (else two), where there are more than ``more_than`` such:
-    the rim's and the centre's by preference, spread as evenly as they allow."""
+    the rim's and, by preference, the centre's, spread as evenly as they allow."""
     last = len(numbers) - 1
     for size in range(3, more_than, -1):
         for some in sorted(
-            combinations(range(last + 1), size),
-            key=lambda c: (0 not in c, last not in c, max(np.diff(c))),
+            combinations(range(1, last + 1), size - 1),
+            key=lambda c: (last not in c, max(np.diff((0, *c)))),
         ):
-            if _clear([numbers[i][1] for i in some], gap):
-                return list(some)
+            if _clear([numbers[i][1] for i in (0, *some)], gap):
+                return [0, *some]
     return []
 
 
+def _even_step(numbers: list[tuple[float, Any, Any]], gap: float, centred: bool) -> list[int]:
+    """The rim's number and every ``m``-th ring inwards, with the smallest ``m`` at which none
+    touches and three stand (else the smallest at which none touches); the centre's number joins
+    them where it is clear of them, so it never costs one."""
+    centre = len(numbers) - 1
+    rings = centre if centred else centre + 1
+    best: list[int] = []
+    for m in range(1, rings + 1):
+        kept = list(range(0, rings, m))
+        if not _clear([numbers[i][1] for i in kept], gap):
+            continue
+        if centred and _clear([numbers[i][1] for i in (*kept, centre)], gap):
+            kept.append(centre)
+        if len(kept) >= 3:
+            return kept
+        best = best or kept
+    return best
+
+
 def _choose(numbers: list[tuple[float, Any, Any]], gap: float) -> list[int]:
-    """The numbers to drop: the rim's stays, then the centre's where it is clear of the rim's, then
-    every ``m``-th ring inwards with the smallest ``m`` at which none touches. That leaving fewer
-    than three, any three (or two) that clear each other stay instead."""
-    count = len(numbers)
-    rim, centre = 0, count - 1
-    ends = [rim]
-    if count > 1 and _clear([numbers[rim][1], numbers[centre][1]], gap):
-        ends.append(centre)
-    kept = ends
-    for m in range(1, count + 1):
-        kept = ends + [i for i in range(1, count - 1) if i % m == 0]
-        if _clear([numbers[i][1] for i in kept], gap):
-            break
-    else:
-        kept = ends
+    """The numbers to drop. What stays is an even step from the rim inwards (:func:`_even_step`);
+    only where no even step leaves three, any three (or two) with the rim's that clear each
+    other."""
+    text = numbers[-1][2]
+    kept = _even_step(numbers, gap, text is not None and text.get_gid() == CENTRE_GID)
     if len(kept) < 3:
         kept = _most(numbers, gap, len(kept)) or kept
-    return [i for i in range(count) if i not in kept]
+    return [i for i in range(len(numbers)) if i not in kept]
 
 
 def thin_radius_labels(fig: Any, ax: Any) -> None:

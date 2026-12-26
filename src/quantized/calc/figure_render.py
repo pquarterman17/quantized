@@ -82,6 +82,7 @@ from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_legend_seat import settle_legends
 from quantized.calc.figure_note_face import face_notes
 from quantized.calc.figure_note_frame import keep_notes_in_frame
+from quantized.calc.figure_page_label_guard import even_numbers
 from quantized.calc.figure_peak_labels import place_marked_peak_labels
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_ring_fit import fit_ring_numbers
@@ -286,6 +287,7 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         return
     if ticks:  # the real figure is measured (drawn with its data) only for what ticks need
         fit_ticks(fig)
+        even_numbers(fig)  # a guarded page: what is left still reads as a scale
     for op in ops:
         op(fig)
 

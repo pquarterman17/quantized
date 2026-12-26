@@ -36,16 +36,8 @@ def _op(ai: int, ti: int, paper: Any) -> Callable[[Any], None]:
         def box_of(one: Any, renderer: Any) -> Any:
             return one.get_window_extent(renderer).padded(HALO_PT * fig.dpi / 72.0)
 
-        order = ax.__dict__.setdefault("_qz_faced", [])
-        order.append(note)
-
         def keep(renderer: Any) -> list[Any]:
-            later = [box_of(n, renderer) for n in order[order.index(note) + 1 :]]
-            return [
-                t
-                for t in ticks_under(fig, box_of(note, renderer), renderer)
-                if not any(t.get_window_extent(renderer).overlaps(b) for b in later)
-            ]
+            return ticks_under(fig, box_of(note, renderer), renderer)
 
         add_halo(ax, targets, paper, HALO_PT, note.get_zorder(), keep=keep)
 

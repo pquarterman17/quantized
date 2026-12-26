@@ -20,9 +20,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- Multi-panel pages with little room between the panels keep their axis numbers: the axis title is made smaller first, and left out only if it still does not fit. Before, the export could drop the numbers of a whole row, and on screen a title could run across the panel below. In an export, numbers are never printed on the panel beside them, and the notice after the export names every axis title that was left out. (#@@PR@@)
+- Multi-panel pages with little room between the panels keep their axis numbers: the axis title is made smaller first, and left out only if it still does not fit. Before, the export could drop the numbers of a whole row, and on screen a title could run across the panel below. In an export, the tick numbers that remain on such a page are evenly spaced and never printed on the panel beside them, and the notice after the export names every axis title that was left out. (#@@PR@@)
 - Export: a logarithmic axis with a "Divide by" factor writes its tick numbers again; they could all come out blank. (#@@PR@@)
-- Polar plot export: radius numbers no longer print over each other, and the centre number stands beside the centre instead of on the lines. (#@@PR@@)
+- Export: a tick number lying under a text note of an Origin graph is no longer printed twice, which made it look bold. (#@@PR@@)
+- Polar plot export: radius numbers no longer print over each other (where some must go, the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#@@PR@@)
 - A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#@@PR@@)
 - The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#@@PR@@)
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)

@@ -81,3 +81,22 @@ def test_three_numbers_stay_where_three_fit() -> None:
     numbers = [(float(5 - i), box, None) for i, box in enumerate(boxes)]
     kept = [i for i in range(len(numbers)) if i not in _choose(numbers, 1.0)]
     assert len(kept) >= 3 and kept[0] == 0
+
+
+def test_the_even_step_stands_and_the_centre_number_never_costs_one() -> None:
+    from matplotlib.transforms import Bbox
+
+    from quantized.calc.figure_polar_labels import CENTRE_GID, _choose
+
+    class _Centre:
+        def get_gid(self) -> str:
+            return CENTRE_GID
+
+    # seven rings, each touching its neighbours; the centre's number stands on the seventh
+    spans = [(100 - 10 * i, 112 - 10 * i) for i in range(7)] + [(35, 47)]
+    numbers: list[Any] = [
+        (float(8 - i), Bbox.from_extents(0, a, 10, b), None) for i, (a, b) in enumerate(spans)
+    ]
+    numbers[-1] = (1.0, numbers[-1][1], _Centre())
+    kept = [i for i in range(len(numbers)) if i not in _choose(numbers, 1.0)]
+    assert kept == [0, 2, 4, 6]  # 8 6 4 2, not 8 4 1
