@@ -16,6 +16,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
 - In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
 - File > Open project… is now **File > Open…**.
+- **Technique guidance.** The status bar names what the shown dataset is taken to be (XRD, Magnetometry, Reflectivity, Unknown and so on); press it for the tools that fit, the general tools, and to correct it. The correction is saved with the project. When an import does not say what the data is but its columns suggest a technique, a "What is this?" row asks; nothing is guessed for you.
+- **Analyze > Recent and suggested** lists your last five tools, the tools for the data's technique, and Set technique.
+- A menu row, Action bar button or command-search row that cannot act links to the step that fixes it, where one step does (Import data, Select a dataset, Open a graph). With several datasets, Select a dataset takes you to the Library to choose; it does not choose for you.
+- **A simpler start page:** Open, Import data, Sample data and your recent projects. The quick examples are now under Sample data; Paste and Import with options stay in the menus.
+- **More keyboard shortcuts.** F1 Help, Ctrl+E Export figure, Ctrl+Shift+E export the worksheet's data, Ctrl+D duplicate the selected dataset, Ctrl+A select every dataset, Ctrl+F find (in the worksheet you are in, otherwise in the whole project), Ctrl+Shift+F find in project, Ctrl+Shift+C Copy as…, and in the desktop app Ctrl+N New project (with unsaved work it asks Save, Don't save or Cancel first, and Undo brings the old project back). They do nothing while you type in a box or a cell. The browser's own help tab (F1) and Open File window (Ctrl+O) no longer appear over the app.
+- The keyboard shortcut sheet (press ?) can be searched by key or by action.
+- The "?" on a tool or panel opens a short explanation beside it, with "Full help" for the rest; Escape closes it, and so does Tab past its last button.
 
 ### Changed
 
@@ -25,6 +32,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Import problems are one card.** Files that cannot be imported are listed together with the reason for each, in place of notifications that went away. Each file offers what applies to it: Import with options…, Try as text (reads it as a delimited table and says what it noted, such as a decimal comma; nothing is added if it holds no numbers) or Skip. Hide (or Escape) collapses the card without answering it.
 - **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
 - **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
+- **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. With unsaved work it first asks Save, Don't save or Cancel, because it cannot know yet whether you will pick a project; a data file you then pick is added to the open project and replaces nothing. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
 
 ### Fixed
 

@@ -97,6 +97,8 @@ describe("request shapes", () => {
     ["path_status", ["/p"], { path: "/p" }],
     ["save_file_dialog", ["w.dwk", "/d"], { suggested_name: "w.dwk", directory: "/d" }],
     ["open_project_file", ["/d"], { directory: "/d" }],
+    ["open_project_file", ["/d", true], { directory: "/d", append: true }],
+    ["open_project_file", ["/d", false, true], { directory: "/d", data: true }],
     ["read_project_file", ["/p"], { path: "/p" }],
     ["probe_source", ["/p"], { path: "/p" }],
     ["grant_source_paths", [["/a", "/b"]], { paths: ["/a", "/b"] }],

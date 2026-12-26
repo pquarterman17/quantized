@@ -73,6 +73,7 @@ const XBROWSER_SPECS = [
   "library-tiles",
   "details-keyboard",
   "keyboard-only",
+  "shortcuts-help",
 ].map((name) => `**/${name}.spec.ts`);
 const xbrowserProject = (name: string, device: string) => ({
   name,

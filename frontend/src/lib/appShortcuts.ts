@@ -15,7 +15,7 @@
 //    panel and theme toggles, and the window commands (Ctrl+Tab,
 //    Ctrl+Shift+N/D/W);
 //  * the two shortcuts that open ANOTHER DIALOG ON TOP still work: `?`
-//    (Shortcuts) and Ctrl/Cmd+, (Preferences). R16 made that layering
+//    (Shortcuts), F1 (Help) and Ctrl/Cmd+, (Preferences). R16 made that layering
 //    deliberate and correct: the dialog opened last is the one painted on top,
 //    the one Escape closes and the one Tab stays in, and closing it hands the
 //    dialog beneath its focus back. Nothing behind the dialogs changes;
@@ -52,7 +52,7 @@ export function isModalOpen(): boolean {
 
 /** The shortcuts that open a dialog ON TOP of an open one (see THE RULE). */
 function layersOverModal(e: KeyboardEvent): boolean {
-  return e.key === "?" || ((e.metaKey || e.ctrlKey) && e.key === ",");
+  return e.key === "?" || e.key === "F1" || ((e.metaKey || e.ctrlKey) && e.key === ",");
 }
 
 /** Listen on `window` for app shortcuts, through the gate. Every app-level

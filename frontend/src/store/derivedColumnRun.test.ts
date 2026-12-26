@@ -302,6 +302,14 @@ describe("review round: edits, copies, refresh side effects", () => {
     expect(useApp.getState().staleFits).not.toContain("d");
   });
   it("a fit refresh's own recalcNow, reached mid-pass, gets a follow-up pass — not a silent no-op (review finding 3)", async () => {
+    // An earlier test's edit can leave the engine's 400 ms debounce running; if
+    // it fired below, ITS pass would recalculate "w" and hide a lost follow-up.
+    // The engine holds one such timer: an edit here replaces it, then it runs.
+    vi.mocked(applyCorrections).mockResolvedValue(ds("w").data); // "w"'s recompute, here and below
+    useApp.setState({ recalcMode: "auto", staleDatasets: [], staleFits: [], datasets: [ds("d"), ds("w", { derivedFrom: { datasetId: "d", pipeline: "copy" } })] });
+    useApp.getState().touchDataset("d");
+    expect(useApp.getState().staleDatasets).toEqual(["w"]);
+    await vi.waitFor(() => expect(useApp.getState().staleDatasets).toEqual([]), { timeout: 5000 });
     // Build "d"'s fit() column under a quiet (manual) mode first, so this
     // setup step never itself races the auto-mode debounce below.
     useApp.setState({ recalcMode: "manual", datasets: [ds("d", { fitSpec: lin })] });
@@ -319,16 +327,19 @@ describe("review round: edits, copies, refresh side effects", () => {
       staleFits: ["d", "d2"],
       datasets: [dWithFit, ds("d2", { fitSpec: lin }), ds("w", { derivedFrom: { datasetId: "d", pipeline: "copy" } })],
     });
-    vi.mocked(applyCorrections).mockResolvedValue(ds("w").data); // "w"'s recompute, once reached
-    let resolveD2!: (v: { params: number[]; exitFlag: number }) => void;
+    let resolveD2: ((v: { params: number[]; exitFlag: number }) => void) | undefined;
     vi.mocked(fitModel)
       .mockResolvedValueOnce({ params: [5, 0], exitFlag: 1 }) // "d" resolves right away…
       .mockImplementationOnce(() => new Promise((resolve) => (resolveD2 = resolve))); // …"d2" hangs
     const p = useApp.getState().recalcNow(); // NOT awaited yet — still in flight below
-    // "d"'s fit settles, refreshFitRefsFor runs and marks "w" stale, all
-    // while `p` is still pending on "d2" — the exact mid-pass window.
-    await vi.waitFor(() => expect(useApp.getState().staleDatasets).toEqual(["w"]));
-    resolveD2({ params: [5, 0], exitFlag: 1 }); // let the original pass finish
+    // The mid-pass window is BOTH: "w" marked stale by "d"'s refresh, and `p`
+    // held on "d2"'s fit. The two come in either order: the pass may still be
+    // loading a module on its way to "d2"'s fit when the refresh lands.
+    await vi.waitFor(() => {
+      expect(useApp.getState().staleDatasets).toEqual(["w"]);
+      expect(resolveD2).toBeDefined();
+    });
+    resolveD2!({ params: [5, 0], exitFlag: 1 }); // let the original pass finish
     await p;
     // Without the fix, "w" is orphaned here forever (recalcNow no-op'd mid-
     // pass); with it, the follow-up pass this settling triggers picks it up.

@@ -92,6 +92,14 @@ describe("What moved", () => {
     expect(at("Plot ▸ Plot in new window")).toContain("Now: File ▸ New ▸ Graph window or Window ▸ New graph window");
   });
 
+  it("names the start page's and the Library's removed buttons by the rows that exist", () => {
+    expect(at("Start page ▸ Paste from clipboard")).toBe("Now: Edit ▸ Paste (Ctrl+V)");
+    expect(items(true).find((i) => i.title === "What moved: Start page ▸ Paste from clipboard")?.detail).toBe("Now: Edit ▸ Paste (⌘V)");
+    expect(at("Start page ▸ Import with options…")).toBe("Now: File ▸ Import ▸ With options…");
+    expect(at("Start page ▸ Add demo dataset")).toBe("Now: Start page ▸ Sample data… (the old demo is in the command search)");
+    expect(at("Library ▸ Try an example")).toBe("Now: Start page ▸ Sample data… ▸ Quick examples");
+  });
+
   it("shows the Mac chord on a Mac", () => {
     expect(items(true).find((i) => i.title === "What moved: Edit ▸ Command palette")?.detail).toContain("(⌘K)");
   });

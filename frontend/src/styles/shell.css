@@ -21,6 +21,11 @@ body {
 .qzk-app > .qzk-menubar { grid-row: 2; }
 /* The window layout's Action bar: a fixed 36 px row, there before its chunk is (components/ActionBar). */
 .qzk-app:has(> .qzk-actionbar) { grid-template-rows: 38px 30px 36px 1fr 24px; }
+/* "What is this?" (components/Shell/TechniqueBanner): one more row, only while it asks. */
+.qzk-app:has(> .qzk-techask) { grid-template-rows: 38px 30px auto 1fr 24px; }
+.qzk-app:has(> .qzk-actionbar):has(> .qzk-techask) { grid-template-rows: 38px 30px 36px auto 1fr 24px; }
+.qzk-techask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: 4px 10px; background: var(--accent-soft); border-bottom: 1px solid var(--border-soft); }
+.qzk-techask-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
 .qzk-actionbar { display: flex; min-width: 0; background: var(--surface-1); border-bottom: 1px solid var(--border-soft); }
 .qzk-main { --strip-w: 36px; position: relative; display: grid; grid-template-columns: var(--lw, 210px) 1fr var(--rw, 296px); min-height: 0; }
 /* A collapsed panel leaves a 36px icon strip (components/Shell/PanelStrips.tsx).
@@ -320,6 +325,8 @@ body {
 .qzk-empty-actions .qz-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .qzk-empty-project kbd { padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-faint); font: var(--type-nano) var(--font-mono); }
 .qzk-empty-project .qz-primary kbd { color: inherit; border-color: currentColor; }
+.qzk-empty-recent h3 { margin: 0 0 4px; color: var(--text); font-size: var(--font-size); }
+.qzk-empty-recent .qzk-menu-item { width: 100%; text-align: left; }
 .qzk-empty-hint { display: flex; align-items: center; justify-content: space-between; margin: 0 !important; color: var(--text-faint); font-size: var(--type-nano); }
 .qzk-restore-card { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border-soft); }
 .qzk-restore-card h3 { margin: 0 0 6px; color: var(--text); font-size: var(--font-size-help); }

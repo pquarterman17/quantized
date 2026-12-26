@@ -1,10 +1,12 @@
 // The status bar's interactive parts (GUI redesign 4.3): the last edit with an Undo link, the cursor's x and y on the
-// focused graph, and the way into the list of recent notifications. Loaded after the app (bundle budget): StatusBar
-// draws each one through the default export.
+// focused graph, the way into the list of recent notifications, and technique guidance (the status-bar chip, and the
+// "What is this?" row App draws above the workspace). Loaded after the app (bundle budget): StatusBar and App draw
+// each one through the default export.
 
 import { useState } from "react";
 
 import { namedHistoryLabel } from "../../lib/historyLabel";
+import { lazyRegion } from "../../lib/lazyRegion";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useCommands } from "../../store/commands";
 import { useCursorPosition } from "../../store/cursorPosition";
@@ -70,7 +72,21 @@ function NotificationsButton() {
   );
 }
 
-const PARTS = { last: StatusLastAction, cursor: StatusCursor, notes: NotificationsButton };
+// Their own chunk, so what they read is listed here and not in the startup chunk's preload table (bundle budget).
+const TechniqueChip = lazyRegion<object>(() => import("./TechniqueChip"), "Technique", null);
+const TechniqueBanner = lazyRegion<object>(() => import("./TechniqueBanner"), "What is this?", null);
+
+/** The bar's last group: the technique chip, then the way into the notifications. */
+function StatusEnd() {
+  return (
+    <>
+      <TechniqueChip />
+      <NotificationsButton />
+    </>
+  );
+}
+
+const PARTS = { last: StatusLastAction, cursor: StatusCursor, notes: StatusEnd, ask: TechniqueBanner };
 
 export default function StatusPart({ part }: { part: keyof typeof PARTS }) {
   const Part = PARTS[part];

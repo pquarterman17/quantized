@@ -1,5 +1,5 @@
-// P3.2 first-run acceptance: the true empty workspace presents an optional
-// example, and the choice reaches a scientific view with no file picker,
+// P3.2 first-run acceptance: the true empty workspace offers Open, Import data,
+// Sample data and recent projects (GUI redesign 6.3), an optional example, and the choice reaches a scientific view with no file picker,
 // command palette, or seeded harness state. Loading the example itself needs
 // no backend round trip (it is generated in the page); rendering it uses the
 // ordinary plot/map fetch-with-offline-fallback path like any dataset.
@@ -17,10 +17,11 @@ test.beforeEach(async ({ page }) => {
 test("Home can open a local 2-D example directly in the map view @core", async ({ page }) => {
   await gotoApp(page);
 
-  // UX8-I: one empty state -- the stage card owns the import entry points, the
-  // Library keeps only the example chips.
-  await expect(page.getByRole("button", { name: "Import with options…" })).toHaveCount(1);
-  await expect(page.getByText("Try an example", { exact: true })).toBeVisible();
+  // One start page: the stage card's three actions; the Library repeats none of them.
+  const start = page.getByRole("region", { name: "Empty project" });
+  await expect(start.getByRole("button")).toHaveText([/^Open…/, /^Import data…/, "Sample data…"]); // each of the first two also shows its shortcut
+  await expect(page.locator(".qzk-library").getByRole("button", { name: /Plot a curve|Compare groups|Inspect a map/ })).toHaveCount(0);
+  await start.getByRole("button", { name: "Sample data…" }).click();
   await page.getByRole("button", { name: "Inspect a map", exact: true }).click();
 
   await waitForDatasetCount(page, 1);
@@ -42,6 +43,7 @@ test("Home can open a local 2-D example directly in the map view @core", async (
 test("Home's grouped example reaches a labeled grouped plot", async ({ page }) => {
   await gotoApp(page);
 
+  await page.getByRole("button", { name: "Sample data…", exact: true }).click();
   await page.getByRole("button", { name: "Compare groups", exact: true }).click();
   await waitForDatasetCount(page, 1);
   await expect(page.locator(".qzk-tab.active")).toHaveText("Plot");

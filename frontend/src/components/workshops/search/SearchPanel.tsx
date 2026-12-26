@@ -15,7 +15,7 @@
 // that row is selected, and the worksheet scrolls it (and its column) into view
 // through store/worksheetReveal.ts's request, which waits for the tab to mount.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { lazyRegion } from "../../../lib/lazyRegion";
 
@@ -107,18 +107,33 @@ export default function SearchPanel() {
     setStatus(`revealed row ${hit.firstRow + 1} of ${hit.column} in ${hit.datasetName}`);
     setOpen(false);
   };
+  // Ctrl+F lands here ready to type (and Escape then closes it).
+  const field = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => field.current?.querySelector("input")?.focus()); // after the window's own focus-in
+    return () => clearTimeout(t);
+  }, []);
   const nothing = hits.length === 0 && cells.hits.length === 0 && !cells.searching;
 
   return (
     <ToolWindow id="search" title="Find in project" width={380} onClose={() => setOpen(false)}>
-      <NumberField
-        numeric={false}
-        value={query}
-        width={356}
-        placeholder="dataset, column, tag, note, report…"
-        title="Search names, column labels, tags, notes, metadata, text cells, reports, analysis results and figures"
-        onChange={setQuery}
-      />
+      <div
+        ref={field}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault(); // Escape in the search box closes the search, as in a browser's find bar
+          setOpen(false);
+        }}
+      >
+        <NumberField
+          numeric={false}
+          value={query}
+          width={356}
+          placeholder="dataset, column, tag, note, report…"
+          title="Search names, column labels, tags, notes, metadata, text cells, reports, analysis results and figures"
+          onChange={setQuery}
+        />
+      </div>
       <div role="group" aria-label="Search scope" style={{ display: "flex", gap: 6, marginTop: 6 }}>
         <Button aria-pressed={scope === "project"} onClick={() => setScope("project")}>In project</Button>
         <Button aria-pressed={scope === "folder"} onClick={() => setScope("folder")}>In folder</Button>

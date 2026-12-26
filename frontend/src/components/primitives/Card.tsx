@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, type ReactNode } from "react";
 
-import { openHelpTopic } from "../../store/help";
+import { helpBeside } from "../../lib/helpBeside";
 import { CardStateContext } from "./cardState";
 
 export interface CardProps {
@@ -88,7 +88,7 @@ export default function Card({
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          openHelpTopic(helpTopic);
+          helpBeside(event.currentTarget, helpTopic);
         }}
       >
         {/* Decorative: the accessible name comes from aria-label above. */}
