@@ -51,6 +51,7 @@ _EASY = (0.6, 0.85)  # where step 1 ends, whatever the page's smallest text
 _PRICE = 30.0  # score a page has to win back for text made smaller, all names and numbers in place
 _WIDEST = 14.0  # inches: the widest page a note proposes
 _PX_PER_IN = 96.0
+_CUT_PX = 1.0
 
 
 class _Measured:
@@ -64,7 +65,8 @@ class _Measured:
         self.easy = self.floor = self.cure = 1.0
 
     def take(self, fig: Any, ordered: Sequence[PagePanel]) -> bool:
-        """Measure ``fig``; True where the band rule would leave out a number or a title."""
+        """Measure ``fig``; True where the band rule would leave out a number or a title,
+        or the page's right edge would cut one."""
         found = page_bands(fig, ordered, self.w, self.h)
         if found is None:
             return False
@@ -75,16 +77,21 @@ class _Measured:
         self.floor = min(1.0, LEAST_PT / numbers)
         self.easy = max(self.floor, min(max(LEAST_PT / least, _EASY[0]), _EASY[1]))
         plan = page_plan(fig, *found)
-        if plan is None:
-            return False
-        # numbers a panel leaves to the panel below, which has the same X axis, are not lost
-        self.shared = frozenset(plan.lost)
-        crowded = any(
-            (drop & DROP_TICKS and axis_has_numbers(axis))
-            or (drop & DROP_TITLE and str(axis.label.get_text()).strip())
-            for i, (ax, x, y) in enumerate(zip(axes, plan.x_drop, plan.y_drop, strict=True))
-            for axis, drop in ((ax.xaxis, 0 if i in self.shared else x), (ax.yaxis, y))
+        wide = self.w * _PX_PER_IN  # a title right of the last frames is cut there
+        past = any(
+            r[0] + r[2] + b.right > wide + _CUT_PX
+            for r, b in zip(self.rects, self.bands, strict=True)
         )
+        crowded = past
+        if plan is not None:
+            # numbers a panel leaves to the panel below, which has the same X axis, are not lost
+            self.shared = frozenset(plan.lost)
+            crowded = crowded or any(
+                (drop & DROP_TICKS and axis_has_numbers(axis))
+                or (drop & DROP_TITLE and str(axis.label.get_text()).strip())
+                for i, (ax, x, y) in enumerate(zip(axes, plan.x_drop, plan.y_drop, strict=True))
+                for axis, drop in ((ax.xaxis, 0 if i in self.shared else x), (ax.yaxis, y))
+            )
         self.cure = note_cure(fig) if crowded else 1.0
         return crowded
 
@@ -93,7 +100,7 @@ class _Measured:
         return judge_page(page.fig, {k: v for k, v in page.names.items() if k not in shared})
 
     def room(self, start: float) -> Room:
-        return plan_room(self.rects, self.bands, self.easy, self.floor, start)
+        return plan_room(self.rects, self.bands, self.easy, self.floor, start, self.w * _PX_PER_IN)
 
     def fits_at(self) -> float | None:
         """The least width, in half inches, at which every gap of the page holds its numbers and
@@ -101,7 +108,9 @@ class _Measured:
         for half in range(int(2.0 * self.w) + 1, int(2.0 * _WIDEST) + 1):
             k = half / 2.0 / self.w
             rects = [(a * k, b * k, c * k, d * k) for a, b, c, d in self.rects]
-            if plan_room(rects, self.bands, self.easy, self.floor).fits:
+            if plan_room(
+                rects, self.bands, self.easy, self.floor, wide=k * self.w * _PX_PER_IN
+            ).fits:
                 return half / 2.0
         return None
 
@@ -179,16 +188,16 @@ def _planned(
         short = bool(faults.lost or faults.blank)
         if not seen.rects or not (short or _worth(faults)):
             return page
-        start = max(seen.floor, faults.cure)
+        plan = getattr(page.fig, "qz_band_plan", None)
+        done = plan.scale if plan is not None else 1.0  # its text is this much smaller already
+        start = max(seen.floor, faults.cure * (done if faults.cure > done else 1.0))
     for _ in range(_TRIES):
         room = seen.room(start)
         if best is None and room.scale >= 1.0 and not (room.give or room.wrap):
             room = seen.room(1.0 - _NEXT)  # the page that has just proved too crowded
         if best is not None and room.scale >= 1.0 and not room.give:
             break
-        page = draw_page(
-            spec, seen.placed(ordered, room), w, h, reduce=room.scale, wrap=room.wrap
-        )
+        page = draw_page(spec, seen.placed(ordered, room), w, h, reduce=room.scale, wrap=room.wrap)
         faults = seen.judge(page)
         score = faults.score() + (0.0 if short else _PRICE * (1.0 - room.scale))
         if best is None or score < best[0]:

@@ -24,6 +24,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, NamedTuple
 
+import numpy as np
+
 from quantized.calc.figure_page_bands import BandPlan
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
 from quantized.calc.figure_page_left_out import left_out_note
@@ -348,7 +350,16 @@ def tighten_text(
 def _smaller_note(fig: Any) -> list[str]:
     """That the page's text was made smaller to fit it (``figure_page_plan``, the band rule)."""
     plan = getattr(fig, "qz_band_plan", None)
-    share = reduction(fig) * (plan.scale if plan is not None else 1.0)
+    share = plan.scale if plan is not None else 1.0
+    if reduction(fig) < 1.0:  # as its numbers came out: neither rule makes them too small to read
+        share = min(
+            (
+                float(ticks[0].label1.get_fontsize()) * reduction(fig) / was
+                for axis, was in getattr(fig, "qz_full_pt", ())
+                if (ticks := axis.get_major_ticks())
+            ),
+            default=reduction(fig),
+        )
     if share >= 1.0:
         return []
     return [f"The text of this page was made smaller ({round(share * 100)} %) so that it fits."]
@@ -464,12 +475,14 @@ def hide_touching_ticks(fig: Any) -> None:
                         if lab.get_visible() and lab.get_text().strip():
                             items.append((k, lab, lab.get_window_extent(renderer)))
     spots = {(k, _spot(e)) for k, _, e in items}
-    for a in range(len(items)):
-        for b in range(a + 1, len(items)):
-            (ka, _la, ba), (kb, lb, bb) = items[a], items[b]
-            if ka != kb and lb.get_visible() and _la.get_visible():
-                if _spot(ba) != _spot(bb) and (kb, _spot(ba)) in spots:
-                    continue  # the later panel has a number there itself: its own corner
-                ox, oy = _hit(ba, bb)
-                if ox > 0.5 and oy > 0.5:
-                    lb.set_visible(False)
+    ends = np.array([e.extents for *_, e in items]).reshape(-1, 4)
+    for a, (ka, la, ba) in enumerate(items):
+        rest = ends[a + 1 :]
+        over = np.minimum(rest[:, 2:], ends[a, 2:]) - np.maximum(rest[:, :2], ends[a, :2])
+        for b in np.flatnonzero((over > 0.5).all(axis=1)) + a + 1:
+            kb, lb, bb = items[b]
+            if ka == kb or not lb.get_visible() or not la.get_visible():
+                continue
+            if _spot(ba) != _spot(bb) and (kb, _spot(ba)) in spots:
+                continue  # the later panel has a number there itself: its own corner
+            lb.set_visible(False)

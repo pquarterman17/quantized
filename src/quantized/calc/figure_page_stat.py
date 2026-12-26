@@ -24,7 +24,7 @@ from matplotlib.transforms import Bbox
 from quantized.calc.figure_label_fit import LABEL_SCALES, wrap_to_width
 from quantized.calc.figure_page_bands import ellipsize
 from quantized.calc.figure_page_scale import ORIGIN_SIZED_ATTR
-from quantized.calc.figure_reduction import least_share
+from quantized.calc.figure_reduction import LEAST_LEGEND_PT, least_share
 
 __all__ = ["MIN_SCALE", "STAT_ATTR", "fit_stat_labels", "mark_stat_axes", "scale_glyphs"]
 
@@ -99,7 +99,8 @@ def _wrapped(fig: Any, renderer: Any, ax: Any, every: list[str], base: list[floa
         t.set_ha("center")
     plain = [t.replace("\n", " ") for t in every]
     size = max(base) if base else 10.0
-    least = least_share(fig, size, _PAGE_SCALES[-1])
+    # a small name that is whole beats a larger one cut short, as in a legend
+    least = least_share(fig, size, _PAGE_SCALES[-1], LEAST_LEGEND_PT)
     for scale in (s for s in _PAGE_SCALES if s >= least):
         prop = FontProperties(size=size * scale)
 

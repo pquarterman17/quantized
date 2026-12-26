@@ -181,6 +181,25 @@ def _labelled(axis: Any) -> tuple[list[float], bool]:
     return kept, False
 
 
+def _labelled_once(axis: Any) -> tuple[list[float], bool]:
+    """:func:`_labelled`, worked out once for all ticks of an axis: a page is laid out several
+    times and every tick asks. It depends on the view, the step and the length of the axis."""
+    ax = axis.axes
+    box = ax.bbox
+    key = (
+        _view(axis),
+        getattr(axis.get_major_locator(), "step", None),
+        box.width if axis.axis_name == "x" else box.height,
+        ax.figure.dpi,
+        axis.get_scale(),
+    )
+    held = getattr(axis, "_qz_labelled", None)
+    if held is None or held[0] != key:
+        held = axis._qz_labelled = (key, _labelled(axis))
+    found: tuple[list[float], bool] = held[1]
+    return found
+
+
 def _trim(text: str) -> str:
     """Drop trailing fractional zeros, as ``Intl.NumberFormat`` does."""
     return text.rstrip("0").rstrip(".") if "." in text else text
@@ -224,7 +243,7 @@ class LogTickLabels(Formatter):
         axis = self.axis
         if axis is None or not hasattr(axis, "get_view_interval"):
             return ""
-        kept, decades = _labelled(axis)
+        kept, decades = _labelled_once(axis)
         if not any(abs(x - v) <= _EPS * abs(v) for v in kept):
             return ""
         if self.minor and not (decades and _half_decade(x) is not None):

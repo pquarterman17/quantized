@@ -31,6 +31,7 @@ __all__ = [
 _CLASH_PT = 1.1  # boxes that share less than this read as side by side
 _LEAST_CURE = 0.5
 _WEIGHTS = {"lost": 10.0, "blank": 10.0, "clash": 4.0, "off": 4.0, "cut": 2.0, "small": 0.5}
+_NAME = 4.0  # a category name cut short: "Temperate w..." and "Temperate c..." read alike
 _MOST_SMALL = 8.0  # small text counts for less than one name left out
 
 AxisKey = tuple[int, int, str]  # panel, axes on that panel's frame (0 = its own), "x" or "y"
@@ -43,6 +44,7 @@ class Faults:
     clash: int = 0  # texts on another text, or on another panel's frame
     off: int = 0  # texts past the page's edge
     cut: int = 0  # titles shortened
+    names: int = 0  # category names shortened
     small: int = 0  # texts under LEAST_PT that are larger on the page at full size
     # the text scale that would part every pair that a smaller scale can part (1 = no such pair)
     cure: float = 1.0
@@ -54,6 +56,7 @@ class Faults:
             + _WEIGHTS["clash"] * self.clash
             + _WEIGHTS["off"] * self.off
             + _WEIGHTS["cut"] * self.cut
+            + _NAME * self.names
             + min(_WEIGHTS["small"] * self.small, _MOST_SMALL)
         )
 
@@ -234,7 +237,7 @@ def judge_page(fig: Any, names: Mapping[AxisKey, tuple[str, int]]) -> Faults:
     shared = [_flat(t.get_text()) for t in fig.texts if t.get_gid() == "shared_y_title"]
     lost: list[AxisKey] = []
     blank: list[AxisKey] = []
-    cut = 0
+    cut = names_cut = 0
     for i, n, ax in _axes_of(fig):
         for which, axis in (("x", ax.xaxis), ("y", ax.yaxis)):
             title, count = names.get((i, n, which), ("", 0))
@@ -244,7 +247,9 @@ def judge_page(fig: Any, names: Mapping[AxisKey, tuple[str, int]]) -> Faults:
                     lost.append((i, n, which))
                 elif now and now != title:
                     cut += 1
-            if count >= 2 and len(_numbers(axis)) < 2:
+            shown = _numbers(axis)
+            names_cut += sum(t.get_text().rstrip().endswith("…") for t in shown)
+            if count >= 2 and len(shown) < 2:
                 blank.append((i, n, which))
     texts = _texts(fig, renderer)
     k = reduction(fig)
@@ -257,4 +262,4 @@ def judge_page(fig: Any, names: Mapping[AxisKey, tuple[str, int]]) -> Faults:
         for t in texts
     )
     small = sum(t.pt * k < LEAST_PT - 0.05 for t in texts)
-    return Faults(tuple(lost), tuple(blank), clash, off, cut, small, cure)
+    return Faults(tuple(lost), tuple(blank), clash, off, cut, names_cut, small, cure)

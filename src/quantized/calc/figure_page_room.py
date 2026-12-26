@@ -12,6 +12,7 @@ Lengths are CSS px of the page, top-left origin. Pure layer: plain numbers, no m
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
@@ -134,6 +135,19 @@ def _gaps(
     return out
 
 
+def _edge(
+    rects: Sequence[Rect], bands: Sequence[Band], blocks: Sequence[Sequence[int]], wide: float
+) -> list[_Gap]:
+    """The strips right of the frames whose text would pass the page's edge at ``wide``, as gaps
+    before one more block, which stands at that edge."""
+    return [
+        _Gap(k, len(blocks), wide - rects[i][0] - rects[i][2], bands[i].right, 0.0)
+        for k, members in enumerate(blocks)
+        for i in members
+        if bands[i].right > 0 and rects[i][0] + rects[i][2] + bands[i].right > wide
+    ]
+
+
 def _holds(outer: Rect, inner: Rect) -> bool:
     """Whether ``inner`` is an inset of ``outer``: inside it, and clearly smaller."""
     return (
@@ -201,12 +215,16 @@ def _wrapped(
     return out, frozenset(two)
 
 
-def text_scale(rects: Sequence[Rect], bands: Sequence[Band]) -> float:
-    """The largest scale (at most 1) at which every gap holds its text, the frames as they are."""
+def text_scale(rects: Sequence[Rect], bands: Sequence[Band], wide: float = math.inf) -> float:
+    """The largest scale (at most 1) at which every gap, and the page ``wide`` px across, holds
+    its text, the frames as they are."""
     blocks = _blocks(rects)
     s = _title_scale(rects, bands)
     for x in (True, False):
-        for g in _gaps(rects, bands, blocks, x):
+        for g in [
+            *_gaps(rects, bands, blocks, x),
+            *(_edge(rects, bands, blocks, wide) if x else ()),
+        ]:
             s = min(s, max(0.0, g.size - _AIR - g.pad) / g.band)
     return s
 
@@ -259,7 +277,11 @@ def _seated(
 
 
 def _given(
-    rects: Sequence[Rect], bands: Sequence[Band], blocks: Sequence[Sequence[int]], s: float
+    rects: Sequence[Rect],
+    bands: Sequence[Band],
+    blocks: Sequence[Sequence[int]],
+    s: float,
+    wide: float,
 ) -> tuple[tuple[Rect, ...], float, bool]:
     """The frames after every gap took what it needs at scale ``s``, the largest share given, and
     whether every gap holds its text."""
@@ -270,6 +292,8 @@ def _given(
         at, along = (0, 2) if x else (1, 3)
         starts, sizes = [h[at] for h in hulls], [h[along] for h in hulls]
         gaps = _gaps(rects, bands, blocks, x)
+        if x and (edge := _edge(rects, bands, blocks, wide)):
+            gaps, starts, sizes = [*gaps, *edge], [*starts, wide], [*sizes, 0.0]
         steps = round(MOST_GIVE / _GIVE_STEP)
         for k in range(steps + 1):
             share = k * _GIVE_STEP
@@ -300,15 +324,20 @@ def _steps(top: float, floor: float) -> list[float]:
 
 
 def plan_room(
-    rects: Sequence[Rect], bands: Sequence[Band], easy: float, floor: float, start: float = 1.0
+    rects: Sequence[Rect],
+    bands: Sequence[Band],
+    easy: float,
+    floor: float,
+    start: float = 1.0,
+    wide: float = math.inf,
 ) -> Room:
     """The plan for a page: the largest text scale at or above ``easy`` that needs no change of the
     frames; else the largest one at or above ``floor`` with frames that give at most
     :data:`MOST_GIVE` (two titles in one line that do not clear each other then take two
     lines); else ``floor`` with frames that give as much as they may. ``start`` is the
-    largest scale to consider."""
+    largest scale to consider, ``wide`` the page's width."""
     start = max(start, floor)
-    s = min(start, text_scale(rects, bands))
+    s = min(start, text_scale(rects, bands, wide))
     if s >= easy or s >= start:
         return Room(s, tuple(rects), 0.0, True)
     blocks = _blocks(rects)
@@ -320,7 +349,7 @@ def plan_room(
                 if long is None
                 else _wrapped(rects, bands, s, long)
             )
-            moved, give, fits = _given(rects, now, blocks, s)
+            moved, give, fits = _given(rects, now, blocks, s, wide)
             if fits:
                 break
         room = Room(s, moved, give, fits and s <= _title_scale(rects, now) + 1e-6, two)

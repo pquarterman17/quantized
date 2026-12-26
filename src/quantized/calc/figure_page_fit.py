@@ -174,8 +174,6 @@ def fit_legends(fig: Any) -> None:
             legend._fontsize = size = float(legend.get_texts()[0].get_fontsize())
             share = max(least_share(fig, size, MIN_SCALE, LEAST_LEGEND_PT), room / box.width)
             reflow(legend, size * share, int(legend._ncols))
-            if not legend.get_title().get_text():
-                legend._legend_title_box.set_visible(False)  # no empty line over the names
             legend._legend_box.set_offset(legend._findoffset)  # the new box, at the old place
             top = box.y1
             box = legend.get_window_extent(renderer)

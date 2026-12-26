@@ -50,10 +50,12 @@ def prepare_reduced(fig: Any, reduce: float, wrap: Collection[tuple[int, str]] =
         label = getattr(held[0][i], f"{which}axis").label
         label.set_text(two_lines(str(label.get_text())))
         label.set_multialignment("center")
+    fig.qz_full_pt = []  # the size of each axis' numbers at full size (figure_page_text_fit)
     for ax in fig.axes:
         for axis in (ax.xaxis, ax.yaxis):
             ticks = axis.get_major_ticks()
             size = float(ticks[0].label1.get_fontsize()) if ticks else LEAST_PT / reduce
+            fig.qz_full_pt.append((axis, size))
             if size * reduce < LEAST_PT:
                 axis.set_tick_params(labelsize=min(size, LEAST_PT) / reduce)
     for t in texts:

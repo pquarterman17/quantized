@@ -170,14 +170,20 @@ def test_the_reported_page_was_colliding_before_and_is_not_now() -> None:
     assert _problems(seen_fitted) == []
 
 
-def test_a_placed_panel_never_moves_and_the_page_says_what_ran_off() -> None:
+def test_a_placed_panel_stays_in_its_place_and_the_page_says_what_ran_off() -> None:
+    """On a crowded page a frame may give a little of itself beside a gap (at most 15 %), never
+    leave the box it was put in; panel (a) has too little room at the page's own edge."""
     panels, rows = _panels(3, 3, auto=False)
-    seen, notes = _render(panels, rows, 3, width_in=2.0, height_in=1.0)
-    drawn = [p for p in seen["pos"]]
-    want = [(x, 1 - y - h, w, h) for x, y, w, h in (p.page_rect for p in panels if p.page_rect)]
-    for rect in want:  # every placed frame stands exactly where it was put (twin axes share it)
-        assert any(np.allclose(rect, d, atol=1e-9) for d in drawn)
-    assert any("panel (a)" in n for n in notes)
+    seen, notes = _render(panels, rows, 3, width_in=3.5, height_in=2.0)
+    for p in panels:
+        assert p.page_rect
+        x, y, w, h = p.page_rect
+        assert any(
+            x - 1e-9 <= a and a + c <= x + w + 1e-9 and c >= 0.85 * w - 1e-9
+            and np.allclose((b, d), (1 - y - h, h), atol=1e-9)
+            for a, b, c, d in seen["pos"]
+        )
+    assert any("panel (a) run past the page's left edge" in n for n in notes)
 
 
 def test_a_placed_collision_names_both_panels() -> None:
