@@ -22,6 +22,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc._data_scale import data_scale, rescale_multi_peak
 from quantized.calc._peak_simplex import simplex as _simplex
+from quantized.calc.fit_metrics import negligible_ss
 from quantized.calc.peak_ka2 import Ka2Spec, ka2_center
 from quantized.calc.peak_multifit_polish import (
     DEADLINE_S,
@@ -393,12 +394,15 @@ def fit_multi_peak(
 
     ss_res = float(np.sum((yv - y_fit) ** 2))
     ss_tot = float(np.sum((yv - np.mean(yv)) ** 2))
+    round_off = negligible_ss(yv)  # constant y: R^2 is 1 for an exact fit, else undefined
+    r2 = (1.0 - ss_res / ss_tot if ss_tot > round_off
+          else 1.0 if ss_res <= round_off else float("nan"))
     return {
         "peaks": fitted,
         "bgCoeffs": [float(c) for c in bg_coeffs],
         **({} if not polish else {  # evaluate these: sum c[i] * ((x - xCenter) / xScale)**i
             "xCenter": frame[0], "xScale": frame[1], "bgCoeffsScaled": bg_frame.tolist()}),
-        "R2": 1.0 - ss_res / max(ss_tot, _EPS),
+        "R2": r2,
         "rmse": math.sqrt(ss_res / xv.size),
         "params": [float(v) for v in p_fit],
         "nPeaks": n_peaks,

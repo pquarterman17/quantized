@@ -51,6 +51,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **R² is no longer reported as 1 (or too high) for noisy data in small units** in the Hall sweep analysis and the multi-peak fit.
 - **The t-test no longer reports p = 0 for constant data.** Data with no spread is now refused with a message (before: a significant result even on the wrong tail, or "float division by zero"). A tiny constant such as 1e-20 is no longer taken for zero.
 - **Linear regression (Fit Y by X) reports the right R², F and p for data in small units.** Noise of size 1e-9 could show R² near 1, and a good line could show p near 1. For a constant Y, R², F and p are now left blank.
 - **Peak fits on data in small units (emu, A, F) no longer return your starting guess as a converged fit.** Multi-peak, model and map peak fits now give the same answer whatever unit Y is in. Recheck such fits made with earlier versions.

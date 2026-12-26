@@ -34,6 +34,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from quantized.calc.constants import constants
+from quantized.calc.fit_metrics import negligible_ss
 
 __all__ = [
     "conductivity",
@@ -243,7 +244,8 @@ def hall_analysis(
     ry_fit = slope * h + intercept
     ss_tot = float(np.sum((ry - rm) ** 2))
     ss_res = float(np.sum((ry - ry_fit) ** 2))
-    fit_r2 = 1.0 if ss_tot < np.finfo(float).eps else 1.0 - ss_res / ss_tot
+    # A constant signal is an exact flat line; "constant" is judged at the data's own size.
+    fit_r2 = 1.0 if ss_tot <= negligible_ss(ry) else 1.0 - ss_res / ss_tot
 
     # R_H [cm^3/C] = slope [Ohm/T] * t_cm * 1e4. No thickness -> no bulk R_H.
     r_h = slope * thickness * 1e4 if thickness is not None else float("nan")

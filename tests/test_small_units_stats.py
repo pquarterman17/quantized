@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from scipy.stats import linregress, ttest_1samp, ttest_ind, ttest_rel
 
 from quantized.app import create_app
+from quantized.calc.electrical import hall_analysis
+from quantized.calc.peak_multifit import fit_multi_peak
 from quantized.calc.stats import lin_regress, t_test
 
 SCALES = [1e-15, 1e-12, 1e-9, 1e-6, 1e-3, 1.0, 1e6, 1e9]
@@ -115,3 +119,44 @@ def test_ttest_route_refuses_constant_data_plainly() -> None:
         res = client.post("/api/stats/ttest", json=body)
         assert res.status_code == 422, res.text
         assert "no spread" in res.json()["detail"]
+
+
+# ── A9: R² of noise in small units ──────────────────────────────────────────
+
+
+@pytest.mark.parametrize("k", SCALES)
+def test_hall_sweep_r2_is_scale_invariant(k: float) -> None:
+    for y in DATA.values():
+        out = hall_analysis(list(X), list(y * k))
+        assert out["fit_r2"] == pytest.approx(linregress(X, y).rvalue ** 2, rel=1e-9)
+
+
+def test_hall_sweep_route_at_a_small_scale() -> None:
+    res = client.post("/api/electrical/hall-sweep",
+                      json={"field": X.tolist(), "hall_resistance": (_NOISE * 1e-9).tolist()})
+    assert res.status_code == 200, res.text
+    assert res.json()["fit_r2"] == pytest.approx(linregress(X, _NOISE).rvalue ** 2, rel=1e-9)
+
+
+@pytest.mark.parametrize("value", [0.0, 0.1, 5e-12])
+def test_hall_sweep_of_a_constant_signal_is_an_exact_flat_line(value: float) -> None:
+    assert hall_analysis(list(X), [value] * X.size)["fit_r2"] == 1.0
+
+
+@pytest.mark.parametrize("k", SCALES)
+@pytest.mark.parametrize("polish", [False, True])
+def test_multi_peak_r2_of_noise_is_scale_invariant(polish: bool, k: float) -> None:
+    seeds = [{"center": 5.0, "fwhm": 1.0, "height": 1.0}]
+    out = fit_multi_peak(X, _NOISE * k, [{**seeds[0], "height": k}], polish=polish)
+    resid = _NOISE * k - _model(out, X)
+    want = 1.0 - np.sum((resid / k) ** 2) / np.sum((_NOISE - _NOISE.mean()) ** 2)
+    assert out["R2"] == pytest.approx(want, rel=1e-6)
+    assert out["R2"] < 0.9
+
+
+def _model(out: dict[str, Any], x: np.ndarray) -> np.ndarray:
+    """The fitted Lorentzians + polynomial background, rebuilt from the result."""
+    total = np.polyval(out["bgCoeffs"][::-1], x)
+    for p in out["peaks"]:
+        total = total + p["height"] / (1.0 + 4.0 * ((x - p["center"]) / p["fwhm"]) ** 2)
+    return np.asarray(total)
