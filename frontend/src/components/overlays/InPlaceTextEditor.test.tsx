@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { closeInPlaceText, openInPlaceText, useInPlaceText, type InPlaceSpec } from "../../store/inPlaceText";
+import PlotTitleField from "../Inspector/PlotTitleField";
+import { editPlotTitle } from "../../store/inPlaceTitles";
+import { useApp } from "../../store/useApp";
 import InPlaceTextEditor from "./InPlaceTextEditor";
 
 const open = (over: Partial<InPlaceSpec> = {}) => {
@@ -86,5 +89,42 @@ describe("InPlaceTextEditor", () => {
   it("has no More… button for an object without a popup", () => {
     open({ onMore: undefined });
     expect(screen.queryByTestId("inplace-text-more")).toBeNull();
+  });
+});
+
+describe("the plot title, typed on two lines", () => {
+  const title = () => useApp.getState().plotTitle;
+  const openTitle = () => {
+    const el = document.createElement("div");
+    el.className = "u-title";
+    el.textContent = title();
+    document.body.append(el);
+    editPlotTitle(el);
+    return el;
+  };
+  it("Shift+Enter starts a line, Enter commits both as one undo step", async () => {
+    useApp.setState({ plotTitle: "One", history: [], future: [] });
+    const el = openTitle();
+    render(<InPlaceTextEditor />);
+    const box = screen.getByLabelText("Plot title");
+    expect(fireEvent.keyDown(box, { key: "Enter", shiftKey: true })).toBe(true);
+    fireEvent.change(box, { target: { value: "One\nTwo" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(title()).toBe("One\nTwo"));
+    expect(useApp.getState().history.length).toBe(1);
+    act(() => useApp.getState().undo());
+    expect(title()).toBe("One");
+    el.remove();
+  });
+  it("the Titles card field shows the break, keeps it, and takes another with Shift+Enter", () => {
+    useApp.setState({ plotTitle: "One\nTwo", history: [] });
+    render(<PlotTitleField />);
+    const field = screen.getByRole("textbox", { name: "Plot title" }) as HTMLTextAreaElement;
+    expect(field.value).toBe("One\nTwo");
+    expect(fireEvent.keyDown(field, { key: "Enter", shiftKey: true })).toBe(true);
+    expect(title()).toBe("One\nTwo"); // no commit on the way
+    fireEvent.change(field, { target: { value: "One\nTwo\nThree" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(title()).toBe("One\nTwo\nThree");
   });
 });

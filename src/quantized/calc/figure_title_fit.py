@@ -167,7 +167,10 @@ def _measure(c: _Ctx, scale: float) -> Any:
     return measure
 
 
-def _wrapped(c: _Ctx, flat: str, n: int, scale: float) -> str:
+def _wrapped(c: _Ctx, flat: str, n: int, scale: float, typed: list[str]) -> str:
+    if len(typed) > 1:  # the user's own line breaks stay: each line is wrapped by itself
+        m = _measure(c, scale)
+        return "\n".join(wrap_title(line, c.room, m) for line in typed)
     if n <= 1:
         return flat
     m = _measure(c, scale)
@@ -191,6 +194,7 @@ def _fit_one(c: _Ctx) -> bool:
     text0, size0 = c.lab.get_text(), c.lab.get_fontsize()
     flat = text0.replace("\n", " ")
     plain = "$" in flat
+    typed = text0.split("\n") if _role(c.ax, c.lab) == "title" else [flat]
     scales = _scales(c)
     tried: set[tuple[float, str]] = set()
     best: tuple[float, float, str] | None = None
@@ -201,7 +205,7 @@ def _fit_one(c: _Ctx) -> bool:
                 break
             if n == 1 and total > 3 * c.room:
                 continue
-            text = _wrapped(c, flat, n, scale)
+            text = _wrapped(c, flat, n, scale, typed)
             if (scale, text) in tried:
                 continue
             tried.add((scale, text))

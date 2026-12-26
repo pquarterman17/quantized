@@ -38,7 +38,7 @@ function LabelRow({
       <span className="qzk-field-lbl" style={{ margin: 0, width: 48, paddingTop: 4 }}>
         {label}
       </span>
-      <RichLabelInput value={value} name={name} placeholder={placeholder} onCommit={onCommit} />
+      <RichLabelInput multiline={name === "Plot title"} value={value} name={name} placeholder={placeholder} onCommit={onCommit} />
     </div>
   );
 }
