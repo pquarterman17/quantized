@@ -839,12 +839,27 @@ def test_a_data_file_picked_through_open_is_never_saved_over(tmp_path: Path) -> 
     assert project_open.refusal(os.path.realpath(str(f))) is not None
 
 
-def test_open_with_data_files_still_reads_a_project(tmp_path: Path) -> None:
+def test_open_with_data_files_returns_a_project_unread_then_reads_it_once(tmp_path: Path) -> None:
     f = _csv(tmp_path, "workspace.dwk")
     f.write_text('{"v": 1}', encoding="utf-8")
     api = DesktopApi()
     api.attach(FakeWindow([str(f)]))
-    assert api.open_project_file(data=True)["content"] == '{"v": 1}'
+    resolved = os.path.realpath(str(f))
+    assert api.open_project_file(data=True) == {"path": None, "project_path": resolved}
+    f.write_text('{"v": 2}', encoding="utf-8")  # saved while the page was asking
+    assert api.open_picked_project(resolved) == {"path": resolved, "content": '{"v": 2}'}
+    assert "content" not in api.open_picked_project(resolved)
+
+
+def test_only_the_picked_project_is_read_as_opened(tmp_path: Path) -> None:
+    picked = _csv(tmp_path, "picked.dwk")
+    other = _csv(tmp_path, "other.dwk")
+    api = DesktopApi()
+    window = FakeWindow([str(picked)])
+    api.attach(window)
+    assert "content" not in api.open_picked_project(os.path.realpath(str(picked)))  # no dialog
+    api.open_project_file(data=True)
+    assert "content" not in api.open_picked_project(os.path.realpath(str(other)))
 
 
 def test_open_file_types_offer_projects_and_every_data_extension() -> None:

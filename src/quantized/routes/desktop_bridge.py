@@ -118,6 +118,11 @@ async def open_project_file(body: OpenProjectBody, api: Bridge) -> JSONResponse:
     return await run_dialog(lambda: JSONResponse(api.open_project_file(where, append, data)))
 
 
+@router.post("/open_picked_project", response_model=dict[str, Any])
+def open_picked_project(body: PathBody, api: Bridge) -> JSONResponse:
+    return JSONResponse(api.open_picked_project(body.path))
+
+
 # -- paths --------------------------------------------------------------------
 
 

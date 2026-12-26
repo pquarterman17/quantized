@@ -107,6 +107,7 @@ class DesktopDialogBridge:
     See this module's doc for why it is a mixin rather than its own object."""
 
     _window: Any  # set by DesktopApi.__init__ / .attach()
+    _picked: str | None = None  # the project Open… answered with, not read yet
 
     # -- dialogs ------------------------------------------------------------
 
@@ -420,7 +421,10 @@ class DesktopDialogBridge:
 
         With ``data`` (Open…) the dialog also offers data files; picking one
         returns ``data_path`` (consented, unread) for the ordinary import, and
-        like any imported file it is never saved over."""
+        like any imported file it is never saved over. A project comes back as
+        ``project_path``, unread too: the page asks about unsaved work first and
+        then calls ``open_picked_project``."""
+        self._picked = None
         if self._window is None:
             return {"path": None, "error": "no window attached"}
         try:
@@ -441,11 +445,26 @@ class DesktopDialogBridge:
         if data and _is_data_file(granted[0]):
             project_open.note_imported(granted)
             return {"path": None, "data_path": granted[0]}
+        if data:
+            self._picked = granted[0]
+            return {"path": None, "project_path": granted[0]}
         out = self._read_granted(granted[0])
         content = out.get("content")
         if append:
             project_open.note_imported(granted)
         elif content is not None:
+            project_open.opened(out["path"], content)
+        return out
+
+    def open_picked_project(self, path: str) -> dict[str, Any]:
+        """Read the project Open… returned unread, and count it as opened by the
+        person. Only the path that dialog last answered with, and only once."""
+        if path != self._picked:
+            return {"path": None, "error": "not the picked project — use the dialog"}
+        self._picked = None
+        out = self._read_granted(path)
+        content = out.get("content")
+        if content is not None:
             project_open.opened(out["path"], content)
         return out
 

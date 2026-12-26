@@ -142,9 +142,8 @@ def _request(name: str, path: str) -> dict[str, Any]:
         return {"json": bodies[name]}
     if name in DIALOGS:
         return {"json": {"directory": path}}
-    if name in {"path_status", "probe_source", "read_project_file"} or name.startswith(
-        "project_lock"
-    ):
+    reads = {"path_status", "probe_source", "read_project_file", "open_picked_project"}
+    if name in reads or name.startswith("project_lock"):
         return {"json": {"path": path}}
     return {}  # no arguments
 

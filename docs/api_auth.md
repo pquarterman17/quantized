@@ -273,7 +273,9 @@ dialog stays on screen and its result is dropped.
 **Opening a project grants writing that one file** (`desktop_project_open.py`):
 the file the person picked in the native Open dialog, if it has a `.dwk`/`.json`
 name, is a workspace and was not imported from. `open_project_file` with
-`append` reads it as data and grants nothing; `read_project_file` grants nothing
+`append` reads it as data and grants nothing. With `data` (Open…) a picked project
+is returned unread; `open_picked_project` then reads and grants it, only for the
+path that dialog answered with and only once. `read_project_file` grants nothing
 for a path the person had not opened or saved here. No save ever writes a file
 imported from, or a name that is not a project file's.
 
