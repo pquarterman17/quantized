@@ -437,6 +437,8 @@ def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
             c = _context(fig, rend, ai, 2, page, base, can_room)
             if c.lab.get_text().strip() and score(fig, rend, c.ax, c.lab, page) > 0:
                 fewer_lines(fig, c.lab, partial(_clean_at, c))
+        if first:  # the floor of the axis titles is a share of the frames as they are now
+            base = _dims(fig, rend)
     for ai, ax in enumerate(list(fig.axes)):
         if not ax.get_visible() or ax.name == "3d":
             continue

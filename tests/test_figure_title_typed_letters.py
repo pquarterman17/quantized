@@ -177,3 +177,32 @@ def test_a_title_that_touches_at_every_size_loses_its_last_lines() -> None:
     fewer_lines(fig, lab, clean)
     assert seen[0] == ("one\ntwo\nthree\nfour", 6.0)
     assert seen[-1] == ("one\ntwo…", 6.0)
+
+
+def test_axis_titles_still_fit_where_the_tall_titles_took_most_of_the_plot(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On a small page 40 pt titles leave flat frames; the Y titles are still made to fit them."""
+    boxes: list[Any] = []
+    save = mpl_figure.Figure.savefig
+
+    def keep(self: Any, *a: Any, **k: Any) -> None:
+        save(self, *a, **k)
+        r = self.canvas.get_renderer()
+        boxes[:] = [ax.yaxis.label.get_window_extent(r) for ax in self.axes]
+
+    figure = {"dataset": DATA, "text_fonts": {"title": {"size": 40}}}
+    titles = ["Cooled at slowly\nFilm\nNb while", "Sample field cooled\nSample\nFilm film upwards"]
+    panels = [
+        {"figure": figure, "row": i // 2, "col": i % 2, "title": titles[i % 2]} for i in range(4)
+    ]
+    body = {"rows": 2, "cols": 2, "width_in": 3.5, "height_in": 2.625, "label_pos": "outside"}
+    with monkeypatch.context() as patch:
+        patch.setattr(mpl_figure.Figure, "savefig", keep)
+        reply = TestClient(create_app()).post(
+            "/api/export/figure-page", json={"fmt": "png", "dpi": 100, **body, "panels": panels}
+        )
+    assert reply.status_code == 200
+    upper, lower = boxes[0], boxes[2]
+    assert upper.y1 <= 263 and lower.y0 >= 0
+    assert not upper.overlaps(lower)
