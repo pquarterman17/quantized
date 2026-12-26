@@ -49,8 +49,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots give up a little width or height. Bar charts keep more of their category names whole. A page whose text fits is not changed. (#2108)
 - What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)
-- Export: an axis title that ran off the edge of a page of panels is moved, put on two lines or made smaller, so that it is shown whole. A title that had to be cut short is named after the export. (#@@PR@@)
-- Export: an axis on a page of panels no longer misses one number in the middle although there was room for it. (#@@PR@@)
+- Export: an axis title that ran off the edge of a page of panels is moved, put on two lines or made smaller, so that it is shown whole. A title that had to be cut short is named after the export. (#2108)
+- Export: an axis on a page of panels no longer misses one number in the middle although there was room for it. (#2108)
 - Export: a note beside a panel is no longer moved next to another panel, where it said something false. (#2108)
 - On screen, axis titles on a page of panels no longer run across the panel below; they are made smaller first. (#2108)
 - Export: a logarithmic axis with a "Divide by" factor writes its tick numbers again; they could all come out blank. (#2108)
