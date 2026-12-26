@@ -41,7 +41,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. It shows the file picker first. A data file you pick is added to the open project, with no question. If you pick a project and there is unsaved work, it then asks Save, Don't save or Cancel before replacing anything. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
 
 ### Fixed
-- **Desktop app: closing again right after choosing Cancel.** Pressing the window's close button a second time straight after answering "Cancel" to "Save changes?" could do nothing: no question, and the window stayed open. It now asks again.
 
 - The small bar of axis controls no longer stays on top of a curve in the middle of the plot when there is a clear place for it.
 - Export figure: the preview shows a legend you moved or resized as the file has it. It could have other line breaks, width and text size. Clicking a legend, title or note in the preview now hits it where it is drawn. (#2104)

@@ -81,10 +81,6 @@ export function installCloseGuard(): () => void {
   if (!hasDesktopShell()) return () => {};
   let busy = false;
   let refocus: (() => void) | null = null;
-  // "Keep open" is on its way to the shell, which is armed again once it has it: a close asked for now is a NEW
-  // question, owed its own answer as soon as this one is over (it used to be acknowledged and then dropped).
-  let staying = false;
-  let askedAgain = false;
 
   async function answer(): Promise<void> {
     const jobs = await runningJobs();
@@ -99,31 +95,21 @@ export function installCloseGuard(): () => void {
     // Work that arrived behind a prompt with no save question was never asked about.
     if (choice === "discard" && !unsaved && needsCloseQuestion()) return answer();
     if (choice === "discard" || (choice === "save" && (await save()))) return leave();
-    staying = true;
-    await stay().finally(() => (staying = false));
+    await stay();
   }
 
-  function start(): void {
+  const onRequest = () => {
+    // Acknowledged first and every time, or the shell calls the page hung.
+    void acknowledge().catch(() => undefined);
+    if (busy) return refocus?.();
     busy = true;
-    askedAgain = false;
     void answer()
       .catch(async (e: unknown) => {
         // E.g. the dialog's code would not load: stay open and say so.
         toast(`Could not ask about unsaved changes: ${why(e)}`, "danger");
         await stay();
       })
-      .finally(() => {
-        busy = false;
-        if (askedAgain) start();
-      });
-  }
-
-  const onRequest = () => {
-    // Acknowledged first and every time, or the shell calls the page hung.
-    void acknowledge().catch(() => undefined);
-    if (!busy) return start();
-    if (staying) askedAgain = true;
-    else refocus?.();
+      .finally(() => (busy = false));
   };
 
   window.addEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (the shell dispatches the close request to the main window)
