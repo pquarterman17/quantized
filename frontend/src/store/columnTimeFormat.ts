@@ -7,7 +7,8 @@ import { patchColumnProps, type NumberFormat } from "../lib/columnProps";
 import type { TimeFormatPlan } from "../lib/columnTimePlan";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import { resolvePendingEdit } from "./pendingEdit";
-import { recompute, useApp } from "./useApp";
+import { recompute } from "./recompute";
+import { useApp } from "./useApp";
 import { setColumnFormat } from "./worksheetColumns";
 
 const get = useApp.getState;

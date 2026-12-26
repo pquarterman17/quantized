@@ -11,7 +11,8 @@ import { PROTECTED_NOTICE } from "../lib/sheetProtection";
 import type { Dataset } from "../lib/types";
 import "./missingSweep"; // registers the gate's sweep (store/missingGate.ts)
 import { resolvePendingEdit } from "./pendingEdit";
-import { recompute, useApp } from "./useApp";
+import { recompute } from "./recompute";
+import { useApp } from "./useApp";
 
 const get = useApp.getState;
 

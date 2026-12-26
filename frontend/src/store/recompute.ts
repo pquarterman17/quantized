@@ -1,6 +1,6 @@
 // Moved verbatim out of store/useApp.ts (MAIN_PLAN #42, to fund the
-// sample-profiles slice under that module's size pin). useApp.ts re-exports
-// it, so `import { recompute } from "./useApp"` keeps working everywhere.
+// sample-profiles slice under that module's size pin). Importers name this module:
+// a re-export from useApp.ts would keep it in the startup chunk (bundle diet slice 46).
 import { recomputeWithErrors } from "../lib/formula";
 import { EXTENSION_PENDING, formulaExtension } from "../lib/formulaExt";
 import { asAlreadyComputed } from "../lib/formulaInputs";

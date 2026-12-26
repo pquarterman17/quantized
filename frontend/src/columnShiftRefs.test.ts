@@ -33,7 +33,8 @@ const DELEGATES: Record<string, string[]> = {
   // whose caller patches the outside references.
   "./store/derivedSheetShift.ts": [
     "./store/derivedWorksheetsRecompute.ts",
-    "./store/derivedWorksheets.ts", // a lazy import("./derivedWorksheetsRecompute")
+    "./store/derivedWorksheetsDeferred.ts", // a lazy import("./derivedWorksheetsRecompute")
+    "./store/derivedWorksheets.ts", // re-exports the half above
     "./store/recalcDatasets.ts",
   ],
 };

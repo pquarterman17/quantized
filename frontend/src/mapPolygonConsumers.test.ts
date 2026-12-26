@@ -14,6 +14,7 @@ const READERS: Record<string, string> = {
   "./lib/analysisSelection.ts": "the capture (a polygon in the provenance)",
   "./store/analysisSelection.ts": "the capture (a polygon in the provenance)",
   "./store/rois.ts": "the working-shape slot itself",
+  "./store/roisLaterRun.ts": "the slot's own save action (loads on demand)",
   "./components/workshops/mapanalysis/useMapAnalysis.ts": "ROI volume: the one saved result on a polygon (reopens)",
   "./components/workshops/mapgrid/useMapGrid.ts": "refuses (polygonRefusal)",
   "./components/workshops/mapops/useMapOps.ts": "refuses (polygonRefusal)",

@@ -142,8 +142,9 @@ export function createWorkbookTransferSlice(set: SliceSet, get: SliceGet): Workb
   // here: its clipboard write must start inside the click's own task (see buildForCopy), so it cannot wait for a chunk.
   const lz = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    copyWorkbookToClipboard: lz.copyWorkbookToClipboard,
 
     canPasteWorkbook: lz.canPasteWorkbook,
 

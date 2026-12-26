@@ -51,9 +51,12 @@ export function dropWorksheetSelection(map: SelectionMap, windowId: string): Sel
 }
 
 export function createWorksheetSelectionSlice(set: SliceSet, get: () => AppState): WorksheetSelectionSlice {
+  const later = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    toggleWorksheetRowSelected: later.toggleWorksheetRowSelected,
+    setWorksheetRowSelection: later.setWorksheetRowSelection,
     worksheetSelections: {},
     clearWorksheetRowSelection: (windowId) =>
       set((s) => ({ worksheetSelections: dropWorksheetSelection(s.worksheetSelections, windowId) })),

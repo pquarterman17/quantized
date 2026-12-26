@@ -110,8 +110,10 @@ export function createReportsFigureDocsSlice(set: SliceSet, get: SliceGet): Repo
   // Slice 40: the removes, renames, duplicate and opens only lazy chunks call run from store/reportsFigureDocsRun.ts.
   const lz = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    addReport: lz.addReport,
+    updateReportSheet: lz.updateReportSheet,
     removeReport: lz.removeReport,
     renameReport: lz.renameReport,
     setOpenReport: (openReportId) => set({ openReportId }),

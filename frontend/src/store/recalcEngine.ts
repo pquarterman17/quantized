@@ -70,9 +70,11 @@ export interface RecalcEngineSlice {
 }
 
 export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEngineSlice {
+  const later = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    setFitSpec: later.setFitSpec,
     recalcMode: "auto",
     staleDatasets: [],
     staleFits: [],

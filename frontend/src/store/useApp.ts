@@ -82,10 +82,6 @@ import { createRecipeFidelitySlice, type RecipeFidelitySlice } from "./recipeFid
 import { createOriginFallbackSlice, type OriginFallbackSlice } from "./originFallbackLazy";
 import { createPlotViewSettingsSlice, type PlotViewSettingsSlice } from "./plotViewSettings";
 import type { Dataset } from "../lib/types";
-// `recompute` (a dataset's computed columns from its base) lives in
-// store/recompute.ts — moved out under this module's size pin for MAIN_PLAN
-// #42's sample-profiles slice; re-exported so every importer is unchanged.
-export { recompute } from "./recompute";
 // The shared `<prefix>-<t36>-<n>` object-id sequence moved to store/idSeq.ts
 // (P4.1): a module-level `let` cannot be incremented across a module boundary,
 // and store/reportsFigureDocs.ts mints `rep-`/`figd-` ids from it. Re-exported

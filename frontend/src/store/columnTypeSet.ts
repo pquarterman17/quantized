@@ -13,7 +13,8 @@ import { PROTECTED_NOTICE } from "../lib/sheetProtection";
 import { categoricalLevels } from "../lib/categorical";
 import type { Dataset } from "../lib/types";
 import { resolvePendingEdit } from "./pendingEdit";
-import { recompute, useApp } from "./useApp";
+import { recompute } from "./recompute";
+import { useApp } from "./useApp";
 
 const get = useApp.getState;
 

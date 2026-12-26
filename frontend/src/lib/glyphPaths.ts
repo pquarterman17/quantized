@@ -9,11 +9,7 @@ export const CLOSE = "M4 4l8 8M12 4l-8 8";
 /** Removes a row from a list. */
 export const MINUS = "M3 8h10";
 export const PLUS = "M8 3v10M3 8h10";
-export const CHECK = "M3 8.5l3.2 3L13 4.5";
-/** A filled mark: draw it with `solid`. */
-export const DOT = "M8 5a3 3 0 100 6 3 3 0 100-6z";
 export const CHEVRON_DOWN = "M4 6l4 4 4-4";
-export const CHEVRON_RIGHT = "M6 4l4 4-4 4";
 export const ARROW_UP = "M8 13V3M4 7l4-4 4 4";
 export const ARROW_DOWN = "M8 3v10M4 9l4 4 4-4";
 export const GEAR = "M8 5.8a2.2 2.2 0 100 4.4 2.2 2.2 0 100-4.4zM8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6L5 5M11 11l1.4 1.4M3.6 12.4L5 11M11 5l1.4-1.4";
@@ -26,3 +22,5 @@ export const DOCK_LEFT = "M13.5 8H6M9 5L6 8l3 3M3 3v10";
 export const DOCK_RIGHT = "M2.5 8H10M7 5l3 3-3 3M13 3v10";
 /** Three dots: always opens a menu. */
 export const MORE = "M3.5 8h.01M8 8h.01M12.5 8h.01";
+
+export * from "./glyphPathsRest";

@@ -169,9 +169,13 @@ export const working = (key: (typeof SLOT)[keyof typeof SLOT], v: unknown): Part
   (v ? { mapRoi: null, mapRuler: null, mapPolygon: null, [key]: v } : { [key]: v }) as Partial<AppState>;
 
 export function createRoisSlice(set: SliceSet, get: SliceGet): RoisSlice {
+  const later = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    saveRoi: later.saveRoi,
+    applySavedRoi: later.applySavedRoi,
+    removeSavedRoi: later.removeSavedRoi,
     ...createMapViewSlice(set, get),
     rsmPeaks: null,
     setRsmPeaks: (rsmPeaks) => set({ rsmPeaks }),

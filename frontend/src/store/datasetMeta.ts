@@ -66,8 +66,9 @@ export function createDatasetMetaSlice(set: SliceSet, get: SliceGet): DatasetMet
   // Slice 39: four single-row edits only lazy chunks call run from store/datasetMetaRun.ts.
   const lz = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    batchEditDatasetMetadata: lz.batchEditDatasetMetadata,
     // P2-2 (Sol's Day-6 audit): every single-row action below computes its
     // effective change FIRST and bails before recordHistory on a no-op --
     // missing id, blank/duplicate/absent tag, or an unchanged value must

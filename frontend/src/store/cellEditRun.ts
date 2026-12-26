@@ -63,7 +63,8 @@ import type { CellEdit } from "../lib/clipboardGrid";
 import type { Dataset } from "../lib/types";
 import { shiftRowRangesForDelete, shiftRowRangesForInsert } from "./rowRangeShift";
 import { isValidExistingCode, withNewLevels } from "./cellEditLevels";
-import { recompute, type AppState } from "./useApp";
+import { recompute } from "./recompute";
+import type { AppState } from "./useApp";
 
 /** setCellValue/setCategoricalCell's fast path (PERF item, 2026-09): try the
  *  row-local INCREMENTAL recompute (lib/formulaIncremental.ts) — evaluating

@@ -66,15 +66,6 @@ export function askConfirm(
   });
 }
 
-/** Unkept changes on the way out: [Cancel] [Discard] [Keep]. null = Cancel,
- *  Escape or the backdrop: nothing is kept or thrown away. */
-export function askKeepOrDiscard(title: string, message: string): Promise<"keep" | "discard" | null> {
-  return new Promise((resolve) => {
-    useConfirm.getState().open(title, message, "Keep", false, (ok) => resolve(ok ? "keep" : null));
-    useConfirm.setState({ alt: { label: "Discard", run: () => resolve("discard") } });
-  });
-}
-
 /** The dialog's chunk would not load: answer the pending question "no" (the
  *  safe answer -- nothing destructive runs on a dialog nobody saw) and close,
  *  so the caller's `await askConfirm(...)` settles instead of hanging. */
@@ -83,3 +74,5 @@ export function cancelPendingConfirm(): void {
   resolve?.(false);
   close();
 }
+
+export * from "./confirmKeepDialog";

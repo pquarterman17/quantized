@@ -57,8 +57,10 @@ export interface ImportAppendSlice {
 // every other degrade. A failed load is not cached, so the next append
 // retries it.
 export function createImportAppendSlice(set: SliceSet, get: SliceGet): ImportAppendSlice {
+  const later = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    importFilesAppended: later.importFilesAppended,
   };
 }

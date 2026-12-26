@@ -38,7 +38,8 @@ import { rowRangeOrderNote } from "./rowRangeShift";
 import { resolvePendingEdit } from "./pendingEdit";
 import { isMirror } from "../lib/mirrorColumn";
 import { toast } from "./toasts";
-import { recompute, useApp } from "./useApp";
+import { recompute } from "./recompute";
+import { useApp } from "./useApp";
 
 /** A sort key: a channel index (-1 = X) or a text column by name. */
 export type SortKey = number | string;

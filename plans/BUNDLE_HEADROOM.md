@@ -4415,6 +4415,20 @@ The bodies of Data > Sort and Add column load on the pick. No pin change.
 To find more: walk the startup chunk's modules for top-level declarations that
 no startup code reaches.
 
+### Slice 46 — lazy-only helpers and actions, 8.9 kB, pin UNMOVED (2026-12-26)
+
+795.7 -> 786.8 kB eager. Three kinds of move, bodies verbatim:
+
+- Functions only lazy chunks call, into siblings re-exported with `export * from`
+  (`REEXPORTED_LAZY_HALVES`, `DECLARATIONS_ONLY`).
+- Actions only lazy screens call, into `store/*LaterRun.ts` behind `store/moreActionsLazy.ts`; each caller
+  imports `store/moreActionsReady`, so calls stay synchronous. A slice takes only its own proxies: spreading
+  them all overwrote the `applyOriginFigure` wrapper.
+- `recompute` is imported from `store/recompute.ts`; the `useApp` re-export is gone.
+
+Left eager on purpose: actions behind Library rows, window frames and Inspector cards (about 4 kB), which
+would make the first screen wait for a second chunk.
+
 ## What this does NOT change
 
 Vendor is 26% and fixed. `useApp.ts` at 36.5 kB is the largest app module and

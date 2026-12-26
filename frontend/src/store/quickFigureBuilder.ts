@@ -25,9 +25,11 @@ export interface QuickFigureBuilderSlice {
 }
 
 export function createQuickFigureBuilderSlice(set: SliceSet, get: () => AppState): QuickFigureBuilderSlice {
+  const later = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    openQuickFigureBuilder: later.openQuickFigureBuilder,
     quickFigureBuilderDatasetId: null,
     quickFigureBuilderSeed: null,
     quickFigureBuilderOverlays: null,

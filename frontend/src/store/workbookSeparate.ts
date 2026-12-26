@@ -69,9 +69,11 @@ export interface WorkbookSeparateSlice {
 }
 
 export function createWorkbookSeparateSlice(set: SliceSet, get: SliceGet): WorkbookSeparateSlice {
+  const later = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    previewSeparateWorksheets: later.previewSeparateWorksheets,
     separatePreview: null,
 
     closeSeparatePreview: () => set({ separatePreview: null }),

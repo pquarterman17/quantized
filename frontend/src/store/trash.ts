@@ -98,12 +98,6 @@ export function dataStructByteEstimate(d: DataStruct): number {
   return cells * APPROX_CHARS_PER_NUMBER + d.labels.join("").length + d.units.join("").length;
 }
 
-/** Same rule for a legacy `figureDoc` entry (`dataSnapshot`). */
-export function figureDocByteEstimate(doc: FigureDoc): number {
-  const { dataSnapshot, ...rest } = doc;
-  return dataSnapshot ? byteSize(rest) + dataStructByteEstimate(dataSnapshot) : byteSize(doc);
-}
-
 interface TrashEntryBase {
   /** Epoch ms the entry was trashed. */
   at: number;
@@ -426,3 +420,5 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       set((s) => ({ trash: entryId ? s.trash.filter((e) => trashEntryId(e) !== entryId) : [] })),
   };
 }
+
+export * from "./trashEstimate";

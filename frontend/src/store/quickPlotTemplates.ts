@@ -84,9 +84,12 @@ export interface QuickPlotTemplatesSlice {
 }
 
 export function createQuickPlotTemplatesSlice(set: SliceSet, get: SliceGet): QuickPlotTemplatesSlice {
+  const later = moreActions(set, get);
   return {
-    // Actions only lazy chunks call (store/moreActionsLazy.ts).
-    ...moreActions(set, get),
+    // Actions only lazy chunks call (store/moreActionsLazy.ts). Only this slice's own: a whole
+    // spread would overwrite the wrappers other slices put around their proxies.
+    renameQuickPlotTemplate: later.renameQuickPlotTemplate,
+    deleteQuickPlotTemplate: later.deleteQuickPlotTemplate,
     quickPlotTemplates: [],
 
     saveQuickPlotTemplate: miscActions(set, get).saveQuickPlotTemplate,
