@@ -8,6 +8,9 @@ import { pipelineToScript } from "../../lib/pipelineScript";
 import { useApp } from "../../store/useApp";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
+import Icon from "../../lib/Icon";
+import { DOT } from "../../lib/glyphPaths";
+import { PAUSE } from "../../lib/glyphPathsPanels";
 
 export default function MacroCard() {
   const recording = useApp((s) => s.macroRecording);
@@ -36,7 +39,7 @@ export default function MacroCard() {
           size="sm"
           onClick={() => (recording ? stopMacro() : startMacro())}
         >
-          {recording ? "❚❚ Pause" : "● Record"}
+          {recording ? <span><Icon d={PAUSE} /> Pause</span> : <span><Icon d={DOT} solid /> Record</span>}
         </Button>
         <Button size="sm" onClick={clearMacro} disabled={steps.length === 0 && !recording}>
           Clear macro

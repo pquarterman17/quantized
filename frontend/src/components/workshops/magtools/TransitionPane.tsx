@@ -10,6 +10,8 @@ import AddToReportButton from "../windowreport/AddToReportButton";
 import TransitionBatch from "./TransitionBatch";
 import TransitionResult from "./TransitionResult";
 import { useTransition, type MethodChoice } from "./useTransition";
+import Icon from "../../../lib/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const OPTIONS: { value: MethodChoice; label: string }[] = [
   { value: "auto", label: "Suggested for this curve" },
@@ -57,7 +59,7 @@ export default function TransitionPane() {
       )}
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={t.busy || t.problem !== null} disabledReason={t.problem ?? (t.busy && "Still working; wait for it to finish.")} onClick={() => void t.run()}>
-          {t.busy ? "Working…" : "Find the transition →"}
+          {t.busy ? "Working…" : <span>Find the transition <Icon d={ARROW_RIGHT} /></span>}
         </Button>
       </div>
       {t.problem && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{t.problem}</div>}
@@ -68,8 +70,8 @@ export default function TransitionPane() {
           <TransitionResult res={t.res} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
             <Button size="sm" onClick={t.markOnPlot} title="Draws a line, a label and an error band at each sweep's temperature">Mark on the graph</Button>
-            <Button size="sm" onClick={() => t.commit("table")}>Create table worksheet →</Button>
-            <Button size="sm" onClick={() => t.commit("curves")}>Create dM/dT worksheet →</Button>
+            <Button size="sm" onClick={() => t.commit("table")}><span>Create table worksheet <Icon d={ARROW_RIGHT} /></span></Button>
+            <Button size="sm" onClick={() => t.commit("curves")}><span>Create dM/dT worksheet <Icon d={ARROW_RIGHT} /></span></Button>
             <AddToReportButton build={() => t.reportSource?.() ?? null} />
           </div>
         </>

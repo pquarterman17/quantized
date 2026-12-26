@@ -25,6 +25,8 @@ import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Button } from "../primitives";
 import BufferedNumberField from "../primitives/BufferedNumberField";
 import Card from "../primitives/Card";
+import Icon from "../../lib/Icon";
+import { TRASH } from "../../lib/glyphPathsPanels";
 
 const DEFAULT_FILL = "#3388cc";
 type AxisChoice = "y" | "y2";
@@ -117,7 +119,7 @@ export default function RegionShadesCard() {
                 onClick={() => removeRowSafely(containerRef.current, () => removeRegionShade(sh.id, true))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
-                ✕
+                <Icon d={TRASH} />
               </IconButton>
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>

@@ -91,7 +91,7 @@ async function findPeaksAndComputeStrain(): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: "Find peaks" }));
   // The strain button appears once the peak analysis has resolved; callers
   // then wait on the rendered strain result itself.
-  const strainButton = await screen.findByRole("button", { name: "Compute strain →" });
+  const strainButton = await screen.findByRole("button", { name: "Compute strain" });
   fireEvent.click(strainButton);
 }
 
@@ -152,7 +152,7 @@ describe("RsmPanel with one peak", () => {
     analyzeRsmMock.mockResolvedValue({ peaks: [peak(1, "substrate", [0, 4.14])] } as never);
     render(<RsmPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Find peaks" }));
-    const strain = await screen.findByRole("button", { name: "Compute strain →" });
+    const strain = await screen.findByRole("button", { name: "Compute strain" });
     expect(strain).toBeDisabled();
     expect(strain).toHaveAttribute("title", expect.stringContaining("a substrate peak and a film peak"));
   });

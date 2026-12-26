@@ -1,5 +1,7 @@
 import { Button } from "../../primitives";
 import { batchParamColumns } from "./curveFitBatchPlot";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {
   columns: readonly string[];
@@ -14,7 +16,7 @@ export default function CurveFitBatchPlotChips({ columns, onPlot }: Props) {
   return (
     <div className="qz-cf-plotchips" role="group" aria-label="Plot a fitted parameter against the summary X"
       style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-      <span className="qzk-field-lbl" style={{ margin: 0 }}>Plot ▸</span>
+      <span className="qzk-field-lbl" style={{ margin: 0 }}><span>Plot <Icon d={CHEVRON_RIGHT} /></span></span>
       {params.map((p) => (
         <Button key={p.column} size="sm" onClick={() => onPlot(p.column)}
           title={`Open the summary with ${p.name} on Y and R² on the right axis, against the Summary X above`}>

@@ -37,6 +37,9 @@ import { patchBackgroundView } from "../../store/windowViewEdit";
 import { insetCellStyle } from "./insetStyle";
 import { mountUPlot } from "../../lib/mountUPlot";
 import { observeResize, ownerWin } from "../../lib/ownDocument";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
+import { EXPAND } from "../../lib/glyphPathsPanels";
 
 interface Props {
   payload: PlotPayload;
@@ -328,10 +331,10 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
           <span style={{ display: "flex", gap: 2 }}>
             <button aria-label="Connector lines" aria-pressed={lines} className="qzk-tool-btn" title="Show lines to the magnified region."
               onClick={() => commit({ lines: !lines }, "toggle inset lines")}>
-              ⤡
+              <Icon d={EXPAND} />
             </button>
             <button aria-label="Close inset" className="qzk-tool-btn" title="Close inset" onClick={() => (windowId ? patchBackgroundView(windowId, { insetMode: false }, "toggle inset") : setInsetMode(false))}>
-              ×
+              <Icon d={CLOSE} />
             </button>
           </span>
         </div>

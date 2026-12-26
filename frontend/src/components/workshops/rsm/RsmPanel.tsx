@@ -20,6 +20,8 @@ import { useApp } from "../../../store/useApp";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 import { strainPair, useRsm } from "./useRsm";
+import Icon from "../../../lib/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 function fmt(v: number | null | undefined, digits = 4): string {
   if (v == null || !Number.isFinite(v)) return "—";
@@ -152,7 +154,7 @@ export default function RsmPanel() {
                 title={canStrain || stale ? undefined : "Strain needs a substrate peak and a film peak in the list above"}
                 onClick={() => { revealStrain.arm(); void computeStrain(); }}
               >
-                Compute strain →
+                <span>Compute strain <Icon d={ARROW_RIGHT} /></span>
               </Button>
             </div>
           )}

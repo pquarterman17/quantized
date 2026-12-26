@@ -29,6 +29,8 @@ import {
   type CellAngle,
   type CrystalForm,
 } from "./useCalculators";
+import Icon from "../../../lib/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const ANGLE_GLYPH: Record<CellAngle, string> = { alpha: "α", beta: "β", gamma: "γ" };
 
@@ -217,7 +219,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
             onClick={c.sendDToXray}
             title="Use this d in the X-ray tab (d → 2θ → Q)"
           >
-            → X-ray
+            <span><Icon d={ARROW_RIGHT} label="To" /> X-ray</span>
           </Button>
         </div>
       )}
@@ -270,7 +272,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
                 onClick={c.sendCellToSld}
                 title="Use this formula + theoretical density in the SLD tab"
               >
-                → SLD
+                <span><Icon d={ARROW_RIGHT} label="To" /> SLD</span>
               </Button>
             </div>
           )}

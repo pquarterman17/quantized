@@ -16,6 +16,8 @@ import { askParams } from "../../overlays/ParamDialog";
 import { IconButton } from "../../primitives/IconButton";
 import { Button, StatusDot } from "../../primitives";
 import Card from "../../primitives/Card";
+import Icon from "../../../lib/Icon";
+import { COPY, PENCIL, TRASH } from "../../../lib/glyphPathsPanels";
 
 export interface PlotSpecBarProps {
   specs: SavedPlotSpec[];
@@ -113,13 +115,13 @@ export default function PlotSpecBar({
               </button>
               <span className="qzk-plotspec-actions">
                 <IconButton description="Duplicate" label={`Duplicate ${p.name}`} onClick={() => onDuplicate(p.id)}>
-                  ⧉
+                  <Icon d={COPY} />
                 </IconButton>
                 <IconButton description="Rename" label={`Rename ${p.name}`} onClick={() => void handleRename(p)}>
-                  ✎
+                  <Icon d={PENCIL} />
                 </IconButton>
                 <IconButton description="Delete" label={`Delete ${p.name}`} onClick={() => void handleDelete(p)}>
-                  ✕
+                  <Icon d={TRASH} />
                 </IconButton>
               </span>
             </div>

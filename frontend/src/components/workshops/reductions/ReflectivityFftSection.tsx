@@ -16,6 +16,8 @@ import { ReflectivityFftBatch } from "./ReductionBatchSections";
 import { REFLECTIVITY_FFT_PREPROCESS, REFLECTIVITY_FFT_WINDOWS } from "./reflectivityFftOptions";
 import { type ReflFftPreprocess, useReflectivityFft } from "./useReflectivityFft";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
+import Icon from "../../../lib/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const ReflectivityFftPresetBar = lazyRegion(() => import("./ReflectivityFftPresetBar"), "Presets");
 
@@ -247,7 +249,7 @@ export default function ReflectivityFftSection() {
             </div>
           )}
           <Button size="sm" style={{ marginTop: 8 }} onClick={toLibrary} disabled={!!addDisabledReason} title={addDisabledReason ?? undefined}>
-            → Library
+            <span><Icon d={ARROW_RIGHT} label="To" /> Library</span>
           </Button>
         </div>
       )}

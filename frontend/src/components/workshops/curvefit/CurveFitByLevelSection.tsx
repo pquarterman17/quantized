@@ -9,6 +9,8 @@ import { useState } from "react";
 import { fmtNum as fmt } from "../../../lib/format";
 import { DataTable } from "../../primitives/DataTable";
 import type { CurveFitLevelResult } from "./useCurveFitByLevel";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export default function CurveFitByLevelSection({
   result,
@@ -39,7 +41,7 @@ export default function CurveFitByLevelSection({
           font: "inherit",
         }}
       >
-        <span aria-hidden>{open ? "▾" : "▸"}</span>
+        <span aria-hidden>{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
         <strong>{result.label}</strong>
         <span className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
           n={result.n}

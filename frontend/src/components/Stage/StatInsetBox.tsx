@@ -21,6 +21,9 @@ import { BOX_PAD, HEADER, HOST_INSET, insetBox, mainFrame } from "./statInsetLay
 import { plotRect, type StatDrawData } from "./statRender";
 import StatStageCanvas from "./StatStageCanvas";
 import { observeResize } from "../../lib/ownDocument";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
+import { EXPAND, RESET } from "../../lib/glyphPathsPanels";
 
 interface Props {
   /** The plot's settled draw (decorated: the same one the canvas and the export read). */
@@ -161,9 +164,9 @@ export default function StatInsetBox({ draw, theme, accent, legendFont, legendLo
           <span>inset · drag to zoom</span>
           <span style={{ display: "flex", gap: 2 }}>
             <button aria-label="Connector lines" aria-pressed={lines} className="qzk-tool-btn" title="Show lines to the magnified region."
-              onClick={() => commit({ lines: !lines }, "toggle inset lines")}>⤡</button>
-            <button aria-label="Reset inset window" className="qzk-tool-btn" title="Back to the opening window (also: double-click the inset)." onClick={reset}>↺</button>
-            <button aria-label="Close inset" className="qzk-tool-btn" title="Close inset" onClick={() => setInsetMode(false)}>×</button>
+              onClick={() => commit({ lines: !lines }, "toggle inset lines")}><Icon d={EXPAND} /></button>
+            <button aria-label="Reset inset window" className="qzk-tool-btn" title="Back to the opening window (also: double-click the inset)." onClick={reset}><Icon d={RESET} /></button>
+            <button aria-label="Close inset" className="qzk-tool-btn" title="Close inset" onClick={() => setInsetMode(false)}><Icon d={CLOSE} /></button>
           </span>
         </div>
         <div ref={areaRef} data-testid="stat-inset-area" onPointerDown={zoomStart} onPointerMove={zoomMove} onPointerUp={zoomEnd} onDoubleClick={reset}

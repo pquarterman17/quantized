@@ -33,6 +33,8 @@ import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { Button } from "../../primitives";
 import PropertyNumberField from "./PropertyNumberField";
+import Icon from "../../../lib/Icon";
+import { TRASH } from "../../../lib/glyphPathsPanels";
 
 export default function RefLinePropertiesPanel({
   refLines,
@@ -116,7 +118,7 @@ export default function RefLinePropertiesPanel({
               label={`Remove ${row.label}`}
               onClick={() => removeRowSafely(containerRef.current, () => onRemove(row.id))}
             >
-              ✕
+              <Icon d={TRASH} />
             </IconButton>
           </div>
         );

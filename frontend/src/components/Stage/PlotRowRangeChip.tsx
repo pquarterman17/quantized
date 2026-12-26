@@ -9,6 +9,8 @@ import { plotRowWindow } from "../../lib/glyphs";
 import { plotRowRangeState } from "../../lib/plotRowRangeState";
 import { setPlotRowRange } from "../../store/plotRowRangeSet";
 import { useApp } from "../../store/useApp";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 /** `alt`: the stage showing this chip is not the XY plot, so the chip sits at the bottom-left (the XY plot's own chip
  *  is in the top corner, clear of the legend). `note`: what the window does NOT reach on a stage that otherwise honours
@@ -35,7 +37,7 @@ export default function PlotRowRangeChip({ alt, note }: { alt?: boolean; note?: 
             setStatus("Plot row range cleared: every row is drawn.");
           }}
         >
-          ×
+          <Icon d={CLOSE} />
         </button>
       </div>
     </div>

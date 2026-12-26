@@ -4,6 +4,8 @@
 // that belongs to that page — a picture of the graph, not an editable plot.
 
 import type { OriginUnrecoveredGraph } from "../../lib/originFidelityTypes";
+import Icon from "../../lib/Icon";
+import { WARNING } from "../../lib/glyphPaths";
 
 export default function UnrecoveredGraphs({
   total,
@@ -17,7 +19,7 @@ export default function UnrecoveredGraphs({
   return (
     <div role="group" aria-label="Graphs not recovered" style={{ marginTop: 4 }}>
       <div className="qzk-ds-meta qzk-msg" role="note">
-        <span style={{ color: "var(--accent)" }}>⚠</span>{" "}
+        <span style={{ color: "var(--accent)" }}><Icon d={WARNING} /></span>{" "}
         {total === 1 ? "1 graph is" : `${total} graphs are`} in the file but could not be
         recovered as an editable plot{graphs.some((g) => g.saved_preview) ? " — Origin's saved image is shown" : ""}:
       </div>

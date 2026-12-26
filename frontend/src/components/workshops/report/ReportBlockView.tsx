@@ -18,6 +18,9 @@ import { Badge } from "../../primitives";
 import { IconButton } from "../../primitives/IconButton";
 import ReportLinkBar from "./ReportLinkBar";
 import { reportBlockTable } from "./reportBlockTable";
+import Icon from "../../../lib/Icon";
+import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
+import { COPY, DOWNLOAD } from "../../../lib/glyphPathsPanels";
 
 /** value ± error [unit], error omitted when absent. */
 function paramText(p: ReportParam): string {
@@ -179,14 +182,14 @@ export function EditableBlock({
               description="Copy as tab-separated text"
               onClick={() => void copyText(tablesToTSV([table])).then((ok) => setStatus(ok ? `copied ${name}` : "clipboard unavailable — use Save CSV"))}
             >
-              ⧉
+              <Icon d={COPY} />
             </IconButton>
             <IconButton
               label={`Save ${name} as CSV`}
               description="Save as a CSV file"
               onClick={() => saveBlob(csvBlob(tablesToCSV([table])), `${(table.title || "table").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")}.csv`)}
             >
-              ⤓
+              <Icon d={DOWNLOAD} />
             </IconButton>
           </>
         )}
@@ -197,7 +200,7 @@ export function EditableBlock({
           disabled={index === 0}
           onClick={() => onMove(-1)}
         >
-          ↑
+          <Icon d={ARROW_UP} />
         </IconButton>
         <IconButton
           label={`Move ${what} down`}
@@ -206,10 +209,10 @@ export function EditableBlock({
           disabled={index === count - 1}
           onClick={() => onMove(1)}
         >
-          ↓
+          <Icon d={ARROW_DOWN} />
         </IconButton>
         <IconButton label={`Remove ${what}`} description="Remove (Undo restores it)" data-ctl="remove" onClick={onRemove}>
-          ✕
+          <Icon d={MINUS} />
         </IconButton>
       </div>
     </div>

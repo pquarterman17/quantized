@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Changed: icons
+
+- **Buttons, disclosure arrows and tool windows use drawn icons instead of text characters**, so they look the same on every computer. A cross now only closes or dismisses something; removing a row from a list is a minus, deleting an object is a bin, and returning a colour to automatic is an "Auto" button. A few buttons lost the arrow or symbol from their wording (for example "Next" and "Export…"). Where the symbol was part of the meaning, a screen reader still says it ("Add condition", "To Library", "Group up").
+
 ### Recheck results made with earlier versions
 
 - **Some Origin graphs drew the wrong columns.** In an `.opju` project whose workbook windows were all deleted, curves could be drawn from other columns than Origin plots. Where two layers on one frame have different X ranges, the upper layer's curves could be drawn against the lower layer's X column, and an export could draw some curves of an overlay against a wrong X. Import such a project again and recheck values read from these graphs. (#2101)

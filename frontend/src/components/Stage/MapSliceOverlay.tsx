@@ -29,6 +29,8 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import { extentRanges } from "./mapPageDraw";
 import { dataToPx, fmt, plotRect } from "./mapRender";
 import { FIGURE_FAMILY } from "../../lib/figureFont";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 export interface MapSliceOverlayProps {
   payload: MapPayload;
@@ -228,7 +230,7 @@ export default function MapSliceOverlay({
             border: "1px solid var(--accent)",
           }}
         >
-          {sliceLabel(def)} ✕
+          {sliceLabel(def)} <Icon d={CLOSE} />
         </button>
       ))}
       {labels.map(({ ann, px }) => (
@@ -280,7 +282,7 @@ export default function MapSliceOverlay({
               onClick={() => onRemoveSlice(def.id)}
               style={PARKED_CHIP}
             >
-              {sliceLabel(def)} ✕
+              {sliceLabel(def)} <Icon d={CLOSE} />
             </button>
           ))}
           {parkedAnnotations.map((ann) => (
@@ -295,7 +297,7 @@ export default function MapSliceOverlay({
               onClick={() => onRemoveAnnotation(ann.id)}
               style={PARKED_CHIP}
             >
-              {ann.text} ✕
+              {ann.text} <Icon d={CLOSE} />
             </button>
           ))}
         </div>

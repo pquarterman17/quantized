@@ -11,6 +11,8 @@ import { useFigureDialog } from "../../store/figureDialogs";
 import { useInPlaceText } from "../../store/inPlaceText";
 import { useApp } from "../../store/useApp";
 import { preloadLegendMove } from "../../lib/legendMoveLoader";
+import { ARROW_DOWN, ARROW_UP } from "../../lib/glyphPaths";
+import { drawn } from "../../test/icons.testkit";
 
 const series: PlotSeriesSpec[] = [
   { label: "A", unit: "" },
@@ -874,7 +876,9 @@ describe("PlotLegend greyed excluded rows (audit item 1)", () => {
       <PlotLegend series={withGhosts} plotted={[0, 1]} hidden={[false, false, false, false]} isDarkBg />,
     );
     const rows = [...container.querySelectorAll(".qzk-legend .it")];
-    expect(rows.map((r) => r.textContent)).toEqual(["A▲▼", "B▲▼", "A (left out)", "B (left out)"]);
+    expect(rows.map((r) => r.textContent)).toEqual(["A", "B", "A (left out)", "B (left out)"]);
+    // The two real rows carry the up and down reorder buttons; a companion row has none.
+    expect(rows.map((r) => drawn(r))).toEqual([`${ARROW_UP} ${ARROW_DOWN}`, `${ARROW_UP} ${ARROW_DOWN}`, "", ""]);
     for (const row of rows.slice(2)) {
       const sample = row.querySelector(".qzk-legend-sample")!;
       expect(sample).toHaveAttribute("data-line", "false");
@@ -905,7 +909,9 @@ describe("PlotLegend selected-row highlight companions (audit follow-up)", () =>
   it.each([true, false])("draws each selected companion as a filled accent circle (dark bg: %s)", (isDarkBg) => {
     const { container } = render(<PlotLegend series={withSelected} plotted={[0, 1]} isDarkBg={isDarkBg} />);
     const rows = [...container.querySelectorAll(".qzk-legend .it")];
-    expect(rows.map((r) => r.textContent)).toEqual(["A▲▼", "B▲▼", "A (selected)", "B (selected)"]);
+    expect(rows.map((r) => r.textContent)).toEqual(["A", "B", "A (selected)", "B (selected)"]);
+    // The two real rows carry the up and down reorder buttons; a companion row has none.
+    expect(rows.map((r) => drawn(r))).toEqual([`${ARROW_UP} ${ARROW_DOWN}`, `${ARROW_UP} ${ARROW_DOWN}`, "", ""]);
     for (const row of rows.slice(2)) {
       const sample = row.querySelector(".qzk-legend-sample")!;
       expect(sample).toHaveAttribute("data-line", "false");

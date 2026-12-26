@@ -115,7 +115,7 @@ describe("MultivarPanel", () => {
     render(<MultivarPanel />);
     const save = await screen.findByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
-    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.replace(/^[▾▸]\s*/, ""));
+    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.trim());
     expect(titles).toEqual(["Correlation, SPLOM and PCA", "Correlation coefficients", "Correlation p-values",
       "PCA component summary", "PCA loadings", "PCA centering and scaling", "PCA scores"]);
     expect(screen.getByRole("button", { name: "PCA scores", expanded: false })).toBeInTheDocument();

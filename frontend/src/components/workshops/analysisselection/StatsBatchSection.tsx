@@ -23,6 +23,8 @@ import { Button } from "../../primitives";
 import AnalysisBatchControls, { type AnalysisBatchOutcome } from "./AnalysisBatchControls";
 import { useToolAnalysisSelection } from "./useToolAnalysisSelection";
 import "./analysisInputReview.css";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {
   toolId: string;
@@ -81,7 +83,7 @@ export default function StatsBatchSection(props: Props) {
   return <section aria-label={`${props.label} over selected worksheets`} style={{ marginTop: 12 }}>
     <button type="button" className="qzk-analysis-input-review-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       <span><strong>Batch over selected worksheets</strong></span>
-      <span>{open ? "▾" : "▸"}</span>
+      <span>{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
     </button>
     {open && <StatsBatchBody {...props} />}
   </section>;

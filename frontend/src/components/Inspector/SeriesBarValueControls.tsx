@@ -82,7 +82,7 @@ export default function SeriesBarValueControls({ channel, style, styles, statBar
               onChange={(e) => set({ barValueColor: e.target.value }, `bar-value-color:${channel}`)} style={{ width: 24, height: 22, padding: 0, border: "1px solid var(--border)" }}
             />
             {style.barValueColor && (
-              <Button type="button" variant="ghost" size="sm" aria-label="Value colour: text colour" onClick={() => set({ barValueColor: undefined })}>×</Button>
+              <Button type="button" variant="ghost" size="sm" aria-label="Value colour: text colour" onClick={() => set({ barValueColor: undefined })}><span className="qzk-auto-chip">Auto</span></Button>
             )}
           </div>
           <div style={row}>

@@ -14,6 +14,8 @@ import { runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import { Button } from "../primitives";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 /** The distinct imported Origin logs (the same text on several books of one project shows once), as [first book's name, text]. */
 function importedLogs(datasets: readonly { name: string; data: { metadata?: unknown } }[]): [string, string][] {
@@ -47,7 +49,7 @@ export default function ResultsLogSection() {
   return (
     <div className="qzk-lib-group" data-testid="results-log-group">
       <button className="qzk-group-head" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qz-icon-glyph" aria-hidden="true">{nodeLog}</span>
         <span className="qzk-group-name">Results log</span>
         <span className="qzk-group-count">{log.length}</span>

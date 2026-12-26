@@ -10,6 +10,8 @@ import { useState } from "react";
 
 import FigureRow from "./FigureRow";
 import { useApp } from "../../store/useApp";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 export default function FiguresSection() {
   const figures = useApp((s) => s.originFigures);
@@ -20,7 +22,7 @@ export default function FiguresSection() {
   return (
     <div className="qzk-lib-group">
       <button className="qzk-group-head" onClick={() => setCollapsed((c) => !c)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qzk-group-name">Figures</span>
         <span className="qzk-group-count">{figures.length}</span>
       </button>

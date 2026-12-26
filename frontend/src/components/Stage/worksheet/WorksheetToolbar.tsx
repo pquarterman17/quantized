@@ -25,6 +25,9 @@ import { FORMULA_HELP } from "./formulaHelp";
 import type { BlockOpsApi } from "./useWorksheetBlockOps";
 import { useWorksheetToolbarFit } from "./worksheetToolbarOverflow";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { ARROW_DOWN, MORE } from "../../../lib/glyphPaths";
+import { COPY, DOWNLOAD } from "../../../lib/glyphPathsPanels";
 
 export interface WorksheetToolbarProps {
   formula: string;
@@ -92,7 +95,7 @@ interface ToolbarGroup {
   items: ContextMenuItem[];
 }
 
-const btnItem = (label: string, run: () => void, disabled?: boolean): ContextMenuItem => ({ label, run, disabled });
+const btnItem = (label: string, run: () => void, disabled?: boolean, d?: string): ContextMenuItem => ({ label, run, disabled, icon: d && <Icon d={d} /> });
 
 export default function WorksheetToolbar({
   formula,
@@ -188,17 +191,17 @@ export default function WorksheetToolbar({
             Σ Stats
           </button>
           <Button onClick={onCopy} title="Copy visible rows to clipboard (TSV)">
-            ⧉ Copy
+            <span><Icon d={COPY} /> Copy</span>
           </Button>
           <Button onClick={onExport} title="Save this worksheet (or its selected rows) as CSV, TSV or Excel, with Long Name and Units rows">
-            ⇩ Export…
+            <span><Icon d={DOWNLOAD} /> Export…</span>
           </Button>
         </>
       ),
       items: [
         btnItem("Σ Stats", onToggleStats),
-        btnItem("⧉ Copy", onCopy),
-        btnItem("⇩ Export…", onExport),
+        btnItem("Copy", onCopy, false, COPY),
+        btnItem("Export…", onExport, false, DOWNLOAD),
       ],
     },
   ];
@@ -214,7 +217,7 @@ export default function WorksheetToolbar({
       node: (
         <>
           <Button onClick={blockOps.copyBlock} title="Copy the selected block (no header, pastes back cleanly)">
-            ⧉ Block
+            <span><Icon d={COPY} /> Block</span>
           </Button>
           <Button onClick={blockOps.cutBlock} title="Copy the selected block, then blank it (⌘X)">
             Cut
@@ -222,8 +225,8 @@ export default function WorksheetToolbar({
           <Button onClick={blockOps.pasteBlock} title="Paste clipboard cells at the top-left of the selection (⌘V)">
             Paste
           </Button>
-          <Button onClick={blockOps.fillDown} title="Copy the top selected row down the rest of the selection">
-            Fill ↓
+          <Button aria-label="Fill down" onClick={blockOps.fillDown} title="Copy the top selected row down the rest of the selection">
+            <span>Fill <Icon d={ARROW_DOWN} /></span>
           </Button>
           <Button onClick={blockOps.clearBlock} title="Blank every selected cell (undoable)">
             Clear cells
@@ -231,10 +234,10 @@ export default function WorksheetToolbar({
         </>
       ),
       items: [
-        btnItem("⧉ Block", blockOps.copyBlock),
+        btnItem("Block", blockOps.copyBlock, false, COPY),
         btnItem("Cut", blockOps.cutBlock),
         btnItem("Paste", blockOps.pasteBlock),
-        btnItem("Fill ↓", blockOps.fillDown),
+        btnItem("Fill down", blockOps.fillDown, false, ARROW_DOWN),
         btnItem("Clear", blockOps.clearBlock),
       ],
     });
@@ -354,7 +357,7 @@ export default function WorksheetToolbar({
           setOptsFlyout(r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 });
         }}
       >
-        ⋯
+        <Icon d={MORE} />
       </Button>
       {optsFlyout && <ContextMenu x={optsFlyout.x} y={optsFlyout.y} items={overflowItems} onClose={() => setOptsFlyout(null)} />}
     </div>

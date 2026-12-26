@@ -12,6 +12,8 @@ import { dataToPx, fmt, plotRect } from "./mapRender";
 import { barPosition, boundsOfPoints } from "./roiBarLayout";
 import type { UseMapPolygonState } from "./useMapPolygon";
 import { isDeleteKey } from "../../lib/deleteKey";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 interface Props {
   payload: MapPayload;
@@ -84,7 +86,7 @@ export default function MapPolygonOverlay({ payload, w, h, state, focusAnchor }:
               title="Remove this polygon"
               onClick={() => removeRowSafely(focusAnchor?.() ?? null, state.remove)}
             >
-              ✕
+              <Icon d={CLOSE} />
             </button>
           </div>
           <div className="qzk-roi-readout" style={{ marginTop: 2 }}>{EDIT_HINT}</div>

@@ -1,6 +1,8 @@
 import type { LibraryContentFilter } from "../../lib/libraryExplorer";
 import type { LibraryNode, LibraryNodeKey } from "../../lib/libraryHierarchy";
 import { IconButton } from "../primitives/IconButton";
+import Icon from "../../lib/Icon";
+import { LOCATE, MINUS } from "../../lib/glyphPaths";
 
 interface Props {
   filter: LibraryContentFilter;
@@ -46,7 +48,7 @@ export default function LibraryExplorerControls({
         disabled={!canFocus}
         onClick={() => candidateNode && onFocus(candidateNode)}
       >
-        ⌖
+        <Icon d={LOCATE} />
       </IconButton>
       <IconButton
         label="Expand all folders and workbooks in view"
@@ -60,7 +62,7 @@ export default function LibraryExplorerControls({
         disabled={!canCollapse}
         onClick={onCollapseAll}
       >
-        −
+        <Icon d={MINUS} />
       </IconButton>
     </div>
   );

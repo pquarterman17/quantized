@@ -17,6 +17,8 @@ import { usePrefsSearch } from "./usePrefsSearch";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { onTabListKeyDown } from "../../lib/tabListKeys";
 import { DialogSurface } from "./DialogSurface";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 /** The dialog's last tab (P2-15): browser-local UI memory, not a synced pref. */
 export const PREFS_DIALOG_KEY = "qz.prefsDialog";
@@ -108,7 +110,7 @@ export default function PreferencesDialog() {
         <div className="qzk-prefs-head">
           <span className="ttl" id={titleId}>Preferences</span>
           <button aria-label="Close" className="qzk-prefs-x" title="Close (Esc)" onClick={() => setOpen(false)}>
-            ✕
+            <Icon d={CLOSE} />
           </button>
         </div>
         <div className="qzk-prefs-body">

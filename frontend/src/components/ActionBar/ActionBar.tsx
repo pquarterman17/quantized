@@ -19,6 +19,8 @@ import { useBarTitle } from "./useBarTitle";
 import { useOverlayEscape } from "./useOverlayEscape";
 import { Button } from "../primitives/ButtonSelect";
 import "./actionbar.css";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 /** Keep the store's target on the window in front. With no windows on screen (`idle`) there is none, and the store
  *  keeps the last one for the host's return. */
@@ -47,7 +49,7 @@ function Notice({ view, onDismiss }: { view: string; onDismiss: () => void }) {
         Open the classic layout
       </Button>
       <Button variant="bare" type="button" className="qzk-wl-close" aria-label="Dismiss" title="Stay in the window layout." onClick={onDismiss}>
-        ✕
+        <Icon d={CLOSE} />
       </Button>
     </span>
   );

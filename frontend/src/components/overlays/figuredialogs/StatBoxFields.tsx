@@ -24,7 +24,7 @@ export function Well({ label, value, fallback, onChange }: { label: string; valu
         type="color" aria-label={label} title={value ? label : `${label} (automatic: the box's colour)`} value={HEX.test(value ?? "") ? value : fallback}
         onChange={(e) => onChange(e.target.value)} style={{ width: 24, height: 22, padding: 0, border: "1px solid var(--border)" }}
       />
-      {value ? <Button type="button" variant="ghost" size="sm" aria-label={`${label}: automatic`} onClick={() => onChange(undefined)}>×</Button> : <span className="qzk-ds-meta">auto</span>}
+      {value ? <Button type="button" variant="ghost" size="sm" aria-label={`${label}: automatic`} onClick={() => onChange(undefined)}><span className="qzk-auto-chip">Auto</span></Button> : <span className="qzk-ds-meta">auto</span>}
     </span>
   );
 }

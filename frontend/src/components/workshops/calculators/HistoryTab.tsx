@@ -7,6 +7,8 @@ import { askConfirm } from "../../overlays/ConfirmDialog";
 import { IconButton } from "../../primitives/IconButton";
 import { Button } from "../../primitives";
 import { useCalcHistory } from "../../../store/calcHistory";
+import Icon from "../../../lib/Icon";
+import { STAR } from "../../../lib/glyphPaths";
 
 const META: React.CSSProperties = {
   color: "var(--text-dim)",
@@ -70,7 +72,7 @@ export default function HistoryTab() {
                   label={fav ? "unpin from favorites" : "pin to favorites"}
                   onClick={() => toggleFavorite(e.id)}
                 >
-                  {fav ? "★" : "☆"}
+                  <Icon d={STAR} solid={fav} />
                 </IconButton>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <div style={META}>

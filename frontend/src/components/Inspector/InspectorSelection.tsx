@@ -26,6 +26,8 @@ import LegendControls from "./LegendControls";
 import "./inspectorSelection.css";
 import { Button } from "../primitives/ButtonSelect";
 import { shapeNoun } from "../../lib/shapeNoun";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 /** The `<select>` value standing for an annotation / shape selection. */
 const OBJECT = "object";
@@ -102,7 +104,7 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
         </strong>
         {name && (
           <IconButton label="Clear selection" description="Clear selection (Esc)" onClick={clearAllSelection}>
-            ×
+            <Icon d={CLOSE} />
           </IconButton>
         )}
       </div>

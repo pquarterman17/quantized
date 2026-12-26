@@ -7,6 +7,8 @@ import { useShallow } from "zustand/react/shallow";
 import { useApp } from "../../store/useApp";
 import { trashSlices, visibleTrash } from "../../lib/trashVisible";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../../lib/Icon";
+import { TRASH } from "../../lib/glyphPathsPanels";
 
 export default function LibraryTrashRow() {
   const slices = useApp(useShallow(trashSlices));
@@ -14,7 +16,7 @@ export default function LibraryTrashRow() {
   const open = useApp((s) => s.setTrashOpen);
   return (
     <Button type="button" variant="bare" className="qzk-lib-trash" onClick={() => open(true)} title="Deleted items, kept until you close the project">
-      <span aria-hidden="true">⌫</span> Trash <span className="qzk-lib-trash-count">{n}</span>
+      <span aria-hidden="true"><Icon d={TRASH} /></span> Trash <span className="qzk-lib-trash-count">{n}</span>
     </Button>
   );
 }

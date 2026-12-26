@@ -5,13 +5,15 @@ import type { MouseEvent } from "react";
 
 import { fmtNum } from "../../../lib/format";
 import type { PeakFlag, PeakReview } from "../../../lib/peakFitReview";
+import Icon from "../../../lib/Icon";
+import { WARNING } from "../../../lib/glyphPaths";
 
 /** Up to this many flagged rows are named in the summary line. */
 const MAX_NAMED = 6;
 const warn = { color: "var(--warn, var(--text-faint))", whiteSpace: "normal" } as const;
 
 /** Header of the narrow flag column (right after "#"). */
-export const REVIEW_HEADER = <span role="img" aria-label="needs review">{"\u26A0"}</span>;
+export const REVIEW_HEADER = <span role="img" aria-label="needs review"><Icon d={WARNING} /></span>;
 
 const nowrap = { whiteSpace: "nowrap", color: "var(--warn, inherit)" } as const;
 
@@ -25,7 +27,7 @@ export function ReviewCell({ flags }: { flags: readonly PeakFlag[] | undefined }
   const code = kinds.length === 1 ? kinds[0] : `${kinds[0]}+${kinds.length - 1}`;
   return (
     <span title={sentence} aria-label={`needs review: ${kinds.join(", ")}`} style={nowrap}>
-      {"\u26A0 "}{code}
+      <Icon d={WARNING} />{" "}{code}
     </span>
   );
 }

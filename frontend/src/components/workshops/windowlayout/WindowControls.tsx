@@ -12,6 +12,8 @@ import ToolbarIcon from "../../Stage/ToolbarIcons";
 import { closeFromChrome } from "./chromeActions";
 import DockButtons from "./DockButtons";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { CLOSE, DOT } from "../../../lib/glyphPaths";
 
 // A press on a button is not a drag of the bar, and two quick ones are not its double-click.
 const own = { onPointerDown: (e: PointerEvent) => e.stopPropagation(), onDoubleClick: (e: MouseEvent) => e.stopPropagation() };
@@ -27,7 +29,7 @@ function useFigureUnsaved(refId: WindowRef): boolean {
 
 export function UnsavedMark({ refId }: { refId: WindowRef }) {
   return useFigureUnsaved(refId) ? (
-    <span className="qzk-wl-unsaved" role="img" aria-label="unsaved figure changes" title="The saved figure lacks this window's latest changes: Save is in the window menu.">●</span>
+    <span className="qzk-wl-unsaved" role="img" aria-label="unsaved figure changes" title="The saved figure lacks this window's latest changes: Save is in the window menu."><Icon d={DOT} solid /></span>
   ) : null;
 }
 
@@ -55,7 +57,7 @@ export default function WindowControls({ refId, slot, title, marker }: { refId: 
       )}
       {/* The store keeps one plot window: say so on the button instead of a silent no-op. */}
       <Button variant="bare" type="button" className="qzk-wl-close" {...own} aria-label={`Close ${title}`} aria-disabled={lastPlot || undefined} title={lastPlot ? LAST_PLOT_REASON : "Close this window."} onClick={() => closeFromChrome(refId)}>
-        ✕
+        <Icon d={CLOSE} />
       </Button>
     </>
   );

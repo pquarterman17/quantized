@@ -11,6 +11,8 @@ import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import { figureRowCount } from "../../lib/libraryPages";
 import { plural } from "../../lib/plural";
 import { useApp } from "../../store/useApp";
+import Icon from "../../lib/Icon";
+import { SPARK } from "../../lib/glyphPathsPanels";
 
 /** The Origin graph pages under `node`, and the containers on the way to them (those must open to show them). */
 function pagesUnder(node: LibraryNode, shut: LibraryNode[] = []): { n: number; shut: LibraryNode[] } {
@@ -56,7 +58,7 @@ export default function FigureHint({ node, expanded, treeItem }: { node: Library
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <span className="qzk-figure-hint-glyph" aria-hidden="true">⌁</span>
+      <span className="qzk-figure-hint-glyph" aria-hidden="true"><Icon d={SPARK} /></span>
       <span className="qzk-figure-hint-word">figures: </span>
       {under.n}
     </button>

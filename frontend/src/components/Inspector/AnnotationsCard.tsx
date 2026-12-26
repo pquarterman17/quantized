@@ -20,6 +20,8 @@ import { IconButton } from "../primitives/IconButton";
 import { NumberField } from "../primitives/NumberField";
 import { Button, RichText } from "../primitives";
 import Card from "../primitives/Card";
+import Icon from "../../lib/Icon";
+import { TRASH } from "../../lib/glyphPathsPanels";
 
 /** A number field with a visible caption (UX8-I: bare `0 / 0 / 14` boxes gave no
  *  hint which was X, Y or the size). The field keeps its own aria-label. */
@@ -152,7 +154,7 @@ export default function AnnotationsCard() {
                 onClick={() => removeRowSafely(containerRef.current, () => removeAnnotation(a.id, true))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
-                ✕
+                <Icon d={TRASH} />
               </IconButton>
             </span>
           </div>

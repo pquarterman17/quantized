@@ -36,7 +36,7 @@ export default function StatParetoColors({ st }: { st: StatStageState }) {
             />
             {custom && (
               <button type="button" aria-label={`Pareto ${name}: back to the theme colour`} title="Back to the theme colour" onClick={() => set(undefined)} style={{ fontSize: 10 }}>
-                ×
+                <span className="qzk-auto-chip">Auto</span>
               </button>
             )}
           </span>

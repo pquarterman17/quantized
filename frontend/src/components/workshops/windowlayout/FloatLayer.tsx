@@ -37,6 +37,8 @@ import { datasetOf, PlotWindowBody } from "./LayoutWindowContent";
 import LayoutWindowContent from "./LayoutWindowContent";
 import { isSingleWindow } from "../../../store/popouts";
 import { useOutIds } from "./useOutIds";
+import Icon from "../../../lib/Icon";
+import { CLOSE } from "../../../lib/glyphPaths";
 
 // The tool-window frame is already a chunk of its own (every workshop uses it);
 // loading it on demand keeps its preload list out of the entry chunk.
@@ -194,7 +196,7 @@ export default function FloatLayer({
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={() => closeFromChrome(ref)}
                     >
-                      ✕
+                      <Icon d={CLOSE} />
                     </button>
                   </>
                 }

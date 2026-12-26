@@ -13,6 +13,8 @@ import { useCheckContext } from "./LayerCheckContext";
 import { checkRows, movedValues, named, STATE_COLOUR, STATE_MARK, STATE_WORD } from "./reflWsCheckView";
 import { cancelCheck, partKey, runCheck, stampOf, useReflWsChecks } from "./reflWsCheck";
 import "./reflWsCheck.css";
+import Icon from "../../../lib/Icon";
+import { CLOSE } from "../../../lib/glyphPaths";
 
 const THOROUGH = "Also weighs how much the model gains from having it, over all the values it could take. Ten to thirty seconds.";
 const removeTip = (stale: boolean): string => (stale ? "The table has changed since this check: check again first." : "Takes it out of the table and puts the refitted smaller model in. One Undo step.");
@@ -104,13 +106,13 @@ export default function LayerCheckPanel({
       {result && entry && result.error_scale.judge && notSame && (
         <div className="qzk-wck-line" role="note">
           <span className="qzk-wck-sentence">Can't be trusted: the fit with it does not reproduce the fit on show. Fit again first.</span>
-          <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}>×</button>
+          <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}><Icon d={CLOSE} /></button>
         </div>
       )}
       {result && entry && !result.error_scale.judge && (
         <div className="qzk-wck-line" role="note">
           <span className="qzk-wck-sentence">Get a good fit first: reduced chi-squared is {num3(result.error_scale.reduced)}.</span>
-          <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}>×</button>
+          <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}><Icon d={CLOSE} /></button>
         </div>
       )}
       {result && entry && result.error_scale.judge && !notSame && (
@@ -120,7 +122,7 @@ export default function LayerCheckPanel({
             <span className="qzk-wck-word">{STATE_WORD[result.verdict.state]}</span>
             <span className="qzk-wck-sentence">{named(result.verdict.message, names.layerNames)}</span>
             <span className="qzk-wck-info" tabIndex={0} role="img" aria-label="More about this answer" data-tip="More about this answer" data-tip-desc={details(result, names.layerNames)}>?</span>
-            <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}>×</button>
+            <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}><Icon d={CLOSE} /></button>
           </div>
           {stale && <div className="qzk-wck-old" role="note">Out of date: the table has changed since this check.</div>}
           <table className="qzk-wck-table" aria-label="With and without">

@@ -5,6 +5,8 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { Button, type ButtonProps } from "./ButtonSelect";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 export interface MenuButtonProps extends Omit<ButtonProps, "onClick"> {
   items: ContextMenuItem[];
@@ -48,7 +50,7 @@ export function MenuButton({ items, menuLabel, children, ...rest }: MenuButtonPr
         onClick={toggle}
       >
         {children}
-        <span aria-hidden="true">▾</span>
+        <span className="qzk-caret" aria-hidden="true"><Icon d={CHEVRON_DOWN} /></span>
       </Button>
       {at && (
         <ContextMenu

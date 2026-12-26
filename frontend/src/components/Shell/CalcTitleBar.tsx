@@ -10,6 +10,10 @@ import { useApp } from "../../store/useApp";
 import { StatusDot } from "../primitives";
 import AppearanceMenu from "./AppearanceMenu";
 import { IconButton } from "../primitives/IconButton";
+import ToolbarIcon from "../Stage/ToolbarIcons";
+import * as GLYPHS from "../../lib/glyphs";
+import Icon from "../../lib/Icon";
+import { OPEN_OUT } from "../../lib/glyphPathsPanels";
 
 /** window.open() the app's own origin+path WITHOUT the `?view=calc` query —
  *  the full shell (Library/Stage/Inspector/menubar) opens in a new tab. This
@@ -47,14 +51,14 @@ export default function CalcTitleBar() {
           label="Open the full Quantized app"
           onClick={openFullApp}
         >
-          ↗
+          <Icon d={OPEN_OUT} />
         </IconButton>
         <IconButton
           label="Toggle theme"
           data-tip="Toggle theme"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
-          {theme === "dark" ? "☾" : "☀"}
+          <ToolbarIcon glyph={theme === "dark" ? GLYPHS.themeDark : GLYPHS.themeLight} />
         </IconButton>
         <AppearanceMenu />
       </div>

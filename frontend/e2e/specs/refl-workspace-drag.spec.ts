@@ -23,7 +23,7 @@ async function open(page: Page): Promise<void> {
   await expect(page.getByTestId("ws-r-plot")).toBeVisible();
   await chooseRadiation(page, "Neutron");
   await selectTab(page, "Sample");
-  await page.getByRole("button", { name: "+ Add layer" }).click();
+  await page.getByRole("button", { name: "Add layer" }).click();
   await page.getByRole("menuitem", { name: "Layer", exact: true }).click();
   // Select the nickel by its strip segment; the new layer sits below it or above it, either way it is a film.
   await page.getByTestId("ws-strip-layer").filter({ hasText: NI }).first().click();

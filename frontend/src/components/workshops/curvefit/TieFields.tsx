@@ -6,6 +6,8 @@ import { useState } from "react";
 
 import type { FitParamRow } from "../../../lib/fitParams";
 import { Button } from "../../primitives";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export default function TieFields({ rows, setRow }: { rows: FitParamRow[]; setRow: (index: number, patch: Partial<FitParamRow>) => void }) {
   const tied = rows.filter((r) => r.tie?.trim()).length;
@@ -13,7 +15,7 @@ export default function TieFields({ rows, setRow }: { rows: FitParamRow[]; setRo
   return (
     <div style={{ marginTop: 6 }}>
       <Button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Compute a parameter from the others instead of fitting it">
-        {open ? "▾" : "▸"} Ties{tied ? ` · ${tied}` : ""}
+        {open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />} Ties{tied ? ` · ${tied}` : ""}
       </Button>
       {open && (
         <div style={{ marginTop: 4 }}>

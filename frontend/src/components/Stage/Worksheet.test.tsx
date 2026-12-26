@@ -168,7 +168,7 @@ describe("Worksheet row filter", () => {
 
   it("does not filter while the value is blank (Number('') is 0 trap)", () => {
     render(<Worksheet />);
-    fireEvent.click(screen.getByRole("button", { name: "+ condition" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
     fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "0" } });
     // operator ">" + empty value is no condition (it would otherwise drop A<=0 rows): the editor says so and nothing is added.
     fireEvent.click(screen.getByRole("button", { name: "Add (view only)" }));

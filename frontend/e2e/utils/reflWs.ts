@@ -47,7 +47,7 @@ export async function expectSpins(page: Page, spins: string[]): Promise<void> {
 /** Move cross section `index` (0-based, in the order the Data tab lists them) to a data set of its own; ends on the Sample tab. */
 export async function splitOffCrossSection(page: Page, index: number): Promise<void> {
   await openDataSets(page);
-  await page.getByRole("button", { name: "More ▾" }).first().click();
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
   await page.getByLabel(/ belongs to$/).nth(index).selectOption("new");
   await selectTab(page, "Sample");
 }
@@ -55,7 +55,7 @@ export async function splitOffCrossSection(page: Page, index: number): Promise<v
 /** Fit another library file instead of the bound one: add it as a data set, then take the first data set away; ends on the Sample tab. */
 export async function replaceData(page: Page, file: string): Promise<void> {
   await selectTab(page, "Data");
-  await page.getByRole("button", { name: "+ Data set", exact: true }).click();
+  await page.getByRole("button", { name: "Add Data set", exact: true }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).click();
   await expect(page.getByTestId("ws-data-set")).toHaveCount(2);
   await page.getByTestId("ws-data-set").first().getByRole("button", { name: /^More/ }).click();
@@ -140,7 +140,7 @@ export async function chooseIn(page: Page, cell: string, option: string | RegExp
 /** Add a layer after Nickel and give it a name and numbers (the neutron oxide of the layer-check data); ends with it selected. */
 export async function addOxideAfterNickel(page: Page, name: string, thickness: number, sld: number, roughness: number): Promise<void> {
   await page.getByTestId("ws-strip-layer").filter({ hasText: "Nickel" }).first().click();
-  await page.getByRole("button", { name: /^\+ Add layer/ }).click();
+  await page.getByRole("button", { name: "Add layer", exact: true }).click();
   await page.getByRole("menuitem", { name: "Layer", exact: true }).click();
   const box = page.getByLabel("Name of New layer", { exact: true });
   await box.fill(name);

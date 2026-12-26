@@ -123,7 +123,7 @@ describe("StatsTestsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run test" }));
     await screen.findByText(/p = 0\.008/);
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Kolmogorov");
-    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.replace(/^[▾▸]\s*/, ""));
+    const titles = screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent?.trim());
     expect(titles).toEqual(["Result", "Table 1"]); // the KS table is untitled
     expect(screen.getByRole("button", { name: "Add to report: Table 1" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Open as worksheet: Table 1" })).toBeEnabled();

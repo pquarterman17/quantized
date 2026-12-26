@@ -11,6 +11,8 @@ import { toolbarPrefsSlot } from "../../store/prefs";
 import { useApp } from "../../store/useApp";
 import PreferencesDialog, { PREFS_DIALOG_KEY } from "../overlays/PreferencesDialog";
 import MapToolbar, { type MapToolbarProps } from "./MapToolbar";
+import { drawn } from "../../test/icons.testkit";
+import { DOWNLOAD } from "../../lib/glyphPathsPanels";
 
 const props = (over: Partial<MapToolbarProps> = {}): MapToolbarProps =>
   ({
@@ -51,7 +53,7 @@ describe("Map toolbar, labels off (default)", () => {
     const { container } = render(<MapToolbar {...props()} />);
     expect(container.querySelector("[data-label], .qzk-tool-label")).toBeNull();
     expect(container.querySelector(".qzk-tool-btn[style]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Export map" }).textContent).toBe("⤓");
+    expect(drawn(screen.getByRole("button", { name: "Export map" }))).toBe(DOWNLOAD);
     expect(screen.getByRole("button", { name: "Pick point" }).getAttribute("title")).toMatch(/^Pick point/);
   });
 });
@@ -96,7 +98,7 @@ describe("Map toolbar, labels on through the preference switch", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Toolbar button labels" }));
     expect(container.querySelector("[data-label], .qzk-tool-label")).toBeNull();
     expect(container.querySelector(".qzk-tool-btn[style]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Export map" }).textContent).toBe("⤓");
+    expect(drawn(screen.getByRole("button", { name: "Export map" }))).toBe(DOWNLOAD);
   });
 
   it("a button that mounts later (the cut tools, a Q view) is captioned too", () => {

@@ -59,6 +59,8 @@ import DialogSubject from "./DialogSubject";
 import { CU_KALPHA, DASHES, GRID_LINES, LOG_SCALES, MODES, SCALES, TICKS, TOP_KINDS } from "./axisDialogOptions";
 import { useStatRightAxis } from "./useStatRightAxis";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { DOT } from "../../../lib/glyphPaths";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const SECTIONS = ["scale", "lines", "labels"] as const;
@@ -67,7 +69,7 @@ const SECTION_NAMES = { scale: "Scale & text", lines: "Line & ticks", labels: "L
 function Row({ label, children, mark }: { label: string; children: ReactNode; mark?: string | null }) {
   return (
     <label className="qzk-field-lbl" style={{ display: "grid", gridTemplateColumns: "130px 1fr", alignItems: "center", gap: 8 }}>
-      <span>{label}{mark ? <span title={mark} aria-label={mark} style={{ color: "var(--accent)", marginLeft: 4 }}>●</span> : null}</span>
+      <span>{label}{mark ? <span title={mark} aria-label={mark} style={{ color: "var(--accent)", marginLeft: 4 }}><Icon d={DOT} solid /></span> : null}</span>
       {children}
     </label>
   );

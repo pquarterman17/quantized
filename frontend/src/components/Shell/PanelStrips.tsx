@@ -10,6 +10,9 @@ import { useLibraryBrowser } from "../../store/libraryBrowser";
 import { closePanelOverlay, openPanelOverlay, usePanelOverlay } from "../../store/panelLayout";
 import { useApp } from "../../store/useApp";
 import { PanelPinButton } from "./PanelPinButton";
+import Icon from "../../lib/Icon";
+import { SEARCH } from "../../lib/glyphPaths";
+import { GRID, MENU, SIDEBAR } from "../../lib/glyphPathsPanels";
 
 /** Drop the panel over the plot, or put it away when it is already there. */
 function toggleOverlay(panel: "left" | "right", section: string | null, open: boolean): void {
@@ -41,7 +44,7 @@ function LibraryStrip() {
           toggleOverlay("left", null, open);
         }}
       >
-        <span className="qzk-strip-glyph" aria-hidden="true">☰</span>
+        <span className="qzk-strip-glyph" aria-hidden="true"><Icon d={MENU} /></span>
       </button>
       <button
         type="button"
@@ -54,7 +57,7 @@ function LibraryStrip() {
           setBrowsing(true);
         }}
       >
-        <span className="qzk-strip-glyph" aria-hidden="true">▦</span>
+        <span className="qzk-strip-glyph" aria-hidden="true"><Icon d={GRID} /></span>
       </button>
       <button
         type="button"
@@ -66,7 +69,7 @@ function LibraryStrip() {
           focusFilter();
         }}
       >
-        <span className="qzk-strip-glyph" aria-hidden="true">⌕</span>
+        <span className="qzk-strip-glyph" aria-hidden="true"><Icon d={SEARCH} /></span>
         {count > 0 && <span className="qzk-strip-badge" aria-label={`${count} ${count === 1 ? "item" : "items"}`}>{count > 99 ? "99+" : count}</span>}
       </button>
     </nav>
@@ -85,7 +88,7 @@ function InspectorStrip() {
       <PanelPinButton panel="right" inStrip />
       {ctx === "empty" && (
         <button type="button" className="qzk-strip-btn" aria-label="Format panel" aria-expanded={open} title="Format panel" onClick={() => toggleOverlay("right", null, open)}>
-          <span className="qzk-strip-glyph" aria-hidden="true">◧</span>
+          <span className="qzk-strip-glyph" aria-hidden="true"><Icon d={SIDEBAR} /></span>
         </button>
       )}
       {sections.map((sec) => {

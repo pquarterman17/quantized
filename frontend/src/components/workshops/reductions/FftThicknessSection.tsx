@@ -15,6 +15,8 @@ import { FftThicknessBatch } from "./ReductionBatchSections";
 import { useFftThickness } from "./useFftThickness";
 import { FFT_X_AXES, type FftXAxis, rangeLabel } from "./xAxisKind";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
+import Icon from "../../../lib/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const FftThicknessPresetBar = lazyRegion(() => import("./FftThicknessPresetBar"), "Presets");
 
@@ -156,7 +158,7 @@ export default function FftThicknessSection() {
             ]}
           />
           <Button size="sm" style={{ marginTop: 8 }} onClick={toLibrary} disabled={!!addDisabledReason} title={addDisabledReason ?? undefined}>
-            → Library
+            <span><Icon d={ARROW_RIGHT} label="To" /> Library</span>
           </Button>
           <AddToReportButton style={{ marginTop: 8, marginLeft: 6 }} disabled={!t.reportSource} build={() => t.reportSource?.() ?? null} />
         </div>

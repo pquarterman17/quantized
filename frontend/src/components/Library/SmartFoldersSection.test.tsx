@@ -39,17 +39,17 @@ describe("SmartFoldersSection", () => {
 
   it("shows the folder collapsed with a derived member count; expands to rows", () => {
     render(<SmartFoldersSection onFilterTag={() => {}} />);
-    expect(screen.getByText("☆ Loops")).toBeInTheDocument();
+    expect(screen.getByText("Loops")).toBeInTheDocument();
     expect(screen.getByText("1")).toBeInTheDocument(); // count chip (d1 only)
     expect(screen.queryByText("loop1.dat")).not.toBeInTheDocument(); // collapsed
-    fireEvent.click(screen.getByText("☆ Loops"));
+    fireEvent.click(screen.getByText("Loops"));
     expect(screen.getByText("loop1.dat")).toBeInTheDocument();
     expect(screen.queryByText("xrd.raw")).not.toBeInTheDocument(); // not a member
   });
 
   it("membership is derived live — tagging a dataset moves it in on the next render", () => {
     render(<SmartFoldersSection onFilterTag={() => {}} />);
-    fireEvent.click(screen.getByText("☆ Loops"));
+    fireEvent.click(screen.getByText("Loops"));
     expect(screen.queryByText("xrd.raw")).not.toBeInTheDocument();
     useApp.getState().addDatasetTag("d2", "MvsH");
     render(<SmartFoldersSection onFilterTag={() => {}} />);

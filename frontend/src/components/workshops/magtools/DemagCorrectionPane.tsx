@@ -3,6 +3,8 @@ import { fmtNum } from "../../../lib/format";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { DEMAG_SHAPES, useDemagCorrection, type DemagShape } from "./useDemagCorrection";
+import Icon from "../../../lib/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const SHAPE_OPTIONS = [
   { value: "", label: "Choose geometry…" },
@@ -34,7 +36,7 @@ export default function DemagCorrectionPane() {
           disabled={d.busy || d.problem !== null} disabledReason={d.problem ?? (d.busy && "Still working; wait for it to finish.")}
           onClick={() => void d.apply()}
         >
-          {d.busy ? "Correcting…" : "Create internal-field dataset →"}
+          {d.busy ? "Correcting…" : <span>Create internal-field dataset <Icon d={ARROW_RIGHT} /></span>}
         </Button>
       </div>
       {d.problem && (

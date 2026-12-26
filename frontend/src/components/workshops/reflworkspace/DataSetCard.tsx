@@ -20,6 +20,9 @@ import { setDivergence, shownValue } from "./reflWsSetValues";
 import { paletteIndex } from "../../../lib/reflDataSets";
 import type { SetField, WsModel } from "./reflWsTypes";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
+import { CHEVRON_UP, PENCIL } from "../../../lib/glyphPathsPanels";
 
 export default function DataSetCard({
   view,
@@ -60,7 +63,7 @@ export default function DataSetCard({
     <section className={`qzk-wsd-set${view.on === "none" ? " qzk-wsd-off" : ""}`} aria-label={name} data-testid="ws-data-set" data-on={view.on}>
       <div className="qzk-wsd-sethead">
         <IconButton label={`${open ? "Close" : "Open"} ${name}`} aria-expanded={open} description={open ? "Close" : "Open"} onClick={() => setOpen(!open)}>
-          {open ? "▾" : "▸"}
+          {open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}
         </IconButton>
         <Switch checked={view.on !== "none"} onChange={(v) => edit((m) => setOff(m, view.id, !v))} aria-label={`${name} on`} />
         {renaming ? (
@@ -88,10 +91,10 @@ export default function DataSetCard({
         {view.on === "some" && <span className="qzk-wsd-dim">{nOn} of {view.rows.length} on</span>}
         <SetValueRow model={model} id={view.id} field="scale" name={name} edit={edit} compact />
         <button type="button" className="qzk-wsd-more" aria-expanded={more} onClick={() => setMore(!more)}>
-          {more ? "Less ▴" : "More ▾"}
+          {more ? <span>Less <Icon d={CHEVRON_UP} /></span> : <span>More <Icon d={CHEVRON_DOWN} /></span>}
         </button>
         <IconButton label={`Rename ${name}`} description="Rename" onClick={() => setRenaming(true)}>
-          ✎
+          <Icon d={PENCIL} />
         </IconButton>
       </div>
       {valueLine("scale")}

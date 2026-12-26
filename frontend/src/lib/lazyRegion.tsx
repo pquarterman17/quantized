@@ -52,6 +52,8 @@ import { flushSync } from "react-dom";
 import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 
 import ToolLoadFailure from "./toolLoadFailure";
+import Icon from "./Icon";
+import { RETRY, WARNING } from ".//glyphPaths";
 /** Marks "the loader's own promise rejected" without touching the rejected
  *  value itself — mutating a caught error (a `Symbol` property write) would
  *  throw on a frozen/non-extensible one (e.g. `Object.freeze(new Error())`),
@@ -121,9 +123,9 @@ class Catch extends Component<CatchProps, CatchState> {
             raised while a dialog is open — the dialog it would have opened
             over another one, say — is still announced; the Retry beside it
             stays inert with the rest of the background until that closes. */}
-        <span data-live-region="">⚠ {label} failed to load.</span>
+        <span data-live-region=""><Icon d={WARNING} /> {label} failed to load.</span>
         <button type="button" onClick={onRetry}>
-          ↻ Retry
+          <span><Icon d={RETRY} /> Retry</span>
         </button>
       </div>
     );

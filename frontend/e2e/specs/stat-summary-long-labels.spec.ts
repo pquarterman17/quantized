@@ -30,7 +30,7 @@ interface StatplotBody {
  *  route answered 200. */
 /** The stage's Export opens the File > Export dialog (format, style, DPI); confirm it as it stands. */
 async function exportThroughDialog(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "⤓ Export", exact: true }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
   await page.getByRole("dialog", { name: /Export figure/ }).getByRole("button", { name: "Export", exact: true }).click();
 }
 

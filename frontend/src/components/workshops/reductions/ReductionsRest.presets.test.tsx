@@ -119,7 +119,7 @@ describe("Williamson-Hall preset bar", () => {
   it("a saved preset stores the 2θ window and Apply restores it: the next Fit sends only the peaks inside it; last used keeps no window", async () => {
     await open("williamson-hall", TOOL);
     peaks();
-    press("+ Add peak");
+    press("Add peak");
     type(screen.getByLabelText("peak 3 2θ"), "52");
     type(screen.getByLabelText("peak 3 FWHM"), "0.3");
     type(screen.getByLabelText("2θ window from"), "40");

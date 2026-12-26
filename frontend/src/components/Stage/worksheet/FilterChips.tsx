@@ -9,6 +9,8 @@ import { entryIssue } from "../../../lib/filterEngine";
 import { groupOf } from "../../../lib/filterEdit";
 import type { ColumnFilter, Dataset } from "../../../lib/types";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../../lib/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 export interface FilterChipsProps {
   ds: Dataset;
@@ -72,7 +74,7 @@ export default function FilterChips({ ds, entries, listName, onToggle, onEdit, o
                 </Button>
               )}
               <button type="button" className="qzk-chip-reset" aria-label={`remove the condition ${text}`} title="Delete this condition." onClick={() => onRemove(i)}>
-                ×
+                <Icon d={MINUS} />
               </button>
             </span>
           </Fragment>

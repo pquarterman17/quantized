@@ -7,6 +7,8 @@ import { useState } from "react";
 
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
 import { useApp } from "../../store/useApp";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 export default function ReportsSection() {
   const reports = useApp((s) => s.reports);
@@ -22,7 +24,7 @@ export default function ReportsSection() {
   return (
     <div className="qzk-lib-group">
       <button className="qzk-group-head" onClick={() => setCollapsed((c) => !c)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qzk-group-name">Reports</span>
         <span className="qzk-group-count">{reports.length}</span>
       </button>

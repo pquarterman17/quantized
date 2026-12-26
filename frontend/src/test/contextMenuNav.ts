@@ -11,7 +11,8 @@ const allRows = () => ["menuitem", "menuitemcheckbox", "menuitemradio"].flatMap(
 const labelOf = (el: HTMLElement) => el.querySelector(".qzk-ctx-label")?.textContent ?? el.textContent ?? "";
 /** The row as one string: label, shortcut, flyout arrow, and a trailing tick when checked. */
 const entryText = (el: HTMLElement) => {
-  const tail = [".qz-shortcut", ".qzk-ctx-arrow"].map((c) => el.querySelector(c)?.textContent ?? "").join("");
+  // The flyout arrow is drawn: written here as "›" so a parent row and a toggle of the same name stay apart.
+  const tail = (el.querySelector(".qz-shortcut")?.textContent ?? "") + (el.querySelector(".qzk-ctx-arrow") ? "›" : "");
   return `${labelOf(el)}${tail}${el.getAttribute("aria-checked") === "true" ? "✓" : ""}`;
 };
 
@@ -19,7 +20,7 @@ const entryText = (el: HTMLElement) => {
 export function findMenuItem(text: Matcher): HTMLElement {
   const lookup = allRows;
   const matches = (el: HTMLElement) =>
-    [entryText(el), el.querySelector(".qz-shortcut") ? labelOf(el) : "", el.textContent ?? ""].some((t) => (typeof text === "string" ? t === text : text.test(t)));
+    [entryText(el), el.querySelector(".qz-shortcut") ? labelOf(el) : "", el.querySelector(".qzk-ctx-arrow") ? "" : (el.textContent ?? "")].some((t) => (typeof text === "string" ? t === text : text.test(t)));
   const hit = () => lookup().find(matches);
   const direct = hit();
   if (direct) return direct;

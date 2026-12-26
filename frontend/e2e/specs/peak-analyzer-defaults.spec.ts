@@ -76,7 +76,7 @@ test("defaults Next ×3 converge on an XRD scan, with the Y range on the data", 
   await runPaletteCommand(page, "Peak analyzer");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Peak analyzer", { exact: true }) });
   await expect(panel).toBeVisible();
-  const next = panel.getByRole("button", { name: "Next →" });
+  const next = panel.getByRole("button", { name: "Next", exact: true });
 
   // ① the decaying trace starts from SNIP
   await expect(panel.getByRole("combobox", { name: "Peak baseline method" })).toHaveValue("snip");

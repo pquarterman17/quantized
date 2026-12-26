@@ -12,6 +12,8 @@ import { globalFitTable } from "../../../lib/fitTableLayer";
 import FitTableControls from "./FitTableControls";
 import { resultRows } from "./globalFitData";
 import type { GlobalFitState } from "./useGlobalFit";
+import Icon from "../../../lib/Icon";
+import { DOT } from "../../../lib/glyphPaths";
 
 export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
   if (!s.result) return null;
@@ -76,7 +78,7 @@ export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
                   title="Draw this series' fitted curve on its plot"
                   onClick={() => s.show(i)}
                 >
-                  {s.shownIndex === i ? "● Shown" : "Show"}
+                  {s.shownIndex === i ? <span><Icon d={DOT} solid /> Shown</span> : "Show"}
                 </Button>
               </td>
             </tr>

@@ -10,6 +10,8 @@ import { useApp } from "../../store/useApp";
 import { useShownDataset } from "../../store/useShownDataset";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 export default function TechniqueChip() {
   const ds = useShownDataset();
@@ -37,7 +39,7 @@ export default function TechniqueChip() {
         title="Tools for this technique, and correct it if it is wrong"
         onClick={(e) => open(e.currentTarget)}
       >
-        {label} ▾
+        {label} <span className="qzk-caret"><Icon d={CHEVRON_DOWN} /></span>
       </Button>
       {menu && <ContextMenu {...menu} ariaLabel="Technique" onClose={() => setMenu(null)} />}
     </>

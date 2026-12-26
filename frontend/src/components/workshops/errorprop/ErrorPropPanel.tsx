@@ -9,6 +9,8 @@ import { NumberField } from "../../primitives/NumberField";
 import { WorkbenchMessage } from "../workbench/WorkbenchParts";
 import ErrorPropResult from "./ErrorPropResult";
 import { useErrorProp } from "./useErrorProp";
+import Icon from "../../../lib/Icon";
+import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const grid = { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 0.8fr) auto", gap: 6, alignItems: "center", marginTop: 4 } as const;
 const fill = { width: "100%", minWidth: 0 } as const;
@@ -31,7 +33,7 @@ export default function ErrorPropPanel() {
               <NumberField aria-label={`Value of ${who}`} value={r.value} width={92} onChange={(v) => c.setRow(i, { value: v, fit: undefined })} />
               <NumberField aria-label={`Uncertainty of ${who}`} value={r.error} width={92} placeholder="0" onChange={(v) => c.setRow(i, { error: v })} />
               <input className="qz-input" style={fill} aria-label={`Unit of ${who}`} value={r.unit} onChange={(e) => c.setRow(i, { unit: e.target.value })} />
-              <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${who}`} title="Remove" onClick={() => c.removeRow(i)}>✕</Button>
+              <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${who}`} title="Remove" onClick={() => c.removeRow(i)}><Icon d={MINUS} /></Button>
             </div>
           );
         })}
@@ -39,7 +41,7 @@ export default function ErrorPropPanel() {
           <div className="qzk-ds-meta" style={{ marginTop: 4 }}>{f.rows.filter((r) => r.from).map((r) => `${r.name} = ${r.from}`).join(", ")}</div>
         )}
         <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-          <Button type="button" size="sm" onClick={c.addRow}>+ Quantity</Button>
+          <Button type="button" size="sm" onClick={c.addRow}><span><Icon d={PLUS} label="Add" /> Quantity</span></Button>
           {c.fitModel && (
             <Button type="button" size="sm" title="Add the active worksheet's fitted parameters and their standard errors" onClick={c.useFit}>
               Use {c.fitModel} fit

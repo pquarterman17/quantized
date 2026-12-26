@@ -10,6 +10,8 @@ import RichSpanBar from "../RichSpanBar";
 import type { SetLegend } from "./LegendBoxTab";
 import { IconButton } from "../../../primitives/IconButton";
 import { Button } from "../../../primitives/ButtonSelect";
+import Icon from "../../../../lib/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../../../lib/glyphPaths";
 
 export default function LegendRowsTab({ draft, set, own, natural, off, extra = false, spans = false }: {
   /** The first legend's popup: a bar sets colour, size, font and underline of the selected part of a row's text (`lib/richSpans.ts`). */
@@ -63,8 +65,8 @@ export default function LegendRowsTab({ draft, set, own, natural, off, extra = f
               onChange={(e) => patch(i, { text: e.target.value })}
             />
             {hidden.includes(r.channel) && <span className="qzk-helptext">curve hidden</span>}
-            <IconButton label={`Move ${own(r.channel)} up`} disabled={!!off || i === 0} onClick={() => move(i, -1)}>▲</IconButton>
-            <IconButton label={`Move ${own(r.channel)} down`} disabled={!!off || i === draft.rows.length - 1} onClick={() => move(i, 1)}>▼</IconButton>
+            <IconButton label={`Move ${own(r.channel)} up`} disabled={!!off || i === 0} onClick={() => move(i, -1)}><Icon d={ARROW_UP} /></IconButton>
+            <IconButton label={`Move ${own(r.channel)} down`} disabled={!!off || i === draft.rows.length - 1} onClick={() => move(i, 1)}><Icon d={ARROW_DOWN} /></IconButton>
           </li>
         ))}
       </ul>

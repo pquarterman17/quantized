@@ -25,7 +25,7 @@ describe("PeakReviewNote", () => {
   it("labels a flagged row and puts the sentences in its tooltip", () => {
     render(<ReviewCell flags={[{ kind: "moved", text: "centre moved 0.39" }, { kind: "bound", text: "centre sits on its window edge" }]} />);
     const el = screen.getByLabelText("needs review: moved, bound");
-    expect(el.textContent).toBe("\u26A0 moved+1");
+    expect(el.textContent).toBe(" moved+1");
     expect(el.getAttribute("title")).toBe("centre moved 0.39, and centre sits on its window edge.");
   });
 });

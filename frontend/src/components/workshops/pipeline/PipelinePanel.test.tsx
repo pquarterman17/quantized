@@ -48,12 +48,12 @@ describe("PipelinePanel", () => {
 
     fireEvent.change(nameField, { target: { value: "double" } });
     fireEvent.change(exprField, { target: { value: "A $ 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Step" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Step" }));
     expect(screen.getByText(/unexpected character/)).toBeInTheDocument();
     expect(useApp.getState().macroSteps).toHaveLength(0);
 
     fireEvent.change(exprField, { target: { value: "A * 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Step" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Step" }));
     const steps = useApp.getState().macroSteps;
     expect(steps).toHaveLength(1);
     expect(steps[0].kind).toBe("expression");
@@ -65,7 +65,7 @@ describe("PipelinePanel", () => {
     const [nameField, exprField] = screen.getAllByRole("textbox");
     fireEvent.change(nameField, { target: { value: 'ratio "raw"' } });
     fireEvent.change(exprField, { target: { value: "A / 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Step" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Step" }));
     expect(useApp.getState().macroSteps[0].code).toBe('qz.addColumn("ratio \\"raw\\"", "A / 2")');
   });
 

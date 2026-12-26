@@ -1,6 +1,8 @@
 import { newGraphWindowView } from "../../lib/plotWindows";
 import type { PlotWindow } from "../../lib/plotview";
 import { useApp } from "../../store/useApp";
+import Icon from "../../lib/Icon";
+import { COLUMNS, GRID, RESTORE, SINGLE, TILE } from "../../lib/glyphPathsPanels";
 
 /** Always-visible entry points for the common Origin-style MDI workflows.
  * The full command set remains under Window; this strip keeps the two daily
@@ -49,7 +51,7 @@ export default function WindowWorkspaceControls() {
         disabled={!activeId}
         title={activeId ? "Show this worksheet beside its plot" : "Select a dataset first"}
       >
-        <span aria-hidden="true">▦</span>
+        <span aria-hidden="true"><Icon d={GRID} /></span>
         <span>Sheet</span>
       </button>
       <span className="qzk-window-workspace-sep" aria-hidden="true" />
@@ -66,7 +68,7 @@ export default function WindowWorkspaceControls() {
         title={frontWindow?.winState === "maximized" ? "Restore active window" : "Maximize active window"}
         aria-label={frontWindow?.winState === "maximized" ? "Restore active window" : "Maximize active window"}
       >
-        {frontWindow?.winState === "maximized" ? "❐" : "□"}
+        {frontWindow?.winState === "maximized" ? <Icon d={RESTORE} /> : <Icon d={SINGLE} />}
       </button>
       <button
         type="button"
@@ -79,7 +81,7 @@ export default function WindowWorkspaceControls() {
         title="Tile windows side by side"
         aria-label="Tile visible windows"
       >
-        ▦▦
+        <Icon d={TILE} />
       </button>
       <button
         type="button"
@@ -92,7 +94,7 @@ export default function WindowWorkspaceControls() {
         title="Cascade windows"
         aria-label="Cascade visible windows"
       >
-        ◫
+        <Icon d={COLUMNS} />
       </button>
     </div>
   );

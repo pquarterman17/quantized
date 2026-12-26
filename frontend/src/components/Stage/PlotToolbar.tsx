@@ -27,6 +27,8 @@
 // default Graph Window, a narrow window) the groups before Export collapse into
 // the "⋯" menu, last first, instead of being clipped (plotToolbarOverflow.ts).
 
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, MORE } from "../../lib/glyphPaths";
 import ToolbarIcon from "./ToolbarIcons";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
@@ -220,7 +222,7 @@ export default function PlotToolbar({
       </button>
       <button
         ref={shapeBtnRef}
-        className="qzk-tool-btn"
+        className="qzk-tool-btn qzk-caret"
         aria-label="Choose drawing tool"
         data-tip="Choose Drawing Tool"
         data-tip-desc="Pick a shape, text box or measurement tool"
@@ -230,7 +232,7 @@ export default function PlotToolbar({
           setShapeFlyout(r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 });
         }}
       >
-        ▾
+        <Icon d={CHEVRON_DOWN} />
       </button>
     </span>
   );
@@ -353,7 +355,7 @@ export default function PlotToolbar({
           setOptsFlyout(r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 });
         }}
       >
-        ⋯
+        <Icon d={MORE} />
       </button>
       {optsFlyout && (
         <ContextMenu x={optsFlyout.x} y={optsFlyout.y} items={optsItems} onClose={() => setOptsFlyout(null)} />

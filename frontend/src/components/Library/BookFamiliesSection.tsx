@@ -12,6 +12,8 @@ import type { Dataset } from "../../lib/types";
 import { askParams, type ParamField } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../../lib/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
 
 export default function BookFamiliesSection() {
   const datasets = useApp((s) => s.datasets);
@@ -37,7 +39,7 @@ export default function BookFamiliesSection() {
   return (
     <div className="qzk-lib-group">
       <button className="qzk-group-head" onClick={() => setCollapsed((c) => !c)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qzk-group-name">Book families</span>
         <span className="qzk-group-count">{families.length}</span>
       </button>

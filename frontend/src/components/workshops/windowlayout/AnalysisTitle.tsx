@@ -9,6 +9,8 @@ import { pinAnalysis, unpinAnalysis } from "../../../store/windowLayoutActions";
 import { useApp } from "../../../store/useApp";
 import { announce } from "./layoutAnnounce";
 import { useSeenName } from "./useSeenName";
+import Icon from "../../../lib/Icon";
+import { PIN } from "../../../lib/glyphPathsPanels";
 
 /** What the Analysis window shows, from the live store. */
 export function useAnalysisSource(): FollowSource {
@@ -53,7 +55,7 @@ export function AnalysisTitle() {
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => (pinned ? unpinAnalysis() : src.kind === "dataset" && pinAnalysis(src.datasetId))}
       >
-        ⚲
+        <Icon d={PIN} />
       </button>
     </>
   );

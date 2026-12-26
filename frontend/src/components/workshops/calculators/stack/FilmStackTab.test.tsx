@@ -129,7 +129,7 @@ describe("FilmStackTab -> Reflectivity", () => {
     render(<FilmStackTab />);
     fireEvent.change(screen.getByLabelText("substrate formula"), { target: { value: "SrTiO3" } });
     fireEvent.change(screen.getByLabelText("substrate density"), { target: { value: "5.12" } });
-    fireEvent.click(screen.getByText("→ Reflectivity"));
+    fireEvent.click(screen.getByText("Reflectivity"));
     await vi.waitFor(() => expect(useApp.getState().stageTab).toBe("reflectometry"));
     const seed = useApp.getState().reflectivitySeed;
     expect(seed?.stack?.map((l) => [l.name, l.thicknessA])).toEqual([["LSMO", 200], ["substrate", null]]);
@@ -141,7 +141,7 @@ describe("FilmStackTab -> Reflectivity", () => {
   it("opens nothing and says why when a thickness is missing", async () => {
     render(<FilmStackTab />);
     fireEvent.change(screen.getByLabelText("layer 1 thickness"), { target: { value: "" } });
-    fireEvent.click(screen.getByText("→ Reflectivity"));
+    fireEvent.click(screen.getByText("Reflectivity"));
     await vi.waitFor(() => expect(useToasts.getState().toasts).toHaveLength(1));
     expect(useToasts.getState().toasts[0].msg).toMatch(/LSMO thickness: enter a number above 0 nm/);
     expect(useApp.getState().stageTab).not.toBe("reflectometry");
@@ -151,7 +151,7 @@ describe("FilmStackTab -> Reflectivity", () => {
   it("no-ops with a toast in calc-only mode", async () => {
     window.history.pushState({}, "", "/?view=calc");
     render(<FilmStackTab />);
-    fireEvent.click(screen.getByText("→ Reflectivity"));
+    fireEvent.click(screen.getByText("Reflectivity"));
     await vi.waitFor(() => expect(useToasts.getState().toasts).toHaveLength(1));
     expect(useApp.getState().reflectivitySeed).toBeNull();
   });

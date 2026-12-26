@@ -12,6 +12,8 @@ import { targetOptions, toFriendly, toWire, type TargetOption } from "./modelPan
 import { isDomainTie } from "../../../lib/reflWsDomain";
 import { isGroupTie } from "./reflWsSharing";
 import type { WsConstraint, WsModel } from "./reflWsTypes";
+import Icon from "../../../lib/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 /** `null` = fine; otherwise the reason, in one short sentence. */
 export type ValidateExpr = (expr: string, target: string) => string | null;
@@ -89,7 +91,7 @@ function ConstraintRow({
           }}
         />
         <IconButton label={`Delete ${name}`} description="Delete constraint" onClick={onRemove}>
-          ✕
+          <Icon d={MINUS} />
         </IconButton>
       </div>
       {message && (

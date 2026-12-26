@@ -35,7 +35,7 @@ async function compute(result: ReflectivityFftResult) {
   vi.mocked(reflectivityFft).mockResolvedValue(result);
   render(<ReflectivityFftSection />);
   fireEvent.click(screen.getByRole("button", { name: "Compute" }));
-  await screen.findByText("→ Library");
+  await screen.findByText("Library");
 }
 
 describe("Reflectivity FFT: peaks at noise level", () => {

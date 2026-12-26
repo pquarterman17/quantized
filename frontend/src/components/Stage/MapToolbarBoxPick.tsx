@@ -5,6 +5,8 @@
 
 import { mapPickPoint, mapPolygonRoi } from "../../lib/glyphs";
 import type { MapToolbarProps } from "./MapToolbar";
+import Icon from "../../lib/Icon";
+import { BOX_PICK } from "../../lib/glyphPathsPanels";
 
 type Props = Pick<MapToolbarProps, "roiMode" | "onToggleRoi" | "pickMode" | "onTogglePick" | "polygonMode" | "onTogglePolygon"> & {
   /** Show the Polygon button: the map can be drawn on. */
@@ -25,7 +27,7 @@ export default function MapToolbarBoxPick({ roiMode, onToggleRoi, pickMode, onTo
           title="Box — drag on the map to draw one; drag inside to move it, edges or corners to resize; Map analysis and Map operations can take its bounds"
           onClick={onToggleRoi}
         >
-          ▣
+          <Icon d={BOX_PICK} />
         </button>
       )}
       {showPolygon && (

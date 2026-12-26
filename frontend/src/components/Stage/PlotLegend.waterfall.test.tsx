@@ -12,6 +12,8 @@ import type { PlotSeriesSpec } from "../../lib/plotdata";
 import { applyWaterfall, buildColumns } from "../../lib/plotdata";
 import { waterfallLegendOrder, waterfallStaggeredRows } from "../../lib/waterfallOffset";
 import { useApp } from "../../store/useApp";
+import { drawn } from "../../test/icons.testkit";
+import { ARROW_UP } from "../../lib/glyphPaths";
 
 const three: PlotSeriesSpec[] = [{ label: "S0", unit: "" }, { label: "S1", unit: "" }, { label: "S2", unit: "" }];
 const rowTexts = (container: HTMLElement) =>
@@ -36,7 +38,7 @@ describe("PlotLegend — waterfall row order", () => {
   it("the ▲ button still moves a row UP the list (later in draw order under a waterfall)", () => {
     const { container } = render(<PlotLegend series={three} plotted={[0, 1, 2]} hidden={[false, false, false]} staggeredRows={3} />);
     const bottomRow = [...container.querySelectorAll(".qzk-legend .it")].at(-1)!; // S0, the bottom trace
-    const up = [...bottomRow.querySelectorAll("button")].find((b) => b.textContent === "▲")!;
+    const up = [...bottomRow.querySelectorAll("button")].find((b) => drawn(b) === ARROW_UP)!;
     expect(up).toHaveAccessibleName("Move later");
     fireEvent.click(up);
     expect(useApp.getState().seriesOrder).toEqual([1, 0, 2]);

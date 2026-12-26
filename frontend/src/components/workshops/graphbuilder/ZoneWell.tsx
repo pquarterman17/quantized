@@ -10,6 +10,8 @@ import { useState, type ReactNode } from "react";
 
 import { CHANNEL_DND, decodeChannelDrag } from "../../../lib/dragaxis";
 import { Select } from "../../primitives";
+import Icon from "../../../lib/Icon";
+import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
 
 /** One assignable channel (for the click-to-assign Select). */
 export interface WellOption {
@@ -122,7 +124,7 @@ export default function ZoneWell({
                   disabled={index === 0}
                   onClick={() => onMove(c.channel, -1)}
                 >
-                  ↑
+                  <Icon d={ARROW_UP} />
                 </button>
                 <button
                   type="button"
@@ -131,7 +133,7 @@ export default function ZoneWell({
                   disabled={index === assigned.length - 1}
                   onClick={() => onMove(c.channel, 1)}
                 >
-                  ↓
+                  <Icon d={ARROW_DOWN} />
                 </button>
               </span>
             )}
@@ -142,7 +144,7 @@ export default function ZoneWell({
               aria-label={`Remove ${c.label}`}
               onClick={() => onRemove(c.channel)}
             >
-              ×
+              <Icon d={MINUS} />
             </button>
           </span>
         ))}

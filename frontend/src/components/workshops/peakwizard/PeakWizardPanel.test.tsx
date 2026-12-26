@@ -199,8 +199,8 @@ describe("PeakWizardPanel", () => {
     render(<PeakWizardPanel />);
     fireEvent.click(screen.getByText("Find peaks", { selector: ".qzk-wizard-step" }));
     await waitFor(() => expect(screen.getByText("25")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "← Back" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("25")).toBeInTheDocument(); // candidate list intact
   });
 

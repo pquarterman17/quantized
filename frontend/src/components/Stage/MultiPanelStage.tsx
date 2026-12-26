@@ -63,7 +63,6 @@
 // from its own `PlotView` snapshot (`windows/BackgroundAltModes.tsx`).
 
 import "uplot/dist/uPlot.min.css";
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -106,6 +105,8 @@ import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import { panelRangeKey } from "../../lib/panelKey";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { leaveArrange } from "../../store/panelArrange";
+import Icon from "../../lib/Icon";
+import { DOWNLOAD, GRID, ROWS, SINGLE, ZOOM_RECT } from "../../lib/glyphPathsPanels";
 
 const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel text");
 const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels");
@@ -320,7 +321,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
             if (wasBreak) toastWithUndo("removed the axis break", "info", historyTop());
           }}
         >
-          ◻
+          <Icon d={SINGLE} />
         </button>
         {/* #54: spatial multi-panel fit — aspect-preserving letterbox vs fill.
             Only shown for a decoded spatial arrangement (the only mode that
@@ -333,7 +334,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
               title="Fit: preserve the figure's aspect ratio (letterbox)"
               onClick={() => setPanelFit("frames")}
             >
-              ▭
+              <Icon d={ROWS} />
             </button>
             <button
               aria-label="Fill window"
@@ -341,7 +342,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
               title="Fill: stretch the panels to fill the window"
               onClick={() => setPanelFit("window")}
             >
-              ⛶
+              <Icon d={ZOOM_RECT} />
             </button>
             <button
               aria-label="Arrange panels"
@@ -360,7 +361,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
                 title="Page: place panels at their true page coordinates"
                 onClick={() => setPanelFit("page")}
               >
-                ▦
+                <Icon d={GRID} />
               </button>
             )}
             {/* #54 residual: export the page at TRUE page coordinates (the
@@ -376,7 +377,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
                 title="Export page… (true page coordinates)"
                 onClick={() => void runExportSpatialPageCommand(useApp.getState)}
               >
-                ⤓
+                <Icon d={DOWNLOAD} />
               </button>
             )}
           </>

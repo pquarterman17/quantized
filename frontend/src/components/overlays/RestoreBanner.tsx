@@ -10,6 +10,8 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { Button } from "../primitives";
 import { useApp } from "../../store/useApp";
 import { onWorkspaceReplace } from "../../store/workspaceReplace";
+import Icon from "../../lib/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 export function RestoreBanner({ what, at, onClose }: { what: string; at: number; onClose: () => void }) {
   const saveAs = useApp((s) => s.saveWorkspaceToFile);
@@ -19,7 +21,7 @@ export function RestoreBanner({ what, at, onClose }: { what: string; at: number;
       <span>{`Restored ${what} from the autosave of ${new Date(at).toLocaleString()}. This is the recovery copy, not a project file.`}</span>
       <Button onClick={() => void saveAs()}>Save as…</Button>
       <Button onClick={() => void runLazy("Closing the project…", () => import("../../lib/closeProject")).then((m) => m.closeProject("close project"), onLoadFailure)}>Close project</Button>
-      <Button aria-label="Dismiss restore notice" onClick={onClose}>✕</Button>
+      <Button aria-label="Dismiss restore notice" onClick={onClose}><Icon d={CLOSE} /></Button>
     </div>
   );
 }
