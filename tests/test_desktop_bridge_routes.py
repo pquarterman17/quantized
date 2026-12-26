@@ -131,7 +131,7 @@ def _request(name: str, path: str) -> dict[str, Any]:
         return _multipart({"token": path, "include_flagged": True}, _workspace(path))
     bodies: dict[str, dict[str, Any]] = {
         "window/close_guard": {"armed": True},
-        "window/close_decision": {"close": True},
+        "window/close_decision": {"close": True, "seq": 1},
         "grant_source_paths": {"paths": [path]},
         "save_file_dialog": {"suggested_name": path, "directory": path},
         "project_lock_refresh": {"path": path, "token": path},
@@ -178,11 +178,11 @@ def test_window_routes_forward_one_notice_each(desk: Desk) -> None:
     ok = {"ok": True}
     assert desk.post("window/close_guard", json={"armed": True}).json() == ok
     assert desk.post("window/close_ack").json() == ok
-    assert desk.post("window/close_decision", json={"close": False}).json() == ok
+    assert desk.post("window/close_decision", json={"close": False, "seq": 3}).json() == ok
     assert [desk.shell.wait_notice() for _ in range(3)] == [
         {"op": "close_guard", "armed": True},
         {"op": "close_ack"},
-        {"op": "close_decision", "close": False},
+        {"op": "close_decision", "close": False, "seq": 3},
     ]
     assert desk.shell.requests == []
 
@@ -193,7 +193,15 @@ def test_window_routes_forward_one_notice_each(desk: Desk) -> None:
         ("close_guard", {}),
         ("close_guard", {"armed": "yes"}),
         ("close_guard", {"armed": True, "close": True}),
-        ("close_decision", {"close": 1}),
+        ("close_decision", {"close": 1, "seq": 1}),
+        # No number, or not one: refused, and the shell is told nothing.
+        ("close_decision", {"close": True}),
+        ("close_decision", {"close": False}),
+        ("close_decision", {"close": True, "seq": None}),
+        ("close_decision", {"close": True, "seq": "1"}),
+        ("close_decision", {"close": True, "seq": True}),
+        ("close_decision", {"close": True, "seq": 1.0}),
+        ("close_decision", {"close": True, "seq": 0}),
     ],
 )
 def test_window_routes_refuse_a_bad_body(desk: Desk, name: str, body: dict[str, Any]) -> None:

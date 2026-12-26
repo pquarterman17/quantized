@@ -16,9 +16,11 @@ handed over unwrapped. No call here may run on the UI thread: pywebview's
 **Close.** pywebview raises ``closing`` on the UI thread and cancels the close
 when a handler returns False. :class:`CloseGuard` decides with
 :mod:`quantized.desktop_close_guard` and does the effects on other threads.
-The page is told with a constant script dispatching a DOM event
-(``frontend/src/lib/closeGuard.ts``); nothing is interpolated into evaluated
-script, and its answers arrive over the bridge routes.
+The page is told with a script dispatching a DOM event
+(``frontend/src/lib/closeGuard.ts``). The script is constant but for the
+request's number, an integer this module formats; nothing from the page or a
+file is ever interpolated into evaluated script, and the page's answers arrive
+over the bridge routes.
 """
 
 from __future__ import annotations
@@ -39,7 +41,6 @@ if TYPE_CHECKING:
     from quantized.desktop_bridge import DesktopApi
 
 __all__ = [
-    "ASK_SCRIPT",
     "CloseGuard",
     "allow_downloads",
     "attach_window",
@@ -49,7 +50,14 @@ __all__ = [
     "window_path",
 ]
 
-ASK_SCRIPT = "window.dispatchEvent(new CustomEvent('qz:close-requested'))"
+
+def ask_script(seq: int) -> str:
+    """The script that asks the page about close request ``seq``. The number is
+    the only thing that varies, and it is formatted here as an integer."""
+    detail = f"{{detail:{{seq:{int(seq)}}}}}"
+    return f"window.dispatchEvent(new CustomEvent('qz:close-requested',{detail}))"
+
+
 _TITLE = "Quantized"
 _NOT_RESPONDING = "Quantized is not responding. Close anyway?"
 
@@ -86,8 +94,10 @@ class CloseGuard:
         self._spawn = spawn
         self._later = later
         self._clock = clock
-        self._lock = threading.Lock()  # _state, _asking
+        self._lock = threading.Lock()  # _state, _requests, _sends, _asking
         self._state = rules.State()
+        self._requests = 0  # close requests so far: the last number given out
+        self._sends = rules.Sends()  # the requests on their way to the page
         self._asking = False  # the "not responding" question is on screen
         self._minimized = False
 
@@ -102,10 +112,18 @@ class CloseGuard:
 
     def on_closing(self) -> bool:
         """pywebview's ``closing`` handler (UI thread): False keeps the window."""
-        action = self._feed(rules.CloseRequested(self._clock()))
+        with self._lock:  # numbered where it is fed, so numbers arrive in order
+            self._requests += 1
+            before = rules.held(self._state)
+            self._state, action = rules.step(
+                self._state, rules.CloseRequested(self._clock(), self._requests)
+            )
+            asked = self._state
+            if action is rules.Action.ASK:
+                self._sends.sending(asked.seq, before)
         if action is rules.Action.PROCEED:
             return True
-        self._spawn(lambda: self._perform(action))
+        self._spawn(lambda: self._perform(action, asked))
         return False
 
     def close_guard(self, armed: bool) -> None:
@@ -114,8 +132,8 @@ class CloseGuard:
     def close_ack(self) -> None:
         self._handle(rules.Ack())
 
-    def close_decision(self, close: bool) -> None:
-        self._handle(rules.Decision(close))
+    def close_decision(self, close: bool, seq: int | None) -> None:
+        self._handle(rules.Decision(close, seq))
 
     def _on_minimized(self) -> None:
         self._minimized = True
@@ -133,18 +151,17 @@ class CloseGuard:
         if action is not rules.Action.NOTHING:
             self._spawn(lambda: self._perform(action))
 
-    def _perform(self, action: rules.Action) -> None:
+    def _perform(self, action: rules.Action, asked: rules.State | None = None) -> None:
         if action is rules.Action.PROCEED:
             # Raises `closing` again, which the CLOSING state lets through.
             self._window.destroy()
-        elif action is rules.Action.ASK:
-            self._ask_page()
+        elif action is rules.Action.ASK and asked is not None:
+            self._ask_page(asked)
         elif action is rules.Action.NOT_RESPONDING:
             self._ask_user()
 
-    def _ask_page(self) -> None:
-        with self._lock:
-            deadline = self._state.deadline
+    def _ask_page(self, asked: rules.State) -> None:
+        deadline = asked.deadline
 
         def tick() -> None:
             # A timer can fire while a coarse clock still reads just short of
@@ -159,9 +176,21 @@ class CloseGuard:
             if self._minimized:
                 self._window.restore()
             self._window.show()
-            self._window.run_js(ASK_SCRIPT)
+            # Numbers are given out in order but each is sent from its own
+            # thread, so they can arrive out of order: the page drops an older one.
+            self._window.run_js(ask_script(asked.seq))
         except Exception:  # the timer's question still lets the user close
             _log.exception("could not ask the page about closing")
+            # The page never got this number: hold the one its question names.
+            # One critical section: another failing send in between would be
+            # sent back to this number after the ledger had dropped it.
+            with self._lock:
+                self._state, action = rules.step(self._state, self._sends.lost(asked.seq))
+            if action is not rules.Action.NOTHING:
+                self._spawn(lambda: self._perform(action))
+        else:
+            with self._lock:
+                self._sends.arrived(asked.seq)
 
     def _ask_user(self) -> None:
         # One question at a time: an answer applies to whatever is pending then.
