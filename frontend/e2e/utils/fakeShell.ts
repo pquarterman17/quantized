@@ -29,13 +29,26 @@ export type CloseNotice =
   | { op: "close_ack" }
   | { op: "close_decision"; close: boolean; seq: number };
 
+/** A decision the page sent, and whether the shell's guard took it. */
+export interface CloseDecision {
+  close: boolean;
+  seq: number;
+  /** It named the request the shell was holding (quantized/desktop_close_guard.py's rule). */
+  honoured: boolean;
+}
+
 export interface FakeShell {
   /** What the shell does on its close button while the guard is armed: sends
-   *  the page a close request with the next number, which it returns. The fake
-   *  keeps no guard state: a spec reads the page's answers in `notices`. */
+   *  the page a close request with the next number, which it returns, and
+   *  holds that request. */
   requestClose: (page: Page) => Promise<number>;
   /** Close-guard notices, in order. */
   notices: CloseNotice[];
+  /** The page's decisions, in order. Only one that names the held request is
+   *  honoured; it ends the hold (a keep-open re-arms, a close would close). */
+  decisions: CloseDecision[];
+  /** The number of the request the shell holds; null when it holds none. */
+  held: () => number | null;
   origin: string;
   /** Requests seen so far, answered or not. */
   requests: DialogRequest[];
@@ -70,11 +83,21 @@ export async function startFakeShell(configDir: string): Promise<FakeShell> {
   const requests: DialogRequest[] = [];
   const notices: CloseNotice[] = [];
   let taken = 0;
+  const decisions: CloseDecision[] = [];
   let closeRequests = 0;
+  let held: number | null = null;
   let wake: (() => void) | null = null;
+  const onNotice = (notice: CloseNotice): void => {
+    notices.push(notice);
+    if (notice.op === "close_guard" && !notice.armed) held = null; // disarmed: nothing is held
+    if (notice.op !== "close_decision") return;
+    const honoured = held !== null && notice.seq === held;
+    decisions.push({ close: notice.close, seq: notice.seq, honoured });
+    if (honoured) held = null;
+  };
   createInterface({ input: server.stdout }).on("line", (line) => {
     const message = JSON.parse(line) as DialogRequest | CloseNotice;
-    if (message.op !== "dialog") return void notices.push(message);
+    if (message.op !== "dialog") return void onNotice(message);
     requests.push(message);
     wake?.();
   });
@@ -104,8 +127,11 @@ export async function startFakeShell(configDir: string): Promise<FakeShell> {
     origin,
     requests,
     notices,
+    decisions,
+    held: () => held,
     requestClose: async (page) => {
       const seq = ++closeRequests;
+      held = seq; // taken when the request is decided, as the shells do
       // The script close_flow.rs and desktop_pywebview.py evaluate.
       await page.evaluate(
         (n) => void window.dispatchEvent(new CustomEvent("qz:close-requested", { detail: { seq: n } })),

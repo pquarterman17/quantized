@@ -9,7 +9,7 @@ import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, realpathSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { startFakeShell, type FakeShell } from "../utils/fakeShell";
+import { startFakeShell, type CloseDecision, type FakeShell } from "../utils/fakeShell";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
@@ -44,7 +44,8 @@ const snapshot = (page: Page): Promise<Snapshot> =>
 const savedRows = (file: string): number[] =>
   (JSON.parse(readFileSync(file, "utf8")) as { datasets: { data: { time: number[] } }[] }).datasets.map((d) => d.data.time.length);
 
-const decisions = (): boolean[] => shell.notices.flatMap((n) => (n.op === "close_decision" ? [n.close] : []));
+/** The page's close decisions, each with the request it answers and whether the shell took it. */
+const decisions = (): CloseDecision[] => shell.decisions;
 
 async function importData(page: Page, file: string): Promise<void> {
   await runPaletteCommand(page, "Import data");
@@ -144,11 +145,11 @@ test("a named project: Open… asks after the pick, Save writes its own file fir
   await runPaletteCommand(page, "Close project");
   await expect(question).toBeVisible();
   const before = decisions().length;
-  await shell.requestClose(page);
+  const seq = await shell.requestClose(page);
   await expect.poll(() => shell.notices.at(-1)).toEqual({ op: "close_ack" });
   await expect(page.getByRole("alertdialog")).toHaveCount(1);
   await question.getByRole("button", { name: "Cancel" }).click();
-  await expect.poll(() => decisions().slice(before)).toEqual([false]);
+  await expect.poll(() => decisions().slice(before)).toEqual([{ close: false, seq, honoured: true }]);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(await snapshot(page)).toEqual(edited); // the project was not closed either
 
