@@ -168,6 +168,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-053 | P3 | Desktop close | An edit made while the window is closing (the page may take up to about 20 s to stop jobs and store the recovery copy) is closed over without a question | — | **Open** 2026-12-26: owner decision (three options; a "Closing…" overlay is recommended) |
 | BUG-054 | P1 | Peak fits | Multi-peak, model and map peak fits on data in small units return the start values as a converged fit (audit A1) | — | **Fixed** 2026-12-26: the peak callers fit Y in units of its own spread |
 | BUG-055 | P1 | Linear regression | Linear regression reports a wrong R² and F for Y in small units (audit A2) | — | **Fixed** 2026-12-26: guards compare with the data's own round-off; constant Y reports no R², F or p |
+| BUG-056 | P2 | t-test | t-test on constant data returns p = 0 whatever the tail, or 'float division by zero' (audit A6) | — | **Fixed** 2026-12-26: data with no spread is refused with a plain message unless it equals the null |
 
 ---
 
@@ -10398,4 +10399,12 @@ scipy's gradient tolerance is absolute (the BUG-047 family). `calc/_data_scale.p
 **Found:** 2026-12-26, audit `plans/audit_2026-12-26.md`.
 
 `lin_regress` floored the sums of squares at 2.2e-16 (noise at 1e-9 showed R² 0.84 to 0.97). Now `fit_metrics.negligible_ss`, and a true-zero guard for the standard errors. Constant Y now gives R², adjusted R², F and p as null (before: R² near 1, p near 1). Reference: scipy `linregress`. Tests: `tests/test_small_units_stats.py`.
+
+## BUG-056 — t-test on constant data returns p = 0 whatever the tail, or 'float division by zero' (audit A6)
+
+**Priority:** P2  
+**State:** Fixed 2026-12-26  
+**Found:** 2026-12-26, audit `plans/audit_2026-12-26.md`.
+
+`[5,5,5]` against 0, left tail, gave p = 0 and reject; two constant groups gave a 422 "float division by zero". `t_test` now refuses them with a message; when nothing differs from the null it reports t 0, p 1. Tests: `tests/test_small_units_stats.py`.
 

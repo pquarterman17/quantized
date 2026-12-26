@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from scipy.stats import linregress
+from scipy.stats import linregress, ttest_1samp, ttest_ind, ttest_rel
 
 from quantized.app import create_app
-from quantized.calc.stats import lin_regress
+from quantized.calc.stats import lin_regress, t_test
 
 SCALES = [1e-15, 1e-12, 1e-9, 1e-6, 1e-3, 1.0, 1e6, 1e9]
 client = TestClient(create_app())
@@ -63,3 +63,55 @@ def test_regression_of_an_exact_line_stays_significant(k: float) -> None:
     assert out["fPvalue"] < 1e-100 and out["pValues"][1] < 1e-100
 
 
+# ── A6: t-test on constant data ─────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("k", SCALES)
+@pytest.mark.parametrize("tail", ["both", "left", "right"])
+@pytest.mark.parametrize(
+    ("x", "y", "paired"),
+    [
+        ([5.0, 5.0, 5.0], None, False),
+        ([0.1, 0.1, 0.1], None, False),  # np.std is 1.7e-17, not 0
+        ([5.0, 5.0, 5.0], [3.0, 3.0, 3.0], False),
+        ([1.1, 2.1, 3.1], [1.0, 2.0, 3.0], True),  # constant differences
+    ],
+)
+def test_ttest_refuses_data_without_spread(
+    x: list[float], y: list[float] | None, paired: bool, tail: str, k: float
+) -> None:
+    with pytest.raises(ValueError, match="no spread"):
+        t_test(np.array(x) * k, None if y is None else np.array(y) * k, paired=paired, tail=tail)
+
+
+@pytest.mark.parametrize("tail", ["both", "left", "right"])
+def test_ttest_of_constant_data_equal_to_the_null_is_not_significant(tail: str) -> None:
+    for out in (t_test(np.full(3, 0.1), mu=0.1, tail=tail),
+                t_test(np.full(3, 0.1), np.full(7, 0.1), tail=tail)):
+        assert out["pValue"] == 1.0 and out["reject"] is False
+
+
+def test_ttest_of_a_tiny_constant_is_not_taken_for_zero() -> None:
+    with pytest.raises(ValueError, match="no spread"):
+        t_test(np.full(3, 1e-20))  # was p = 1
+
+
+@pytest.mark.parametrize("k", SCALES)
+def test_ttest_with_spread_matches_scipy_at_every_scale(k: float) -> None:
+    a, b = _NOISE[:20] + 0.5, _NOISE[20:]
+    for out, ref in (
+        (t_test(a * k), ttest_1samp(a, 0.0)),
+        (t_test(a * k, b * k), ttest_ind(a, b, equal_var=False)),
+        (t_test(a[:20] * k, b[:20] * k, paired=True), ttest_rel(a[:20], b[:20])),
+        (t_test(np.full(5, 2.0 * k), b * k), ttest_ind(np.full(5, 2.0), b, equal_var=False)),
+    ):
+        assert out["tStat"] == pytest.approx(ref.statistic, rel=1e-9)
+        assert out["pValue"] == pytest.approx(ref.pvalue, rel=1e-8)
+
+
+def test_ttest_route_refuses_constant_data_plainly() -> None:
+    for body in ({"x": [5, 5, 5], "tail": "left"}, {"x": [5, 5, 5], "y": [3, 3, 3]},
+                 {"x": [5e-9] * 3, "y": [3e-9] * 3}):
+        res = client.post("/api/stats/ttest", json=body)
+        assert res.status_code == 422, res.text
+        assert "no spread" in res.json()["detail"]

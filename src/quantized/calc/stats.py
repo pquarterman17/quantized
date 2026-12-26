@@ -270,9 +270,10 @@ def t_test(
         n = xv.size
         if n < 2:
             raise ValueError(f"t_test requires at least 2 finite observations (got {n})")
-        s = float(np.std(xv, ddof=1))
+        flat = is_constant(xv)
+        s = 0.0 if flat else float(np.std(xv, ddof=1))
         se = s / math.sqrt(n)
-        mean_diff = float(np.mean(xv)) - mu
+        mean_diff = exact_mean(xv) - mu
         df = float(n - 1)
     elif paired:
         # A pair is dropped when either value is NaN (departure from MATLAB
@@ -288,7 +289,9 @@ def t_test(
         n = d.size
         if n < 2:
             raise ValueError(f"paired t_test requires at least 2 finite pairs (got {n})")
-        s = float(np.std(d, ddof=1))
+        # y = x + c differs from c only by the round-off of x and y.
+        flat = float(np.sum((d - np.mean(d)) ** 2)) <= negligible_ss(np.concatenate([xv, yv]))
+        s = 0.0 if flat else float(np.std(d, ddof=1))
         se = s / math.sqrt(n)
         mean_diff = float(np.mean(d))
         df = float(n - 1)
@@ -301,24 +304,31 @@ def t_test(
             raise ValueError(
                 f"two-sample t_test requires >= 2 observations per group (got {n1}, {n2})"
             )
-        s1, s2 = float(np.std(xv, ddof=1)), float(np.std(yv, ddof=1))
+        flat = is_constant(xv) and is_constant(yv)
+        s1 = 0.0 if is_constant(xv) else float(np.std(xv, ddof=1))
+        s2 = 0.0 if is_constant(yv) else float(np.std(yv, ddof=1))
         v1, v2 = s1**2 / n1, s2**2 / n2
         se = math.sqrt(v1 + v2)
-        mean_diff = float(np.mean(xv)) - float(np.mean(yv))
-        df = (v1 + v2) ** 2 / (v1**2 / (n1 - 1) + v2**2 / (n2 - 1))
+        mean_diff = exact_mean(xv) - exact_mean(yv)
+        df = (float(n1 + n2 - 2) if flat
+              else (v1 + v2) ** 2 / (v1**2 / (n1 - 1) + v2**2 / (n2 - 1)))
 
-    t_stat = mean_diff / se if se != 0 else float("nan")
-    if se == 0 or math.isnan(t_stat):
-        if abs(mean_diff) < _EPS:
-            p_value, t_stat = 1.0, 0.0
-        else:
-            p_value = 0.0
-    elif tail == "both":
-        p_value = float(_t_p2(np.asarray(t_stat), df))
-    elif tail == "right":
-        p_value = float(_t_sf(np.asarray(t_stat), df))
-    else:  # left
-        p_value = float(_t_cdf(np.asarray(t_stat), df))
+    if flat:  # no spread: t would be 0/0 or x/0
+        if mean_diff != 0.0:
+            raise ValueError(
+                "t_test cannot run: the data have no spread (every value or paired "
+                "difference is the same)"
+            )
+        # Nothing differs from the null: not significant, whatever the tail.
+        t_stat, p_value = 0.0, 1.0
+    else:
+        t_stat = mean_diff / se
+        if tail == "both":
+            p_value = float(_t_p2(np.asarray(t_stat), df))
+        elif tail == "right":
+            p_value = float(_t_sf(np.asarray(t_stat), df))
+        else:  # left
+            p_value = float(_t_cdf(np.asarray(t_stat), df))
 
     t_crit = _t_inv(1.0 - alpha / 2.0, df)
     ci = np.array([mean_diff - t_crit * se, mean_diff + t_crit * se])

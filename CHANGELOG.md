@@ -51,6 +51,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **The t-test no longer reports p = 0 for constant data.** Data with no spread is now refused with a message (before: a significant result even on the wrong tail, or "float division by zero"). A tiny constant such as 1e-20 is no longer taken for zero.
 - **Linear regression (Fit Y by X) reports the right R², F and p for data in small units.** Noise of size 1e-9 could show R² near 1, and a good line could show p near 1. For a constant Y, R², F and p are now left blank.
 - **Peak fits on data in small units (emu, A, F) no longer return your starting guess as a converged fit.** Multi-peak, model and map peak fits now give the same answer whatever unit Y is in. Recheck such fits made with earlier versions.
 - **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits keeps its text size and its panels where they are. (#2108)
