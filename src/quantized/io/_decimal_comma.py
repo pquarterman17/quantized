@@ -170,8 +170,9 @@ def _column_cells(data_tokens: Sequence[Sequence[str]], c: int) -> list[str]:
 def _ambiguous_error(header: str, file_label: str, example: str) -> ValueError:
     return ValueError(
         f"Column '{header}' in {file_label} writes numbers like '{example}', where the comma "
-        "could be a decimal or a thousands separator ('1,500' is 1.5 or 1500); pick the "
-        "decimal separator (Point or Comma) in the Import Wizard."
+        "could be a decimal or a thousands separator ('1,500' is 1.5 or 1500); open it with "
+        '"Import with options…" (the Import Wizard) and pick the decimal separator '
+        "(Point or Comma)."
     )
 
 

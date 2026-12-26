@@ -10380,3 +10380,11 @@ This is the behaviour before the numbering too, and BUG-052 did not change it.
   jobs stopped and pop-outs closed (it was tried in the BUG-052 branch and taken out for that reason).
 
 - [ ] Owner picks (a), (b) or (c)
+
+## BUG-054 — a headerless decimal-comma file imports as wrong numbers (audit B1)
+
+**Priority:** P1  
+**State:** Fixed  
+**Found:** 2026-12-26, audit 2026-12-26.
+
+The comma won the delimiter vote over tab/space. Fixed in `io/_delimiter_vote.py` (`_blank_over_comma`). Test: `tests/test_io_decimal_comma_headerless.py`.

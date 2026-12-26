@@ -7,6 +7,14 @@ delimited reader (``delimited``, ``import_parse``, ``sims``, ``qd``,
 ``lakeshore``) reaches it through ``_delimited_layout._detect_delimiter``,
 which re-exports it unchanged.
 
+Decimal-comma rule: a comma win is handed to tab or whitespace
+(`_blank_over_comma`) when EVERY data line, split at blanks, is nothing but
+complete numbers -- decimal-comma, thousands-grouped, plain or a missing-value
+spelling. ``0,5<TAB>1,25`` is two numbers, not a three-field comma row. A comma
+file (``1,2``, ``1, 2``, ``1,2,3``) has no such line. Whether a comma then
+means decimal or thousands is settled from the whole file, or refused, by
+:mod:`quantized.io._decimal_comma`.
+
 Pure layer: strings in -> a delimiter character out.
 """
 
@@ -223,7 +231,7 @@ def _detect_delimiter(raw_lines: Sequence[str]) -> str:
     if best_delim == "," and _semicolon_over_comma(test):
         return ";"
     if best_delim == ",":
-        grouped = _grouped_comma_delimiter(test)
+        grouped = _grouped_comma_delimiter(test) or _blank_over_comma(test)
         if grouped:
             return grouped
     if best_delim == " " and _tab_over_space(test):
@@ -262,6 +270,38 @@ def _grouped_comma_delimiter(lines: Sequence[str]) -> str:
         if cells and all(is_us_grouped(c) for c in cells):
             return ch
     return ""
+
+
+#: A cell of a data row that is not a comma number: plain, or missing.
+_PLAIN_CELL_RE = re.compile(
+    r"^(?:[+-]?(?:(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|inf|nan)|na|n/a|-{1,2})$", re.I
+)
+
+
+def _is_number_cell(cell: str) -> bool:
+    return bool(_COMMA_NUMBER_RE.match(cell) or _PLAIN_CELL_RE.match(cell)) or is_us_grouped(cell)
+
+
+def _blank_over_comma(lines: Sequence[str]) -> str:
+    """Tab or space when a comma-voted sample is really blank-separated
+    decimal-comma (or grouped) numbers, else ``""`` (module docstring).
+
+    Lines before the first all-number line are headers and are not judged;
+    from there on every line must be all numbers. At least one such line needs
+    two cells, one of them holding a comma. A short row does not veto: it is a
+    missing cell, and reading the file as comma-delimited would be wrong.
+    """
+    rows: list[tuple[str, list[str]]] = []
+    for line in lines:
+        cells = line.split()
+        if cells and all(_is_number_cell(c) for c in cells):
+            rows.append((line, cells))
+        elif rows:
+            return ""
+    wide = [(line, cells) for line, cells in rows if len(cells) > 1]
+    if not any("," in c for _, cells in wide for c in cells):
+        return ""
+    return "\t" if all("\t" in line.strip() for line, _ in wide) else " "
 
 
 def _semicolon_over_comma(lines: Sequence[str]) -> bool:
