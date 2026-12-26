@@ -92,7 +92,7 @@ for (const layout of ["windows", "classic"] as const) {
     test("turn drift on, fit it, save, reopen in a fresh browser with the same numbers", async ({ page, browser }) => {
       await openWorkspace(page, "xrr-superlattice.refl");
       await page.getByRole("button", { name: "Remove Nickel" }).click();
-      await page.getByRole("button", { name: /^Add layer/ }).click();
+      await page.getByRole("button", { name: "Add layer", exact: true }).click();
       await page.getByRole("menuitem", { name: "Superlattice" }).click();
       await page.getByRole("button", { name: "Insert", exact: true }).click();
       await fitValue(page, "Nickel thickness");

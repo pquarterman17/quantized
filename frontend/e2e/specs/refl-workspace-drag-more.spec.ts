@@ -52,7 +52,7 @@ test.describe("more dragging", () => {
     await open(page, "xrr-film.refl");
     await selectTab(page, "Sample");
     await page.getByRole("button", { name: "Remove Nickel" }).click();
-    await page.getByRole("button", { name: /^Add layer/ }).click();
+    await page.getByRole("button", { name: "Add layer", exact: true }).click();
     await page.getByRole("menuitem", { name: "Superlattice" }).click();
     await page.getByRole("button", { name: "Insert", exact: true }).click();
     const segments = page.getByTestId("ws-strip-layer");
