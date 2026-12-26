@@ -21,7 +21,7 @@ export function ParamRadioGroup({ field, value, labelId, autoFocus, onChange }: 
         const hint = field.optionHints?.[o];
         const noteId = `${name}-note-${i}`; // by index: an option value may contain spaces, and aria-describedby is a space-separated id list
         return (
-          <label key={o} className="qz-check" style={{ display: "flex", alignItems: "flex-start", gap: 6, opacity: why !== undefined ? 0.6 : 1 }} title={why}>
+          <label key={o} className="qz-check" style={{ display: "flex", alignItems: "flex-start", gap: 6, minHeight: 24, /* target size, WCAG 2.5.8 */ opacity: why !== undefined ? 0.6 : 1 }} title={why}>
             <input
               type="radio"
               name={name}

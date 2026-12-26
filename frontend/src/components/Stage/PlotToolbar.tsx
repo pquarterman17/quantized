@@ -58,6 +58,7 @@ import { useApp } from "../../store/useApp";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { useToolGroupFit } from "./plotToolbarOverflow";
 import { usePublishDockClearance } from "./useDockClearance";
+import ExportAsButton from "./ExportAsButton";
 import PlotToolbarGroup from "./PlotToolbarGroup";
 import { useRovingToolbar } from "./useRovingToolbar";
 
@@ -247,7 +248,7 @@ export default function PlotToolbar({
 
   // Order matters: groups collapse into "⋯" from the END, so Navigate (the
   // most-used tools) never does. Export, the last group, is pinned on the bar.
-  const groups: { label: string; buttons?: BtnSpec[]; custom?: ReactNode; items?: ContextMenuItem[] }[] = [
+  const groups: { label: string; buttons?: BtnSpec[]; custom?: ReactNode; after?: ReactNode; items?: ContextMenuItem[] }[] = [
     { label: "Navigate", buttons: NAVIGATE_TOOLS.map(toolBtn) },
     { label: "Inspect", buttons: INSPECT_TOOLS.map(toolBtn) },
     { label: "Analyze", buttons: ANALYZE_TOOLS.map(toolBtn) },
@@ -274,6 +275,7 @@ export default function PlotToolbar({
     },
     {
       label: "Export",
+      after: <ExportAsButton />, // never overflows: Export is pinned on the bar
       buttons: [
         actionBtn(SAVE_PNG, { onClick: onSavePng }),
         actionBtn(COPY_DATA, { onClick: onCopyData }),
@@ -323,6 +325,7 @@ export default function PlotToolbar({
         <Fragment key={g.label}>
           <PlotToolbarGroup label={g.label} showLabel={showGroupLabels} collapsed={!shown(i)}>
             {g.custom ?? g.buttons?.map((b) => <ToolButton key={b.name} {...b} />)}
+            {g.after}
           </PlotToolbarGroup>
           {shown(i) && i < groups.length - 1 && <span className="qzk-tool-sep" />}
         </Fragment>

@@ -38,7 +38,7 @@ export async function exportFromView<B = Record<string, unknown>>(
 
 /** The settings-only export dialog (no preview), from the Export button's menu: what "Quick export figure…" used to run. */
 export async function openFormatDialog(page: Page, format: "PDF" | "SVG" | "PNG" = "PDF"): Promise<void> {
-  const bar = page.locator(".qzk-actionbar");
-  await bar.getByRole("button", { name: "Export as", exact: true }).click();
+  // The Action bar (window layout) or the plot toolbar (classic): both name the arrow "Export as".
+  await page.getByRole("button", { name: "Export as", exact: true }).filter({ visible: true }).first().click();
   await page.getByRole("menuitem", { name: `As ${format}…` }).click();
 }
