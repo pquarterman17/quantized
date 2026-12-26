@@ -24,26 +24,29 @@ from quantized.desktop_close_guard import (
     Tick,
     step,
 )
-from quantized.desktop_pywebview import ASK_SCRIPT, CloseGuard
+from quantized.desktop_pywebview import CloseGuard, ask_script
 
 NOW = 100.0
 DUE = NOW + rules.ACK_TIMEOUT
 
+HELD = 4  # the number of the request the tables' holding states hold
+NEXT = 5  # the next close request's number
+
 DISARMED = State()
 ARMED = State(Phase.ARMED)
-ACKED = State(Phase.ACKNOWLEDGED)
+ACKED = State(Phase.ACKNOWLEDGED, None, HELD)
 CLOSING = State(Phase.CLOSING)
-WAITING = State(Phase.ASKED, DUE)
-SILENT = State(Phase.ASKED, None)
+WAITING = State(Phase.ASKED, DUE, HELD)
+SILENT = State(Phase.ASKED, None, HELD)
 
 EVENTS = [
     Guard(True),
     Guard(False),
     PageGone(),
-    CloseRequested(NOW),
+    CloseRequested(NOW, NEXT),
     Ack(),
-    Decision(True),
-    Decision(False),
+    Decision(True, HELD),
+    Decision(False, HELD),
     Tick(NOW),
     Override(True),
     Override(False),
@@ -71,13 +74,14 @@ def test_every_transition_from_disarmed() -> None:
 
 def test_every_transition_from_armed() -> None:
     same = _same(ARMED)
-    ask = (WAITING, Action.ASK)
+    ask = (State(Phase.ASKED, DUE, NEXT), Action.ASK)
     _row(ARMED, [same, GONE, GONE, ask, same, same, same, same, same, same])
 
 
 def test_every_transition_while_waiting_for_the_acknowledgement() -> None:
     same = _same(WAITING)
-    want = [same, GONE, GONE, (WAITING, Action.ASK), _same(ACKED), CLOSE, STAY, same, same, same]
+    again = (State(Phase.ASKED, DUE, NEXT), Action.ASK)
+    want = [same, GONE, GONE, again, _same(ACKED), CLOSE, STAY, same, same, same]
     _row(WAITING, want)
 
 
@@ -88,7 +92,7 @@ def test_every_transition_while_the_not_responding_question_is_up() -> None:
 
 def test_every_transition_from_acknowledged() -> None:
     same = _same(ACKED)
-    ask = (WAITING, Action.ASK)
+    ask = (State(Phase.ASKED, DUE, NEXT), Action.ASK)
     _row(ACKED, [same, GONE, GONE, ask, same, CLOSE, STAY, same, CLOSE, same])
 
 
@@ -98,20 +102,97 @@ def test_closing_is_terminal_and_lets_requests_through() -> None:
 
 
 def test_the_timeout_fires_at_the_deadline_and_not_before() -> None:
-    state, _ = step(ARMED, CloseRequested(NOW))
+    state, _ = step(ARMED, CloseRequested(NOW, HELD))
     assert step(state, Tick(DUE - 0.001)) == (state, Action.NOTHING)
     assert step(state, Tick(DUE)) == (SILENT, Action.NOT_RESPONDING)
     assert step(SILENT, Tick(DUE)) == (SILENT, Action.NOTHING)  # once only
 
 
 def test_asking_again_does_not_postpone_the_timeout() -> None:
-    first, _ = step(ARMED, CloseRequested(NOW))
-    assert step(first, CloseRequested(NOW + 2)) == (first, Action.ASK)
+    first, _ = step(ARMED, CloseRequested(NOW, HELD))
+    again = State(Phase.ASKED, first.deadline, NEXT)
+    assert step(first, CloseRequested(NOW + 2, NEXT)) == (again, Action.ASK)
 
 
 def test_an_older_timer_does_not_cut_a_later_question_short() -> None:
-    state, _ = step(ACKED, CloseRequested(NOW + 10))
+    state, _ = step(ACKED, CloseRequested(NOW + 10, NEXT))
     assert step(state, Tick(DUE)) == (state, Action.NOTHING)
+
+
+# -- numbered requests ---------------------------------------------------------
+# A decision counts only when it echoes the newest request sent to the page.
+
+HOLDING = [WAITING, SILENT, ACKED]
+
+
+@pytest.mark.parametrize("state", HOLDING)
+@pytest.mark.parametrize("close", [True, False])
+@pytest.mark.parametrize("seq", [HELD - 1, HELD + 1, 0, None])
+def test_only_the_held_request_s_number_answers_it(
+    state: State, close: bool, seq: int | None
+) -> None:
+    """Stale, never-sent and missing numbers: the window stays and the request
+    stays held, whichever way the decision points."""
+    assert step(state, Decision(close, seq)) == (state, Action.NOTHING)
+
+
+def _press(state: State, seq: int, now: float = NOW) -> State:
+    state, action = step(state, CloseRequested(now, seq))
+    assert action is Action.ASK
+    return state
+
+
+def test_request_then_keep_open_the_old_answer_does_not_cover_the_new_request() -> None:
+    """The user closes again while "keep open" for the first request is on its
+    way: the second request stays held for the page's second question."""
+    held = step(_press(ARMED, 1), Ack())[0]
+    held = _press(held, 2)
+    assert step(held, Decision(False, 1)) == (held, Action.NOTHING)
+    assert step(held, Decision(True, 1)) == (held, Action.NOTHING)
+    assert step(held, Decision(False, 2)) == STAY
+    assert step(held, Decision(True, 2)) == CLOSE
+
+
+def test_keep_open_then_request_the_new_request_is_held_and_asked() -> None:
+    """The other order: "keep open" lands first, then the user closes again."""
+    held = step(_press(ARMED, 1), Ack())[0]
+    assert step(held, Decision(False, 1)) == STAY
+    again = _press(ARMED, 2)
+    assert again == State(Phase.ASKED, DUE, 2)
+    assert step(again, Decision(True, 2)) == CLOSE
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_both_orders_end_holding_the_second_request(first: bool) -> None:
+    held = step(_press(ARMED, 1), Ack())[0]
+    events: list[rules.Event] = [CloseRequested(NOW, 2), Decision(False, 1)]
+    for event in events if first else reversed(events):
+        held, _ = step(held, event)
+    assert (held.phase, held.seq) == (Phase.ASKED, 2)
+
+
+def test_a_duplicate_decision_answers_nothing_twice() -> None:
+    held = step(_press(ARMED, 1), Ack())[0]
+    assert step(held, Decision(False, 1)) == STAY
+    assert step(ARMED, Decision(False, 1)) == _same(ARMED)
+    assert step(ARMED, Decision(True, 1)) == _same(ARMED)
+    again = _press(ARMED, 2)
+    assert step(again, Decision(True, 1)) == _same(again)  # the copy, late
+    assert step(CLOSING, Decision(False, 1)) == _same(CLOSING)
+
+
+def test_the_acknowledgement_keeps_the_number_and_a_repeat_in_the_wait_takes_a_new_one() -> None:
+    first = _press(ARMED, 1)
+    second = _press(first, 2, NOW + 1)
+    assert second == State(Phase.ASKED, DUE, 2)  # the deadline is the first one's
+    assert step(second, Ack()) == (State(Phase.ACKNOWLEDGED, None, 2), Action.NOTHING)
+
+
+def test_no_number_is_taken_while_the_not_responding_question_is_up() -> None:
+    """Nothing is sent to the page then, so the page's answer to the request it
+    has still counts, as before."""
+    assert step(SILENT, CloseRequested(NOW, NEXT)) == _same(SILENT)
+    assert step(SILENT, Decision(True, HELD)) == CLOSE
 
 
 # -- the wiring ----------------------------------------------------------------
@@ -191,7 +272,7 @@ def test_an_armed_window_is_held_and_the_page_asked_off_the_ui_thread() -> None:
     # Nothing ran on the calling (UI) thread: run_js would deadlock there.
     assert rig.window.calls == []
     rig.run()
-    assert rig.window.calls == ["show", f"js:{ASK_SCRIPT}"]
+    assert rig.window.calls == ["show", f"js:{ask_script(1)}"]
 
 
 def test_a_minimized_window_is_restored_before_it_asks() -> None:
@@ -209,7 +290,7 @@ def test_the_page_s_yes_destroys_the_window_which_then_lets_the_close_through() 
     rig.window.close()
     rig.run()
     rig.guard.close_ack()
-    rig.guard.close_decision(True)
+    rig.guard.close_decision(True, 1)
     assert rig.window.destroyed is False  # not on the request's own thread
     rig.run()
     assert rig.window.destroyed is True
@@ -222,7 +303,7 @@ def test_the_page_s_no_keeps_the_window_and_a_late_timer_is_ignored() -> None:
     rig.window.close()
     rig.run()
     rig.guard.close_ack()
-    rig.guard.close_decision(False)
+    rig.guard.close_decision(False, 1)
     rig.now = DUE
     rig.timers[0]()
     rig.run()
@@ -232,7 +313,7 @@ def test_the_page_s_no_keeps_the_window_and_a_late_timer_is_ignored() -> None:
 def test_an_unasked_decision_cannot_close_the_window() -> None:
     rig = Rig()
     rig.guard.close_guard(True)
-    rig.guard.close_decision(True)
+    rig.guard.close_decision(True, 1)
     rig.run()
     assert rig.window.destroyed is False
 
@@ -325,3 +406,96 @@ def test_a_pywebview_without_run_js_gets_no_guard() -> None:
     with pytest.raises(AttributeError):
         CloseGuard(window).install()
     assert window.events.closing.handlers == []
+
+
+def _scripts(rig: Rig) -> list[str]:
+    return [c[3:] for c in rig.window.calls if c.startswith("js:")]
+
+
+def test_each_request_sent_to_the_page_has_the_next_number() -> None:
+    rig = Rig()
+    rig.guard.close_guard(True)
+    for _ in range(3):
+        assert rig.window.close() is False
+        rig.run()
+        rig.guard.close_ack()
+    assert _scripts(rig) == [ask_script(1), ask_script(2), ask_script(3)]
+    assert ask_script(3) == (
+        "window.dispatchEvent(new CustomEvent('qz:close-requested',{detail:{seq:3}}))"
+    )
+
+
+def test_numbers_are_not_reused_after_the_guard_was_disarmed() -> None:
+    """A decision left over from before must not match a later request."""
+    rig = Rig()
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    rig.guard.close_guard(False)
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    assert _scripts(rig)[-1] == ask_script(2)
+    rig.guard.close_decision(True, 1)
+    rig.run()
+    assert rig.window.destroyed is False
+
+
+@pytest.mark.parametrize("close_first", [True, False])
+def test_closing_again_around_keep_open_leaves_the_second_request_to_answer(
+    close_first: bool,
+) -> None:
+    """Both orders of the second close and the first request's "keep open": the
+    old answer never closes or releases the second request, and its own does."""
+    rig = Rig()
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    rig.guard.close_ack()
+    if close_first:
+        assert rig.window.close() is False
+        rig.guard.close_decision(False, 1)
+    else:
+        rig.guard.close_decision(False, 1)
+        assert rig.window.close() is False
+    rig.run()
+    assert _scripts(rig) == [ask_script(1), ask_script(2)]
+    rig.guard.close_decision(True, 1)  # an answer to the question that is gone
+    rig.run()
+    assert rig.window.destroyed is False
+    rig.guard.close_decision(True, 2)
+    rig.run()
+    assert rig.window.destroyed is True
+
+
+def test_a_decision_without_a_number_is_refused() -> None:
+    rig = Rig()
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    rig.guard.close_ack()
+    rig.guard.close_decision(True, None)
+    rig.guard.close_decision(False, None)
+    rig.run()
+    assert rig.window.destroyed is False
+    rig.guard.close_decision(True, 1)  # still held: "keep open" was refused too
+    rig.run()
+    assert rig.window.destroyed is True
+
+
+def test_a_silent_page_still_gets_the_native_question_for_a_numbered_repeat() -> None:
+    """The frozen-page path is unchanged: asked again after an acknowledgement,
+    a page that says nothing gets the question, and "close anyway" closes."""
+    rig = Rig()
+    rig.window.answer = True
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    rig.guard.close_ack()
+    rig.now = NOW + 10
+    rig.window.close()
+    rig.run()
+    rig.now = NOW + 10 + rules.ACK_TIMEOUT
+    rig.timers[-1]()
+    rig.run()
+    assert len(rig.window.confirms) == 1 and rig.window.destroyed is True

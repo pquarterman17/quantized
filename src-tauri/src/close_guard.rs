@@ -4,6 +4,14 @@
 // close asked for while armed is held until the page says what to do. A page
 // that does not acknowledge in ACK_TIMEOUT gets a native "not responding"
 // question, so it can never trap the user. close_flow.rs does the effects.
+//
+// Numbered requests: every request sent to the page carries a number the
+// caller makes strictly increasing, and the page echoes the number of the
+// request it is answering. A decision counts only when it echoes the newest
+// request sent: one for an older request (the user closed again meanwhile),
+// for a number never sent, or with no number at all is ignored, so the window
+// stays and the newest request stays held. The acknowledgement is not
+// numbered: it only says the page is alive.
 
 use std::time::{Duration, Instant};
 
@@ -40,12 +48,15 @@ pub enum State {
     Armed,
     /// Asked, not yet acknowledged. No deadline: the "not responding"
     /// question is up.
+    /// `seq`, here and below: the number of the newest request sent to the
+    /// page.
     Asked {
         deadline: Option<Instant>,
         intent: Intent,
+        seq: u64,
     },
     /// The page has the question; it may take as long as the user likes.
-    Acknowledged { intent: Intent },
+    Acknowledged { intent: Intent, seq: u64 },
     /// Approved. Terminal.
     Closing,
 }
@@ -56,12 +67,18 @@ pub enum Event {
     Guard { armed: bool },
     /// The page went away: a navigation or reload, or the server's pipe ended.
     PageGone,
-    /// The user (or the updater) wants to close.
-    CloseRequested { intent: Intent, now: Instant },
+    /// The user (or the updater) wants to close. `seq` is greater than every
+    /// number before it; it is sent to the page only with `Ask`.
+    CloseRequested {
+        intent: Intent,
+        now: Instant,
+        seq: u64,
+    },
     /// The page's `close_ack` notice.
     Ack,
-    /// The page's `close_decision` notice.
-    Decision { close: bool },
+    /// The page's `close_decision` notice: its answer to request `seq`. None
+    /// (not said) is refused.
+    Decision { close: bool, seq: Option<u64> },
     /// The acknowledgement timer fired.
     Tick { now: Instant },
     /// The user's answer to the "not responding" question.
@@ -73,8 +90,8 @@ pub enum Action {
     Nothing,
     /// Go ahead with the request.
     Proceed(Intent),
-    /// Keep the window and ask the page (again).
-    Ask,
+    /// Keep the window and send the page the request with this number.
+    Ask(u64),
     /// Keep the window and ask the user natively.
     NotResponding,
 }
@@ -97,48 +114,82 @@ pub fn step(state: State, event: Event) -> (State, Action) {
         (_, Event::Guard { armed: false } | Event::PageGone) => (Disarmed, Nothing),
         (_, Event::Guard { armed: true }) => same,
 
-        (Armed, Event::CloseRequested { intent, now }) => (
+        (Armed, Event::CloseRequested { intent, now, seq }) => (
             Asked {
                 deadline: Some(now + ACK_TIMEOUT),
                 intent,
+                seq,
             },
-            Ask,
+            Ask(seq),
         ),
         // Unasked, the page cannot close the app.
         (Armed, _) => same,
 
-        (Asked { intent, .. }, Event::Ack) => (Acknowledged { intent }, Nothing),
-        (Asked { intent, .. } | Acknowledged { intent }, Event::Decision { close }) => {
-            if close {
+        (Asked { intent, seq, .. }, Event::Ack) => (Acknowledged { intent, seq }, Nothing),
+        // Only the answer to the newest request sent. An older one must not
+        // stand in for it: the user has closed again since.
+        (
+            Asked { intent, seq, .. } | Acknowledged { intent, seq },
+            Event::Decision {
+                close,
+                seq: answered,
+            },
+        ) => {
+            if answered != Some(seq) {
+                same
+            } else if close {
                 approve(intent)
             } else {
                 (Armed, Nothing)
             }
         }
+        // Nothing is sent while the "not responding" question is up, so the
+        // held number stands.
+        (
+            Asked {
+                deadline: None,
+                intent,
+                seq,
+            },
+            Event::CloseRequested { intent: again, .. },
+        ) => (
+            Asked {
+                deadline: None,
+                intent: intent.merge(again),
+                seq,
+            },
+            Nothing,
+        ),
         // The deadline is kept: repeated requests must not postpone it.
         (
-            Asked { deadline, intent },
+            Asked {
+                deadline, intent, ..
+            },
             Event::CloseRequested {
                 intent: again,
                 now: _,
+                seq,
             },
         ) => (
             Asked {
                 deadline,
                 intent: intent.merge(again),
+                seq,
             },
-            if deadline.is_some() { Ask } else { Nothing },
+            Ask(seq),
         ),
         (
             Asked {
                 deadline: Some(deadline),
                 intent,
+                seq,
             },
             Event::Tick { now },
         ) if now >= deadline => (
             Asked {
                 deadline: None,
                 intent,
+                seq,
             },
             NotResponding,
         ),
@@ -146,6 +197,7 @@ pub fn step(state: State, event: Event) -> (State, Action) {
             Asked {
                 deadline: None,
                 intent,
+                ..
             },
             Event::Override { close },
         ) => {
@@ -159,15 +211,23 @@ pub fn step(state: State, event: Event) -> (State, Action) {
 
         // Asked again: the page must acknowledge again, so one that froze
         // after its first acknowledgement cannot trap the user either.
-        (Acknowledged { intent }, Event::CloseRequested { intent: again, now }) => (
+        (
+            Acknowledged { intent, .. },
+            Event::CloseRequested {
+                intent: again,
+                now,
+                seq,
+            },
+        ) => (
             Asked {
                 deadline: Some(now + ACK_TIMEOUT),
                 intent: intent.merge(again),
+                seq,
             },
-            Ask,
+            Ask(seq),
         ),
         // It answered late, but the user has already said "close anyway".
-        (Acknowledged { intent }, Event::Override { close: true }) => approve(intent),
+        (Acknowledged { intent, .. }, Event::Override { close: true }) => approve(intent),
         (Acknowledged { .. }, _) => same,
     }
 }

@@ -11203,6 +11203,8 @@ export interface components {
         CloseDecisionBody: {
             /** Close */
             close: boolean;
+            /** Seq */
+            seq: number;
         };
         /** CloseGuardBody */
         CloseGuardBody: {

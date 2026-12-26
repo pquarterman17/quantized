@@ -1,8 +1,9 @@
 // The close guard's effects (close_guard.rs has the rules): ask the page, show
 // the "not responding" question, and close or install once approved. The page
-// is told with a constant script dispatching a DOM event; nothing is ever
-// interpolated into evaluated script, and the page's answers arrive over the
-// sidecar's pipe (shell_channel.rs), never through Tauri IPC.
+// is told with a script dispatching a DOM event. The script is constant but
+// for the request's number, an integer formatted here; nothing from the page
+// or a file is ever interpolated into evaluated script, and the page's answers
+// arrive over the sidecar's pipe (shell_channel.rs), never through Tauri IPC.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -16,14 +17,25 @@ use crate::popout::{self, MAIN_LABEL};
 use crate::server_proc::quit;
 use crate::shell_channel::Notice;
 
-const ASK_SCRIPT: &str = "window.dispatchEvent(new CustomEvent('qz:close-requested'))";
+/// The script that asks the page about close request `seq`.
+fn ask_script(seq: u64) -> String {
+    format!("window.dispatchEvent(new CustomEvent('qz:close-requested',{{detail:{{seq:{seq}}}}}))")
+}
+
+/// The guard's state and the number of close requests so far (the last number
+/// given out), under one lock so that numbers reach the state in order.
+#[derive(Default)]
+struct Held {
+    state: State,
+    requests: u64,
+}
 
 type Install = Box<dyn FnOnce() + Send>;
 
 /// Managed state.
 #[derive(Default)]
 pub struct CloseGuard {
-    state: Mutex<State>,
+    held: Mutex<Held>,
     /// The "not responding" question is on screen.
     asking: AtomicBool,
     install: Mutex<Option<Install>>,
@@ -31,20 +43,31 @@ pub struct CloseGuard {
 
 fn feed(app: &AppHandle, event: Event) -> Action {
     let guard = app.state::<CloseGuard>();
-    let mut state = guard.state.lock().unwrap_or_else(|e| e.into_inner());
-    let (next, action) = step(*state, event);
-    *state = next;
+    let mut held = guard.held.lock().unwrap_or_else(|e| e.into_inner());
+    let (next, action) = step(held.state, event);
+    held.state = next;
+    action
+}
+
+/// Feed a close request, numbered under the state's lock.
+fn feed_request(app: &AppHandle, intent: Intent) -> Action {
+    let guard = app.state::<CloseGuard>();
+    let mut held = guard.held.lock().unwrap_or_else(|e| e.into_inner());
+    held.requests += 1;
+    let event = Event::CloseRequested {
+        intent,
+        now: Instant::now(),
+        seq: held.requests,
+    };
+    let (next, action) = step(held.state, event);
+    held.state = next;
     action
 }
 
 /// Ask to close. True: go ahead now. False: the request is held, and
 /// `approve` runs if the page (or the user) says so.
 pub fn request(app: &AppHandle, intent: Intent) -> bool {
-    let event = Event::CloseRequested {
-        intent,
-        now: Instant::now(),
-    };
-    match feed(app, event) {
+    match feed_request(app, intent) {
         Action::Proceed(_) => true,
         action => {
             perform(app, action);
@@ -65,7 +88,7 @@ pub fn on_notice(app: &AppHandle, notice: Notice) {
         match notice {
             Notice::Guard { armed } => Event::Guard { armed },
             Notice::Ack => Event::Ack,
-            Notice::Decision { close } => Event::Decision { close },
+            Notice::Decision { close, seq } => Event::Decision { close, seq },
             Notice::Gone => Event::PageGone,
         },
     );
@@ -115,12 +138,12 @@ fn perform(app: &AppHandle, action: Action) {
     match action {
         Action::Nothing => {}
         Action::Proceed(intent) => approve(app, intent),
-        Action::Ask => ask_page(app),
+        Action::Ask(seq) => ask_page(app, seq),
         Action::NotResponding => ask_user(app),
     }
 }
 
-fn ask_page(app: &AppHandle) {
+fn ask_page(app: &AppHandle, seq: u64) {
     let Some(window) = app.get_webview_window(MAIN_LABEL) else {
         return;
     };
@@ -128,7 +151,7 @@ fn ask_page(app: &AppHandle) {
     let _ = window.show();
     let _ = window.unminimize();
     let _ = window.set_focus();
-    let _ = window.eval(ASK_SCRIPT);
+    let _ = window.eval(&ask_script(seq));
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(ACK_TIMEOUT);
