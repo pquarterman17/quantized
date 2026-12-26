@@ -31,7 +31,7 @@ const names = () => useApp.getState().datasets.map((d) => d.id);
 let host: HTMLElement;
 
 beforeEach(() => {
-  document.body.innerHTML = '<div class="qzk-library"><button id="row">row</button></div><div data-work-surface="" tabindex="-1" id="surface"><button id="plot">plot</button></div><input id="field" />';
+  document.body.innerHTML = '<div class="qzk-library"><button id="row">row</button></div><div data-work-surface="" tabindex="-1" id="surface"><button id="plot">plot</button></div><input id="field" /><aside class="qzk-inspector"><button id="format">section</button></aside>';
   host = document.body;
   usePlotSelection.setState({ sel: null, onCanvas: false });
   seed();
@@ -145,4 +145,24 @@ it("Delete from the page body leaves even a selected note alone", async () => {
   press("Delete", document.body);
   await vi_waitFor(() => expect(useApp.getState().status).toMatch(/nothing was removed/));
   expect(useApp.getState().annotations).toHaveLength(1);
+});
+
+// The Format panel names the selected object ("Selected: Annotation"), in both layouts: Delete there is about that object.
+describe("Delete with focus in the Format panel", () => {
+  it("removes the note it shows as selected, and no dataset", async () => {
+    useApp.setState({ selectedAnnotationId: "a1" });
+    const el = document.getElementById("format")!;
+    el.focus();
+    press("Delete", el);
+    await vi_waitFor(() => expect(useApp.getState().annotations).toHaveLength(0));
+    expect(names()).toEqual(["d1", "d2"]);
+  });
+
+  it("removes nothing when no object is selected", async () => {
+    const el = document.getElementById("format")!;
+    el.focus();
+    press("Delete", el);
+    await vi_waitFor(() => expect(useApp.getState().status).toMatch(/nothing was removed/));
+    expect(names()).toEqual(["d1", "d2"]);
+  });
 });

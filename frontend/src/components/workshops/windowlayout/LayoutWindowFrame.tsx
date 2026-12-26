@@ -10,6 +10,7 @@ import { useId } from "react";
 
 import { BarWindow } from "../../../lib/barPlacement";
 import type { Slot, WindowRef } from "../../../lib/windowLayout/types";
+import { isWorkSurfaceWindow } from "../../../lib/workSurface";
 import { useActionBar } from "../../../store/actionBar";
 import { toggleMaximizeRef, useLayoutMaximize } from "../../../store/layoutMaximize";
 import { useApp } from "../../../store/useApp";
@@ -75,7 +76,7 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
         <WindowControls refId={refId} slot={slot} title={title} marker={false} />
       </div>
       {/* Graph and data windows are work surfaces (lib/focusReturn, deleteSelection): menus return focus here. */}
-      <div className="qzk-wl-body" {...(refId !== "analysis" && !refId.startsWith("tool:") ? { "data-work-surface": "", tabIndex: -1 } : undefined)} data-graph-drop={isPlot && plotWin?.datasetId ? "" : undefined} {...drop.props}>
+      <div className="qzk-wl-body" {...(isWorkSurfaceWindow(refId) ? { "data-work-surface": "", tabIndex: -1 } : undefined)} data-graph-drop={isPlot && plotWin?.datasetId ? "" : undefined} {...drop.props}>
         <BarWindow value={refId}>
           <LayoutWindowContent refId={refId} />
         </BarWindow>
