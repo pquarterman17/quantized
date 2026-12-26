@@ -17,10 +17,10 @@ const hasKeys = (value: object | null | undefined): boolean =>
 
 function plotSpecPublicationBlocker(spec: PlotSpec): string | null {
   if (spec.mark !== "line" && spec.mark !== "scatter" && spec.mark !== "step") {
-    return "Only line, scatter, and step plots can open in Publication Preview.";
+    return "Only line, scatter, and step plots can open in Export figure.";
   }
   if (spec.zones.y.length === 0) return "Assign at least one Y channel first.";
-  if (spec.zones.facet) return "Faceted plots need a multi-panel Publication Preview contract first.";
+  if (spec.zones.facet) return "Faceted plots cannot be exported this way yet: they need a multi-panel contract first.";
   const refs = [spec.zones.x, ...spec.zones.y].filter((ref) => ref !== null);
   const datasetIds = new Set(refs.map((ref) => ref.datasetId));
   if (datasetIds.size !== 1) return "Every plotted channel must belong to one dataset.";
@@ -29,9 +29,9 @@ function plotSpecPublicationBlocker(spec: PlotSpec): string | null {
     spec.axes?.y2 !== undefined;
   if (usesY2) {
     if (spec.zones.group) {
-      return "A group split puts every synthetic per-level series on the primary axis (buildXY never assigns axis: 1) — remove the secondary (Y2) axis assignment before opening in Publication Preview.";
+      return "A group split puts every synthetic per-level series on the primary axis (buildXY never assigns axis: 1) — remove the secondary (Y2) axis assignment before opening in Export figure.";
     }
-    return "Publication Preview has no secondary (Y2) axis yet — move this series to the primary axis first.";
+    return "Export figure has no secondary (Y2) axis yet — move this series to the primary axis first.";
   }
   return null;
 }

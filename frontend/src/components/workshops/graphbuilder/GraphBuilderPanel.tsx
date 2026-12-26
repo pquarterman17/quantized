@@ -206,7 +206,7 @@ export default function GraphBuilderPanel() {
                   : "Preview publication output; changes will not update the Stage plot")
               }
             >
-              Publication Preview
+              Export figure…
             </Button>
             <Button
               size="sm"

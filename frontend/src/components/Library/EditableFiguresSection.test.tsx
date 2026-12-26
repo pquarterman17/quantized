@@ -157,10 +157,10 @@ describe("EditableFiguresSection", () => {
   });
 
   describe("Publication Preview row button", () => {
-    it("opens the figure directly in Publication Preview via the library target", () => {
+    it("opens the figure directly in Export figure via the library target", () => {
       useApp.setState({ editableFigures: [figure()] });
       render(<EditableFiguresSection />);
-      fireEvent.click(screen.getByTitle('open "MvsH loop" in Publication Preview; Apply updates it in place'));
+      fireEvent.click(screen.getByTitle('open "MvsH loop" in Export figure; Apply updates it in place'));
       const s = useApp.getState();
       expect(s.figurePublicationSession?.target).toBe("library");
       expect(s.figurePublicationSession?.draft.id).toBe("figure-1");
@@ -187,7 +187,7 @@ describe("EditableFiguresSection", () => {
         },
       });
       render(<EditableFiguresSection />);
-      const button = screen.getByTitle("finish or cancel the current Publication Preview before opening another");
+      const button = screen.getByTitle("finish or cancel the open Export figure window before opening another");
       expect(button).toBeDisabled();
     });
   });

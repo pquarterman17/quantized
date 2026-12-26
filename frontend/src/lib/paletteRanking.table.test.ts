@@ -15,8 +15,8 @@ const TABLE: [rule: string, query: string, first: string][] = [
   ["alias: an app word", "options", "preferences"],
   ["a label word beats the synonym for a destructive command", "remove", "remove-duplicate-rows"],
   ["a longer label still wins its own words", "remove all", "remove-all"],
-  ["alias: a phrase", "save as png", "export-png"],
-  ["alias: a phrase", "save as pdf", "export-pdf"],
+  ["alias: a phrase", "save as png", "export-figure"],
+  ["alias: a phrase", "save as pdf", "export-figure"],
   ["alias: a phrase", "reset zoom", "autoscale"],
   ["alias: technique nickname", "vsm", "hysteresis"],
   ["alias: technique nickname", "xrr", "reflectivity"],
@@ -58,7 +58,7 @@ describe("palette ranking table", () => {
     const used = { "export-svg": { n: 50, t: now } };
     const first = (q: string) => rankActions(REAL, q, used, now)[0]?.a.id;
     expect(rankActions(REAL, "export", {}, now)[0].a.id).not.toBe("export-svg");
-    expect(first("export pdf")).toBe("export-pdf");
+    expect(first("export pdf")).toBe("export-figure");
   });
 
   it("equal scores keep one order from keystroke to keystroke", () => {

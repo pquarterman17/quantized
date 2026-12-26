@@ -233,6 +233,8 @@ export function rankActions(
   usage: UsageMap = {},
   now: number = Date.now(),
 ): Ranked[] {
+  // Retired names are not listed; the command that replaced them matches them.
+  actions = actions.filter((a) => !a.retired);
   const terms = queryTerms(query);
   if (terms.length === 0) return actions.map((a) => ({ a, score: 0, hits: [] }));
   const phrase = terms.join(" ");

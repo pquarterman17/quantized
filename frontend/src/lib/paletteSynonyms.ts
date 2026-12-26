@@ -107,12 +107,12 @@ export function synonymPhrases(term: string): string[] {
  *  Provisional, owner to confirm: the mapping is a UX judgement, one line each.
  *  A key that names a command absent from the palette changes nothing. */
 export const PALETTE_ALIASES: Readonly<Record<string, readonly string[]>> = {
-  "save as png": ["export-png"],
-  "save png": ["export-png"],
-  "save as pdf": ["export-pdf"],
-  "save pdf": ["export-pdf"],
-  "save as svg": ["export-svg"],
-  "save svg": ["export-svg"],
+  "save as png": ["export-figure"],
+  "save png": ["export-figure"],
+  "save as pdf": ["export-figure"],
+  "save pdf": ["export-figure"],
+  "save as svg": ["export-figure"],
+  "save svg": ["export-figure"],
   "save image": ["export-figure"],
   "save as image": ["export-figure"],
   "reset zoom": ["autoscale"],

@@ -143,8 +143,18 @@ export default function WorksheetBar(p: Props) {
         ] },
       }],
     },
-    { id: "copy", label: "Copy", controls: [button("copy", "Copy rows", p.onCopy, { text: "Copy", glyph: G.actionCopyData, desc: "Copy the visible rows to the clipboard (TSV)" })] },
-    { id: "export", label: "Export", controls: [button("export", "Export worksheet…", p.onExport, { text: "Export", glyph: G.actionSavePng, desc: "This worksheet, or its selected rows, as CSV, TSV or Excel" })] },
+    {
+      id: "copy", label: "Copy", controls: [{
+        type: "split", id: "copy", main: button("copy", "Copy rows", p.onCopy, { text: "Copy", glyph: G.actionCopyData, desc: "Copy the visible rows to the clipboard (TSV)" }),
+        menu: { type: "menu", id: "copy-how", name: "Copy as", desc: "The rows, or the chosen cells in other formats", items: () => [item("Copy rows", p.onCopy), ...cmd.items(["copy-as"])] },
+      }],
+    },
+    {
+      id: "export", label: "Export", controls: [{
+        type: "split", id: "export", main: button("export", "Export worksheet…", p.onExport, { text: "Export", glyph: G.actionSavePng, desc: "This worksheet, or its selected rows, as CSV, TSV, Excel or PDF" }),
+        menu: { type: "menu", id: "export-as", name: "Export as", desc: "This worksheet, or any data", items: () => [item("Export worksheet…", p.onExport), ...cmd.items(["export-data"])] },
+      }],
+    },
     layout,
   ];
   return <ActionBarRow title={p.plotLinked && ref !== "data" ? `${name} · linked to plot` : name} groups={groups} right={right} steps={STEPS} />;

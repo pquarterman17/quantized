@@ -155,7 +155,7 @@ export function secondaryAxisWire(axis: ResolvedSecondaryAxis | null): {
     ...(axis.label === null ? {} : { y2_label: axis.label }),
     y2_scale: axis.scale,
     y2_fmt: axisFmtParam(axis.fmt),
-    y2_step: axis.step,
+    y2_step: exportStep(axis.step, axis.scale, axis.lim, axis.fmt),
   };
 }
 
@@ -201,4 +201,10 @@ export function secondaryAxisFromPanel(panel: SpatialPanel): SecondaryAxisSpec {
     fmt: null,
     label: panel.y2AxisLabel ?? "",
   };
+}
+
+/** The increment an export sends. An axis with typed ticks (`custom.origin`) set back to an automatic linear range sends
+ *  none: the screen draws none there, and Origin's increment (often one step per range) belongs to the imported range. */
+export function exportStep(step: number | null | undefined, scale: string | undefined, lim: unknown, fmt: AxisFormat | null | undefined): number | null | undefined {
+  return (scale ?? "linear") === "linear" && !lim && fmt?.custom?.origin ? null : step;
 }

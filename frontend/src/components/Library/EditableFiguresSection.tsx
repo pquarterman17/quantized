@@ -82,8 +82,8 @@ export default function EditableFiguresSection() {
             </button>
             <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24 }}
-              aria-label={`Preview "${document.name}" in Publication Preview`}
-              title={sessionBusy ? SESSION_BUSY_MSG : (unavailable ?? `open "${document.name}" in Publication Preview; Apply updates it in place`)}
+              aria-label={`Preview "${document.name}" in Export figure`}
+              title={sessionBusy ? SESSION_BUSY_MSG : (unavailable ?? `open "${document.name}" in Export figure; Apply updates it in place`)}
               disabled={previewDisabled}
               onClick={() => previewInPlace(document.id)}
             >

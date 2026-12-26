@@ -123,9 +123,11 @@ export function placeMiniBar(p: PlaceInput): Pt | null {
     const [px, py] = p.prev ?? [NaN, NaN];
     const line = spots[0]!;
     const same = p.side === "bottom" ? Math.abs(py - line[1]) < 1 && px >= xs[0]! && px <= xs[xs.length - 1]! : Math.abs(px - line[0]) < 1 && py >= ys[0]! && py <= ys[ys.length - 1]!;
-    if (p.prev && same && !blocked(box(p.prev))) return p.prev;
-    // The other curves are not what is being edited: kept clear when there is room.
-    return best(spots, (at) => (blocked(box(at)) ? 1e6 : 0) + covers(box(at)) * 40 + distance(box(at), p.anchor));
+    // The curves are not what is being edited: kept clear when there is room, else as little covered as may be.
+    const free = spots.filter((at) => !blocked(box(at)) && covers(box(at)) === 0);
+    // A spot remembered from before the curve was drawn there is left only for a free one.
+    if (p.prev && same && !blocked(box(p.prev)) && (free.length === 0 || covers(box(p.prev)) === 0)) return p.prev;
+    return best(free.length ? free : spots, (at) => (blocked(box(at)) ? 1e6 : 0) + covers(box(at)) * 40 + distance(box(at), p.anchor));
   }
 
   if (p.prev && covers(box(p.prev)) === 0 && !blocked(box(p.prev)) && inStage(box(p.prev), stage) && distance(box(p.prev), p.anchor) < 90) return p.prev;

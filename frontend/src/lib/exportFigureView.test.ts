@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { getFigureViewLabel, openPublicationPreview, resetFigureViewLabel } from "./exportFigureView";
+import { openPublicationPreview } from "./exportFigureView";
 import type { StoreGet } from "./exportActive";
 
 /** A store stub: `begin` is what beginFigurePublicationEdit returns, and it
@@ -21,20 +21,18 @@ function stub(begin: boolean) {
   return (() => state) as unknown as StoreGet;
 }
 
-afterEach(resetFigureViewLabel);
-
-describe("export view label", () => {
-  it("defaults to Publication preview", () => {
-    expect(getFigureViewLabel()).toBe("Publication preview");
+// Step 3.6: every opener shows the one "Export figure" window (the title itself is
+// pinned by FigureBuilderView.test.tsx), so no per-opener label is left to track.
+describe("openPublicationPreview", () => {
+  it("opens a session on the focused plot window", () => {
+    const s = stub(true);
+    openPublicationPreview(s);
+    expect(s().figureBuilderOpen).toBe(true);
   });
 
-  it("is 'Export figure' when opened from Export figure…", () => {
-    openPublicationPreview(stub(true), "Export figure");
-    expect(getFigureViewLabel()).toBe("Export figure");
-  });
-
-  it("does not leak when the open is refused", () => {
-    openPublicationPreview(stub(false), "Export figure");
-    expect(getFigureViewLabel()).toBe("Publication preview");
+  it("previews the active view when there is no window to edit", () => {
+    const s = stub(false);
+    openPublicationPreview(s);
+    expect(s().setFigureBuilderOpen).toHaveBeenCalledWith(true);
   });
 });

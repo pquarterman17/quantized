@@ -336,7 +336,7 @@ export function useFigureBuilder() {
   const applyBlockedReason = targetBlocked
     ? "focus the previewed graph window to apply"
     : publicationSession?.staleBaseline || liveDrifted
-    ? "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes"
+    ? "the graph changed while previewing — Cancel and reopen Export figure to pick up the changes"
     : null;
 
   // Save the current configuration as a named FigureDoc (#12). Live docs

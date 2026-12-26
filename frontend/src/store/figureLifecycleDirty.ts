@@ -12,7 +12,7 @@ import type { AppState } from "./useApp";
 // Exported so a UI entry point (the Library row button) can pre-emptively
 // disable itself with the SAME wording, instead of only discovering the
 // refusal after a click.
-export const SESSION_BUSY_MSG = "finish or cancel the current Publication Preview before opening another";
+export const SESSION_BUSY_MSG = "finish or cancel the open Export figure window before opening another";
 
 export function editableFigureDirty(state: AppState, window: PlotWindow): boolean {
   if (window.kind !== "plot" || !window.document) return false;

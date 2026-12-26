@@ -39,6 +39,7 @@ from matplotlib.ticker import Formatter, FuncFormatter, Locator, NullFormatter, 
 from numpy.typing import NDArray
 
 from quantized.calc.axis_prob_thin import PROB_MIN_GAP_PX, thin_by_importance
+from quantized.calc.axis_typed_overlay import apply_typed_overlay
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -486,6 +487,11 @@ def apply_custom_ticks(
         return drawable_on(v, base, fmt) and not skip(v)
 
     at, labels = custom_ticks_in(raw, -math.inf, math.inf, ok)
+    if scale == "log":  # matplotlib numbers minor ticks on a short log span; the screen never does
+        axis.set_minor_formatter(NullFormatter())
+    if fmt["custom"].get("origin") is True:  # typed on single ticks: on top of the axis own majors
+        apply_typed_overlay(axis, at, labels, scale, ok)
+        return
     axis.set_major_locator(_FuncLocator(lambda a, b: custom_ticks_in(raw, a, b, ok)[0]))
     named = {v: lab for v, lab in zip(at, labels, strict=True) if lab is not None}
     axis.set_major_formatter(_CustomFormatter(axis.get_major_formatter(), named))

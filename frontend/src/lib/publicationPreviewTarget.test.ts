@@ -75,7 +75,7 @@ describe("Publication preview target", () => {
     expect(s().figureBuilderOpen).toBe(false);
     expect(s().status).toBe(PREVIEW_IS_FOR_PLOTS);
     const toast = previewToast();
-    expect(toast?.msg).toBe("Publication preview is for plots. To save this map as a figure, use Export map.");
+    expect(toast?.msg).toBe("Export figure is for plots. To save this map as a figure, use Export map.");
     expect(toast?.action?.label).toBe("Export map…");
     expect(toast?.action?.label).toBe(EXPORT_MAP_LABEL);
     toast!.action!.onClick();
