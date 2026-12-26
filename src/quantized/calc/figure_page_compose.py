@@ -199,8 +199,13 @@ def _draw(
             seat_before_layout(fig, fig.draw_without_rendering)  # (every draw runs it)
         return fig
 
+    def unpainted(od: Sequence[PagePanel]) -> Any:  # drawn only to be measured
+        fig = make_raw(od)()
+        LayoutCanvas(fig)
+        return fig
+
     if free_placement and any(p.rect_auto for p in ordered):
-        ordered = fpt.fitted_panels(ordered, lambda od: make_raw(od)())
+        ordered = fpt.fitted_panels(ordered, unpainted)
         raw_build = make_raw(ordered)
     if spec.label_pos in ("nw", "ne") and not free_placement and not mixed:
         # the letters are judged before any legend is seated above (those keep clear of the

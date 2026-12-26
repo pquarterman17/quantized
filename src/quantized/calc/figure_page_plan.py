@@ -29,6 +29,7 @@ from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from quantized.calc.figure_layout_canvas import DrawCount, counted_draws
 from quantized.calc.figure_page_band_drop import DROP_TICKS, DROP_TITLE
 from quantized.calc.figure_page_bands import TITLE_LINE_EM, Frame
 from quantized.calc.figure_page_compose import DrawnPage, PageSpec, draw_page, hand_placed
@@ -53,6 +54,7 @@ __all__ = ["plan_page"]
 _log = logging.getLogger(__name__)
 _AIRY = 0.9  # of the scale that just brings a title back on the page: pads do not shrink
 _TRIES = 2  # smaller pages drawn, one where the first is no better than the full size
+_MOST_DRAWS = 40  # full draws after which no further page is tried, however many panels it has
 _NEXT = 0.05  # how much smaller the next try is
 _EASY = (0.6, 0.85)  # where step 1 ends, whatever the page's smallest text
 _PRICE = 30.0  # score a page has to win back for text made smaller, all names and numbers in place
@@ -191,7 +193,8 @@ def plan_page(spec: PageSpec, ordered: Sequence[PagePanel], w: float, h: float) 
     seen = _Measured(w, h)
     placed = hand_placed(spec.scale is not None, ordered)
     try:
-        page = (_placed if placed else _planned)(seen, spec, ordered, w, h)
+        with counted_draws() as spent:
+            page = (_placed if placed else _planned)(seen, spec, ordered, w, h, spent)
     except Exception:  # whatever went wrong: the page without its plan is still a page
         _log.exception("the plan for a crowded page failed; the page is drawn without it")
         return draw_page(spec, ordered, w, h)
@@ -209,7 +212,12 @@ def _or_none(ask: Callable[[], float | None]) -> float | None:
 
 
 def _placed(
-    seen: _Measured, spec: PageSpec, ordered: Sequence[PagePanel], w: float, h: float
+    seen: _Measured,
+    spec: PageSpec,
+    ordered: Sequence[PagePanel],
+    w: float,
+    h: float,
+    spent: DrawCount,
 ) -> DrawnPage:
     """The page of :func:`hand_placed` panels: as it is at full size, or with smaller text in the
     same frames where that shows more, and all that was there before."""
@@ -240,7 +248,7 @@ def _placed(
     frames = [replace(p, rect_auto=False) for p in full.ordered]  # where the app has put them
     for _ in range(_TRIES):
         room = seen.room(start, 0.0)
-        if room.scale >= 1.0 - _NEXT / 2:
+        if room.scale >= 1.0 - _NEXT / 2 or spent.n >= _MOST_DRAWS:
             break
         page = draw_page(spec, frames, w, h, reduce=room.scale, wrap=room.wrap, stop=hopeless)
         if not page.done:
@@ -256,7 +264,12 @@ def _placed(
 
 
 def _planned(
-    seen: _Measured, spec: PageSpec, ordered: Sequence[PagePanel], w: float, h: float
+    seen: _Measured,
+    spec: PageSpec,
+    ordered: Sequence[PagePanel],
+    w: float,
+    h: float,
+    spent: DrawCount,
 ) -> DrawnPage:
     page = draw_page(spec, ordered, w, h, stop=seen.take)
     best: tuple[float, DrawnPage] | None = None
@@ -275,7 +288,7 @@ def _planned(
         if (back := _title_cure(page)) < 1.0:
             start = max(seen.floor, min(start, _AIRY * back))
     tries = _TRIES
-    while tries:
+    while tries and (best is None or spent.n < _MOST_DRAWS):
         tries -= 1
         room = seen.room(start)
         if best is None and room.scale >= 1.0 and not (room.give or room.wrap):

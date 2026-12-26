@@ -91,6 +91,7 @@ from quantized.calc.figure_ring_fit import fit_ring_numbers
 from quantized.calc.figure_script_fonts import add_script_fonts
 from quantized.calc.figure_svg_fonts import add_generic_family
 from quantized.calc.figure_table_beside import fit_legends_around_layers, place_beside_tables
+from quantized.calc.figure_text_memo import memoize_text_layouts
 from quantized.calc.figure_tick_fit import fit_ticks
 from quantized.calc.figure_title_fit import TYPED_SIZE, fit_titles
 from quantized.calc.render_lock import (
@@ -176,7 +177,13 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     # font.<generic> key the styles use -- hence the targeted ignore.)
     # memoize_best_legends: a "best" legend is scored once per layout, not on
     # every placement (5 per export; see calc/figure_legend_memo.py).
-    with acquire_render_lock(), matplotlib.rc_context(merged), memoize_best_legends():  # type: ignore[arg-type]
+    # memoize_text_layouts: a text is laid out once, not at every measurement.
+    with (
+        acquire_render_lock(),
+        matplotlib.rc_context(merged),  # type: ignore[arg-type]
+        memoize_best_legends(),
+        memoize_text_layouts(),
+    ):
         yield
 
 

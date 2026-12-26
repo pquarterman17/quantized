@@ -24,6 +24,7 @@ def titles_on_page(fig: Any) -> None:
         return
     renderer = fig.canvas.get_renderer()
     ink, page, cure = Ink(fig), fig.bbox, 1.0
+    stands: dict[int, list[Any]] = {}  # a panel's frame and numbers: no title moves those
     for ax in fig.axes:
         if not (ax.get_visible() and ax.axison and any(same_frame(ax, own) for own in held[0])):
             continue
@@ -36,7 +37,8 @@ def titles_on_page(fig: Any) -> None:
             b = label.get_window_extent(renderer)
             if not ink.off_page(label, (b.x0, b.y0, b.x1, b.y1)):
                 continue
-            others = [o for a in held[0] if not same_frame(a, ax) for o in obstacles(a, renderer)]
+            stands = stands or {id(a): obstacles(a, renderer) for a in held[0]}
+            others = [o for a in held[0] if not same_frame(a, ax) for o in stands[id(a)]]
             # as far as it is over the edge, and the pixel its soft rim takes
             lo, hi = (b.y0, b.y1) if k else (b.x0, b.x1)
             far = min(0.0, (page.y1 if k else page.x1) - 1.0 - hi) or max(0.0, 1.0 - lo)

@@ -67,8 +67,11 @@ def _hidden_by(ink: Ink, t: PageText, panels: Sequence[Any], frames: Sequence[Bo
     return None
 
 
-def shown_on(fig: Any) -> Shown:
-    fig.canvas.draw()  # as it is written: a legend or a title may still find its place
+def shown_on(fig: Any, drawn: bool = False) -> Shown:
+    """What stands on ``fig``, as it is written: a legend or a title may still find its place as
+    the page is drawn, so it is drawn first, unless it has just been (``drawn``)."""
+    if not drawn:
+        fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     panels, k, ink = fig.qz_page_axes[0], reduction(fig), Ink(fig)
     frames = [_box(ax.get_window_extent(renderer)) for ax in panels]
@@ -91,7 +94,7 @@ def shown_on(fig: Any) -> Shown:
             touching += sum(
                 t.owner == i and t.kind != "legend" and ink.on(t.art, t.box, area) for t in texts
             )
-    return Shown(
+    fig.qz_shown = Shown(
         tuple((x0 * k, y0 * k, x1 * k, y1 * k) for x0, y0, x1, y1 in frames),
         Counter(
             (t.owner, t.axis if t.kind == "title" else "", " ".join(t.text.split()).rstrip("…"))
@@ -108,3 +111,4 @@ def shown_on(fig: Any) -> Shown:
             if over is not None
         ),
     )
+    return fig.qz_shown  # type: ignore[no-any-return]

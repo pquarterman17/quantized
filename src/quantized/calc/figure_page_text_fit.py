@@ -108,8 +108,11 @@ def _hit(a: Any, b: Any) -> tuple[float, float]:
     return (ox, oy) if ox > 0.5 and oy > 0.5 else (0.0, 0.0)
 
 
-def _measure(fig: Any, axes: Sequence[Any], skip: Sequence[bool]) -> dict[str, Any]:
-    fig.canvas.draw()
+def _measure(
+    fig: Any, axes: Sequence[Any], skip: Sequence[bool], drawn: bool = False
+) -> dict[str, Any]:
+    if not drawn:
+        fig.canvas.draw()
     texts = panel_texts(fig, axes)
     frames = [_px_rect(fig, a) for a in axes]
     return {"texts": texts, "frames": frames, "skip": list(skip), "page": fig.bbox}
@@ -298,13 +301,13 @@ def page_text_notes(
         for i, p in enumerate(panels)
     ]
     names = [n if n else str(i + 1) for i, n in enumerate(names)]
-    shown = shown_on(fig) if placed else None
+    shown = (getattr(fig, "qz_shown", None) or shown_on(fig)) if placed else None
     return [
         *smaller_note(fig, shown),
         *left_out_note(fig, held[0], names, width, fits_at, given, placed),
         *(overlap_note(shown, names) if shown else ()),
         *_title_note(fig, names, panels),
-        *text_issues(fig, held[0], names, _skipped(panels)),
+        *text_issues(fig, held[0], names, _skipped(panels), drawn=shown is not None),
     ]
 
 
@@ -355,12 +358,16 @@ def tighten_text(
 
 
 def text_issues(
-    fig: Any, axes: Sequence[Any], names: Sequence[str], skip: Sequence[bool]
+    fig: Any,
+    axes: Sequence[Any],
+    names: Sequence[str],
+    skip: Sequence[bool],
+    drawn: bool = False,
 ) -> list[str]:
     """One sentence per place the drawn page still has text on text, or text past the page's
     edge, each naming the panels; empty when it is clean. Panels the user placed are never moved
-    to cure it, so the sentence says what to change."""
-    m = _measure(fig, axes, skip)
+    to cure it, so the sentence says what to change. ``drawn``: the page has just been drawn."""
+    m = _measure(fig, axes, skip, drawn)
     notes: list[str] = []
     close, past = _collisions(m), [_edge_overshoot(m, i) for i in range(len(axes))]
     # the blank rim of a text's box touches nothing: only what a reader sees is said

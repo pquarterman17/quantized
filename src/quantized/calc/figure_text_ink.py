@@ -50,11 +50,22 @@ class Ink:
         self._w, self._h = float(fig.bbox.width), float(fig.bbox.height)
         self._held: dict[int, tuple[Any, int, int, NDArray[np.bool_]]] = {}
 
+    def _place(self, box: Box) -> tuple[int, int, int, int]:
+        """``(left, top, width, height)`` of the canvas for a text whose box is ``box``."""
+        left, top = int(box[0]) - _AIR, int(self._h - box[3]) - _AIR
+        w, h = int(box[2] - box[0]) + 2 * _AIR + 2, int(box[3] - box[1]) + 2 * _AIR + 2
+        return left, top, w, h
+
+    def _span(self, text: Any, box: Box) -> tuple[int, int, int, int]:
+        """:meth:`_place`, or where ``text`` has been drawn."""
+        if (held := self._held.get(id(text))) is None:
+            return self._place(box)
+        return held[1], held[2], held[3].shape[1], held[3].shape[0]
+
     def of(self, text: Any, box: Box) -> tuple[int, int, NDArray[np.bool_]]:
         """``(left, top, mask)`` of ``text``, whose box is ``box``: in px from the page's top."""
         if id(text) not in self._held:
-            left, top = int(box[0]) - _AIR, int(self._h - box[3]) - _AIR
-            w, h = int(box[2] - box[0]) + 2 * _AIR + 2, int(box[3] - box[1]) + 2 * _AIR + 2
+            left, top, w, h = self._place(box)
             alone = copy.copy(text)
             alone.stale_callback = None
             alone._bbox_patch, alone._path_effects = None, []
@@ -69,13 +80,15 @@ class Ink:
 
     def touch(self, a: Any, box_a: Box, b: Any, box_b: Box) -> bool:
         """Whether letters of ``a`` lie on letters of ``b`` or against them (less than 1 px)."""
+        ax, ay, aw, ah = self._span(a, box_a)
+        bx, by, bw, bh = self._span(b, box_b)
+        if ax + aw <= bx or bx + bw <= ax or ay + ah <= by or by + bh <= ay:
+            return False  # most texts are far apart: neither needs to be drawn
         ax, ay, one = self.of(a, box_a)
         bx, by, two = self.of(b, box_b)
         x0, y0 = max(ax, bx), max(ay, by)
         x1 = min(ax + one.shape[1], bx + two.shape[1])
         y1 = min(ay + one.shape[0], by + two.shape[0])
-        if x1 <= x0 or y1 <= y0:
-            return False
         fat = one.copy()
         fat[1:] |= one[:-1]
         fat[:-1] |= one[1:]
