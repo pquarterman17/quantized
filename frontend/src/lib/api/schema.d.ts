@@ -17504,6 +17504,11 @@ export interface components {
              */
             append?: boolean;
             /**
+             * Data
+             * @default false
+             */
+            data?: boolean;
+            /**
              * Directory
              * @default
              */
@@ -19416,6 +19421,14 @@ export interface components {
              * @default true
              */
             show?: boolean;
+            /**
+             * Size
+             * @description Dragged: the box's width and height, shares of the frame's.
+             */
+            size?: [
+                number,
+                number
+            ] | null;
             /**
              * Title
              * @description A bold heading above the rows.

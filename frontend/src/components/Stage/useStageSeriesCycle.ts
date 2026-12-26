@@ -26,11 +26,9 @@
 
 import { useMemo } from "react";
 
-import type { FigureDocument } from "../../lib/figureDocument";
 import {
   displayPositions,
   windowCyclesSeriesStyles,
-  type CycleView,
   type SeriesCycle,
 } from "../../lib/seriesStyleCycle";
 import { useApp, type AppState } from "../../store/useApp";
@@ -53,35 +51,6 @@ export function selectFocusedWindowCycles(s: AppState, count = 0): boolean | num
   );
 }
 
-/**
- * The cycle positions for one plot window's plain single-panel overlay, or
- * `null` when it must not cycle.
- *
- * `lib/figureSpecStage.buildStageFigureSpec` — the export the FOCUSED window
- * produces (Copy figure, Copy figure (vector), Export figure…), and the one a
- * background window produces the moment it is focused — makes the SAME
- * `windowCyclesSeriesStyles` call, so a grouped, faceted, stacked, polar or stat
- * view, a document that sets `publication.seriesStyles`, or an X channel that is
- * also in `yKeys` all cycle on neither side rather than dashing a curve the PDF
- * renders solid.
- *
- * `count` is `plotted.length`, NOT `payload.series.length`: the fit / baseline /
- * peak / derivative overlays are spliced on past the plotted channels and no
- * export draws them at all, so positions stop short and leave them undashed.
- *
- * Memoised because `PlotViewport` keys its uPlot-rebuild effect on this
- * reference — a fresh array every render would tear the plot down every render.
- */
-export function useWindowSeriesCycle(
-  view: CycleView,
-  doc: FigureDocument | undefined,
-  count: number,
-): SeriesCycle {
-  const autoSeriesStyles = useApp((s) => s.autoSeriesStyles);
-  const on = windowCyclesSeriesStyles(autoSeriesStyles, view, doc, count);
-  return useMemo(() => displayPositions(on, count), [on, count]);
-}
-
 /** The FOCUSED Stage's opt-in: `seriesStyleCycle.windowCyclesSeriesStyles` over
  *  the live view, which is the same call `useWindowSeriesCycle` makes for a
  *  background window, read as ONE boolean subscription rather than seven. */
@@ -89,3 +58,6 @@ export function useStageSeriesCycle(count: number): SeriesCycle {
   const on = useApp((s) => selectFocusedWindowCycles(s, count));
   return useMemo(() => displayPositions(on, count), [on, count]);
 }
+
+// `useWindowSeriesCycle` live in ./useWindowSeriesCycle.ts: no eager module uses them.
+export * from "./useWindowSeriesCycle";

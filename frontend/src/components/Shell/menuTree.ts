@@ -24,13 +24,14 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     {
       flyout: "New",
       items: [
+        { id: "new-project", as: "Project" },
         { id: "new-workbook", as: "Workbook" },
         { id: "window-new", as: "Graph window" },
         { id: "new-note", as: "Note" },
         { id: "new-folder", as: "Folder" },
       ],
     },
-    "open-workspace",
+    { id: "open-workspace", as: "Open…" },
     { rows: "openRecent" },
     "-",
     "save-workspace-quick",
@@ -98,6 +99,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     },
     "preferences",
     "-",
+    "close-project",
     "remove-all",
   ],
   Edit: [
@@ -109,7 +111,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     "edit-copy",
     {
       flyout: "Copy as",
-      items: [{ id: "copy-figure", as: "Figure" }, { id: "copy-format", as: "Format" }],
+      items: [{ id: "copy-as", as: "All formats…" }, { id: "copy-figure", as: "Figure" }, { id: "copy-format", as: "Format" }],
     },
     "paste-data",
     {

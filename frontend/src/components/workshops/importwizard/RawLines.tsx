@@ -61,8 +61,7 @@ export default function RawLines({
       role="group"
       aria-label="Raw lines"
       style={{
-        maxHeight: 130,
-        overflowY: "auto",
+        overflowX: "auto",
         fontFamily: "var(--font-mono)",
         fontSize: "var(--font-size-sm)",
         border: "1px solid var(--border-soft)",

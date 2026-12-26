@@ -12,7 +12,7 @@ drawing it.
 
 | Way | How |
 |---|---|
-| **Import dialog** | **File ▸ Import data…** (Ctrl/Cmd+O), the **Import data…** button on the welcome card, or the Library's import button. All of them are one command. |
+| **Import dialog** | **File ▸ Import data…** (Ctrl/Cmd+I), the **Import data…** button on the welcome card, or the Library's import button. All of them are one command. |
 | **Drag and drop** | Drop one or more files anywhere on the window (not only on the Library). |
 | **Paste** | **Edit ▸ Paste** (Ctrl/Cmd+V), or **Paste from clipboard** on the empty-project card. Copy a block from Excel or a text editor. |
 | **Several sheets of one book** | **File ▸ Import ▸ As sheets of one workbook…** |
@@ -21,7 +21,7 @@ drawing it.
 | **Query a database** | **File ▸ Import ▸ From SQLite database…** |
 | **Recent** | **File ▸ Open recent** reopens a recent file (in a browser, which cannot keep file paths, it reopens the picker instead). |
 
-Projects (`.dwk`) are opened with **File ▸ Open project…**, not
+Projects (`.dwk`) are opened with **File ▸ Open…**, not
 imported; see [[Projects and Reproducibility|Workspaces-and-Reproducibility]].
 
 ## Supported formats

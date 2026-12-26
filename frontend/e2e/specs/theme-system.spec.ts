@@ -32,7 +32,8 @@ test.describe("OS dark", () => {
   test("first run opens dark; the onboarding help wraps in the UI font instead of truncating", async ({ page }) => {
     await gotoApp(page);
     expect(await theme(page)).toBe("dark");
-    const help = page.getByText("Examples are generated locally");
+    // The start page's one line of help (the examples paragraph it used to check moved into Sample data…).
+    const help = page.getByText("Drop a data file anywhere in the window");
     await expect(help).toBeVisible();
     const m = await help.evaluate((el) => {
       const cs = getComputedStyle(el);

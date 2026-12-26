@@ -21,20 +21,22 @@ beforeEach(() => {
   });
 });
 
-function pressHelp(name: string): string[] {
+// The "?" opens a popover on its topic (redesign 6.6); "Full help" carries the same query into Help.
+async function pressHelp(name: string): Promise<string[]> {
   fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(await screen.findByRole("button", { name: "Full help" }));
   expect(useHelp.getState().open).toBe(true);
   return searchHelpItems(WINDOW_HELP_ITEMS, useHelp.getState().query).map((h) => h.key);
 }
 
 describe("help buttons", () => {
-  it("Quick Figure Builder opens its own topics", () => {
+  it("Quick Figure Builder opens its own topics", async () => {
     render(<QuickFigureBuilderWorkspace />);
-    expect(pressHelp("Help for Quick Figure Builder")).toContain("window-note.quick-figure-builder-roles");
+    expect(await pressHelp("Help for Quick Figure Builder")).toContain("window-note.quick-figure-builder-roles");
   });
 
-  it("Technique workspace opens its own topic", () => {
+  it("Technique workspace opens its own topic", async () => {
     render(<TechniqueWorkspace onClose={() => {}} />);
-    expect(pressHelp("Help for Technique workspace")).toContain("window-note.technique-workspace-workflow");
+    expect(await pressHelp("Help for Technique workspace")).toContain("window-note.technique-workspace-workflow");
   });
 });

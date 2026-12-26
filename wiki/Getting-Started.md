@@ -17,7 +17,7 @@ float. Prefer the older single-stage view? Toolbar **Classic layout**, or
 
 ## 1. Get data in
 
-- **Drag files** onto the Library, or **Ctrl/⌘+O** to browse.
+- **Drag files** onto the Library, or **Ctrl/⌘+I** to browse (Ctrl/⌘+O is Open…, which takes data files too).
 - **Add demo dataset** on the welcome screen for an instant synthetic dataset.
 - **Import wizard** for a guided preview with column roles and saved filters.
 - **Paste data** to ingest a clipboard table (from Excel, a paper, …).

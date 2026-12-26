@@ -1,9 +1,10 @@
 // The Action bar's buttons, menu buttons and split buttons. A control that does not apply stays in place and stays
 // focusable (`aria-disabled`): its reason is its tooltip and description, and pressing it says the reason in the
-// status line instead of doing nothing.
+// status line instead of doing nothing, with a link where one step fixes it (store/disabledFix).
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { offerFix } from "../../store/disabledFix";
 import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import type { ContextMenuItem } from "../overlays/contextMenuTypes";
@@ -27,10 +28,13 @@ function Reason({ id, off }: { id: string; off?: string | null }) {
   return off ? <span id={id} hidden>{off}</span> : null;
 }
 
-/** Pressing a control that does not apply says why in the status line (a live region). */
+/** Pressing a control that does not apply says why in the status line (a live region), and offers the fix. */
 function useSayWhy() {
   const setStatus = useApp((s) => s.setStatus);
-  return (name: string, off: string) => setStatus(`${name.replace(/…$/, "")}: ${off}`, "warn");
+  return (name: string, off: string) => {
+    setStatus(`${name.replace(/…$/, "")}: ${off}`, "warn");
+    offerFix(off);
+  };
 }
 
 export function BarButton({ spec }: { spec: BarButtonSpec }) {

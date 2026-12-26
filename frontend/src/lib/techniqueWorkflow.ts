@@ -28,6 +28,25 @@ export type TechniqueActionId =
   | "peak-wizard"
   | "signal-processing";
 
+/** The status-bar chip's short names. */
+export const SHORT_LABEL: Readonly<Record<Technique, string>> = {
+  "xrd.powder": "XRD",
+  "xrd.rsm": "XRD map",
+  reflectometry: "Reflectivity",
+  sans: "SANS",
+  sims: "SIMS",
+  "magnetometry.mvsh": "Magnetometry",
+  "magnetometry.mvst": "Magnetometry",
+  transport: "Transport",
+  spectroscopy: "Spectroscopy",
+  generic: "General",
+};
+
+/** Tools that work on any data: listed whatever the technique. */
+export const GENERAL_TOOLS: readonly TechniqueActionId[] = [
+  "configure-figure", "graph-builder", "signal-processing", "data-filter", "curvefit", "stats-chooser",
+];
+
 export interface TechniqueWorkflowStage {
   title: string;
   description: string;

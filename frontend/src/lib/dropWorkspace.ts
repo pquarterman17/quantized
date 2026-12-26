@@ -8,6 +8,7 @@ import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { openWorkspaceFile } from "./openWorkspaceCommand";
 import { rejectIfImportRunning } from "./importRunningGuard";
+import { askToLoseWork } from "./saveGuard";
 
 /** Is this dropped file a saved Quantized workspace? */
 export const isWorkspaceFile = (f: File): boolean => /\.dwk$/i.test(f.name);
@@ -21,5 +22,8 @@ export function openDroppedWorkspace(files: File[]): void {
   if (files.length > 1) {
     toast(`Opened ${dwk[0]!.name} only — a project drop does not import the other ${files.length - 1} file(s). Drop them again afterwards.`, "info");
   }
-  openWorkspaceFile(s, "open", (ws, native) => confirmReplaceWorkspace(s, ws, native), dwk[0]!);
+  // The question comes first, as for File > Open.
+  void askToLoseWork({ opening: true }).then((accepted) => {
+    if (accepted) openWorkspaceFile(s, "open", (ws, native) => confirmReplaceWorkspace(s, ws, native, accepted), dwk[0]!);
+  });
 }

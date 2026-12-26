@@ -24,7 +24,7 @@ vi.mock("./components/Library/Library", () => ({
 }));
 vi.mock("./components/Shell/MenuBar", () => ({ default: () => null }));
 vi.mock("./components/Shell/TitleBar", () => ({ default: () => null }));
-vi.mock("./components/Shell/StatusBar", () => ({ default: () => null }));
+vi.mock("./components/Shell/StatusBar", () => ({ default: () => null, StatusPart: () => null }));
 vi.mock("./components/overlays/CommandPaletteGate", () => ({ default: () => null }));
 vi.mock("./AppOverlays", () => ({ default: () => null }));
 vi.mock("./components/Shell/WindowFileDrop", () => ({ default: () => null }));

@@ -25,7 +25,7 @@ export interface FigureOverrides {
   label_size?: number;
   tick_size?: number;
   legend_size?: number;
-  legend?: { show?: boolean; loc?: string; frame?: boolean; anchor?: [number, number]; point?: [number, number]; pin?: [number, number]; columns?: number; width?: number; title?: string };
+  legend?: { show?: boolean; loc?: string; frame?: boolean; anchor?: [number, number]; point?: [number, number]; pin?: [number, number]; columns?: number; width?: number; size?: [number, number]; title?: string };
   ticks?: { dir?: "in" | "out"; len?: number; minor?: boolean | "log" }; // "log" = log axes only (the app's own, not the checkbox)
   spines?: { top?: boolean; right?: boolean };
   x_lim?: [number | null, number | null];

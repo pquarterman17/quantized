@@ -25,6 +25,7 @@ describe("menu trees", () => {
       Cut
       Copy
       Copy as >
+        All formats…
         Figure
         Format
       Paste
@@ -437,11 +438,12 @@ describe("menu trees", () => {
   it("File", () => {
     expect(tree("File")).toMatchInlineSnapshot(`
       "New >
+        Project
         Workbook
         Graph window
         Note
         Folder
-      Open project…
+      Open…
       ---
       Save
       Save as…
@@ -488,6 +490,7 @@ describe("menu trees", () => {
         Trash…
       Preferences…
       ---
+      Close project
       Delete all…"
     `);
   });

@@ -6,7 +6,7 @@
 import type { PointerEvent } from "react";
 
 import PopOutIcon from "./PopOutIcon";
-import { openHelpTopic } from "../../store/help";
+import { helpBeside } from "../../lib/helpBeside";
 import { useCanPopOut } from "../../store/popouts";
 
 const stop = (e: PointerEvent) => e.stopPropagation();
@@ -20,11 +20,11 @@ export function ToolWindowHelpButton({ panelName, topic }: { panelName: string; 
       className="qz-card-help"
       aria-label={`Help for ${panelName}`}
       data-tip="Open related help"
-      data-tip-desc="Show Help already filtered to this panel's related tools."
+      data-tip-desc="What this panel does, beside it."
       onPointerDown={stop}
       onClick={(e) => {
         e.stopPropagation();
-        openHelpTopic(topic);
+        helpBeside(e.currentTarget, topic);
       }}
     >
       {/* Decorative: the accessible name comes from aria-label above. */}

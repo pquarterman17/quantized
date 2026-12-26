@@ -88,6 +88,18 @@ PROJECT_FILE_TYPES: tuple[str, ...] = (
     "Quantized projects (*.dwk;*.json)",
     "All files (*.*)",
 )
+# Open…: the same data list with project files added, so one dialog takes both.
+OPEN_FILE_TYPES: tuple[str, ...] = (
+    IMPORT_FILE_TYPES[0].replace("Data files (", "Projects and data files (*.dwk;*.json;"),
+    PROJECT_FILE_TYPES[0],
+    "All files (*.*)",
+)
+
+
+def _is_data_file(path: str) -> bool:
+    """A known data extension. Anything else is read as a project, as before."""
+    patterns = IMPORT_FILE_TYPES[0].split("(")[1].rstrip(")").lower().split(";")
+    return os.path.splitext(path)[1].lower() in {p.lstrip("*") for p in patterns}
 
 
 class DesktopDialogBridge:
@@ -394,7 +406,9 @@ class DesktopDialogBridge:
         clear_dir_grants()
         return {"path": granted, "content": content}
 
-    def open_project_file(self, directory: str = "", append: bool = False) -> dict[str, Any]:
+    def open_project_file(
+        self, directory: str = "", append: bool = False, data: bool = False
+    ) -> dict[str, Any]:
         """Native OPEN dialog filtered to project files, then an in-process
         read of the chosen file. The read stays off HTTP entirely (no new
         route needed to serve project bytes) — this IS "the bridge's open
@@ -402,7 +416,11 @@ class DesktopDialogBridge:
 
         An opened project can be saved again without a dialog
         (``desktop_project_open``). ``append`` reads it as data instead: it is
-        imported from, so it is never written."""
+        imported from, so it is never written.
+
+        With ``data`` (Open…) the dialog also offers data files; picking one
+        returns ``data_path`` (consented, unread) for the ordinary import, and
+        like any imported file it is never saved over."""
         if self._window is None:
             return {"path": None, "error": "no window attached"}
         try:
@@ -410,7 +428,7 @@ class DesktopDialogBridge:
                 dialog_kind("OPEN_DIALOG", OPEN_DIALOG_DEFAULT),
                 directory=start_directory(directory),
                 allow_multiple=False,
-                file_types=PROJECT_FILE_TYPES,
+                file_types=OPEN_FILE_TYPES if data else PROJECT_FILE_TYPES,
             )
         except Exception as exc:  # noqa: BLE001
             return {"path": None, "error": str(exc)}
@@ -420,6 +438,9 @@ class DesktopDialogBridge:
         granted = grant_paths([str(first)])
         if not granted:
             return {"path": None, "error": "selected path is not a readable file"}
+        if data and _is_data_file(granted[0]):
+            project_open.note_imported(granted)
+            return {"path": None, "data_path": granted[0]}
         out = self._read_granted(granted[0])
         content = out.get("content")
         if append:

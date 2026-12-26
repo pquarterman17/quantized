@@ -21,6 +21,11 @@ body {
 .qzk-app > .qzk-menubar { grid-row: 2; }
 /* The window layout's Action bar: a fixed 36 px row, there before its chunk is (components/ActionBar). */
 .qzk-app:has(> .qzk-actionbar) { grid-template-rows: 38px 30px 36px 1fr 24px; }
+/* "What is this?" (components/Shell/TechniqueBanner): one more row, only while it asks. */
+.qzk-app:has(> .qzk-techask) { grid-template-rows: 38px 30px auto 1fr 24px; }
+.qzk-app:has(> .qzk-actionbar):has(> .qzk-techask) { grid-template-rows: 38px 30px 36px auto 1fr 24px; }
+.qzk-techask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: 4px 10px; background: var(--accent-soft); border-bottom: 1px solid var(--border-soft); }
+.qzk-techask-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
 .qzk-actionbar { display: flex; min-width: 0; background: var(--surface-1); border-bottom: 1px solid var(--border-soft); }
 .qzk-main { --strip-w: 36px; position: relative; display: grid; grid-template-columns: var(--lw, 210px) 1fr var(--rw, 296px); min-height: 0; }
 /* A collapsed panel leaves a 36px icon strip (components/Shell/PanelStrips.tsx).
@@ -320,6 +325,8 @@ body {
 .qzk-empty-actions .qz-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .qzk-empty-project kbd { padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-faint); font: var(--type-nano) var(--font-mono); }
 .qzk-empty-project .qz-primary kbd { color: inherit; border-color: currentColor; }
+.qzk-empty-recent h3 { margin: 0 0 4px; color: var(--text); font-size: var(--font-size); }
+.qzk-empty-recent .qzk-menu-item { width: 100%; text-align: left; }
 .qzk-empty-hint { display: flex; align-items: center; justify-content: space-between; margin: 0 !important; color: var(--text-faint); font-size: var(--type-nano); }
 .qzk-restore-card { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border-soft); }
 .qzk-restore-card h3 { margin: 0 0 6px; color: var(--text); font-size: var(--font-size-help); }
@@ -1276,7 +1283,20 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
    that holds it and never saved. A plot's further legends keep their own. */
 .qzk-more-legend { --qz-lg-fit: 1; --qz-lg-n: initial; }
 [data-lg-fit] > .qzk-legend:not(.qzk-more-legend) { translate: var(--qz-lg-dx, 0px) var(--qz-lg-dy, 0px); }
-.qzk-legend[style*="--lg-k"][style*=" height:"] { max-height: 100%; } /* a size the user set, on a stage that got smaller: its rows scroll */
+/* A size the user set: every name whole, on as many lines as it needs, and the box never smaller than its rows (a rename or an older save
+   makes it larger). Its reorder buttons show over the end of the row: beside it they would make the box scroll. On a stage too small for
+   the box (`data-lg-over`, lib/legendSettle) its rows scroll, up and down only; so do those of an automatic legend and of the one beside
+   the plot, which keep their own largest height. */
+.qzk-legend[style*=" height:"] { min-width: min-content; min-height: min-content; }
+.qzk-legend[style*=" height:"] .qzk-legend-content { flex: 1 0 auto; overflow: visible; }
+.qzk-legend[style*=" height:"] .it.it .qzk-legend-label { display: inline-block; max-width: none; min-width: min-content; overflow: visible; overflow-wrap: break-word; }
+.qzk-legend[style*=" height:"] .it { position: relative; }
+.qzk-legend.qzk-legend[style*=" height:"] .it.it .qzk-legend-reorder { position: absolute; left: auto; right: 0; top: 50%; z-index: 3; margin: 0; padding: 0; translate: 0 -50%; pointer-events: none; border-radius: var(--radius-sm); background: var(--surface-1); }
+.qzk-legend.qzk-legend[style*=" height:"] .it.it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+[data-lg-over] > .qzk-legend[style*=" height:"] { max-width: 100%; max-height: 100%; }
+:is([data-lg-over] > .qzk-legend, .qzk-legend.auto, .qzk-legend.out)[style*=" height:"] { min-width: 0; min-height: 0; }
+:is([data-lg-over] > .qzk-legend, .qzk-legend.auto, .qzk-legend.out)[style*=" height:"] .qzk-legend-content { flex: 1 1 0; overflow: hidden auto; }
+:is([data-lg-over] > .qzk-legend, .qzk-legend.auto, .qzk-legend.out)[style*=" height:"] .it.it .qzk-legend-label { min-width: 0; }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)), [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-cols { display: block; column-count: var(--qz-lg-n); column-gap: 1.2em; }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-col { display: contents; }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content .it { break-inside: avoid; margin-block: calc(var(--lg-gap, 4px) / 2); }

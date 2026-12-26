@@ -177,6 +177,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       id: "help",
       group: "Help",
       label: "Help",
+      shortcut: "F1",
       // Standalone store (store/help) — imported directly like toasts, not a
       // useApp flag (see store/help for why).
       run: () => openHelp("search"),

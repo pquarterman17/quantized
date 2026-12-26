@@ -45,6 +45,8 @@ export function sanitizeFigureOverrides(value: unknown): FigureOverrides | null 
     if (next.pin && point) next.point = point as [number, number];
     if (next.pin && Number.isInteger(legend.columns) && (legend.columns as number) > 0) next.columns = legend.columns as number;
     if (next.pin && typeof legend.width === "number" && legend.width > 0 && Number.isFinite(legend.width)) next.width = legend.width;
+    const size = pair(legend.size);
+    if (next.pin && size?.every((v) => (v ?? 0) > 0)) next.size = size as [number, number];
     if (typeof legend.title === "string") next.title = legend.title;
     if (Object.keys(next).length) out.legend = next;
   }

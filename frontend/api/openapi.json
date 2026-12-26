@@ -22119,6 +22119,11 @@
             "title": "Append",
             "type": "boolean"
           },
+          "data": {
+            "default": false,
+            "title": "Data",
+            "type": "boolean"
+          },
           "directory": {
             "default": "",
             "title": "Directory",
@@ -26938,6 +26943,28 @@
             "description": "The plot's legend switch.",
             "title": "Show",
             "type": "boolean"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dragged: the box's width and height, shares of the frame's.",
+            "title": "Size"
           },
           "title": {
             "anyOf": [

@@ -88,11 +88,13 @@ describe("Ctrl+R — rescale, and never a reload", () => {
   });
 });
 
-describe("Ctrl+N — new workbook", () => {
-  it("adds a workbook through the palette command", async () => {
+// Ctrl+N became "New project" in the installed app (redesign 6.6); it no longer adds a workbook.
+describe("Ctrl+N — new project, installed app only", () => {
+  it("is left to the browser in a tab", async () => {
     renderHook(() => useGlobalShortcuts());
-    expect(fireEvent.keyDown(window, { key: "n", ctrlKey: true, cancelable: true })).toBe(false);
-    await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(1));
+    expect(fireEvent.keyDown(window, { key: "n", ctrlKey: true, cancelable: true })).toBe(true);
+    await vi.dynamicImportSettled();
+    expect(useApp.getState().datasets).toHaveLength(0);
   });
 
   it("is inert while typing", async () => {

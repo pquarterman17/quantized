@@ -30,6 +30,8 @@ import { ownerDoc } from "../../lib/ownDocument";
 import { mergeSearchable } from "../../commands/hookCommandDocs";
 import { PALETTE_LABEL, runAction, useCommands, type Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
+import { fixFor } from "../../store/disabledFix";
+import { FIX_ID, fixId, paletteFixRows } from "./paletteFixRows";
 import { useOpenerCapture } from "./openerCapture";
 import { DialogSurface } from "./DialogSurface";
 import PaletteOption from "./PaletteOption";
@@ -187,7 +189,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
         showUnavailable,
         showAll,
       });
-      const list: PaletteRow[] = [...found.rows];
+      const list: PaletteRow[] = [...found.rows, ...paletteFixRows(found.rows, unavailable)];
       if (found.more) list.push({ a: { id: ALL_ID, group: "More", label: "All commands — show", run: () => setShowAll(true) }, hits: [], group: "More" });
       if (found.unavailable > 0) {
         const label = `${found.unavailable} unavailable — ${showUnavailable ? "hide" : "show"}`;
@@ -217,7 +219,12 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
 
   const run = (a: Action, keepOpen: boolean) => {
     if (isFooter(a.id)) return a.run();
-    if (unavailable.has(a.id)) return;
+    if (unavailable.has(a.id)) {
+      // Nothing runs: the selection moves to the row that fixes it, if one does.
+      const fix = fixFor(unavailable.get(a.id));
+      const to = fix ? rows.findIndex((r) => r.a.id === fixId(fix)) : -1;
+      return to < 0 ? undefined : setCursor(to);
+    }
     if (!keepOpen) close();
     else {
       // The command must see the opener focused, as after a normal run.
@@ -279,7 +286,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     if (x.group !== rows[i - 1]?.group) runs.push([]);
     runs[runs.length - 1].push({ ...x, i });
   });
-  const count = rows.filter((r) => !isFooter(r.a.id)).length;
+  const count = rows.filter((r) => !isFooter(r.a.id) && !r.a.id.startsWith(FIX_ID)).length;
 
   return (
     <DialogSurface>
