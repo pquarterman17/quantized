@@ -5,6 +5,7 @@
 
 import { EXPORT_FORMATS, exportPrefsSlot, type ExportFormat } from "../../lib/exportPrefs";
 import { PRESET_ORDER, presetLabel } from "../../lib/figurePresets";
+import { quickExportSlot, type QuickExportPrefs } from "../../lib/quickExportPrefs";
 import { Select } from "../primitives";
 import { Switch } from "../primitives/Switch";
 import PrefRow from "./PrefRow";
@@ -16,12 +17,17 @@ const DPI_CHOICES = [150, 200, 300, 600, 1200];
 export default function PrefsExportPane() {
   const p = exportPrefsSlot.use();
   const save = (patch: Partial<typeof p>) => exportPrefsSlot.save({ ...p, ...patch });
+  const quick = quickExportSlot.use();
+  const quickOpts = [...(quick.format ? [] : [{ value: "", label: "Ask the first time" }]), { value: "last", label: "Last used" }, ...FORMAT_OPTS];
   const dpiOpts = [
     { value: "0", label: "Preset / dialog default" },
     ...[...new Set([...DPI_CHOICES, ...(p.dpi > 0 ? [p.dpi] : [])])].sort((a, b) => a - b).map((d) => ({ value: String(d), label: `${d} dpi` })),
   ];
   return (
     <>
+      <PrefRow label="Quick export format" hint="what one-click Quick export writes; Last used follows your last figure export">
+        <Select aria-label="Quick export format" options={quickOpts} value={quick.format} onChange={(e) => quickExportSlot.save({ ...quick, format: e.target.value as QuickExportPrefs["format"] })} />
+      </PrefRow>
       <PrefRow label="Default format" hint="PDF / SVG / EPS are vector (the default is PDF); PNG / TIFF are raster">
         <Select aria-label="Default export format" options={FORMAT_OPTS} value={p.format} onChange={(e) => save({ format: e.target.value as ExportFormat })} />
       </PrefRow>

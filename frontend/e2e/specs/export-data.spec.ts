@@ -1,4 +1,4 @@
-// Redesign step 3.6: one "Export data…" dialog and "Export figure again".
+// Redesign step 3.6: one "Export data…" dialog. (Figure export: quick-export.spec.ts.)
 // Real backend, real downloads.
 
 import { readFile } from "node:fs/promises";
@@ -10,7 +10,6 @@ import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { clickMenuPath } from "../utils/menu";
 import { runPaletteCommand } from "../utils/palette";
-import { openFormatDialog } from "../utils/exportView";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Export data" });
 
@@ -55,20 +54,4 @@ test("Export data writes the chosen thing and says so first @core", async ({ pag
   const h5 = await exportFromDialog(page);
   expect(h5.name).toBe("two-channel.h5");
   expect(h5.bytes.subarray(1, 4).toString("ascii")).toBe("HDF");
-});
-
-test("Export figure again repeats the last export without a dialog @core", async ({ page }) => {
-  await load(page);
-  await openFormatDialog(page, "SVG");
-  const settings = page.getByRole("dialog", { name: "Export figure" });
-  let download = page.waitForEvent("download");
-  await settings.getByRole("button", { name: "Export", exact: true }).click();
-  expect((await download).suggestedFilename()).toBe("two-channel.svg");
-
-  download = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "File", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Export figure again as SVG" }).click();
-  expect((await download).suggestedFilename()).toBe("two-channel.svg");
-  await expect(settings).toHaveCount(0);
-  await expect(page.getByText("Downloaded two-channel.svg").first()).toBeVisible();
 });

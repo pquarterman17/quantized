@@ -90,7 +90,7 @@ const NEEDS_ACTIVE: readonly string[] = [
   "plot-in-new-window", "plot-setup", "layer-contents", "add-curve-from", "color-gradient", "stack-curves", "legend-format", "link-x-axis",
   "link-y-axis", "plot-type", "graph-template-save", "graph-template-apply", "graph-template-default",
   "graph-template-apply-many", "copy-format", "paste-format", "paste-format-parts", "paste-format-many", "send-figure-to-report",
-  "waterfall", "waterfall-export", "export-figure", "export-figure-quick", "figure-builder", "figure-page",
+  "waterfall", "waterfall-export", "quick-export", "export-figure-again", "export-figure", "export-figure-quick", "figure-builder", "figure-page",
   "graph-builder", "ternary-figure", "field-figure", "contour-scattered",
   "plot-parallel", "plot-hexbin", "plot-kde2d", "plot-pareto", "plot-blandAltman",
   // Insert: a drawing tool or layer needs a plot to draw on
@@ -167,7 +167,7 @@ const RULES: Record<string, Rule> = {
  *  Export (the button above its preview), and the File > Export figure entries would export the
  *  wrong figure. Plot type… stays enabled: it is the way back. */
 const AUX_OWN_EXPORT: readonly string[] = [
-  "export-figure", "export-figure-quick", "export-pdf", "export-svg", "export-png", "copy-figure", "figure-page",
+  "quick-export", "export-figure-again", "export-figure", "export-figure-quick", "export-pdf", "export-svg", "export-png", "copy-figure", "figure-page",
   "figure-builder", "export-page", "page-setup", "send-figure-to-report",
 ];
 /** Second, everything that draws on or restyles the XY canvas: axes, legend, curves, layout, Insert tools. */

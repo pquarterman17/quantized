@@ -2,8 +2,8 @@
 // export view (the Publication preview); pick a format, press its one primary
 // Export button, read back the request and the downloaded file, close.
 // Specs that verify "what the export carries" go through here so they cover
-// the path users actually take; `"Quick export figure…"` is the
-// power-user dialog and keeps its own coverage.
+// the path users actually take. Quick export (the graph's own request, no
+// dialog) is `quickExportAs`.
 
 import { readFile } from "node:fs/promises";
 
@@ -36,9 +36,8 @@ export async function exportFromView<B = Record<string, unknown>>(
   return { body, bytes, text: bytes.toString("utf8") };
 }
 
-/** The settings-only export dialog (no preview), from the Export button's menu: what "Quick export figure…" used to run. */
-export async function openFormatDialog(page: Page, format: "PDF" | "SVG" | "PNG" = "PDF"): Promise<void> {
-  // The Action bar (window layout) or the plot toolbar (classic): both name the arrow "Export as".
-  await page.getByRole("button", { name: "Export as", exact: true }).filter({ visible: true }).first().click();
-  await page.getByRole("menuitem", { name: `As ${format}…` }).click();
+/** Quick export in `format`: the preference is set first, so no question is asked. */
+export async function quickExportAs(page: Page, format: "pdf" | "svg" | "png" = "pdf"): Promise<void> {
+  await page.evaluate((f) => localStorage.setItem("qz.quickExport", JSON.stringify({ format: f, last: "" })), format);
+  await runPaletteCommand(page, "Quick export");
 }

@@ -13,8 +13,7 @@ export function exportAsItems(): ContextMenuItem[] {
     return a ? [commandItem(a, label ?? a.labelFn?.() ?? a.label)] : [];
   };
   return [
-    ...row("export-figure"), ...row("export-figure-again"), { separator: true },
-    ...["pdf", "svg", "png"].flatMap((f) => row(`export-${f}`, `As ${f.toUpperCase()}…`)), { separator: true },
+    ...row("quick-export"), ...row("export-figure"), { separator: true },
     ...row("export-data"), ...row("figure-page"), ...row("send-figure-to-report"),
   ];
 }

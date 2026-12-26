@@ -15,7 +15,7 @@
 import type { ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
 
-import { runQuickExport } from "../../lib/exportFigureView";
+import { runExportDialog } from "../../lib/exportFigureView";
 import { withTextGroupChannels } from "../../lib/groupableColumns";
 import type { StatMode } from "../../lib/statstage";
 import { setStatHideEmptyLevels, setStatMarks, setStatPicks, setStatShowGroupN, setStatShowSummary } from "../../store/statLevelOptions";
@@ -157,7 +157,7 @@ export default function StatStage() {
   async function onExport() {
     setExporting(true);
     try {
-      await runQuickExport(useApp.getState);
+      await runExportDialog(useApp.getState);
     } finally {
       setExporting(false);
     }

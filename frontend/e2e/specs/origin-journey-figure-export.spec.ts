@@ -18,7 +18,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { applyPopup, openAxisPopup, openCurvePopup } from "../utils/objectPopup";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
-import { openFormatDialog } from "../utils/exportView";
+import { quickExportAs } from "../utils/exportView";
 
 interface FigureBody {
   title?: string;
@@ -43,24 +43,20 @@ const TITLE = "Decay of signal";
 const X_LABEL = "t\\-(w) (s)"; // Origin: subscript w
 const Y_LABEL = "\\g(m)\\-(0)M\\+(2) (mV)"; // Origin: Greek mu, subscript 0, superscript 2
 
+/** The graph's page at 3.4 x 2.6 in (what Page setup writes), then one Quick export. */
 async function exportAs(page: Page, fmt: "pdf" | "svg"): Promise<{ body: FigureBody; bytes: Buffer }> {
-  await openFormatDialog(page);
-  const dialog = page.getByRole("dialog", { name: "Export figure" });
-  await expect(dialog).toBeVisible();
-  // The dialog starts from the screen's own titles.
-  await expect(dialog.getByLabel("Title")).toHaveValue(TITLE);
-  await expect(dialog.getByLabel("X label")).toHaveValue(X_LABEL);
-  await expect(dialog.getByLabel("Y label")).toHaveValue(Y_LABEL);
-  await dialog.getByLabel("Format").selectOption(fmt);
-  await dialog.getByLabel("Unit").selectOption("in");
-  await dialog.getByLabel("Width").fill("3.4");
-  await dialog.getByLabel("Height").fill("2.6");
+  await page.evaluate(() => {
+    const margins = { left: 0.1, right: 0.1, top: 0.1, bottom: 0.1 };
+    (window as unknown as { __qz: { useApp: { getState: () => { setPageSetup: (p: object) => void } } } }).__qz.useApp
+      .getState()
+      .setPageSetup({ width: 3.4, height: 2.6, unit: "in", margins, aspectDerived: false });
+  });
   const request = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/export/figure");
   const download = page.waitForEvent("download");
-  await dialog.getByRole("button", { name: "Export", exact: true }).click();
+  await quickExportAs(page, fmt);
   const body = (await request).postDataJSON() as FigureBody;
   const file = await download;
-  expect(file.suggestedFilename()).toBe(`decay-err.${fmt}`);
+  expect(file.suggestedFilename()).toBe(`${TITLE}.${fmt}`); // named after the graph title
   return { body, bytes: await readFile(await file.path()) };
 }
 

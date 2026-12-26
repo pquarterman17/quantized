@@ -14,6 +14,8 @@
 
 import { askParams, type ParamField, type ParamValues } from "../components/overlays/ParamDialog";
 import { rememberFigureExport } from "./exportAgain";
+import { figureSaver } from "./figureDelivery";
+import { noteFigureFormat } from "./quickExportPrefs";
 import { coerceParams } from "./params";
 import { exportFigure } from "./api/figures";
 import { BLANK_TITLE } from "./sharedAxisTitle";
@@ -115,8 +117,10 @@ export async function runExportFigureCommand(
   s: StoreGet,
   buildSpec?: (stem: string, ds: Dataset, o: FigureRenderOpts) => FigureSpec,
   fmt?: string,
-  /** "Export figure again": the last export's answers, so nothing is asked. */
+  /** Quick export: the settings to use, so nothing is asked. */
   again?: ParamValues,
+  /** Quick export: no dialog, the file goes by lib/figureDelivery's rule, and the graph's record is left as it is. */
+  quick = false,
 ): Promise<void> {
   // A map (or a non-figure window) in front: its own export, or a reason (lib/figureTarget). A caller
   // that brings its own spec builder (Graph Builder) exports its own plot.
@@ -141,22 +145,22 @@ export async function runExportFigureCommand(
   const target = exportTarget(s);
   if (!target) return;
   const dialogTitle = target.title;
-  const reopen = () => runExportFigureCommand(s, buildSpec, fmt, again);
+  const reopen = () => runExportFigureCommand(s, buildSpec, fmt, again, quick);
   const ask = (fields: ParamField[]): Promise<ParamValues | null> =>
     again ? Promise.resolve(coerceParams({ ...Object.fromEntries(fields.map((f) => [f.key, f.default])), ...again }, fields)) : askParams(dialogTitle, fields, { confirmLabel: "Export" }); // live check: the button read "Run"
   /** Remember these answers for this graph; a title or label typed as the graph already has it follows the graph. */
   const remember = (answers: ParamValues, fields: ParamField[]): void => {
+    if (quick || buildSpec) return noteFigureFormat(String(answers.fmt));
     const kept = Object.fromEntries(Object.entries(answers).filter(([key, value]) => {
       if (["fmt", "style", "dpi", "greyscale"].includes(key)) return true;
       return ["title", "x_label", "y_label", "y2_label"].includes(key) && value !== fields.find((f) => f.key === key)?.default;
     }));
-    rememberFigureExport(s(), { fmt: String(answers.fmt), run: () => runExportFigureCommand(s, undefined, undefined, kept) });
+    rememberFigureExport(s(), { fmt: String(answers.fmt), run: (f) => runExportFigureCommand(s, undefined, undefined, { ...kept, fmt: f }, true) });
   };
   if (stat) {
     const p = await ask(outputFields(fmt));
     if (p && await targetStillActive(s, target, reopen)) {
-      await exportStatFigure(s, stat, String(p.fmt), { style: String(p.style), dpi: Number(p.dpi) });
-      remember(p, outputFields(fmt));
+      if (await exportStatFigure(s, stat, String(p.fmt), { style: String(p.style), dpi: Number(p.dpi), save: figureSaver(s, quick) })) remember(p, outputFields(fmt));
     }
     return;
   }
@@ -164,7 +168,7 @@ export async function runExportFigureCommand(
   // one request is a single overlaid plot of the dataset's columns, which is not what the screen shows (lib/exportPageCommand).
   if (!buildSpec && !s().statMode && !s().polarMode && spatialPanelsOf(s().composition)) {
     const m = await import("./exportPageCommand");
-    return m.runSpatialFigureExport(s, fmt, again);
+    return m.runSpatialFigureExport(s, fmt, again, quick);
   }
   // Audit #5: the figure size (the window's page — the SAME `pageSetup` Page
   // setup edits, lib/pageSizeFields.ts) and the secondary axis' label are
@@ -251,11 +255,11 @@ export async function runExportFigureCommand(
     const note = [drops.note(picked.value), stackNote && `— ${stackNote}`].filter(Boolean).join(" ");
     const said = stackNote ?? drops.leftOut(picked.value);
     if (said) toast(said, "info"); // as every render warning is: nothing a view leaves out goes unsaid
-    if (stacked) { await exportFigurePage(stacked, signal); if (!buildSpec) remember(params, fields); return note; }
+    if (stacked) { await exportFigurePage(stacked, signal, figureSaver(s, quick)); remember(params, fields); return note; }
     // A view the request still cannot carry (an inset) says so first (lib/screenOnlyExport.ts).
     if (!buildSpec && !(await confirmScreenOnlyExport(s(), picked.value, "Export"))) return false;
-    await exportFigure(withExportPrefs(picked.value), signal); // Preferences ▸ Export: transparent / text as paths where unset
-    if (!buildSpec) remember(params, fields);
+    await exportFigure(withExportPrefs(picked.value), signal, figureSaver(s, quick)); // Preferences ▸ Export: transparent / text as paths where unset
+    remember(params, fields);
     return note;
   });
 }

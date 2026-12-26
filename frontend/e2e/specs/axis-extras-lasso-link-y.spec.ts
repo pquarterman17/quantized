@@ -13,7 +13,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
-import { openFormatDialog } from "../utils/exportView";
+import { quickExportAs } from "../utils/exportView";
 
 type QzState = {
   yScale: string;
@@ -62,13 +62,9 @@ test("probability Y with custom ticks crossing X = 0, a lasso mask, and linked Y
   await page.screenshot({ path: test.info().outputPath("axis-extras.png") });
 
   // ── The SVG export carries the same format and draws the labels ──
-  await openFormatDialog(page);
-  const exportDialog = page.getByRole("dialog", { name: "Export figure" });
-  await expect(exportDialog).toBeVisible();
-  await exportDialog.getByLabel("Format").selectOption("svg");
   const request = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/export/figure");
   const download = page.waitForEvent("download");
-  await exportDialog.getByRole("button", { name: "Export", exact: true }).click();
+  await quickExportAs(page, "svg");
   const body = (await request).postDataJSON() as { y_fmt?: QzState["yFmt"] };
   expect(body.y_fmt).toMatchObject({ prob: "fraction", custom: { at: [0.05, 0.5, 0.95] }, cross: 0 });
   const svg = (await readFile(await (await download).path())).toString("utf8");

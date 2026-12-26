@@ -101,6 +101,17 @@ export interface DesktopBridgeApi {
   pack_status?: () => Promise<Record<string, unknown>>;
   pack_cancel?: () => Promise<Record<string, unknown>>;
   pack_reset?: () => Promise<Record<string, unknown>>;
+  pick_figure_file?: (about: FigureAbout) => Promise<Record<string, unknown>>;
+  write_figure?: (figure: Blob, args: FigureAbout & { picked: boolean }) => Promise<Record<string, unknown>>;
+}
+
+/** What the bridge is told about a figure: never where to put it. */
+export interface FigureAbout {
+  fmt: string;
+  name: string;
+  graph: string;
+  project_path: string;
+  source_path: string;
 }
 
 /** Exported (alongside `str`/`bool`/`num` below) so `lib/desktopLockBridge.ts`

@@ -17,10 +17,10 @@ import "../store/figureLifecycleReady";
 // Bundle: click-only — dynamic import keeps lib/exportFigureCommand
 // (and the figureSpec transport builder behind it) off the eager path.
 // runLazy (F5) — see that function's own doc.
-/** The quick (no-preview) Export figure dialog. Resolves once it is done. */
-export function runQuickExport(s: StoreGet): Promise<void> {
+/** The settings dialog (no preview), for the views the preview cannot draw. Resolves once it is done. */
+export function runExportDialog(s: StoreGet, fmt?: string): Promise<void> {
   return runLazy("Loading figure export…", () => import("./exportFigureCommand"))
-    .then((m) => m.runExportFigureCommand(s), onLoadFailure);
+    .then((m) => m.runExportFigureCommand(s, undefined, fmt), onLoadFailure);
 }
 /** The export view on the focused plot window, else on a detached draft of the
  *  active dataset's on-screen view. */
@@ -82,7 +82,7 @@ function openPreview(s: StoreGet): void {
  *  differs from the full data), which the document-built preview cannot see,
  *  so preview and file could disagree.
  *  Resolves once the quick dialog (when used) is done. */
-export function runExportFigureView(s: StoreGet, opts: { ownPlot?: boolean } = {}): Promise<void> {
+export function runExportFigureView(s: StoreGet, opts: { ownPlot?: boolean; format?: "pdf" | "svg" | "png" } = {}): Promise<void> {
   // The window the user is working in decides (lib/figureTarget); Graph Builder exports the plot it just applied to.
   if (!opts.ownPlot && routeFigureTarget(s, "export")) return Promise.resolve();
   const st = s();
@@ -97,9 +97,10 @@ export function runExportFigureView(s: StoreGet, opts: { ownPlot?: boolean } = {
     st.setStatus("the export view is already open — finish or cancel it to export another figure");
     return Promise.resolve();
   }
-  if (!active || st.statMode || st.polarMode || stack || waterfall) return runQuickExport(s);
+  if (!active || st.statMode || st.polarMode || stack || waterfall) return runExportDialog(s, opts.format);
   // A multi-panel page exports as the page (every panel, the screen's layout), never one flat plot. Lazy: click-only.
-  if (st.composition?.kind === "spatial") return runLazy("Loading page export…", () => import("./exportPageCommand")).then((m) => m.runSpatialFigureExport(s), onLoadFailure);
+  if (st.composition?.kind === "spatial") return runLazy("Loading page export…", () => import("./exportPageCommand")).then((m) => m.runSpatialFigureExport(s, opts.format), onLoadFailure);
   openPublicationPreview(s);
+  if (opts.format) s().presetPublicationFormat(opts.format);
   return Promise.resolve();
 }

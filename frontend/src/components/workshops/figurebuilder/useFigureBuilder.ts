@@ -135,7 +135,7 @@ export function useFigureBuilder() {
   }
 
   const canonical = publicationSession !== null;
-  const [touched, setTouched] = useState<string[]>([]); // output fields the user edited: Preferences ▸ Export stops seeding them
+  const [touched, setTouched] = useState<string[]>(() => useApp.getState().figurePublicationSession?.chosen ?? []); // output fields the user edited: Preferences ▸ Export stops seeding them
   const prefs = exportPrefsSlot.use();
   const canonicalDocument = useMemo(() => seedDocumentOutput(publicationSession?.draft ?? null, touched), [publicationSession?.draft, touched, prefs]); // eslint-disable-line react-hooks/exhaustive-deps -- seedDocumentOutput reads `prefs`
   const canonicalView = canonicalDocument ? figureDocumentToPlotView(canonicalDocument) : null;

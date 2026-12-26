@@ -71,7 +71,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
-import { openFormatDialog } from "../utils/exportView";
+import { quickExportAs } from "../utils/exportView";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
 // (stage tabs, side-column tool windows), so it opts in explicitly and keeps its coverage.
@@ -444,13 +444,10 @@ test("Group well renders live on the interactive Stage, undoes, survives a windo
   //    own applyToCurrent() re-commit in the path, group_col below is
   //    proven to come PURELY from the reopened window's persisted/restored
   //    state, not partly re-derived from a fresh commit. ────────────────
-  const exportDialog = page.locator(".qz-dialog").filter({ has: page.getByRole("heading", { name: "Export figure" }) });
   const exportResponse = page.waitForResponse((response) =>
     response.request().method() === "POST" && new URL(response.url()).pathname === "/api/export/figure",
   );
-  await openFormatDialog(page);
-  await expect(exportDialog).toBeVisible();
-  await exportDialog.getByRole("button", { name: "Export" }).click();
+  await quickExportAs(page);
   const response = await exportResponse;
   expect(response.ok()).toBe(true);
   const body = response.request().postDataJSON() as { group_col?: number; y_keys?: number[] };

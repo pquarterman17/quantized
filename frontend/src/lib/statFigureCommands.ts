@@ -28,14 +28,20 @@ export async function exportStatFigure(
   exporter: StatStageExporter,
   fmt: string,
   out: StatExportOut,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const done = await exporter(fmt, out);
     s().setStatus(done ? "exported statistical-plot figure" : "export cancelled");
+    return done;
   } catch (e) {
+    if ((e as Error | null)?.name === "AbortError") {
+      s().setStatus("export cancelled");
+      return false;
+    }
     const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
     s().setStatus(msg, "danger");
     toast(msg, "danger");
+    return false;
   }
 }
 

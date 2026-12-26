@@ -459,8 +459,8 @@ describe("menu trees", () => {
         ---
         Sample data…
       ---
+      Quick export
       Export figure…
-      Export figure again
       Export data…
       Export >
         [Figure]

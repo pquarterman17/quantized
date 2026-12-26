@@ -6,6 +6,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Changed: exporting figures
+
+- **Two ways to export a figure.** **Quick export** writes the file in one click; **Export figure…** (Ctrl+E) is the full window. The separate As PDF, As SVG, As PNG and Export figure again rows are gone, and their old command names still work.
+- The first Quick export asks which format to use (or Last used). Change it under Preferences > Export.
+- In the desktop app, Quick export writes beside your last export of that graph, else beside the project file, else beside the imported data, and says where. It never replaces a file that is already there.
+- In the desktop app, Export figure… now asks where to save with the system's Save dialog.
+
 ### Changed: icons
 
 - **Buttons, disclosure arrows and tool windows use drawn icons instead of text characters**, so they look the same on every computer. A cross now only closes or dismisses something; removing a row from a list is a minus, deleting an object is a bin, and returning a colour to automatic is an "Auto" button. A few buttons lost the arrow or symbol from their wording (for example "Next" and "Export…"). Where the symbol was part of the meaning, a screen reader still says it ("Add condition", "To Library", "Group up").

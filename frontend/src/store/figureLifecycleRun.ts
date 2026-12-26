@@ -25,6 +25,7 @@ export type FigureLifecycleRun = Pick<
   FigureLifecycleSlice,
   | "beginFigurePublicationEdit"
   | "beginDetachedFigurePublicationEdit"
+  | "presetPublicationFormat"
   | "beginFigurePublicationEditForFigure"
   | "applyFigurePublicationEdit"
   | "promoteLegacyFigureDoc"
@@ -70,6 +71,14 @@ export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLi
         figureBuilderOpen: true,
       });
       return true;
+    },
+    // An old "Export PDF…" id names the format the view opens on. It is the
+    // view's starting choice, not an edit: closing asks about nothing.
+    presetPublicationFormat: (format) => {
+      const session = get().figurePublicationSession;
+      if (!session) return;
+      const output = { ...session.draft.output, format };
+      set({ figurePublicationSession: { ...session, chosen: ["format"], draft: { ...session.draft, output }, baseline: { ...session.baseline, output } } });
     },
     beginDetachedFigurePublicationEdit: (document) => {
       const state = get();

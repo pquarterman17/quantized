@@ -104,8 +104,8 @@ export interface FigurePageSpec {
 
 /** Compose N plots onto one publication page server-side and download it.
  *  `signal` — P3.4 safe-cancel-for-export (lib/exportPageCommand.ts). */
-export async function exportFigurePage(body: FigurePageSpec, signal?: AbortSignal): Promise<void> {
-  const headers = await postDownloadHeaders("/api/export/figure-page", body, `figure_page.${body.fmt ?? "pdf"}`, signal);
+export async function exportFigurePage(body: FigurePageSpec, signal?: AbortSignal, save?: (blob: Blob, filename: string) => unknown): Promise<void> {
+  const headers = await postDownloadHeaders("/api/export/figure-page", body, `figure_page.${body.fmt ?? "pdf"}`, signal, save);
   toastFigureWarnings(headers); // as the single-figure export says them: a table with no room beside its panel, ...
 }
 

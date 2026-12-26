@@ -19,7 +19,7 @@ describe("exportFigurePage", () => {
     const note = "A results table has no free place on the plot";
     postDownloadHeaders.mockResolvedValue(new Headers({ "X-Figure-Warnings": JSON.stringify([note, "second"]) }));
     await exportFigurePage({ rows: 1, cols: 2, panels: [], fmt: "png" });
-    expect(postDownloadHeaders).toHaveBeenCalledWith("/api/export/figure-page", expect.objectContaining({ rows: 1 }), "figure_page.png", undefined);
+    expect(postDownloadHeaders).toHaveBeenCalledWith("/api/export/figure-page", expect.objectContaining({ rows: 1 }), "figure_page.png", undefined, undefined);
     expect(toast.mock.calls).toEqual([[note, "info"], ["second", "info"]]);
   });
 

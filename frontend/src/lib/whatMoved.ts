@@ -26,7 +26,7 @@ export const REPLACED_BY: Readonly<Record<string, readonly string[]>> = {
   "export-worksheet": ["export-data"],
   "export-consolidated": ["export-data"],
   "waterfall-export": ["export-data"],
-  "export-figure-quick": ["export-figure"],
+  "export-figure-quick": ["quick-export"],
   "figure-builder": ["export-figure"],
   "export-pdf": ["export-figure"],
   "export-svg": ["export-figure"],
@@ -52,6 +52,8 @@ export const REPLACED_BY: Readonly<Record<string, readonly string[]>> = {
 /** Old places that were generated lists, not commands. */
 const MOVED_LISTS: readonly (readonly [string, string])[] = [
   ["Edit ▸ Undo history", "Edit ▸ History"],
+  ["File ▸ Export figure again", "File ▸ Quick export (one click, in your Quick export format)"],
+  ["Export ▸ As PDF…, As SVG…, As PNG…", "Export ▸ Export figure… (choose the format there), or Quick export"],
   ["File ▸ Recent", "File ▸ Open recent"],
   ["File ▸ Manage recent", "File ▸ Open recent ▸ Remove from list, or Clear recent"],
   ["Ctrl/Cmd+O for Import data", "Ctrl/Cmd+I (Ctrl/Cmd+O is Open…, which takes data files too)"],

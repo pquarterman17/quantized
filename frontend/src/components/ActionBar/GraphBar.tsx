@@ -10,6 +10,8 @@ import * as G from "../../lib/glyphs";
 import { AUX_VIEW_HAS_OWN_EXPORT } from "../../lib/auxFigureView";
 import { clipboardImageSupported, clipboardSvgSupported } from "../../lib/clipboard";
 import { NEEDS_DATASET } from "../../lib/menuReasons";
+import { onPrefSlotChange } from "../../lib/prefSlots";
+import { quickExportLabel } from "../../lib/quickExportFormat";
 import { getPlots2Mode, subscribePlots2Mode } from "../../lib/plots2Mode";
 import { getPolarMapMode, subscribePolarMapMode } from "../../lib/polarMapMode";
 import { isMeasureKind } from "../../lib/shapeMeasureFields";
@@ -54,6 +56,7 @@ function drawBlock(mode: ViewMode, statPicks: StatPicksLike | undefined, kind: D
 
 export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; title: string; idle?: string | null }) {
   const cmd = useBarCommands();
+  const quickLabel = useSyncExternalStore(onPrefSlotChange, () => quickExportLabel()); // names the format on the button
   useApp(commandState);
   useSyncExternalStore(subscribePlots2Mode, getPlots2Mode);
   const polarMap = useSyncExternalStore(subscribePolarMapMode, getPolarMapMode);
@@ -158,8 +161,6 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
     const a = cmd.find(id);
     return a ? [commandItem(a, label ?? a.labelFn?.() ?? a.label)] : [];
   };
-  const again = () => row2("export-figure-again");
-  const formats = () => ["pdf", "svg", "png"].flatMap((f) => row2(`export-${f}`, `As ${f.toUpperCase()}…`));
   const right: BarGroup[] = [
     {
       id: "copy", label: "Copy",
@@ -176,10 +177,10 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
     {
       id: "export", label: "Export",
       controls: [{
-        type: "split", id: "export", main: cmd.button("export-figure", "Export figure…", { text: "Export", glyph: G.actionSavePng, off: kind === "panel" ? null : none }),
-        menu: { type: "menu", id: "export-as", name: "Export as", desc: "Quick formats, page layouts and the report", off: none, items: () => [
-          ...cmd.items(["export-figure"]), ...again(), { separator: true },
-          ...formats(), act("Screen picture as PNG", canvasOnly, () => withStage((a) => a.savePng())), { separator: true },
+        type: "split", id: "export", main: cmd.button("quick-export", quickLabel, { text: "Export", glyph: G.actionSavePng, off: kind === "panel" ? null : none }),
+        menu: { type: "menu", id: "export-as", name: "Export as", desc: "The export window, data, page layouts and the report", off: none, items: () => [
+          ...row2("quick-export"), ...cmd.items(["export-figure"]), { separator: true },
+          act("Screen picture as PNG", canvasOnly, () => withStage((a) => a.savePng())), { separator: true },
           ...cmd.items(["export-data", "figure-page", "send-figure-to-report"]),
         ] },
       }],

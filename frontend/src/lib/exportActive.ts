@@ -191,7 +191,8 @@ export async function exportActive(
     if (s().status === before) s().setStatus(said);
     toast(said, "ok", file ? { replaces: "file-saved" } : undefined);
   } catch (e: unknown) {
-    if (controller.signal.aborted) {
+    // AbortError without the signal: the Save dialog was cancelled (lib/figureDelivery).
+    if (controller.signal.aborted || (e as Error | null)?.name === "AbortError") {
       cancelled(s, verb);
       return;
     }

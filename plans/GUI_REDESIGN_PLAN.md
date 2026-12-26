@@ -800,6 +800,9 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   Figure / Data / Project; shared footer and [Cancel] [Discard] [Keep] prompt in the Export figure window. Decisions:
   Ctrl+Shift+E opens Export data on the worksheet (what it did before); the waterfall choice opens the waterfall
   tool (offsets and 3-D stay there); the format rows of the Export button keep the settings-only dialog.
+- 2026-12-26 **Quick export** (owner decision, replaces 3.6's format rows and Export figure again): two ways to export
+  a figure, Quick export (one click, a once-chosen format) and Export figure…; desktop writes go through the bridge,
+  which only creates new files in folders already granted (docs/api_auth.md).
 - 2026-12-26 **Step 6.7**: chrome icons are SVG (`lib/Icon.tsx`, drawings in `lib/glyphPaths*.ts`). Decided: a new
   path module rather than a bigger `lib/glyphs.ts`, so lazy-only drawings stay out of the startup bundle
   (+1.9 kB, 791.4 to 793.3 kB); Close only dismisses, Minus removes a row, Trash deletes an object, "Auto" resets a

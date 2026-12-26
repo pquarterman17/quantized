@@ -224,7 +224,7 @@ describe("the graph set", () => {
   it("Copy, Export and Layout are always there, labelled", () => {
     render(<LayoutHost />);
     expect(btn("Copy figure").textContent).toContain("Copy");
-    expect(btn("Export figure…").textContent).toContain("Export");
+    expect(btn("Quick export").textContent).toContain("Export");
     expect(btn("Layout")).toBeTruthy();
     openBarMenu("Copy as");
     expect(row("Data (TSV)")).toBeTruthy();

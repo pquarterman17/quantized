@@ -27,6 +27,8 @@ export type StatStageRequest =
 export interface StatExportOut {
   style?: string;
   dpi?: number;
+  /** Where the rendered file goes (lib/figureDelivery); absent = downloaded. */
+  save?: (blob: Blob, filename: string) => unknown;
   deliver?: (req: StatStageRequest, signal?: AbortSignal) => Promise<void>;
   signal?: AbortSignal;
   /** The plot's legend / title font on the wire (`textFontsWire`), set by the stage: a facet grid applies it. */

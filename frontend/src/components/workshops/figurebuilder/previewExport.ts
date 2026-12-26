@@ -9,6 +9,7 @@
 
 import { exportFigure, type FigureSpec } from "../../../lib/api/figures";
 import { rememberFigureExport } from "../../../lib/exportAgain";
+import { figureSaver } from "../../../lib/figureDelivery";
 import { askConfirm } from "../../../store/confirmDialog";
 import type { CanonicalReadiness } from "./canonicalReadiness";
 import { buildLegacyFigureSpec, type LegacyFigureState } from "./legacyFigure";
@@ -77,17 +78,17 @@ function hasUnappliedChanges(): boolean {
   return !!session && JSON.stringify({ ...session.draft, output: null }) !== JSON.stringify({ ...session.baseline, output: null });
 }
 
-/** "Export figure again" repeats this export on the graph as it is then. An export that carried changes which never
+/** Quick export repeats this export on the graph as it is then. An export that carried changes which never
  *  reached the graph says so and asks first: the repeated file would differ from the last one. */
 function rememberPreviewExport(choices: { fmt: string; style?: string; dpi: number }, unapplied: boolean): void {
   const s = useApp.getState;
   const before = unapplied ? JSON.stringify(liveDocument()) : "";
   rememberFigureExport(s(), {
     fmt: choices.fmt,
-    run: async () => {
+    run: async (fmt) => {
       // Unapplied at export time, and the graph has not changed since (so they were not applied afterwards either).
       if (unapplied && JSON.stringify(liveDocument()) === before && !(await askConfirm("Export the graph as it is now?", "The last export had changes made in the export window that are not on this graph, so this file will not include them.", "Export"))) return;
-      await (await import("../../../lib/exportFigureCommand")).runExportFigureCommand(s, undefined, undefined, choices);
+      await (await import("../../../lib/exportFigureCommand")).runExportFigureCommand(s, undefined, undefined, { ...choices, fmt }, true);
     },
   });
 }
@@ -144,7 +145,7 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
           useApp.getState().excludedDisplay,
         );
         if (!picked) return null;
-        await exportFigure(withExportPrefs(withDense({ ...picked.value, filename: stem }, deps.rasterDense)), signal);
+        await exportFigure(withExportPrefs(withDense({ ...picked.value, filename: stem }, deps.rasterDense)), signal, figureSaver(useApp.getState, false));
         markExported(canonicalDocument);
         rememberPreviewExport({ fmt: canonicalDocument.output.format, style: canonicalDocument.output.stylePreset, dpi: canonicalDocument.output.dpi }, hasUnappliedChanges());
         return { stem, note: drops.note(picked.value) };
@@ -153,6 +154,7 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
       if (done?.value?.note) toast(msg, "info");
       setStatus(msg);
     } catch (e) {
+      if ((e as Error | null)?.name === "AbortError") return setStatus(CANCELLED);
       const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
       toast(msg, "danger");
       setStatus(msg);
@@ -180,12 +182,13 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
         useApp.getState().excludedDisplay,
       );
       if (!picked?.value) return false;
-      await exportFigure(withExportPrefs(withDense({ ...picked.value, fmt, dpi, filename: stem }, deps.rasterDense)), signal);
+      await exportFigure(withExportPrefs(withDense({ ...picked.value, fmt, dpi, filename: stem }, deps.rasterDense)), signal, figureSaver(useApp.getState, false));
       rememberPreviewExport({ fmt, dpi }, false);
       return true;
     });
     setStatus(done?.value ? `exported ${stem}.${fmt}` : CANCELLED);
   } catch (e) {
+    if ((e as Error | null)?.name === "AbortError") return setStatus(CANCELLED);
     setStatus(`export failed: ${e instanceof Error ? e.message : "error"}`, "danger");
   }
 }

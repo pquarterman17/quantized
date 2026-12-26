@@ -20,6 +20,7 @@ type SliceGet = () => AppState;
 const KEYS = [
   "beginFigurePublicationEdit",
   "beginDetachedFigurePublicationEdit",
+  "presetPublicationFormat",
   "beginFigurePublicationEditForFigure",
   "applyFigurePublicationEdit",
   "promoteLegacyFigureDoc",

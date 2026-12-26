@@ -180,8 +180,9 @@ export async function postDownload(
   body: unknown,
   fallbackName: string,
   signal?: AbortSignal,
+  save?: (blob: Blob, filename: string) => unknown,
 ): Promise<void> {
-  await postDownloadHeaders(path, body, fallbackName, signal);
+  await postDownloadHeaders(path, body, fallbackName, signal, save);
 }
 
 /** `postDownload` that also returns the response headers once the file is
@@ -193,6 +194,7 @@ export async function postDownloadHeaders(
   body: unknown,
   fallbackName: string,
   signal?: AbortSignal,
+  save: (blob: Blob, filename: string) => unknown = saveBlob, // lib/figureDelivery writes a figure itself
 ): Promise<Headers> {
   const res = await fetch(path, {
     method: "POST",
@@ -202,7 +204,7 @@ export async function postDownloadHeaders(
   });
   const blob = await (await ensureOk(res)).blob();
   throwIfAborted(signal);
-  saveBlob(blob, filenameFromDisposition(res.headers.get("Content-Disposition"), fallbackName));
+  await save(blob, filenameFromDisposition(res.headers.get("Content-Disposition"), fallbackName));
   return res.headers;
 }
 

@@ -32,8 +32,12 @@ export function saveBlob(blob: Blob, filename: string, quiet = false): void {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  if (quiet) return;
+  if (!quiet) noteSaved(`Downloaded ${filename}`); // where it lands is the browser's business
+}
+
+/** Say which file an export wrote; `savedSince` answers with the same words. */
+export function noteSaved(message: string): void {
   saves += 1;
-  lastSaved = `Downloaded ${filename}`; // where it lands is the browser's business
+  lastSaved = message;
   toast(lastSaved, "ok", { replaces: "file-saved" });
 }

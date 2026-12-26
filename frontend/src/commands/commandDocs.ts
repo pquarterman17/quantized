@@ -82,13 +82,14 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   "export-figure": {
     description: "Open the export view: a large, true-size preview with named journal presets, then save as PDF, SVG, PNG, TIFF or EPS.",
-    keywords: "publication preview figure builder quick export dialog save as pdf svg png image pdf svg eps png tiff vector raster image save publication preview journal preset aps nature thesis slide poster",
+    keywords: "publication preview figure builder save as pdf svg png image pdf svg eps png tiff vector raster image save publication preview journal preset aps nature thesis slide poster",
   },
-  "export-figure-again": { description: "Repeat this graph's last figure export, in the same format and settings, on the graph as it is now.", keywords: "export again repeat last figure" },
-  "export-figure-quick": {
-    description: "Export the current graph or composed page straight from a settings dialog, without the preview.",
-    keywords: "quick export figure pdf svg eps png tiff dialog power user",
+  "quick-export": {
+    description: "Export the graph's figure in one click, in your Quick export format, with the settings of its last export.",
+    keywords: "quick export figure again repeat last pdf svg eps png tiff one click dialog",
   },
+  "export-figure-again": { description: "The old name of Quick export." },
+  "export-figure-quick": { description: "The old name of Quick export." },
   "export-animation": {
     description: "Export a GIF, animated PNG or PNG-frame ZIP: one frame per By level of a saved figure, or one per selected dataset.",
     keywords: "animation gif apng movie frames video slideshow by level",

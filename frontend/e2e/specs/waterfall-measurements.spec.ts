@@ -7,7 +7,7 @@ import fs from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { exportView, openFormatDialog } from "../utils/exportView";
+import { exportView } from "../utils/exportView";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { clickMenuPath } from "../utils/menu";
 import { runPaletteCommand } from "../utils/palette";
@@ -80,8 +80,8 @@ test("++ and -- of one file share their offset; the other file is apart (Waterfa
   await page.waitForTimeout(1200); // the lazy slots have landed and the canvas drew
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/waterfall-canvas.png` });
 
-  // Waterfall: the quick dialog's own request (its Export is answered with an error at the network).
-  await openFormatDialog(page);
+  // Waterfall: the settings dialog's own request (its Export is answered with an error at the network).
+  await runPaletteCommand(page, "Export figure…");
   const quick = page.getByRole("dialog", { name: "Export figure" });
   const posted = await capture(page, () => quick.getByRole("button", { name: "Export", exact: true }).click());
   const wf = posted[posted.length - 1];
@@ -100,7 +100,7 @@ test("++ and -- of one file share their offset; the other file is apart (Waterfa
   await page.evaluate(() => (window as unknown as Store).__qz.useApp.getState().setYScale("linear"));
   await page.waitForTimeout(600);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/waterfall-canvas-linear.png` });
-  await openFormatDialog(page);
+  await runPaletteCommand(page, "Export figure…");
   const lin = (await capture(page, () => page.getByRole("dialog", { name: "Export figure" }).getByRole("button", { name: "Export", exact: true }).click())).pop()!;
   expect(lin.curve_offsets).toBeUndefined();
   const [a, b, c, d] = lin.waterfall_offsets!;

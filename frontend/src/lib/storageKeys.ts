@@ -36,6 +36,7 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.calcHistory",
   "qz.customFitModels",
   "qz.defaultGraphTemplate",
+  "qz.quickExport",
   "qz.exportPrefs", // reserved: PREFS_AUDIT lane 2, default export format / DPI (lib/exportPrefs.ts)
   "qz.fitModels.recent",
   "qz.fitPrefs", // Preferences ▸ Fitting: max bootstrap replicates (lib/fitPrefs.ts)

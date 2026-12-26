@@ -65,7 +65,7 @@ export function menuRows(actions: readonly Action[]): Map<string, MenuRow> {
 }
 
 /** Palette-only commands that belong to another menu than their group. */
-const UNDER_FILE: ReadonlySet<string> = new Set(["export-figure-quick", "figure-builder", "export-pdf", "export-svg", "export-png"]);
+const UNDER_FILE: ReadonlySet<string> = new Set(["export-figure-quick", "export-figure-again", "figure-builder", "export-pdf", "export-svg", "export-png"]);
 /** Registry groups whose menu merged into another. */
 const MERGED: Readonly<Record<string, string>> = { Insert: "Plot", Tools: "Analyze" };
 

@@ -60,8 +60,8 @@ export function figureWarningsFromHeaders(headers: Headers): string[] {
  *  — P3.4 safe-cancel-for-export (lib/exportActive.ts): aborts the in-flight
  *  render/download; postDownloadHeaders' own race guard means a cancel can
  *  never still trigger the browser download once the response lands. */
-export async function exportFigure(body: FigureSpec, signal?: AbortSignal): Promise<void> {
-  const headers = await postDownloadHeaders("/api/export/figure", body, `figure.${body.fmt ?? "pdf"}`, signal);
+export async function exportFigure(body: FigureSpec, signal?: AbortSignal, save?: (blob: Blob, filename: string) => unknown): Promise<void> {
+  const headers = await postDownloadHeaders("/api/export/figure", body, `figure.${body.fmt ?? "pdf"}`, signal, save);
   toastFigureWarnings(headers);
 }
 

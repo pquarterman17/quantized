@@ -26,7 +26,7 @@ export default function ExportAsButton() {
         ref={ref}
         className="qzk-tool-btn qzk-caret"
         label="Export as"
-        description="Export figure, its formats, or the data"
+        description="Quick export, the export window, or the data"
         aria-haspopup="menu"
         style={{ width: 14, paddingInline: 1 }}
         onClick={open}

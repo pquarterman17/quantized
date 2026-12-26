@@ -211,8 +211,8 @@ export interface CategoryAxisStyleWire {
 
 /** Render a statistical plot (box/violin/Q-Q/histogram) server-side
  *  (matplotlib) and download it (gap #16). `signal`: see exportFigure. */
-export function exportStatplotFigure(body: StatplotFigureSpec, signal?: AbortSignal): Promise<void> {
-  return postDownload("/api/export/statplot-figure", body, `statplot.${body.fmt ?? "pdf"}`, signal);
+export function exportStatplotFigure(body: StatplotFigureSpec, signal?: AbortSignal, save?: (blob: Blob, filename: string) => unknown): Promise<void> {
+  return postDownload("/api/export/statplot-figure", body, `statplot.${body.fmt ?? "pdf"}`, signal, save);
 }
 
 // ── Categorical (bar/column) plots — gap #20 ────────────────────────────────
@@ -291,6 +291,6 @@ export interface CategoricalFigureSpec {
 
 /** Render a grouped/stacked bar chart server-side (matplotlib) and download
  *  it (gap #20). `signal`: see exportFigure. */
-export function exportCategoricalFigure(body: CategoricalFigureSpec, signal?: AbortSignal): Promise<void> {
-  return postDownload("/api/export/categorical-figure", body, `bar.${body.fmt ?? "pdf"}`, signal);
+export function exportCategoricalFigure(body: CategoricalFigureSpec, signal?: AbortSignal, save?: (blob: Blob, filename: string) => unknown): Promise<void> {
+  return postDownload("/api/export/categorical-figure", body, `bar.${body.fmt ?? "pdf"}`, signal, save);
 }

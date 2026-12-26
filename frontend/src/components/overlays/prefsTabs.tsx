@@ -16,6 +16,7 @@ import type { ComponentType } from "react";
 
 import { setDefaultGraphTemplate } from "../../lib/defaultGraphTemplate";
 import { exportPrefsSlot } from "../../lib/exportPrefs";
+import { quickExportSlot } from "../../lib/quickExportPrefs";
 import { fitPrefsSlot } from "../../lib/fitPrefs";
 import { numberPrefsSlot } from "../../lib/locale";
 import { plotStylePrefsSlot } from "../../lib/plotStylePrefsSlot";
@@ -198,8 +199,8 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
   {
     id: "Export",
     Pane: PrefsExportPane,
-    keywords: ["Default format", "Default size", "Raster DPI", "Transparent background", "Text as paths", "Peak markers", "pdf", "svg", "png", "tiff", "resolution", "vector", "figure"],
-    reset: { slots: [exportPrefsSlot] },
+    keywords: ["Quick export format", "Default format", "Default size", "Raster DPI", "Transparent background", "Text as paths", "Peak markers", "pdf", "svg", "png", "tiff", "resolution", "vector", "figure"],
+    reset: { slots: [exportPrefsSlot, quickExportSlot] },
   },
   { id: "Keyboard", Pane: PrefsKeyboardPane, keywords: ["shortcuts", "keys", "hotkeys"], focusPane: true },
 ];

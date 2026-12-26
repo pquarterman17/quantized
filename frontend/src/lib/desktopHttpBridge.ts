@@ -96,4 +96,11 @@ export const httpDesktopBridge: Required<DesktopBridgeApi> = {
   pack_status: () => post("pack_status"),
   pack_cancel: () => post("pack_cancel"),
   pack_reset: () => post("pack_reset"),
+  pick_figure_file: (about) => dialog("pick_figure_file", { ...about }, { path: null }),
+  write_figure: (figure, args) => {
+    const form = new FormData();
+    form.append("args", JSON.stringify(args));
+    form.append("content", figure, "figure");
+    return post("write_figure", { body: form });
+  },
 };

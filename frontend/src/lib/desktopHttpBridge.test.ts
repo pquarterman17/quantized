@@ -110,6 +110,7 @@ describe("request shapes", () => {
     ["project_lock_takeover", ["/p", "t"], { path: "/p", expected_token: "t" }],
     ["project_lock_release", ["/p", "t"], { path: "/p", token: "t" }],
     ["pick_pack_destination", [], { directory: "" }],
+    ["pick_figure_file", [{ fmt: "pdf", name: "g", graph: "k", project_path: "", source_path: "/d.csv" }], { fmt: "pdf", name: "g", graph: "k", project_path: "", source_path: "/d.csv" }],
   ];
   const MULTIPART: [keyof typeof httpDesktopBridge, Args, Record<string, unknown>][] = [
     ["write_project_file", ["/p.dwk", "{µ}\r\n", "tok", true], { path: "/p.dwk", lock_token: "tok", quick: true }],
@@ -132,8 +133,17 @@ describe("request shapes", () => {
     expect((form.get("svg") as File).name).toBe("figure.svg.b64");
   });
 
+  it("write_figure posts its arguments and the figure's bytes, with no destination", async () => {
+    const args = { fmt: "pdf", name: "g", graph: "k", project_path: "/p.dwk", source_path: "", picked: false };
+    await call("write_figure", [new Blob(["%PDF-"]), args]);
+    const form = only("write_figure").body as FormData;
+    expect([...form.keys()]).toEqual(["args", "content"]);
+    expect(JSON.parse(form.get("args") as string)).toEqual(args);
+    expect(await (form.get("content") as File).text()).toBe("%PDF-");
+  });
+
   it("is exercised for every method", () => {
-    const listed = [...BARE, ...JSON_BODIES, ...MULTIPART].map(([name]) => name).concat("copy_figure_clipboard");
+    const listed = [...BARE, ...JSON_BODIES, ...MULTIPART].map(([name]) => name).concat("copy_figure_clipboard", "write_figure");
     expect([...new Set(listed)].sort()).toEqual(Object.keys(httpDesktopBridge).sort());
   });
 

@@ -242,7 +242,7 @@ function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: St
   const r: StatStageRequest =
     req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title, ...axes, ...notes } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend, ...axes, ...notes } };
   if (out.deliver) return out.deliver(r, signal);
-  return r.route === "statplot" ? exportStatplotFigure(r.spec, signal) : exportCategoricalFigure(r.spec, signal);
+  return r.route === "statplot" ? exportStatplotFigure(r.spec, signal, out.save) : exportCategoricalFigure(r.spec, signal, out.save);
 }
 
 /** Rebuilds a `facets[]` wire payload from `drawFacets` and renders one

@@ -51,7 +51,21 @@ From Graph Builder the preview opens a detached draft; **Create Editable Figure*
 
 ## Export
 
-**File ▸ Export figure…** (and **Quick export figure…** and the direct PDF / SVG / PNG commands, from **Ctrl+K**) render through matplotlib on the server.
+There are two ways to export a figure. Both render through matplotlib on the server.
+
+- **File ▸ Quick export**: one click, no dialog. It is also the **Export** button above the graph, which names the format, e.g. **Quick export (PDF)**.
+- **File ▸ Export figure…** (**Ctrl+E**): the full window, where the format and every setting are chosen.
+
+**Quick export.** The first time, it asks for your **Quick export format**: a figure format, or **Last used** (the format of your last figure export). Change it later under **Preferences ▸ Export**. Size, style, resolution and the rest are those of the graph's last export from the Export figure window since the app started; a graph not yet exported uses your Preferences defaults.
+
+In a browser the file is downloaded. In the desktop app it is named after the graph's title and written, with no dialog, to the first of:
+
+1. the folder of this graph's last export, if made in this project since the app started;
+2. the folder of the project file;
+3. for a project never saved, the folder the data was imported from;
+4. otherwise a Save dialog asks.
+
+A file that is already there is never replaced: the new one gets " (2)", " (3)" and so on. A message says where it was written.
 
 | Option | Notes |
 |---|---|
@@ -60,7 +74,7 @@ From Graph Builder the preview opens a detached draft; **Create Editable Figure*
 | Style presets | `default`, `aps`, `aps_double`, `nature`, `nature_double`, `thesis`, `presentation`, `poster`, `report`, `web` (journal column widths and font sizes are calibrated values) |
 | Fonts | One figure face, **Arimo** (metric-compatible with Arial, bundled), on screen and in export. Presets that name Arial / Helvetica embed the real font when the machine has it and fall back to Arimo with the same layout |
 | Vector details | PDF / EPS embed TrueType (Type 42); SVG keeps text editable (a text-as-paths option removes the font dependency) |
-| Defaults | **File ▸ Preferences…** has an Export tab (default format, size, DPI, transparency, SVG text as paths) |
+| Defaults | **File ▸ Preferences…** has an Export tab (Quick export format, default format, size, DPI, transparency, SVG text as paths) |
 
 **Screen = export fidelity.** The Publication preview and the export build from the same renderer arguments; autoscaled axes follow the canvas' own rule so data-anchored notes and shapes land in the same place; screen and export draw curves in the same order. Line widths and marker sizes are **points** in the export (controls say "pt"), so an exported figure looks heavier relative to the page than the screen preview; that is deliberate. Details: [figure_export_fidelity.md](https://github.com/pquarterman17/quantized/blob/main/docs/figure_export_fidelity.md) and [figure_field_ownership.md](https://github.com/pquarterman17/quantized/blob/main/docs/figure_field_ownership.md).
 

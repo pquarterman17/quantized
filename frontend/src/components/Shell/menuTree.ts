@@ -52,8 +52,8 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
       ],
     },
     "-",
+    "quick-export",
     "export-figure",
-    "export-figure-again",
     "export-data",
     {
       flyout: "Export",

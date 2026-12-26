@@ -10,7 +10,7 @@
 // Normalize), Export PDF / SVG / PNG (File > Export, via PLACEMENT) and the
 // Log / Linear axis scales (Plot > Axes). Everything stays in the palette and
 // in Help, where search is the way in. No duplicated logic: every run only SEEDS the existing dialog
-// (`store/signalOperationSeed.ts`, `runExportFigureCommand`'s `fmt`,
+// (`store/signalOperationSeed.ts`, `runExportFigureView`'s `format`,
 // `setYScale`, `lib/revealInspectorCard.ts`).
 //
 // Lazy-only, like commands/analysisCommands.ts: `buildAppActions` is the one
@@ -41,7 +41,7 @@ function signal(id: string, op: string, label: string, description: string, keyw
   };
 }
 
-function exportAs(id: string, fmt: string, label: string, description: string, keywords: string, s: StoreGet): Action {
+function exportAs(id: string, fmt: "pdf" | "svg" | "png", label: string, description: string, keywords: string, s: StoreGet): Action {
   return {
     id: `export-${id}`,
     group: "Plot",
@@ -51,11 +51,9 @@ function exportAs(id: string, fmt: string, label: string, description: string, k
     keywords,
     paletteOnly: true,
     retired: true, // a format choice of "Export figure…" (the Export button's menu runs these by id)
-    // M1: the menu disables this while a Plots2 / polar-map view is shown (menuAvailability.ts); a
-    // shortcut or the palette still arrives, and runExportFigureCommand refuses before its dialog.
     run: () =>
-      void runLazy("Loading figure export…", () => import("../lib/exportFigureCommand")).then(
-        (m) => m.runExportFigureCommand(s, undefined, fmt),
+      void runLazy("Loading figure export…", () => import("../lib/exportFigureView")).then(
+        (m) => m.runExportFigureView(s, { format: fmt }),
         onLoadFailure,
       ),
   };

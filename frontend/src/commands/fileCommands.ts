@@ -30,9 +30,8 @@ import { nextDatasetId } from "../store/useApp";
 // 2026-09-29) once components and App.tsx needed them too; re-exported here
 // so the command modules and fileCommands.test.ts keep their import path.
 import { onLoadFailure, runLazy } from "../lib/runLazy";
-import { lastFigureExport } from "../lib/exportAgain";
+import { quickExportLabel } from "../lib/quickExportFormat";
 import { openAnimationExport } from "../store/animationExportOpen";
-import { toast } from "../store/toasts";
 export { onLoadFailure, runLazy };
 
 /** The Plot menu's figure export and preview entries: their opener (lib/exportFigureView.ts)
@@ -45,6 +44,7 @@ const figureView = (act: (m: typeof import("../lib/exportFigureView")) => unknow
 };
 /** Test seam: settles when the most recent figure export/preview opener has run (tests await it instead of polling). */
 export const figureViewSettled = (): Promise<void> => lastFigureView;
+const quickExport = (s: StoreGet) => () => void runLazy("Loading figure export…", () => import("./quickExport")).then((m) => m.runQuickExport(s), onLoadFailure);
 
 let demoCounter = 0;
 
@@ -269,6 +269,8 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // "figure page" muscle memory in the palette or Help.
       run: () => s().setFigurePageOpen(true),
     },
+    // Two ways to export a figure: one click (lib/quickExport.ts), or the full window.
+    { id: "quick-export", group: "Plot", section: "Export", label: "Quick export", labelFn: () => quickExportLabel(), run: quickExport(s) },
     {
       id: "export-figure",
       group: "Plot",
@@ -277,22 +279,9 @@ export function buildFileCommands(s: StoreGet): Action[] {
       shortcut: "⌘E",
       run: () => figureView((m) => m.runExportFigureView(s)),
     },
-    {
-      // Repeats this graph's last figure export (lib/exportAgain.ts): no dialog, and the toast names the file.
-      id: "export-figure-again",
-      group: "Plot",
-      section: "Export",
-      label: "Export figure again",
-      labelFn: () => { const last = lastFigureExport(s()); return last ? `Export figure again as ${last.fmt.toUpperCase()}` : "Export figure again"; },
-      disabled: () => !lastFigureExport(s()),
-      disabledReason: "Export this graph's figure once first",
-      // The repeated export reports its own outcome; one that throws instead is said here, as an export failure.
-      run: () => void Promise.resolve().then(() => lastFigureExport(s())?.run()).catch((e: unknown) => {
-        const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
-        s().setStatus(msg, "danger");
-        toast(msg, "danger");
-      }),
-    },
+    // Old ids, kept for scripts, recipes and the command search.
+    { id: "export-figure-again", paletteOnly: true, retired: true, group: "Plot", section: "Export", label: "Export figure again", run: quickExport(s) },
+    { id: "export-figure-quick", paletteOnly: true, retired: true, group: "Plot", section: "Export", label: "Quick export figure", run: quickExport(s) },
     {
       // Owner decision 2026-11-25: Export animation lives under File > Export beside the other
       // figure exports. Same window as the Recipe library button (store/animationExportOpen.ts).
@@ -301,16 +290,6 @@ export function buildFileCommands(s: StoreGet): Action[] {
       section: "Export",
       label: "Export animation…",
       run: () => void openAnimationExport(),
-    },
-    {
-      id: "export-figure-quick",
-      paletteOnly: true,
-      retired: true,
-      group: "Plot",
-      section: "Export",
-      label: "Quick export figure…",
-      // The pre-UX-H dialog, kept as the power-user path (no preview).
-      run: () => figureView((m) => m.runQuickExport(s)),
     },
     {
       id: "export-origin",

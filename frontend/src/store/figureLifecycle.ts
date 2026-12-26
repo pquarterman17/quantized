@@ -48,6 +48,8 @@ export interface FigurePublicationSession {
   windowId: string | null;
   baseline: FigureDocument;
   draft: FigureDocument;
+  /** Output fields the opener already chose: Preferences ▸ Export leaves them. */
+  chosen?: string[];
   /** Set when applyFigurePublicationEdit rejects a `window`-target session
    *  because the live document drifted from `baseline` (edited on Stage, or
    *  its window's binding changed, since the preview began). The session
@@ -70,6 +72,7 @@ export interface FigureLifecycleSlice {
   beginFigurePublicationEditForFigure: (figureId: string) => boolean;
   replaceFigurePublicationDraft: (draft: FigureDocument) => void;
   patchFigurePublicationDraft: (patch: (draft: FigureDocument) => FigureDocument) => void;
+  presetPublicationFormat: (format: "pdf" | "svg" | "png") => void;
   applyFigurePublicationEdit: () => boolean;
   cancelFigurePublicationEdit: () => void;
   /** Explicitly promote one legacy Publication Preview figure into a new

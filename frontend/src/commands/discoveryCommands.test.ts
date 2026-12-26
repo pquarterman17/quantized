@@ -73,19 +73,24 @@ describe("deep-linked Signal Processing commands", () => {
 });
 
 describe("Export PDF / SVG / PNG", () => {
-  it.each([["export-pdf", "pdf"], ["export-svg", "svg"], ["export-png", "png"]])("%s pre-selects the %s format in the Export figure dialog", async (id, fmt) => {
+  const CASES: [string, string][] = [["export-pdf", "pdf"], ["export-svg", "svg"], ["export-png", "png"]];
+
+  it.each(CASES)("%s opens the Export figure window on %s, with nothing to discard", async (id, fmt) => {
+    find(id).run();
+    await vi.waitFor(() => expect(useApp.getState().figurePublicationSession?.draft.output.format).toBe(fmt), { timeout: 8000 });
+    const session = useApp.getState().figurePublicationSession!;
+    expect(session.chosen).toEqual(["format"]);
+    expect(session.baseline.output).toEqual(session.draft.output);
+    expect(mocks.ask).not.toHaveBeenCalled();
+  });
+
+  it.each(CASES)("%s pre-selects %s in the settings dialog a view the window cannot draw uses", async (id, fmt) => {
+    useApp.setState({ waterfall: 1 }); // a waterfall exports through the settings dialog
     find(id).run();
     await vi.waitFor(() => expect(mocks.ask).toHaveBeenCalled(), { timeout: 8000 });
     const [title, fields] = mocks.ask.mock.calls[0];
     expect(title).toBe("Export figure — Alpha"); // names the target (audit A2/D2)
     expect(fields.find((f: Field) => f.key === "fmt")).toMatchObject({ default: fmt });
-  });
-
-  it("the plain quick dialog (Export figure (quick dialog)…) still defaults to PDF", async () => {
-    const plain = buildAppActions(useApp.getState).find((a) => a.id === "export-figure-quick"); // UX-H: "export-figure" opens the preview view
-    plain?.run();
-    await vi.waitFor(() => expect(mocks.ask).toHaveBeenCalled(), { timeout: 8000 });
-    expect(mocks.ask.mock.calls[0][1].find((f: Field) => f.key === "fmt")).toMatchObject({ default: "pdf" });
   });
 });
 

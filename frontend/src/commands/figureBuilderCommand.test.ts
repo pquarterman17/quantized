@@ -263,10 +263,12 @@ describe("Publication Preview command", () => {
     expect(quick.run).not.toHaveBeenCalled();
   });
 
-  it("keeps the quick dialog reachable as its own command", async () => {
+  it("keeps the old quick-dialog id runnable: it is Quick export, asking nothing once the format is set", async () => {
+    localStorage.setItem("qz.quickExport", JSON.stringify({ format: "pdf", last: "" }));
+    useApp.setState({ datasets: [sampleDataset()], activeId: "d1" });
     const called = quickCalled();
     const command = withCommandDocs(buildFileCommands(useApp.getState)).find((item) => item.id === "export-figure-quick");
-    expect(command).toMatchObject({ label: "Quick export figure…", retired: true }); // an old name: by id only
+    expect(command).toMatchObject({ label: "Quick export figure", retired: true }); // an old name: by id only
     await runAndSettle(command);
     await called;
     expect(quick.run).toHaveBeenCalledTimes(1);
