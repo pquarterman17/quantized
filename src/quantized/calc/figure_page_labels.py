@@ -26,6 +26,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_legend_spot import Box, free_spot
 from quantized.calc.figure_legend_texts import axes_texts
 from quantized.calc.figure_origin_text import fixed_pt
+from quantized.calc.figure_page_label_home import home_of, leaves_home, spot_at_home
 from quantized.calc.figure_page_label_numbers import clear_of_numbers, tick_number_boxes
 from quantized.calc.figure_reduction import reduction
 
@@ -128,6 +129,7 @@ def draw_page_labels(
         x, y = clear_page_label(rect, x, y, w, h, 2.5 * em_x, 0.25 * em_y)
         t.set_position((x, 1.0 - y))
         # the page's axis titles are not all drawn yet: `clear_labels_of_titles` settles the label
+        t.qz_corner = page_label_xy(rect, u, v)  # which panel it belongs to is read off this
         held = (t, tuple(rect), w, h, 2.5 * em_x, 0.25 * em_y)
         fig.__dict__.setdefault("_qz_page_labels", []).append(held)
 
@@ -138,8 +140,8 @@ def clear_labels_of_titles(fig: Any, *, again: bool = False) -> None:
     (``clear_page_label``'s ``avoid``). The titles' boxes are the real measured text boxes, in page
     fractions with a top-left origin; the screen measures the same boxes in pixels. ``again``
     (the page guard, after numbers have moved): a label never moves onto another label. A label the
-    rule would put on another panel's frame, or on a page drawn smaller high above its own, takes
-    the nearest free spot beside the frames."""
+    rule would put on or beside another panel, or on a page drawn smaller high above its own,
+    takes the nearest free spot beside the frames."""
     labels = fig.__dict__.get("_qz_page_labels")  # kept: the page guard asks again
     if not labels:
         return
@@ -184,7 +186,8 @@ def clear_labels_of_titles(fig: Any, *, again: bool = False) -> None:
         moved = (*there, there[0] + w * fig.bbox.width, there[1] + h * fig.bbox.height)
         own = ((x2 - x) * fig.bbox.width, (1.0 - y2 - y_up) * fig.bbox.height)
         far = small and y2 < rect[1] - 2.0 * h - gap and y2 < 1.0 - y_up - 0.5 * h
-        if any(own) and (far or _strays(moved, own, rect, frames, fig)):
+        lost = leaves_home(moved, frames, _home(t, fig, frames), fig.bbox.width)
+        if any(own) and (far or lost or _strays(moved, own, rect, frames, fig)):
             late.append(t)  # where it stood, then the nearest free spot
             continue
         if (x2, y2) != (x, 1.0 - y_up):
@@ -193,6 +196,14 @@ def clear_labels_of_titles(fig: Any, *, again: bool = False) -> None:
             late.append(t)
     if late:
         _back_on_page(fig, late, renderer, frames)
+
+
+def _home(t: Any, fig: Any, frames: Sequence[Box]) -> frozenset[int]:
+    """The panels of ``frames`` (px) the label ``t`` belongs to: by the corner Origin gave it."""
+    corner = getattr(t, "qz_corner", None)
+    if corner is None or not frames:
+        return frozenset()
+    return home_of((corner[0] * fig.bbox.width, (1.0 - corner[1]) * fig.bbox.height), frames)
 
 
 def _strays(
@@ -236,6 +247,10 @@ def _back_on_page(
         box = _px(t, renderer)
         size = (box[2] - box[0], box[3] - box[1])
         x, y, _ = free_spot((box[0], box[1]), size, page, taken, frames, gap, small)
+        home = _home(t, fig, frames)
+        if leaves_home((x, y, x + size[0], y + size[1]), frames, home, page[2]):
+            # where it stood says nothing false, even over another text
+            x, y = spot_at_home((box[0], box[1]), size, page, taken, frames, home, gap) or box[:2]
         at = t.get_position()
         t.set_position((at[0] + (x - box[0]) / page[2], at[1] + (y - box[1]) / page[3]))
         taken.append((x, y, x + size[0], y + size[1]))
