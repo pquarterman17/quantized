@@ -21,6 +21,7 @@ import { mergedRefLines, panelRefLines } from "./originRefLines";
 import { rightTitleLabel, titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import { strayMarkMoves } from "./originStrayMarks";
+import { overlayLegendChannels } from "./originOverlayLegendChannels";
 import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./originOverlayFigure";
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
@@ -29,6 +30,7 @@ import { sameAxisRange } from "./originSameRange";
 import { barsBeneath, pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
+import { panelTitleFor } from "./panelTitleSource";
 import { omittedCurveLines } from "./originCurveOmissions";
 import { statLayerPicks } from "./originStatLayer";
 import type { Dataset, OriginFigure, Shape } from "./types";
@@ -58,14 +60,14 @@ export function resolveFigurePanels(
     const ds = datasets.find((d) => d.id === entry.datasetId);
     // B1: a layer re-pointed at its own overlay (`store/originApplyPanels`)
     // plots every overlay column; book letters do not apply there.
-    const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds, entry.id) : figureChannelSelection(entry.figure, ds);
+    const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds, entry) : figureChannelSelection(entry.figure, ds);
     const statPicks = statLayerPicks(entry.figure, ds); // a violin layer: a statistics panel (F-560)
     const empty = !found && !statPicks && figureHasCurveEvidence(entry.figure);
     const datasetId = ds?.id ?? (empty ? fallbackId : undefined);
     if (!datasetId || (!found && !empty && !statPicks)) return null;
     const sel = found ?? EMPTY_SELECTION;
     const fig = entry.figure;
-    const legend = originLegendState(fig);
+    const legend = originLegendState(fig, sel.curveChannels);
     out.push({
       sourceFigureIds: [entry.id],
       datasetId,
@@ -90,6 +92,7 @@ export function resolveFigurePanels(
       seriesLabels: sel.labels,
       ...(legend.legendTitle ? { legendTitle: legend.legendTitle } : {}),
       ...(legend.legendFrameXY ? { legendFrameXY: legend.legendFrameXY } : {}),
+      ...(legend.legendLook?.order ? { legendOrder: legend.legendLook.order } : {}),
       ...(legend.legendLook?.columns ? { legendColumns: legend.legendLook.columns } : {}),
       errKeys: sel.errKeys,
       ...(sel.errors?.length ? { errors: sel.errors } : {}),
@@ -150,13 +153,15 @@ const EMPTY_SELECTION: NonNullable<ReturnType<typeof figureChannelSelection>> = 
 
 /** An overlay dataset's panel selection: every column (of a pair's overlay the layer's own, `pairColumns`), its stamped looks and
  *  captions, error columns as whiskers (`buildOverlayDataset`). */
-function overlaySelection(ds: Dataset, id: string): NonNullable<ReturnType<typeof figureChannelSelection>> | null {
+function overlaySelection(ds: Dataset, { id, figure }: OriginFigureEntry): NonNullable<ReturnType<typeof figureChannelSelection>> | null {
   const errs = overlayErrorState(ds.data);
   const yKeys = ds.data.labels.map((_, i) => i).filter((i) => !errs.errorColumns.includes(i) && (pairColumns(ds.data, id)?.(i) ?? true));
   if (!yKeys.length) return null;
+  const curveChannels = overlayLegendChannels(yKeys.length, 0, figure.curves?.length); // plot p is the layer's column p, or not proven
   return {
     xKey: null,
     yKeys,
+    ...(curveChannels ? { curveChannels: Object.fromEntries(yKeys.map((c, p) => [p, c])) } : {}),
     styles: overlayCurveStyles(ds.data),
     labels: overlayCurveLabels(ds.data),
     errKeys: errs.errKeys,
@@ -277,6 +282,7 @@ function mergePanelWithY2(
 ): Omit<SpatialPanel, "row" | "col"> {
   const legendTitle = host.legendTitle ?? y2.legendTitle;
   const legendFrameXY = host.legendFrameXY ?? y2.legendFrameXY;
+  const legendOrder = [...(host.legendOrder ?? host.yKeys), ...(y2.legendOrder ?? y2.yKeys)]; // the host's rows first, as without an order
   const legendColumns = host.legendColumns ?? y2.legendColumns;
   const { fmt: _alone, ...rest } = host; // the host's sides alone: the pair's are in `fmt`
   const shapes = pairShapes(host, y2);
@@ -291,6 +297,7 @@ function mergePanelWithY2(
     seriesLabels: { ...host.seriesLabels, ...y2.seriesLabels },
     ...(legendTitle ? { legendTitle } : {}),
     ...(legendFrameXY ? { legendFrameXY } : {}),
+    ...(host.legendOrder || y2.legendOrder ? { legendOrder } : {}),
     ...(legendColumns ? { legendColumns } : {}),
     y2Keys: y2.yKeys,
     y2Lim: y2.yLim,
@@ -391,6 +398,7 @@ export function resolveSpatialPanels(
   const panels: SpatialPanel[] = reducedPanels.map((p, pos) => {
     const pageRect = pageNormalizedRect(family[reducedIndices[pos]]?.figure.frame, page);
     const pageLabels = pageLabelsFor(p.sourceFigureIds, everyLayer);
+    const title = panelTitleFor(p.sourceFigureIds, everyLayer);
     return {
       ...p,
       row: layout.placements[pos]?.row ?? pos,
@@ -402,6 +410,7 @@ export function resolveSpatialPanels(
       ...(pageAspect != null ? { pageAspect } : {}),
       ...(page?.resx ? { originWidthIn: page.width / page.resx } : {}),
       ...(pageLabels.length ? { pageLabels } : {}),
+      ...(title ? { title } : {}),
     };
   });
   // Overlap is invalid for the tiled-frame clusterer but valid (and required)

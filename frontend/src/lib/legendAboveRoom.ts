@@ -11,6 +11,7 @@ import { freeSpot, type Box } from "./legendSpot";
 import type { SpatialPanel } from "./multipanel";
 import { NOTE_PAD_PX } from "./noteKeepInFrame";
 import { ownerDoc } from "./ownDocument";
+import type { PixelRect } from "./panelLayout";
 
 /** The share of its slot's height a legend above the frame may take (the export's, `figure_legend_seat._SHARE`). */
 export const SHARE = 0.3;
@@ -64,14 +65,32 @@ interface Page {
   divs: readonly HTMLElement[];
   /** The boxes as the last pass left them. */
   seen: string;
+  /** The same of the legends alone, from their own frames: what the panels' titles were placed beside. */
+  rides?: string;
 }
 const pages = new WeakMap<HTMLElement, Page>();
-const layouts = new WeakMap<HTMLElement, () => void>();
+const layouts = new WeakMap<HTMLElement, { lay: () => void; titled: boolean }>();
 const REST_MS = 1000;
 const MAX_PASSES = 8; // a page is laid out again for its legends' real heights, and its letters settle twice: bounded
 
-/** `lay` lays the panels of `host` out again after the room of a legend changed. */
-export const onPageRoom = (host: HTMLElement, lay: () => void): void => void layouts.set(host, lay);
+/** `lay` lays the panels of `host` out again after the room of a legend changed; on a page with panel titles (`titled`) after its place did too. */
+export const onPageRoom = (host: HTMLElement, lay: () => void, titled = false): void => void layouts.set(host, { lay, titled });
+
+/** The panel's legend as it stands above its frame, from that frame's corner: its title keeps beside it or over it (`lib/panelTitles`). */
+export function ridingLegend(div: HTMLElement | undefined): PixelRect[] {
+  const box = div?.querySelector<HTMLElement>('.qzk-spatial-legend-layer:not([data-lg-in]) > .qzk-spatial-legend[style*="--lg-a"]');
+  const b = box?.getBoundingClientRect(), f = b?.width ? div!.querySelector(".u-over")?.getBoundingClientRect() : undefined;
+  return b && f ? [{ left: b.left - f.left, top: b.top - f.top, width: b.width, height: b.height }] : [];
+}
+
+/** The legend of panel `div` gives its place above the frame up (its panel's title has no other): it stands inside from now on. */
+export function yieldAbove(host: HTMLElement, div: HTMLElement): void {
+  const at = pages.get(host);
+  if (!at || at.inside.has(div)) return;
+  at.inside.add(div);
+  at.seen = "";
+  queueMicrotask(() => seatPage(host));
+}
 
 /** The box the page's panels stand in, client px (their host can be 0 wide: they are all absolute). */
 function pageBox(host: HTMLElement): Box {
@@ -147,8 +166,11 @@ export function seatPage(host: HTMLElement): void {
     taken.push(toBox(box.getBoundingClientRect())); // (one larger than its frame reaches past it)
   }
   at.seen = state();
-  if (moved) {
-    layouts.get(host)?.();
+  const layout = layouts.get(host);
+  const rides = layout?.titled ? JSON.stringify(held.map((h) => ridingLegend(h.div).map((r) => round([r.left, r.top, r.width, r.height])))) : at.rides;
+  if (moved || rides !== at.rides) {
+    at.rides = rides;
+    layout?.lay();
     queueMicrotask(() => seatPage(host)); // the plots take their new size in a microtask of their own, before this one
   }
 }

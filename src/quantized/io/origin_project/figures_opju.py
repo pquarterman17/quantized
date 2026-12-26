@@ -164,6 +164,7 @@ from quantized.io.origin_project.opju_layer_record import (
     layer_record,
     layer_scale_types,
 )
+from quantized.io.origin_project.opju_layer_title import assign_layer_titles, layer_title
 from quantized.io.origin_project.opju_legend_names import kept_legend_boxes
 from quantized.io.origin_project.opju_legend_order import legend_order_field
 from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt
@@ -456,6 +457,7 @@ def extract_figures_opju(
                 "legend_pos": routed.legend_pos if routed else None,
                 **(place_fields(routed) if routed else {}),
                 **_text_pt(b, p, text_end, window_end),
+                **(layer_title(b, anchor, text_end, frame) if is_graph_page else {}),
                 # Panel geometry (page units); page size resolves after the
                 # loop once every frame of the page is known.
                 "frame": (
@@ -488,6 +490,7 @@ def extract_figures_opju(
             hidden.add(len(figures) - 1)
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
     assign_page_sizes(figures, b, page_starts)
+    assign_layer_titles(figures, hidden)  # F-1610
     assign_page_notes(figures, hidden)
     # a hidden layer draws nothing; dropped last, so the others keep their number and place
     figures = [f for i, f in enumerate(figures) if i not in hidden]

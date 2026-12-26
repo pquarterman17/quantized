@@ -68,7 +68,7 @@ export interface ViewAppliersSlice {
   // scoped to "the focused window" via `setActive`/the singleton `set()`
   // calls — lands on the new window instead of overwriting whatever was
   // focused before.
-  applyOriginFigure: (id: string, opts?: { newWindow?: boolean; discardConfirmed?: boolean }) => void;
+  applyOriginFigure: (id: string, opts?: { newWindow?: boolean; keepOwn?: boolean; discardConfirmed?: boolean }) => void;
   // Facet-by-column (gap #21 residual): partitions `datasetId`'s analysis-view
   // rows into one small-multiples panel per distinct level of `col` (via
   // `lib/facet.facetPayloads`) and sets a facet `composition` for

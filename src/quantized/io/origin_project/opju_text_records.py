@@ -37,6 +37,7 @@ bytes, a name that is not an identifier, or a text that is not a valid string re
 from __future__ import annotations
 
 import math
+import re
 import struct
 import unicodedata
 from typing import Any, NamedTuple
@@ -49,6 +50,7 @@ __all__ = ["TextRecord", "layer_text_pt", "record_at", "text_look", "text_record
 
 TEXT_TYPE = 0
 BODY_SIZES = (103, 111)
+_SYSTEM_NAME = re.compile(rb"_?[A-Za-z][A-Za-z0-9_]{0,30}\Z")
 _BOUND = 1.0e6
 _CTRL_OK = "\r\n\t"
 
@@ -106,10 +108,14 @@ def _text(b: bytes, p: int, stop: int) -> tuple[str, int] | None:
     return text, q + n
 
 
-def text_records(b: bytes, start: int, end: int) -> list[TextRecord]:
-    """Every text-type object whose header block starts in ``b[start:end)``, in stream order."""
+def text_records(b: bytes, start: int, end: int, system: bool = False) -> list[TextRecord]:
+    """Every text-type object whose header block starts in ``b[start:end)``, in stream order.
+
+    ``system`` also reads the names Origin writes itself, with a leading underscore (``_TITLE``).
+    """
     out: list[TextRecord] = []
-    for pos, head, body, after in object_blocks(b, start, end, (TEXT_TYPE,), BODY_SIZES):
+    names = (_SYSTEM_NAME,) if system else ()
+    for pos, head, body, after in object_blocks(b, start, end, (TEXT_TYPE,), BODY_SIZES, *names):
         a, c = struct.unpack_from("<2d", head, 19)
         if not (math.isfinite(a) and math.isfinite(c)) or abs(a) > _BOUND or abs(c) > _BOUND:
             a = c = math.nan

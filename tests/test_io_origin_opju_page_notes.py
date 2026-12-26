@@ -278,7 +278,9 @@ def test_realdata_every_page_label_and_centred_note_sits_where_origin_puts_it() 
             for n in f.get("page_notes", []):
                 x = fr["left"] + n["u"] * (fr["right"] - fr["left"])
                 y = fr["top"] + n["v"] * (fr["bottom"] - fr["top"])
-                same = [o for o, k in objs if k == _key(n["text"]) and o["attach"] == 1]
+                # F-1610: a panel's title is pinned too; it is attached to the layer, above it
+                kinds = (0, 1) if n["v"] < 0 else (1,)
+                same = [o for o, k in objs if k == _key(n["text"]) and o["attach"] in kinds]
                 assert any(
                     abs(x - o["left"]) / pg["width"] < 0.003
                     and abs(y - o["top"]) / pg["height"] < 0.004

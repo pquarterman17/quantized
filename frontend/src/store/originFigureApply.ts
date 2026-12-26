@@ -12,7 +12,7 @@ import type { AppState } from "./useApp";
 import { toast } from "./toasts";
 
 type GetApp = () => AppState;
-type ApplyOpts = { newWindow?: boolean; discardConfirmed?: boolean };
+type ApplyOpts = { newWindow?: boolean; keepOwn?: boolean; discardConfirmed?: boolean };
 
 let applySeq = 0;
 export { originApplyDeferred }; // the count lives in ./originApplyDeferred (the Stage's sign reads it without this module)

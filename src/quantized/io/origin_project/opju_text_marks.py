@@ -279,7 +279,8 @@ def _place(
         and _off_frame_fits(r, a, b_, size, frame, page)
     )
     if not off_frame:
-        if not (0.0 <= a <= 1.0 and 0.0 <= b_ <= 1.0):
+        low = 1 - _MARGIN if legend else 0.0  # a legend in the frame's corner is stored just off it
+        if not (low <= a <= 1.0 and low <= b_ <= 1.0):
             return None
         x0, y0 = a - _LEFT[kind] * wf, b_ - _ABOVE[kind] * hf
         x1, y1 = x0 + wf, y0 + hf

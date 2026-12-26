@@ -23097,6 +23097,16 @@
             ],
             "title": "Page Rect"
           },
+          "panel_title": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanelTitleSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rect_auto": {
             "default": false,
             "title": "Rect Auto",
@@ -23432,6 +23442,50 @@
           }
         },
         "title": "PanelFrameSpec",
+        "type": "object"
+      },
+      "PanelTitleSpec": {
+        "description": "The title Origin shows over this panel (calc.figure_page_panel_titles): its text, its size\nand Origin's tick size in points of Origin's page. ``held``: the user placed the panel, so the\npage may not lower its frame to make room.",
+        "properties": {
+          "held": {
+            "default": false,
+            "title": "Held",
+            "type": "boolean"
+          },
+          "pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pt"
+          },
+          "text": {
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "tick": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tick"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PanelTitleSpec",
         "type": "object"
       },
       "ParetoOptions": {

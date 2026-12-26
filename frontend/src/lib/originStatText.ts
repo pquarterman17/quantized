@@ -7,7 +7,7 @@
 // Lazy only: the Origin apply body reads it.
 
 import type { OriginFigure } from "./originFigureTypes";
-import { ratioOf } from "./originTextSize";
+import { ratioOf, tickOf } from "./originTextSize";
 import { SCREEN_TICK_PX } from "./plotTemplates";
 import type { PlotView } from "./plotview";
 
@@ -22,10 +22,14 @@ export const STAT_TEXT_MAX_PX = { tick: 22, title: 28, plotTitle: 36 } as const;
 type SizedView = Pick<PlotView, "axisLabelStyles" | "titleFont">;
 
 /** The px a text of `pt` points draws at beside Origin's `tick` points: the Stage's tick size times the ratio, within the Stage's range, or null (no size). */
-function fixedPx(pt: number | undefined, tick: number | undefined, max: number): number | null {
+export function fixedPx(pt: number | undefined, tick: number | undefined, max: number): number | null {
   if (!pt || !(pt > 0) || !tick || !(tick > 0)) return null;
   return Math.min(max, Math.max(STAT_TEXT_MIN_PX, Math.round(STAT_DEFAULT_PX.tick * ratioOf(pt, tick))));
 }
+
+/** The size of an imported plot title (F-1614): its ratio to Origin's tick numbers, by the same rule and ceiling; undefined where the file states no size. */
+export const plotTitlePx = (fig: Pick<OriginFigure, "plot_title" | "text_pt">): number | undefined =>
+  (fig.plot_title && fixedPx(fig.text_pt?.plot_title, tickOf(fig.text_pt), STAT_TEXT_MAX_PX.plotTitle)) || undefined;
 
 /** The size fields of `view` a Pareto page's text sizes change, or null when none differs from the Stage's own sizes. */
 export function paretoTextPatch(fig: Pick<OriginFigure, "pareto_text_pt">, view: SizedView): Partial<SizedView> | null {
