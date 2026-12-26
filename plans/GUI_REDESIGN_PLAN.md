@@ -51,7 +51,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | not started |
-| 6.6 Shortcuts, Help, Preferences | in this pull request. Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
+| 6.6 Shortcuts, Help, Preferences | merged (PR #2097). Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
 | 6.7 Icons | not started |
 
 ## Design decision
@@ -647,7 +647,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - **No icon library dependency** until the bundle budget is checked.
 - **Classic layout gets no new work** (see decision 4).
 
-## 11. Open owner decisions (seven)
+## 11. Open owner decisions (eight)
 
 1. **Menu bar shape.** Eight menus (Insert into Plot, Tools into Analyze); one home per command (no Maps cross-listing, one Normalize…); the 360 px pixel budget replaced by row caps (root 16, flyout 14). Recommended: yes. Fallback: keep ten menus and apply only the regrouping inside them.
 2. **Project and file shortcuts.** "project" replaces "workspace". Ctrl+O is Open… and accepts data files; Ctrl+I is Import data…; Ctrl+N is New project in the desktop app; Ctrl+F finds in the focused sheet, otherwise in the project. Recommended: yes.
@@ -656,6 +656,11 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 5. **Editing objects.** Curve and axis mini-bars and live controls in the Format tab, with the popup kept as "Format <object>…" (revisits OG23, E1, E2). Figure popups reorder to [Apply] …… [Cancel] [OK] (changes item 44, answers OG24). New text is typed in place. Recommended: yes. Without it Phase 5.3 is skipped and everything else still ships.
 6. **Ctrl+Z and view changes.** Ctrl+Z undoes a zoom or pan when that was the last thing done in the focused graph; the two histories stay separate internally. Recommended: yes. Minimum if refused: Ctrl+Z never undoes an import while newer view steps exist, and Previous view is a visible button.
 7. **Library interaction.** The whole row is draggable (reverses "the grip is the only draggable element"); Details moves into the stage with Tiles as one Library browser (changes L0.56). Recommended: yes to both.
+
+8. **Open… and the save question (new, 2026-12-25).** Ctrl+O is Open… and takes a project or data files. With unsaved
+   work it asks Save, Don't save or Cancel before the file picker (step 3.4's rule), so the question also appears when
+   only data files are then picked, which replace nothing. Alternative: ask only once a project file has been picked.
+   Shipped as: ask before the picker. Open, waiting for the owner.
 
 **Decided by default 2026-12-24, owner may revise** (the recommended defaults the implementation took):
 
@@ -763,3 +768,9 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
   Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
   values" in the popovers.
+- 2026-12-25 **Wave 6 landed:** steps 3.4, 5.3, 5.5 (browser), 6.3, 6.4 and 6.6 are on `main` (PRs #2090 to #2094 and
+  #2097), each written by one session, reviewed by another, checked again and then run through CI. CI caught four
+  things the lane checks had missed: three tests elsewhere that still expected the old design or a repository rule,
+  and one race in an existing recalculation test. Lesson for the next steps: authors and reviewers run the whole unit
+  suite (the root rule tests included) and the whole browser suite. PR #2095 freed 6 kB of the startup bundle.
+  Left: 3.6 Export, 4.6 top bar (optional), 6.5 Format tab order, 6.7 icons, and UX-022.

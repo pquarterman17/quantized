@@ -1283,7 +1283,20 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
    that holds it and never saved. A plot's further legends keep their own. */
 .qzk-more-legend { --qz-lg-fit: 1; --qz-lg-n: initial; }
 [data-lg-fit] > .qzk-legend:not(.qzk-more-legend) { translate: var(--qz-lg-dx, 0px) var(--qz-lg-dy, 0px); }
-.qzk-legend[style*="--lg-k"][style*=" height:"] { max-height: 100%; } /* a size the user set, on a stage that got smaller: its rows scroll */
+/* A size the user set: every name whole, on as many lines as it needs, and the box never smaller than its rows (a rename or an older save
+   makes it larger). Its reorder buttons show over the end of the row: beside it they would make the box scroll. On a stage too small for
+   the box (`data-lg-over`, lib/legendSettle) its rows scroll, up and down only; so do those of an automatic legend and of the one beside
+   the plot, which keep their own largest height. */
+.qzk-legend[style*=" height:"] { min-width: min-content; min-height: min-content; }
+.qzk-legend[style*=" height:"] .qzk-legend-content { flex: 1 0 auto; overflow: visible; }
+.qzk-legend[style*=" height:"] .it.it .qzk-legend-label { display: inline-block; max-width: none; min-width: min-content; overflow: visible; overflow-wrap: break-word; }
+.qzk-legend[style*=" height:"] .it { position: relative; }
+.qzk-legend.qzk-legend[style*=" height:"] .it.it .qzk-legend-reorder { position: absolute; left: auto; right: 0; top: 50%; z-index: 3; margin: 0; padding: 0; translate: 0 -50%; pointer-events: none; border-radius: var(--radius-sm); background: var(--surface-1); }
+.qzk-legend.qzk-legend[style*=" height:"] .it.it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+[data-lg-over] > .qzk-legend[style*=" height:"] { max-width: 100%; max-height: 100%; }
+:is([data-lg-over] > .qzk-legend, .qzk-legend.auto, .qzk-legend.out)[style*=" height:"] { min-width: 0; min-height: 0; }
+:is([data-lg-over] > .qzk-legend, .qzk-legend.auto, .qzk-legend.out)[style*=" height:"] .qzk-legend-content { flex: 1 1 0; overflow: hidden auto; }
+:is([data-lg-over] > .qzk-legend, .qzk-legend.auto, .qzk-legend.out)[style*=" height:"] .it.it .qzk-legend-label { min-width: 0; }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)), [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-cols { display: block; column-count: var(--qz-lg-n); column-gap: 1.2em; }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-col { display: contents; }
 [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content .it { break-inside: avoid; margin-block: calc(var(--lg-gap, 4px) / 2); }

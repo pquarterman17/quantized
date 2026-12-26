@@ -26890,6 +26890,28 @@
             "title": "Show",
             "type": "boolean"
           },
+          "size": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dragged: the box's width and height, shares of the frame's.",
+            "title": "Size"
+          },
           "title": {
             "anyOf": [
               {

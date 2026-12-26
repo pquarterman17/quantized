@@ -35,12 +35,13 @@ from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_legend_above import is_above, row_major
-from quantized.calc.figure_legend_hand import HandAnchor, screen_layout
+from quantized.calc.figure_legend_hand import HandAnchor, screen_box, screen_layout
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
 from quantized.calc.figure_legend_name import keep_name, legend_name, name_kept
-from quantized.calc.figure_legend_placed import fit_placed, seat_by_place
+from quantized.calc.figure_legend_placed import fit_placed, seat_by_place, sides
+from quantized.calc.figure_legend_screen import ON_THE_CIRCLE, facing, side_of
 from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.calc.figure_stick_swatch import STICK_ATTR, stick_swatch
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
@@ -173,8 +174,16 @@ def draw_legend(
         own = {**ov, "text_fonts": {**(ov.get("text_fonts") or {}), "legend": look}}
     first = _draw_first(ax, own, kw, handles)
     if first is not None and isinstance(hand, HandAnchor):
-        seat_by_place(first, hand.place, hand=True)
-        first._qz_width = width
+        box, polar = screen_box(ov.get("legend") or {}, hand.place), ax.name == "polar"
+        place, reach = facing(box) if box and polar else (hand.place, 0.0)
+        if reach < ON_THE_CIRCLE:  # put on the marks: it hangs as on any other plot
+            place, reach = hand.place, 0.0
+        seat_by_place(first, place, hand=True)
+        first._qz_width, first._qz_hung = width, hand.place
+        first._qz_box = None if width is None else (width, box[3] if box else 0.0)
+        first._qz_reach, first._qz_over = reach, not any(sides(place))
+        first._qz_side = side_of(box) if box and polar else None
+        first._qz_try = width is not None or bool(box and polar)
     if first is not None:  # placed by the app, not the user: a table may move it
         auto = kw.get("loc") == "best" and kw.get("bbox_to_anchor") is None
         first._qz_app_placed = auto

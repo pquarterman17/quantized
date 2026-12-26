@@ -19402,6 +19402,14 @@ export interface components {
              */
             show?: boolean;
             /**
+             * Size
+             * @description Dragged: the box's width and height, shares of the frame's.
+             */
+            size?: [
+                number,
+                number
+            ] | null;
+            /**
              * Title
              * @description A bold heading above the rows.
              */
