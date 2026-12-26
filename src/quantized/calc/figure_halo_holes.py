@@ -47,7 +47,7 @@ def set_holes(text: Any, keep: Sequence[Any], renderer: Any) -> Callable[[], Non
             holes.append((box.x0, box.y0, box.x1, box.y1))
     if not holes:
         return None
-    with heavy_imports("matplotlib.path"):
+    with heavy_imports("matplotlib.path", "matplotlib.transforms"):
         from matplotlib.path import Path
         from matplotlib.transforms import IdentityTransform
 
