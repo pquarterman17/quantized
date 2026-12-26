@@ -227,7 +227,7 @@ describe("canonical Publication Preview session", () => {
   // before any dataset exists, so its `title` is the "" sentinel forever --
   // `liveWindowDocument` used to carry that raw "" straight into the
   // window-target session's name, so the Publication Preview title bar read
-  // "Publication preview — " and the builder's "Editing ." (a trailing bare
+  // "Export figure — " and the builder's "Editing ." (a trailing bare
   // period, no name) for a window the user is plainly looking at as "Data".
   // saveFigure already solves this exact case with a displayedWindowTitle
   // fallback (see its own test above); liveWindowDocument now applies the
@@ -382,7 +382,7 @@ describe("canonical Publication Preview session", () => {
     expect(useApp.getState().plotWindows[0]!.document!.output.dpi).toBe(before);
   });
 
-  it("removing a facet in Publication Preview clears the focused facet render cache on Apply", () => {
+  it("removing a facet in Export figure clears the focused facet render cache on Apply", () => {
     useApp.setState({ datasets: [{
       id: "d1", name: "Data",
       data: { time: [0, 1, 2], values: [[2, 0], [3, 1], [4, 0]], labels: ["Y", "Group"], units: ["", ""], metadata: {} },
@@ -477,7 +477,7 @@ describe("closeWindow and a window-target Publication Preview session (item 3a)"
   });
 });
 
-// Edit a SAVED editable figure directly in Publication Preview, Apply
+// Edit a SAVED editable figure directly in Export figure, Apply
 // replacing that same Library entry in place -- the third session target
 // alongside `window` (a live focused facade) and `new-editable` (always
 // creates fresh). Mirrors the `new-editable` begin/apply readiness gate and

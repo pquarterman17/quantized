@@ -11,6 +11,7 @@ import { fixturePath } from "./fixtures";
 import { gotoApp, waitForDatasetCount } from "./harness";
 import { runPaletteCommand } from "./palette";
 import { pickModel } from "./pickModel";
+import { exportView, openFormatDialog } from "./exportView";
 
 export type View = "single" | "stack" | "breakx" | "breaky" | "facet" | "grid";
 
@@ -176,15 +177,29 @@ export function panelOf(panels: Box[], box: Box): number {
 export interface WireLayer { kind: string; auto?: boolean; rows?: string[][]; panel?: number; at: number[] }
 export interface ExportLayers { path: string; body: Record<string, unknown>; url: string; headers: Record<string, string>; layers: { panel: number; layer: WireLayer }[] }
 
-/** The figure request "Quick export figure" posts for the view on show (the app's own request: nothing is clicked in a
- *  browser pane; the file's download is ignored), with each layer and the panel it rides. */
+/** The figure request the export of the view on show posts (the app's own request: nothing is clicked in a
+ *  browser pane; the file's download is ignored), with each layer and the panel it rides. The plot toolbar's
+ *  "Export as" menu opens the settings dialog; a multi-panel view has no plot toolbar, so there "Export figure…"
+ *  opens either that dialog or the Export figure window. */
 export async function exportRequest(page: Page): Promise<ExportLayers> {
-  await runPaletteCommand(page, "Quick export figure…");
+  const arrow = page.getByRole("button", { name: "Export as", exact: true }).filter({ visible: true });
+  if (await arrow.count()) await openFormatDialog(page);
+  else await runPaletteCommand(page, "Export figure…");
   const dialog = page.getByRole("dialog", { name: "Export figure" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("Format").selectOption("png");
-  const request = page.waitForRequest((r) => r.method() === "POST" && /\/api\/export\/figure/.test(new URL(r.url()).pathname));
-  await dialog.getByRole("button", { name: "Export", exact: true }).click();
+  const view = exportView(page);
+  await expect(dialog.or(view)).toBeVisible();
+  let request;
+  if (await view.isVisible()) {
+    await view.getByRole("radio", { name: "PNG" }).click();
+    const button = view.getByRole("button", { name: "Export PNG…", exact: true });
+    await expect(button).toBeEnabled({ timeout: 30_000 });
+    request = page.waitForRequest((r) => r.method() === "POST" && /\/api\/export\/figure(-page)?$/.test(new URL(r.url()).pathname));
+    await button.click();
+  } else {
+    await dialog.getByLabel("Format").selectOption("png");
+    request = page.waitForRequest((r) => r.method() === "POST" && /\/api\/export\/figure/.test(new URL(r.url()).pathname));
+    await dialog.getByRole("button", { name: "Export", exact: true }).click();
+  }
   const req = await request;
   const body = req.postDataJSON() as Record<string, unknown>;
   const headers = await req.allHeaders();
@@ -193,7 +208,8 @@ export async function exportRequest(page: Page): Promise<ExportLayers> {
   const panels = body.panels as { figure: { overrides?: { layers?: WireLayer[] } } }[] | undefined;
   if (panels) panels.forEach((p, i) => (p.figure.overrides?.layers ?? []).forEach((layer) => layers.push({ panel: i, layer })));
   else ((body.overrides as { layers?: WireLayer[] } | undefined)?.layers ?? []).forEach((layer) => layers.push({ panel: layer.panel ?? -1, layer }));
-  await page.keyboard.press("Escape");
+  if (await view.isVisible()) await view.getByRole("button", { name: "Cancel", exact: true }).click();
+  else await page.keyboard.press("Escape");
   return { path: new URL(req.url()).pathname, body, url: req.url(), headers, layers };
 }
 

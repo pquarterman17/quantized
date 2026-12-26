@@ -6,7 +6,7 @@
 
 import { openImportWithOptions } from "../lib/importWithOptions";
 import { originComAvailable } from "../lib/originAvailability";
-import { exportConsolidated, exportHdf5, exportOrigin, exportXrdCsv, originComStatus, sendToOrigin } from "../lib/api";
+import { exportOrigin, originComStatus, sendToOrigin } from "../lib/api";
 import { makeDemoDataset } from "../lib/demo";
 import { hasDesktopShell } from "../lib/desktopBridge";
 import type { StoreGet } from "../lib/exportActive";
@@ -30,7 +30,9 @@ import { nextDatasetId } from "../store/useApp";
 // 2026-09-29) once components and App.tsx needed them too; re-exported here
 // so the command modules and fileCommands.test.ts keep their import path.
 import { onLoadFailure, runLazy } from "../lib/runLazy";
+import { lastFigureExport } from "../lib/exportAgain";
 import { openAnimationExport } from "../store/animationExportOpen";
+import { toast } from "../store/toasts";
 export { onLoadFailure, runLazy };
 
 /** The Plot menu's figure export and preview entries: their opener (lib/exportFigureView.ts)
@@ -69,6 +71,7 @@ const endProject = (label: "new project" | "close project") => viaLazy("Loading�
  *  handle (`useApp.getState`) — store setters are stable, so callers build
  *  once. */
 export function buildFileCommands(s: StoreGet): Action[] {
+  const exportData = (id: string) => () => void runLazy("Loading export…", () => import("./exportData")).then((m) => m.runExportData(s, id), onLoadFailure);
   return [
     {
       id: "new-workbook",
@@ -247,30 +250,9 @@ export function buildFileCommands(s: StoreGet): Action[] {
       },
     },
     {
-      id: "export-csv",
-      group: "File",
-      label: "Export XRD CSV",
-      // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
-      // size ratchet — P3.4 safe-cancel-for-export pushed lib/exportActive.ts
-      // itself out of the eager path; see that file's own doc comment).
-      // `void`-prefixed: exportActive registers its OWN cancellable pendingOp
-      // now, so letting runAction's generic wrap ALSO register this promise
-      // under the action's label would show two competing busy entries.
-      // runLazy (F5) — see that function's own doc — covers the import step
-      // itself, which sits outside exportActive's own error handling.
-      run: viaLazy("Loading CSV export…", (m) => m.runExportXrdCsv(s, exportXrdCsv)),
-    },
-    {
-      id: "export-hdf5",
-      group: "File",
-      label: "Export HDF5",
-      // Body lives in lazily-imported commands/fileCommandsLazy.ts — see
-      // "export-csv" above (same `void`-prefix + runLazy reasoning).
-      run: viaLazy("Loading HDF5 export…", (m) => m.runExportHdf5(s, exportHdf5)),
-    },
-    {
       id: "figure-builder",
       paletteOnly: true,
+      retired: true,
       group: "Plot",
       section: "Export",
       label: "Publication preview…",
@@ -296,6 +278,22 @@ export function buildFileCommands(s: StoreGet): Action[] {
       run: () => figureView((m) => m.runExportFigureView(s)),
     },
     {
+      // Repeats this graph's last figure export (lib/exportAgain.ts): no dialog, and the toast names the file.
+      id: "export-figure-again",
+      group: "Plot",
+      section: "Export",
+      label: "Export figure again",
+      labelFn: () => { const last = lastFigureExport(s()); return last ? `Export figure again as ${last.fmt.toUpperCase()}` : "Export figure again"; },
+      disabled: () => !lastFigureExport(s()),
+      disabledReason: "Export this graph's figure once first",
+      // The repeated export reports its own outcome; one that throws instead is said here, as an export failure.
+      run: () => void Promise.resolve().then(() => lastFigureExport(s())?.run()).catch((e: unknown) => {
+        const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
+        s().setStatus(msg, "danger");
+        toast(msg, "danger");
+      }),
+    },
+    {
       // Owner decision 2026-11-25: Export animation lives under File > Export beside the other
       // figure exports. Same window as the Recipe library button (store/animationExportOpen.ts).
       id: "export-animation",
@@ -307,6 +305,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "export-figure-quick",
       paletteOnly: true,
+      retired: true,
       group: "Plot",
       section: "Export",
       label: "Quick export figure…",
@@ -347,23 +346,12 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // sitting in the eager entry chunk.
       run: () => import("./fileCommandsLazy").then((m) => m.runSendToOrigin(s, originComStatus, sendToOrigin)),
     },
-    {
-      id: "export-worksheet",
-      group: "File",
-      label: "Export worksheet…",
-      shortcut: "⌘⇧E",
-      // Lazy body (bundle ratchet): commands/worksheetExport.ts.
-      run: () => void runLazy("Loading export…", () => import("./worksheetExport")).then((m) => m.runExportWorksheet(s), onLoadFailure),
-    },
-    {
-      id: "export-consolidated",
-      group: "File",
-      label: "Export consolidated CSV",
-      // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
-      // size ratchet — see that file's own doc comment). `void` + runLazy as
-      // "export-csv" above: the body registers its own cancellable op (P3.4).
-      run: viaLazy("Loading consolidated export…", (m) => m.runExportConsolidated(s, exportConsolidated)),
-    },
+    // One data export dialog (commands/exportData.ts); the older ids open it on their own preset.
+    { id: "export-data", group: "File", label: "Export data…", shortcut: "⌘⇧E", run: exportData("export-data") },
+    { id: "export-worksheet", paletteOnly: true, group: "File", label: "Export worksheet…", run: exportData("export-worksheet") },
+    { id: "export-csv", paletteOnly: true, group: "File", label: "Export XRD CSV…", run: exportData("export-csv") },
+    { id: "export-hdf5", paletteOnly: true, group: "File", label: "Export HDF5…", run: exportData("export-hdf5") },
+    { id: "export-consolidated", paletteOnly: true, group: "File", label: "Export consolidated CSV…", run: exportData("export-consolidated") },
     {
       id: "preferences",
       group: "File",

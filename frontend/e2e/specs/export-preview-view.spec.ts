@@ -84,12 +84,12 @@ test("File ▸ Export ▸ Export figure… opens the large true-aspect preview a
   const file = await download;
   expect(file.suggestedFilename()).toBe("two-channel.pdf");
   expect((await readFile((await file.path())!)).subarray(0, 5).toString("ascii")).toBe("%PDF-");
-  // Output choices plus an export are not unpublished work: Close asks nothing.
-  await view.getByRole("button", { name: "Close", exact: true }).click();
+  // Output choices plus an export are not unpublished work: Cancel asks nothing.
+  await view.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(view).toHaveCount(0);
   // Confirms may be `alertdialog` (UX10-D) or `dialog`: check both so this
   // negative assertion cannot pass vacuously on a role change.
   await expect(
-    page.getByRole("dialog", { name: /Discard/ }).or(page.getByRole("alertdialog", { name: /Discard/ })),
+    page.getByRole("dialog", { name: /Discard|Keep/ }).or(page.getByRole("alertdialog", { name: /Discard|Keep/ })),
   ).toHaveCount(0);
 });

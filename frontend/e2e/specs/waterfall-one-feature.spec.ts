@@ -11,6 +11,7 @@ import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { axesOf, readScreen, scaleOf, type Screen } from "../utils/matrixScreen";
 import { runPaletteCommand } from "../utils/palette";
+import { openFormatDialog } from "../utils/exportView";
 
 const SCALES = [1, 1.1, 0.9];
 const NAMES = ["Raman_A", "Raman_B", "Raman_C"];
@@ -73,7 +74,7 @@ test("3 Raman spectra -> Waterfall… -> stacked graph, export matches the scree
   expect(screen.legend!.rows[2].label).toContain("Raman_A");
 
   // Export: the figure request carries per-curve offsets ...
-  await runPaletteCommand(page, "Quick export figure…");
+  await openFormatDialog(page);
   const dialog = page.getByRole("dialog", { name: "Export figure" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Format").selectOption("svg");

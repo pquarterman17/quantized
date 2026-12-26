@@ -7,7 +7,7 @@ import type { StoreGet } from "./exportActive";
 import { MAP_NOT_READY, resolveFigureTarget } from "./figureTarget";
 import { mapExporterFor, STAGE_MAP_KEY } from "./mapExportBridge";
 
-export const PREVIEW_IS_FOR_PLOTS = "Publication preview is for plots. To save this map as a figure, use Export map.";
+export const PREVIEW_IS_FOR_PLOTS = "Export figure is for plots. To save this map as a figure, use Export map.";
 export const EXPORT_MAP_LABEL = "Export map…";
 
 /** True when the front figure is a map: the message and its Export map button are shown and the caller stops. */

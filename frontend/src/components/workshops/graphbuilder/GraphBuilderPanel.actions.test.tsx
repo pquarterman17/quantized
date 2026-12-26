@@ -156,7 +156,7 @@ describe("Graph Builder plot destinations", () => {
 
     render(<GraphBuilderPanel />);
 
-    expect(screen.getByRole("button", { name: "Publication Preview" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Export figure…" })).toHaveAttribute(
       "title",
       "Preview requires confirmation: axis tick spacing, annotations",
     );
@@ -187,7 +187,7 @@ describe("Graph Builder plot destinations", () => {
     });
     render(<GraphBuilderPanel />);
 
-    const preview = screen.getByRole("button", { name: "Publication Preview" });
+    const preview = screen.getByRole("button", { name: "Export figure…" });
     expect(preview).toBeDisabled();
     expect(preview).toHaveAttribute("title", "Faceted plots need a multi-panel contract first.");
     fireEvent.click(preview);

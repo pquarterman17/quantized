@@ -12,6 +12,7 @@
 
 import { useEffect, useId, useRef } from "react";
 
+import { Button } from "../primitives/ButtonSelect";
 import { DialogFooter } from "../primitives/DialogFooter";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { useConfirm } from "../../store/confirmDialog";
@@ -26,6 +27,7 @@ export default function ConfirmDialog() {
   const danger = useConfirm((s) => s.danger);
   const resolve = useConfirm((s) => s.resolve);
   const close = useConfirm((s) => s.close);
+  const alt = useConfirm((s) => s.alt);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const messageId = useId();
@@ -172,7 +174,10 @@ export default function ConfirmDialog() {
         {message && <p id={messageId} style={{ whiteSpace: "pre-line" }}>{message}</p>}
         {/* #17: the footer's flexible gap keeps the irreversible button a stray
             click away from Cancel; Cancel stays first, the action last. */}
-        <DialogFooter destructive={danger} confirmLabel={confirmLabel} onCancel={() => finish(false)} onConfirm={() => finish(true)} />
+        <DialogFooter
+          destructive={danger} confirmLabel={confirmLabel} onCancel={() => finish(false)} onConfirm={() => finish(true)}
+          secondary={alt && <Button type="button" variant="danger" onClick={() => { alt.run(); close(); }}>{alt.label}</Button>}
+        />
       </div>
     </div>
     </DialogSurface>

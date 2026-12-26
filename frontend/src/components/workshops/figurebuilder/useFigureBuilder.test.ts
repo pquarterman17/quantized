@@ -652,7 +652,7 @@ describe("useFigureBuilder", () => {
       await waitFor(() => expect(result.current.preview).not.toBeNull());
 
       expect(result.current.canApply).toBe(false);
-      expect(result.current.applyBlockedReason).toContain("Cancel and reopen Publication Preview");
+      expect(result.current.applyBlockedReason).toContain("Cancel and reopen Export figure");
     });
 
     // Item 1: proactive drift detection. Today the store only discovers a
@@ -686,7 +686,7 @@ describe("useFigureBuilder", () => {
 
       expect(result.current.canApply).toBe(false);
       expect(result.current.applyBlockedReason).toBe(
-        "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+        "the graph changed while previewing — Cancel and reopen Export figure to pick up the changes",
       );
     });
 
@@ -723,7 +723,7 @@ describe("useFigureBuilder", () => {
 
       expect(result.current.canApply).toBe(false);
       expect(result.current.applyBlockedReason).toBe(
-        "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+        "the graph changed while previewing — Cancel and reopen Export figure to pick up the changes",
       );
     });
 
@@ -739,7 +739,7 @@ describe("useFigureBuilder", () => {
     });
   });
 
-  // Edit a SAVED editable figure directly in Publication Preview -- no plot
+  // Edit a SAVED editable figure directly in Export figure -- no plot
   // window required -- with Apply replacing that same Library entry in
   // place. The `library` session target is deliberately transparent to this
   // hook: `canonical` (session !== null), `targetBlocked` (only checked for

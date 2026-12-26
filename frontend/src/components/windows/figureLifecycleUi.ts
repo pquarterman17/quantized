@@ -1,25 +1,32 @@
 import { displayedWindowTitle } from "../../lib/plotview";
 import { editableFigureHasUnsavedEdits, figurePublicationDirty, styledWindowCloseNeedsConfirm } from "../../store/figureUnsavedEdits";
 import { useApp } from "../../store/useApp";
+import { askKeepOrDiscard } from "../../store/confirmDialog";
 import { askConfirm } from "../overlays/ConfirmDialog";
 
-/** The Publication Preview discard gate (three close paths: the Cancel
- *  button, the ToolWindow ×, and — once wired — any future close affordance)
- *  — the same convention `closeFigureWindow` applies to a saved editable
- *  figure: a dirty, non-undoable edit doesn't vanish without confirmation. A
- *  Publication Preview draft is never history-tracked (it only becomes real
- *  on Apply), so unlike closing a window, there is no Undo to fall back on. */
-export async function cancelPublicationPreview(): Promise<void> {
-  const state = useApp.getState();
-  if (
-    figurePublicationDirty(state.figurePublicationSession) &&
-    !(await askConfirm(
+/** Closing the Export figure window (its Cancel button and the window's ×).
+ *  A draft with changes is never history-tracked (it only becomes real on
+ *  Apply), so it is never dropped without asking: Keep applies it, Discard
+ *  throws it away, Cancel stays in the window. `canKeep` false (Apply is
+ *  refused for this draft) leaves only Discard or stay. */
+export async function cancelPublicationPreview(canKeep = false): Promise<void> {
+  const session = useApp.getState().figurePublicationSession;
+  if (figurePublicationDirty(session)) {
+    if (canKeep) {
+      const answer = await askKeepOrDiscard(
+        session?.target === "window" ? "Keep these changes on the graph?" : "Keep these changes in the figure?",
+        "They were made in the export window and have not been applied yet.",
+      );
+      if (answer === null) return;
+      // A refused Apply says why and leaves the window, with its draft, open.
+      if (answer === "keep" && !useApp.getState().applyFigurePublicationEdit()) return;
+    } else if (!(await askConfirm(
       "Discard export changes?",
       "Changes made in the figure export window will be lost.",
       "Discard changes",
       true,
-    ))
-  ) return;
+    ))) return;
+  }
   useApp.getState().cancelFigurePublicationEdit();
 }
 

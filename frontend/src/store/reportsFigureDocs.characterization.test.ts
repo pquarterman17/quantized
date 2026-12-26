@@ -522,7 +522,7 @@ describe("figure documents — openFigureDraft", () => {
     useApp.getState().openFigureDraft(fdoc("f1", { datasetId: null, live: false, dataSnapshot: data }));
     expect(useApp.getState().figureDocSeed).toBeNull();
     expect(useApp.getState().figureBuilderOpen).toBe(false);
-    expect(useApp.getState().status).toBe("finish or cancel the current Publication Preview first");
+    expect(useApp.getState().status).toBe("finish or cancel the open Export figure window first");
   });
 
   it("a LIVE doc whose dataset is gone is not renderable — total no-op", () => {

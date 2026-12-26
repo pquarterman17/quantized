@@ -17,7 +17,7 @@ export const CHORDS: Readonly<Record<string, string>> = {
   i: "import",
   n: "new-project",
   e: "export-figure",
-  "+e": "export-worksheet",
+  "+e": "export-data",
   d: "duplicate",
   a: "select-all-datasets",
   f: "find-in-project",

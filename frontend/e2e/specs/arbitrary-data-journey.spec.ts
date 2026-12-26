@@ -99,7 +99,7 @@ function importWizardWindow(page: Page): Locator {
 }
 
 function publicationPreviewWindow(page: Page): Locator {
-  return page.locator(".qzk-win").filter({ has: page.getByText(/^Publication preview —/) });
+  return page.locator(".qzk-win").filter({ has: page.getByText(/^Export figure —/) });
 }
 
 function figureHitmapRequest(page: Page) {
@@ -233,7 +233,7 @@ test("importing an arbitrary CSV confirms the guessed roles and reaches a clean,
   //    channel set, and the preview's own hitmap proves 2 series drew — not
   //    an assumption about the resulting image. ──────────────────────────────
   const hitmapReq = figureHitmapRequest(page);
-  await runPaletteCommand(page, "Publication preview");
+  await runPaletteCommand(page, "Export figure…");
   const hitmapBody = (await hitmapReq).postDataJSON() as FigureRequestBody;
   expect(hitmapBody.x_key, "x_key omitted — Time's auto default was confirmed, not overridden").toBeUndefined();
   expect(hitmapBody.y_keys, "no stray Flag channel reached the render").toEqual([0, 1]);

@@ -412,9 +412,9 @@ Response-surface designs start with the published number of center points (NIST 
 
 An axis with its own line, tick or opposite-side look (axis popup, Line & ticks) keeps it over the tick direction, tick length and spines set in this panel.
 
-### Apply, Cancel and Close
+### Apply and Cancel
 
-When editing a saved figure, Apply updates it (or creates and saves a new editable figure for a detached draft). Cancel closes the preview and, after you confirm, discards unpublished changes; Close closes the preview when there is nothing to discard.
+When editing a saved figure, Apply updates it (or creates and saves a new editable figure for a detached draft). Cancel closes the window; with unpublished changes it first asks whether to keep them (Apply, then close) or discard them. Exporting does not apply them.
 
 ### Grouped reference lines
 

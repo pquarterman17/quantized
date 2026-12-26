@@ -14,7 +14,7 @@ export const OPENS_INPUT = ids(`
   signal-normalize insert-title insert-refline insert-shade format-curves
   import import-sheets import-append import-wizard import-origin-template save-workspace pack-project
   project-properties quick-convert open-workspace open-workspace-safe append-workspace remove-all
-  export-worksheet export-page send-to-origin send-figure-to-report figure-builder figure-page
+  export-data export-worksheet export-csv export-hdf5 export-consolidated export-page send-to-origin send-figure-to-report figure-builder figure-page
   clear-autosave export-figure export-figure-quick export-animation export-pdf export-svg export-png preferences
   column-switcher palette sample-gallery sqlite-query find-in-project trash pipeline history-list
   curvefit surface-fit map-ops map-grid math-extras map-analysis map-stack-fit optical-gap force-curve
