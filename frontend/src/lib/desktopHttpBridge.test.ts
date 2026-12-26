@@ -85,6 +85,7 @@ describe("request shapes", () => {
     ["probe"],
     ["clipboard_probe"],
     ["revoke_relink_dir"],
+    ["forget_picked_project"],
     ["pack_status"],
     ["pack_cancel"],
     ["pack_reset"],

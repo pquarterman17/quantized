@@ -79,6 +79,7 @@ export const httpDesktopBridge: Required<DesktopBridgeApi> = {
     dialog("open_project_file", { directory, ...(append ? { append } : {}), ...(data ? { data } : {}) }, { path: null }, true),
   read_project_file: (path) => json("read_project_file", { path }),
   open_picked_project: (path) => json("open_picked_project", { path }),
+  forget_picked_project: () => post("forget_picked_project"),
   probe_source: (path) => json("probe_source", { path }),
   grant_source_paths: (paths) => json("grant_source_paths", { paths }),
   project_lock_acquire: (path) => json("project_lock_acquire", { path }),

@@ -15,6 +15,17 @@ import { WORKSPACE_FORMAT } from "./workspace";
 import { workflowPrefsSlot } from "./workflowPrefs";
 
 vi.mock("./openFilePicker", async (orig) => ({ ...(await orig<object>()), openFilePicker: vi.fn() }));
+/** The command's own desktop runs: state a test can wait on. */
+const runs: Promise<void>[] = [];
+vi.mock("./openWorkspaceNative", async (orig) => {
+  const real = await orig<typeof import("./openWorkspaceNative")>();
+  const openNativeWorkspace: typeof real.openNativeWorkspace = (...args) => {
+    const running = real.openNativeWorkspace(...args);
+    runs.push(running);
+    return running;
+  };
+  return { ...real, openNativeWorkspace };
+});
 
 const ds = (id: string) => ({ id, name: `${id}.dat`, data: { time: [1], values: [[1]], labels: ["y"], units: [""], metadata: {} } });
 const WS = JSON.stringify({ format: WORKSPACE_FORMAT, version: 4, datasets: [ds("new")], folders: [] });
@@ -53,6 +64,7 @@ beforeEach(() => {
   vi.mocked(openFilePicker).mockReset();
   save.mockReset().mockResolvedValue(undefined);
   imported = [];
+  runs.length = 0;
   const take = (names: string[]) => (imported.push(...names), Promise.resolve<string[]>([]));
   useApp.setState({
     saveWorkspace: save,
@@ -138,14 +150,50 @@ describe("browser picker", () => {
     expect(ids()).toEqual(["old"]);
   });
 
-  it("a mix of a project and data files asks once, then opens the project only", async () => {
+  const ONLY = "Opening p.dwk only: import the other files afterwards";
+  const status = () => useApp.getState().status;
+  const mixed = async () => {
     edited();
     run();
     await choose(file("x.csv").file, file("p.dwk").file);
+  };
+
+  it("a mix of a project and data files asks once, then opens the project only and says so", async () => {
+    await mixed();
     await press("Don't save");
     await opened();
+    await waitFor(() => expect(status()).toBe(ONLY), { timeout: 8000 });
     expect(question()).toBeNull();
     expect(imported).toEqual([]);
+  });
+
+  it("a mix answered Cancel does not claim anything was opened", async () => {
+    await mixed();
+    expect(status()).not.toBe(ONLY);
+    await press("Cancel");
+    await settle();
+    expect(status()).not.toBe(ONLY);
+    expect(ids()).toEqual(["old"]);
+  });
+
+  it("a mix answered Save says so after the save", async () => {
+    save.mockImplementation(async () => {
+      useApp.getState().markProjectClean();
+      useApp.getState().setStatus("saved a.dwk");
+    });
+    await mixed();
+    await press("Save");
+    await opened();
+    await waitFor(() => expect(status()).toBe(ONLY), { timeout: 8000 });
+  });
+
+  it("a clean project picks a project: no question, the project opens", async () => {
+    edited();
+    useApp.getState().markProjectClean();
+    run();
+    await choose(file("p.dwk").file);
+    await opened();
+    expect(question()).toBeNull();
   });
 
   it("an answer counts for its own pick only", async () => {
@@ -174,11 +222,14 @@ describe("browser picker", () => {
 
 describe("desktop dialog", () => {
   const B = "/p/b.dwk";
+  let dropped: object[] = [];
+  beforeEach(() => void (dropped = []));
   function shell(picked: object) {
     const api = {
       path_status: vi.fn(async () => ({ state: "ok" })),
       open_project_file: vi.fn(async () => picked),
       open_picked_project: vi.fn(async (path: string) => ({ path, content: WS })),
+      forget_picked_project: vi.fn(async () => (dropped.push(picked), { ok: true })),
       project_lock_release: vi.fn(async () => ({ released: false })),
     };
     setShell(api);
@@ -187,15 +238,27 @@ describe("desktop dialog", () => {
   const project = () => shell({ path: null, project_path: B });
 
   it("the dialog comes first; cancelling it asks nothing", async () => {
-    const api = shell({ path: null });
+    shell({ path: null });
     edited();
     run();
-    await settle();
-    await waitFor(() => expect(api.open_project_file.mock.calls).toHaveLength(1), { timeout: 8000 });
-    await settle();
+    await waitFor(() => expect(runs).toHaveLength(1), { timeout: 8000 });
+    await act(() => runs[0]!); // the cancelled dialog has been handled
     expect(question()).toBeNull();
     expect(openFilePicker).not.toHaveBeenCalled();
     expect(ids()).toEqual(["old"]);
+    expect(useApp.getState().currentProject).toEqual(A);
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+
+  it("a clean project picks a project: no question, the project opens", async () => {
+    project();
+    edited();
+    useApp.getState().markProjectClean();
+    run();
+    await opened();
+    expect(question()).toBeNull();
+    expect(useApp.getState().currentProject?.path).toBe(B);
+    expect(dropped).toEqual([]);
   });
 
   it("a data file is imported with no question", async () => {
@@ -213,8 +276,33 @@ describe("desktop dialog", () => {
     expect(await screen.findByRole("alertdialog", {}, { timeout: 8000 })).toHaveTextContent("Save changes to a.dwk?");
     expect(api.open_picked_project).not.toHaveBeenCalled();
     await press("Cancel");
-    await settle();
+    await waitFor(() => expect(dropped).toHaveLength(1), { timeout: 8000 });
     expect(api.open_picked_project).not.toHaveBeenCalled();
+    expect(ids()).toEqual(["old"]);
+  });
+
+  it("a Save that did not happen drops the pick", async () => {
+    const api = project();
+    edited();
+    run();
+    await press("Save"); // the save mock leaves the project dirty
+    await waitFor(() => expect(dropped).toHaveLength(1), { timeout: 8000 });
+    expect(api.open_picked_project).not.toHaveBeenCalled();
+    expect(ids()).toEqual(["old"]);
+  });
+
+  it("a drop that fails changes nothing and reports nothing", async () => {
+    const api = project();
+    api.forget_picked_project.mockImplementation(async () => {
+      dropped.push({});
+      throw new Error("gone");
+    });
+    edited();
+    run();
+    await press("Cancel");
+    await waitFor(() => expect(dropped).toHaveLength(1), { timeout: 8000 });
+    await settle();
+    expect(useApp.getState().status).not.toMatch(/failed/);
     expect(ids()).toEqual(["old"]);
   });
 
@@ -227,6 +315,7 @@ describe("desktop dialog", () => {
     expect(api.open_picked_project).toHaveBeenCalledTimes(1);
     expect(useApp.getState().currentProject?.path).toBe(B);
     expect(question()).toBeNull();
+    expect(api.forget_picked_project).not.toHaveBeenCalled();
   });
 
   it("Save writes before the picked project is read", async () => {
@@ -242,13 +331,14 @@ describe("desktop dialog", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
-  it("a project that cannot be read after the answer says so and keeps this one", async () => {
+  it("a project that cannot be read after the answer says why, offers the basic picker and keeps this one", async () => {
     const api = project();
-    api.open_picked_project.mockResolvedValue({ path: B } as never);
+    api.open_picked_project.mockResolvedValue({ path: B, error: "denied" } as never);
     edited();
     run();
     await press("Don't save");
-    await waitFor(() => expect(useApp.getState().status).toBe("open failed: b.dwk could not be read"), { timeout: 8000 });
+    await waitFor(() => expect(useApp.getState().status).toBe("b.dwk could not be read (denied). Choose the file with the basic file picker instead."), { timeout: 8000 });
+    expect(openFilePicker).toHaveBeenCalledTimes(1);
     expect(ids()).toEqual(["old"]);
   });
 });

@@ -87,6 +87,7 @@ export interface DesktopBridgeApi {
   open_project_file?: (directory?: string, append?: boolean, data?: boolean) => Promise<Record<string, unknown>>;
   read_project_file?: (path: string) => Promise<Record<string, unknown>>;
   open_picked_project?: (path: string) => Promise<Record<string, unknown>>;
+  forget_picked_project?: () => Promise<Record<string, unknown>>;
   probe_source?: (path: string) => Promise<Record<string, unknown>>;
   grant_source_paths?: (paths: string[]) => Promise<Record<string, unknown>>;
   project_lock_acquire?: (path: string) => Promise<Record<string, unknown>>;

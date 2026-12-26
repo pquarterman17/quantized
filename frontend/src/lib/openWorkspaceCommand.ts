@@ -83,18 +83,18 @@ export function openWorkspaceCommand(
   const label = verb === "open" ? "Opening project…" : "Appending project…";
   // A picked project replaces the open one: ask here, before it is read. A data file never gets this far.
   // The ticket is this pick's alone; the commit asks again if the project changed since (lib/saveGuard).
-  const guarded = (open: (accepted?: Ticket) => void): void => {
+  const guarded = (open: (accepted?: Ticket) => void, declined?: () => void): void => {
     if (!replaces || !maybeUnsaved(s())) return open();
     // A question that cannot be shown reports like any failed open: nothing is replaced.
     void import("./saveGuard")
       .then((guard) => guard.askToLoseWork({ opening: true, ...replaces }))
-      .then((accepted) => accepted && open(accepted))
-      .catch(failed(s, verb));
+      .then((accepted) => (accepted ? open(accepted) : declined?.()))
+      .catch((e: unknown) => (declined?.(), failed(s, verb)(e)));
   };
   const pick = (): void => {
     // Open… also takes data files (lib/openPicked); one project file opens directly, as it always has.
-    const openOne = (file: File) =>
-      guarded((accepted) => openWorkspaceFile(s, verb, (ws) => dispatch(ws, undefined, accepted), file));
+    const openOne = (file: File, then?: () => void) =>
+      guarded((accepted) => openWorkspaceFile(s, verb, (ws) => Promise.resolve(dispatch(ws, undefined, accepted)).then(then), file));
     const viaPicker = () =>
       openFilePicker((files) => {
         const data = verb === "open" && (files.length > 1 || isDataFile(files[0]?.name));
