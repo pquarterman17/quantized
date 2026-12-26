@@ -51,7 +51,4 @@ export function openHelp(section?: HelpSection): void {
   useHelp.getState().openHelp(section);
 }
 
-/** Open searchable Help pre-filtered from an Inspector/workshop context. */
-export function openHelpTopic(query: string): void {
-  useHelp.getState().openTopic(query);
-}
+export * from "./helpDeferred";

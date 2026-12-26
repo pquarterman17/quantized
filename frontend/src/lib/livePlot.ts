@@ -3,7 +3,7 @@
 
 import type uPlot from "uplot";
 
-let main: WeakRef<uPlot> | null = null;
+export let main: WeakRef<uPlot> | null = null;
 
 /** Called where the stage creates its plot; returns it. */
 export const noteLivePlot = (u: uPlot): uPlot => {
@@ -11,8 +11,4 @@ export const noteLivePlot = (u: uPlot): uPlot => {
   return u;
 };
 
-/** The stage's plot while it is on screen, else null. */
-export const livePlot = (): uPlot | null => {
-  const u = main?.deref();
-  return u?.root?.isConnected ? u : null;
-};
+export * from "./livePlotDeferred";

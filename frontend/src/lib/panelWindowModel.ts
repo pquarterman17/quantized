@@ -16,8 +16,6 @@
  *  every dataset onto ONE shared axes instead of separate panels. */
 export type PanelLayout = "row" | "column" | "grid" | "overlay";
 
-export const PANEL_LAYOUTS: readonly PanelLayout[] = ["row", "column", "grid", "overlay"];
-
 /** A new composite window's default title: "Panel: A, B, C" / "Overlay: A,
  *  B, C" (item 10's dedupe wrapper handles collisions across windows, same
  *  as every other computed default). Falls back to a bare prefix when every
@@ -37,13 +35,6 @@ export function panelWindowTitle(layout: PanelLayout, names: readonly string[]):
 export function sanitizePanelDatasetIds(v: unknown, dsIds: ReadonlySet<string>): string[] {
   if (!Array.isArray(v)) return [];
   return v.filter((id): id is string => typeof id === "string" && dsIds.has(id));
-}
-
-/** Validate a persisted panel window's `layout`; malformed/missing falls
- *  back to "grid" (the safest default — never assumes "overlay", which
- *  changes the payload shape, not just the arrangement). */
-export function sanitizePanelLayout(v: unknown): PanelLayout {
-  return (PANEL_LAYOUTS as readonly string[]).includes(v as string) ? (v as PanelLayout) : "grid";
 }
 
 /** Reorder-insert splice: moves the id at `fromIndex` to sit at `toIndex`'s
@@ -81,3 +72,5 @@ export function reorderPanelDatasetIds(
 export function removePanelDatasetId(ids: readonly string[], id: string): string[] {
   return ids.filter((x) => x !== id);
 }
+
+export * from "./panelWindowModelDeferred";

@@ -252,7 +252,7 @@ const _initialPrefs = loadPrefs();
 export const useApp = create<AppState>()(withMissingCodes((set, get) => ({
   // Composed slices — one create*Slice per store/ file, each self-documented.
   ...createWindowsSlice(set, get),
-  ...createWorksheetSelectionSlice(set),
+  ...createWorksheetSelectionSlice(set, get),
   ...createHistorySlice(set, get),
   ...createReductionsSlice(set),
   ...createReimportSlice(set, get),
@@ -307,7 +307,7 @@ export const useApp = create<AppState>()(withMissingCodes((set, get) => ({
   ...createDatasetSelectionSlice(set, get),
   ...createRecalcEngineSlice(set, get),
   ...createPlotViewFieldsSlice(_initialPrefs.defaultGrid),
-  ...createImportAppendSlice(get),
+  ...createImportAppendSlice(set, get),
   datasets: [],
   reports: [],
   openReportId: null,

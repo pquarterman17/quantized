@@ -43,7 +43,6 @@ export { LEGEND_POS, legendFrameXYOrNull, legendPlaceOrNull, legendXYOrNull, nea
 export type { InsetView } from "./plotviewDecor";
 export { cascadeGeometry, cascadeLayout, cycleWindow, dedupeWindowTitle, displayedWindowTitle, dropGeometry, nextLinkGroup, nextPlotBg, tileLayout, zOrderIds } from "./plotWindows";
 
-
 // Re-exported: PlotWindow.panel (below) is the only reason this module
 // depends on panelWindowModel.ts at all — callers that just need the window-record
 // shape (store/panels.ts, PanelPlotWindow.tsx, lib/contextActions.ts) import
@@ -51,7 +50,6 @@ export { cascadeGeometry, cascadeLayout, cycleWindow, dedupeWindowTitle, display
 // module.
 export type { PanelLayout };
 export type LegendPos = "auto" | "ne" | "nw" | "se" | "sw"; // "auto": lib/legendAutoPlace
-
 
 /** One plot's full display configuration — everything that differs window to
  *  window. See the module doc above for what's deliberately excluded. */
@@ -309,7 +307,6 @@ export type WinState = "normal" | "minimized" | "maximized";
  *  into concrete colours by `lib/uplotOpts.ts`'s `resolvePlotBg`. */
 export type PlotBg = "theme" | "light" | "dark";
 
-
 /** The window-kind discriminator (item 19 adds "panel"): `"plot"` is the
  *  live XY graph window (the only kind that can hold the view-facade focus);
  *  `"snapshot"` (item 11) is a static frozen-payload compare window;
@@ -384,13 +381,10 @@ export interface PlotWindow {
   pageId?: string;
 }
 
-
 // ── .dwk / untrusted-boundary sanitizer (wired by item 7) ──────────────────
 
 export function num(v: unknown, d: number): number {
   return typeof v === "number" && Number.isFinite(v) ? v : d;
 }
 
-export function strOrDefault(v: unknown, d: string): string {
-  return typeof v === "string" ? v : d;
-}
+export * from "./plotviewDeferred";

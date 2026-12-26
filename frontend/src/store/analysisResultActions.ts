@@ -1,6 +1,7 @@
 // Lazy lifecycle actions for durable analysis results. Keep static importers
 // off the eager graph enforced by architecture.test.ts's DRAGGED_OUT list.
 
+import "./moreActionsReady";
 import { isFitResultForDataset } from "../lib/fitAnalysisResult";
 import { isCurveFitOverlay } from "./curveFitOverlay";
 import { retainedFit } from "./curveFitSession";

@@ -26,7 +26,7 @@
 // history entry (mirrors quickFigureCreate.ts's own header on why that
 // matters -- a second entry here would strand the figure after one Undo).
 
-import { dedupeWindowTitle } from "../lib/plotview";
+import { moreActions } from "./moreActionsLazy";
 import type { QuickPlotTemplate, QuickPlotTemplateScope } from "../lib/quickPlotTemplates";
 import type { QuickFigureMapping } from "../lib/quickFigureMapping";
 import type { QuickFigureLook } from "../lib/quickFigureCommit";
@@ -85,36 +85,11 @@ export interface QuickPlotTemplatesSlice {
 
 export function createQuickPlotTemplatesSlice(set: SliceSet, get: SliceGet): QuickPlotTemplatesSlice {
   return {
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
     quickPlotTemplates: [],
 
     saveQuickPlotTemplate: miscActions(set, get).saveQuickPlotTemplate,
-
-    renameQuickPlotTemplate: (id, name) => {
-      const nm = name.trim();
-      if (!nm) return;
-      const templates = get().quickPlotTemplates;
-      const src = templates.find((t) => t.id === id);
-      if (!src || src.name === nm) return;
-      // Review-round P3(2): the SAME dedupeWindowTitle discipline
-      // `saveQuickPlotTemplate` uses -- renaming to a name another template
-      // already holds never collides two rows under one label, it dedupes
-      // ("Name" -> "Name (2)") instead. Excludes THIS template's own current
-      // name from the collision set (renaming "T" to "T" is the no-op above,
-      // not a self-collision).
-      const otherNames = templates.filter((t) => t.id !== id).map((t) => t.name);
-      const dedupedName = dedupeWindowTitle(nm, otherNames);
-      get().recordHistory("Rename Quick Plot Template");
-      const now = new Date().toISOString();
-      set((s) => ({
-        quickPlotTemplates: s.quickPlotTemplates.map((t) => (t.id === id ? { ...t, name: dedupedName, modifiedAt: now } : t)),
-      }));
-    },
-
-    deleteQuickPlotTemplate: (id) => {
-      if (!get().quickPlotTemplates.some((t) => t.id === id)) return;
-      get().recordHistory("Delete Quick Plot Template");
-      set((s) => ({ quickPlotTemplates: s.quickPlotTemplates.filter((t) => t.id !== id) }));
-    },
 
     duplicateQuickPlotTemplate: miscActions(set, get).duplicateQuickPlotTemplate,
 

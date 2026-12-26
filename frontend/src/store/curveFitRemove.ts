@@ -11,6 +11,7 @@
 // has its fit again (an Undo), and takes them away again on a Redo.
 // `showRetainedCurve` is the same put-back for a plain dataset switch.
 
+import "./moreActionsReady";
 import { isFitResultForDataset } from "../lib/fitAnalysisResultLive";
 import { isCurveFitOverlay, rememberCurveFitOverlay } from "./curveFitOverlay";
 import { useApp } from "./useApp";

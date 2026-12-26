@@ -111,17 +111,6 @@ export function perSeriesXData(
   return out;
 }
 
-/** `ds` as the one-X plot must see it under `xKey` (see the module doc), or
- *  null when no per-series X applies. The view's X is always `.time`. */
-export function perSeriesXDataset(
-  ds: Dataset,
-  xKey: number | null,
-  shown?: readonly number[] | null,
-): { dataset: Dataset; blockRows: number; blocks: (number | null)[] } | null {
-  const v = perSeriesXData(ds, xKey, shown);
-  return v ? { ...viewDataset(ds, v), blocks: v.blocks } : null;
-}
-
 /** The Dataset form of a built view (`perSeriesXData`'s result). */
 export function viewDataset(
   ds: Dataset,
@@ -138,3 +127,5 @@ export function viewDataset(
 export function viewRows(rows: readonly number[], blocks: number, n: number): number[] {
   return Array.from({ length: blocks }, (_, b) => rows.map((r) => b * n + r)).flat();
 }
+
+export * from "./perSeriesXDeferred";

@@ -70,6 +70,7 @@
 // from the new dataset's own extents, unchanged from when that reset lived
 // in local state.
 
+import { moreActions } from "./moreActionsLazy";
 import { createMapViewSlice, type MapViewSlice } from "./mapView";
 import type { RsmPeak } from "../lib/types";
 import type { RoiDef, RoiRect, RoiRuler } from "../lib/roi";
@@ -79,8 +80,6 @@ import type { AppState } from "./useApp";
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-let _roiSeq = 0;
-const nextRoiId = (): string => `roi-${Date.now().toString(36)}-${++_roiSeq}`;
 
 /** The Sector card's working fields (MAIN_PLAN item 41) — an annulus in
  *  `phiMin..phiMax` / `secMin..secMax` (the latter is q-magnitude on the
@@ -163,14 +162,16 @@ export interface RoisSlice extends MapViewSlice {
 }
 
 /** The three working shapes, by saved-ROI kind (a saved entry keeps its shape under its kind's own name). */
-const SLOT = { rect: "mapRoi", ruler: "mapRuler", polygon: "mapPolygon" } as const;
+export const SLOT = { rect: "mapRoi", ruler: "mapRuler", polygon: "mapPolygon" } as const;
 
 /** Set one working shape; a non-null one retires the other two (the map shows one at a time). */
-const working = (key: (typeof SLOT)[keyof typeof SLOT], v: unknown): Partial<AppState> =>
+export const working = (key: (typeof SLOT)[keyof typeof SLOT], v: unknown): Partial<AppState> =>
   (v ? { mapRoi: null, mapRuler: null, mapPolygon: null, [key]: v } : { [key]: v }) as Partial<AppState>;
 
 export function createRoisSlice(set: SliceSet, get: SliceGet): RoisSlice {
   return {
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
     ...createMapViewSlice(set, get),
     rsmPeaks: null,
     setRsmPeaks: (rsmPeaks) => set({ rsmPeaks }),
@@ -191,29 +192,5 @@ export function createRoisSlice(set: SliceSet, get: SliceGet): RoisSlice {
     })),
 
     savedRois: [],
-    saveRoi: (name) => {
-      const s = get();
-      const nm = name.trim() || "Untitled ROI";
-      // A plain-map shape ("map" space) is saved with the two channel names it was drawn on (roisCodec.ts).
-      const kind = s.mapRoi ? "rect" : s.mapRuler ? "ruler" : s.mapPolygon ? "polygon" : null;
-      if (!kind) return null;
-      const def = { id: nextRoiId(), name: nm, kind, [kind]: s[SLOT[kind]] } as RoiDef;
-      get().recordHistory("save ROI");
-      set((st) => ({ savedRois: [...st.savedRois, def] }));
-      return def.id;
-    },
-    applySavedRoi: (id) => {
-      const def = get().savedRois.find((r) => r.id === id);
-      if (!def) return;
-      const kind = def.kind as keyof typeof SLOT;
-      if (SLOT[kind]) set(working(SLOT[kind], (def as Record<string, unknown>)[kind]));
-      // kind:"sector" — see the field's own doc above; item 8 reads
-      // savedRois directly for its sector card, no working-slot hand-off.
-    },
-    removeSavedRoi: (id) => {
-      if (!get().savedRois.some((r) => r.id === id)) return;
-      get().recordHistory("remove saved ROI");
-      set((st) => ({ savedRois: st.savedRois.filter((r) => r.id !== id) }));
-    },
   };
 }

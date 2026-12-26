@@ -4,6 +4,7 @@
 // and "Unlink". All edits are one undo step through `updateReportSheet`, and
 // replace the block only if it is still the object this bar rendered.
 
+import "../../../store/moreActionsReady";
 import { useMemo } from "react";
 
 import { figureLinkState, linkBlockToFigure } from "../../../lib/reportLinkFigure";

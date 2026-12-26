@@ -59,8 +59,8 @@
 // store/reportsFigureDocsUndo.test.ts.
 
 import type { FigureDoc } from "../lib/figuredoc";
-import type { ReportEntry, ReportSheet } from "../lib/report";
-import { nextReportId } from "./idSeq";
+import type { ReportSheet } from "../lib/report";
+
 import { miscActions } from "./miscActionsLazy";
 import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
@@ -110,32 +110,8 @@ export function createReportsFigureDocsSlice(set: SliceSet, get: SliceGet): Repo
   // Slice 40: the removes, renames, duplicate and opens only lazy chunks call run from store/reportsFigureDocsRun.ts.
   const lz = moreActions(set, get);
   return {
-    // Report sheets (#36). Adding opens the viewer on the new report so the
-    // producing workshop's "→ Report" lands somewhere visible immediately.
-    // Its own undo step (undo audit): without one, Ctrl+Z after a send
-    // reverted the PREVIOUS edit and took the new report with it.
-    addReport: (name, report, datasetId) => (get().recordHistory("add report"),
-      set((s) => {
-        const entry: ReportEntry = {
-          id: nextReportId(),
-          name,
-          datasetId: datasetId ?? null,
-          report,
-        };
-        return {
-          reports: [...s.reports, entry],
-          openReportId: entry.id,
-          status: `report "${name}" created`,
-        };
-      })),
-    updateReportSheet: (id, edit, label) => {
-      const entry = get().reports.find((r) => r.id === id);
-      const report = entry ? edit(entry.report) : null;
-      if (!report) return false;
-      get().recordHistory(label);
-      set((s) => ({ reports: s.reports.map((r) => (r.id === id ? { ...r, report } : r)) }));
-      return true;
-    },
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
     removeReport: lz.removeReport,
     renameReport: lz.renameReport,
     setOpenReport: (openReportId) => set({ openReportId }),

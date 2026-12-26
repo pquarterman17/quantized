@@ -34,6 +34,7 @@
 // (`claimForPlotIntent`) so they can never silently retarget a plot showing
 // an unrelated dataset.
 
+import "../../../store/moreActionsReady";
 import { editCell } from "./keptFormulaView";
 import { useEffect, useMemo, useState } from "react";
 

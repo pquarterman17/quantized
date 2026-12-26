@@ -19,6 +19,7 @@
 // and after a keyboard move/remove focus stays on the moved block or lands on
 // a neighbour's move control — never on another block's Remove.
 
+import "../../../store/moreActionsReady";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { reportExport, type ExportFormat, type ReportExportResult } from "../../../lib/api/reportExport";

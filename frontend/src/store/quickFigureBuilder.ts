@@ -4,11 +4,12 @@
 // cancelling therefore cannot mutate raw data, figures, templates, selection,
 // or the surface underneath.
 
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 import type { QuickFigureMapping } from "../lib/quickFigureMapping";
 import type { FigureOverlays } from "../lib/figureOverlays";
 
-type SliceSet = (partial: Partial<AppState>) => void;
+type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 
 export interface QuickFigureBuilderSlice {
   quickFigureBuilderDatasetId: string | null;
@@ -25,27 +26,11 @@ export interface QuickFigureBuilderSlice {
 
 export function createQuickFigureBuilderSlice(set: SliceSet, get: () => AppState): QuickFigureBuilderSlice {
   return {
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
     quickFigureBuilderDatasetId: null,
     quickFigureBuilderSeed: null,
     quickFigureBuilderOverlays: null,
-    openQuickFigureBuilder: (datasetId, seed, overlays) => {
-      if (!get().datasets.some((dataset) => dataset.id === datasetId)) {
-        set({ status: "Quick Figure Builder unavailable: worksheet not found" });
-        return false;
-      }
-      set({
-        quickFigureBuilderDatasetId: datasetId,
-        quickFigureBuilderOverlays: overlays ?? null,
-        quickFigureBuilderSeed: seed ? {
-          ...seed,
-          yKeys: [...seed.yKeys],
-          errorBindings: seed.errorBindings.map((binding) => ({ ...binding })),
-          ignoredKeys: [...seed.ignoredKeys],
-          ...(seed.xKeyByY ? { xKeyByY: { ...seed.xKeyByY } } : {}),
-        } : null,
-      });
-      return true;
-    },
     closeQuickFigureBuilder: () => set({ quickFigureBuilderDatasetId: null, quickFigureBuilderSeed: null, quickFigureBuilderOverlays: null }),
   };
 }

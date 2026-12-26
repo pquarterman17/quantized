@@ -127,9 +127,4 @@ export function curvePointRows(
   return { mask, refusal: null };
 }
 
-/** `rows` of the sheet kept for channel `channel`: only its measured ones when it has its own depths, so a
- *  series built from them leaves every filled row `undefined` and its line joins across. */
-export function measuredOnly(data: DataStruct | null | undefined, channel: number, rows: readonly number[]): readonly number[] {
-  const mask = measuredRows(data)?.get(channel);
-  return mask ? rows.filter((r) => mask[r]) : rows;
-}
+export * from "./measuredRowsDeferred";

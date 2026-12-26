@@ -15,17 +15,8 @@
 // replay's debounce coalesces the rest. Pass writes never reach the queue, so
 // the replay cannot re-trigger itself.
 
-const writing = new Set<string>();
+export const writing = new Set<string>();
 const queued = new Set<string>();
-
-/** The pass is about to run a write that calls `touchDataset(id)` itself. */
-export function beginPassWrite(id: string): void {
-  writing.add(id);
-}
-
-export function endPassWrite(id: string): void {
-  writing.delete(id);
-}
 
 /** Record a touch that arrived mid-pass. Returns false (and records nothing)
  *  when it is the pass's own write to `id`. */
@@ -42,3 +33,5 @@ export function drainUserTouches(): string[] {
   writing.clear();
   return ids;
 }
+
+export * from "./recalcPassStateDeferred";

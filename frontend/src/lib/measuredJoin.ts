@@ -14,10 +14,4 @@ export function joinFilledRows(payload: PlotPayload, channels: readonly number[]
   return out.data === payload.data ? payload : { ...payload, data: out.data };
 }
 
-/** The positions a column leaves `undefined` (`joinFilledRows`): what a figure request names in a curve's `skip_rows`, so the
- *  figure joins the measured points across them (`calc/figure_skip_rows.py`). */
-export function joinedPositions(column: ArrayLike<number | null | undefined>): number[] {
-  const out: number[] = [];
-  for (let j = 0; j < column.length; j++) if (column[j] === undefined) out.push(j);
-  return out;
-}
+export * from "./measuredJoinDeferred";

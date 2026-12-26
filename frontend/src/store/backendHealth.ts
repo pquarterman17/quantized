@@ -61,7 +61,7 @@ export const BACKEND_UNREACHABLE: BackendIdentity = Object.freeze({
   version: null,
 });
 
-let lastRecorded: { info: BackendIdentity; recordedAt: number } | null = null;
+export let lastRecorded: { info: BackendIdentity; recordedAt: number } | null = null;
 
 /** Called once by `App.tsx`'s startup effect after `lib/api.ts`'s `health()`
  *  settles — success or failure — so a later diagnostics read has a
@@ -71,18 +71,9 @@ export function recordBackendHealth(info: BackendIdentity): void {
   lastRecorded = { info, recordedAt: Date.now() };
 }
 
-/** The most recently recorded identity plus its age, or `BACKEND_UNREACHABLE`
- *  with a null age if the startup probe has not answered yet (or never ran —
- *  e.g. a test that never mounts `App`). Synchronous: the collector must not
- *  await this. Age is computed HERE, against the current clock, not cached
- *  from record time — see the header above. */
-export function getBackendHealth(): BackendInfo {
-  if (lastRecorded === null) return { ...BACKEND_UNREACHABLE, ageSec: null };
-  const ageSec = Math.max(0, Math.round((Date.now() - lastRecorded.recordedAt) / 1000));
-  return { ...lastRecorded.info, ageSec };
-}
-
 /** Test seam — mirrors `store/toasts.ts`'s `resetNotificationCountsForTests`. */
 export function resetBackendHealthForTests(): void {
   lastRecorded = null;
 }
+
+export * from "./backendHealthDeferred";

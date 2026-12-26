@@ -25,6 +25,7 @@
 // onto the window) silently reads as empty instead of highlighting the wrong
 // rows on the new dataset.
 
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 
 export interface WorksheetSelectionSlice {
@@ -49,31 +50,11 @@ export function dropWorksheetSelection(map: SelectionMap, windowId: string): Sel
   return next;
 }
 
-export function createWorksheetSelectionSlice(set: SliceSet): WorksheetSelectionSlice {
+export function createWorksheetSelectionSlice(set: SliceSet, get: () => AppState): WorksheetSelectionSlice {
   return {
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
     worksheetSelections: {},
-    toggleWorksheetRowSelected: (windowId, datasetId, row) =>
-      set((s) => {
-        const cur = s.worksheetSelections[windowId];
-        const rows0 = cur?.datasetId === datasetId ? cur.rows : [];
-        const rows = rows0.includes(row)
-          ? rows0.filter((r) => r !== row)
-          : [...rows0, row].sort((a, b) => a - b);
-        return {
-          worksheetSelections: rows.length
-            ? { ...s.worksheetSelections, [windowId]: { datasetId, rows } }
-            : dropWorksheetSelection(s.worksheetSelections, windowId),
-        };
-      }),
-    setWorksheetRowSelection: (windowId, datasetId, rows) =>
-      set((s) => {
-        const clean = [...new Set(rows)].sort((a, b) => a - b);
-        return {
-          worksheetSelections: clean.length
-            ? { ...s.worksheetSelections, [windowId]: { datasetId, rows: clean } }
-            : dropWorksheetSelection(s.worksheetSelections, windowId),
-        };
-      }),
     clearWorksheetRowSelection: (windowId) =>
       set((s) => ({ worksheetSelections: dropWorksheetSelection(s.worksheetSelections, windowId) })),
   };

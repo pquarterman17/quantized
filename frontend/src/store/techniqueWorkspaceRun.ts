@@ -2,6 +2,7 @@
 // here (outside React render modules) makes the async target guard explicit and
 // preserves the components/ getState-in-render architecture ratchet.
 
+import "./moreActionsReady";
 import { buildAppActions } from "../appCommands";
 import { plotIntentStageTab } from "../lib/stagetab";
 import type { TechniqueActionId } from "../lib/techniqueWorkflow";

@@ -20,10 +20,6 @@ export const PROTECTED_NOTICE = "This sheet is protected: unprotect it (Columns 
 
 export const isSheetProtected = (ds: Pick<Dataset, "protectedSheet">): boolean => ds.protectedSheet === true;
 
-/** The refusal for `ds`, or null when it can be edited. Pure; the caller says it (status line and toast). */
-export const protectionRefusal = (ds: Pick<Dataset, "protectedSheet"> | undefined): string | null =>
-  ds && ds.protectedSheet === true ? PROTECTED_NOTICE : null;
-
 /** The first protected worksheet among `ids`, or undefined. A Library rename or delete of a protected sheet is refused
  *  with the reason (Trash counts as a delete); Unprotect is one click. */
 export const protectedAmong = (datasets: readonly Pick<Dataset, "id" | "name" | "protectedSheet">[], ids: readonly string[]) =>
@@ -36,3 +32,5 @@ export function refuseProtected(s: { datasets: readonly Dataset[]; setStatus: (m
   if (d) s.setStatus(`${d.name}: ${PROTECTED_NOTICE}`);
   return !!d;
 }
+
+export * from "./sheetProtectionDeferred";

@@ -1,3 +1,4 @@
+import "./moreActionsReady";
 import type { ReportSheet } from "../lib/report";
 import { stampReportRowCount } from "../lib/reportRowCount";
 import { stampReportTransformProvenance } from "../lib/reportTransformProvenance";

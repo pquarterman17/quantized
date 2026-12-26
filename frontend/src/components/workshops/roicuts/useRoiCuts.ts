@@ -34,6 +34,7 @@
 // re-deriving the center/bounds mode-select (SEAM for item 6/12, no
 // useMapRoi.ts/MapRoiOverlay.tsx/useMapSectorWedge.ts in this file).
 
+import "../../../store/moreActionsReady";
 import { useEffect, useState } from "react";
 
 import { rsmBoxCut, rsmChiProfile, rsmSector, type BoxCutRequest, type BoxStats } from "../../../lib/api/rsm";

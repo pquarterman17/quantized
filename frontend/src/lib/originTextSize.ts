@@ -9,7 +9,7 @@
 export const RATIO_MIN = 0.6;
 export const RATIO_MAX = 2.5;
 /** The tick numbers' size over the axis title's where the layer decoded no tick size (the median of the corpus: `calc/figure_origin_text.TICK_RATIO`). */
-const TICK_RATIO = 0.9;
+export const TICK_RATIO = 0.9;
 
 /** `pt` over Origin's tick size, clamped; 1 when either is unknown or not over 0 (the text then draws at the app's own tick size). A NaN or a missing
  *  size fails `r > 0`; an infinite one ends at the clamp. */
@@ -23,14 +23,10 @@ type PageText = { tick?: number; x_title?: number; y_title?: number; y2_title?: 
 /** Origin's tick size on a page: the decoded one, else the axis title's times 0.9 (NaN when neither: `ratioOf` then draws at the app's own size). */
 export const tickOf = (t: PageText | null | undefined): number => t?.tick || ((t?.x_title ?? t?.y_title ?? t?.y2_title) ?? NaN) * TICK_RATIO;
 
-/** The ratio of an imported note (its `look`: `pt` its size, `tk` the page's tick size, else `tp` the axis title's) or undefined for a note that is not
- *  an Origin note (a size the user set, a plain note). A note saved before `tk` existed has the title's size: its tick size is that times 0.9; with neither it
- *  draws at the tick size itself. */
-export const noteRatio = (look: { pt?: number; fw?: number; tk?: number; tp?: number } | undefined): number | undefined =>
-  look && (look.pt as number) > 0 && (look.fw || look.tk || look.tp) ? ratioOf(look.pt, look.tk || (look.tp ?? NaN) * TICK_RATIO) : undefined;
-
 /** The axis-title ratio of an imported page (the first series style that kept its page, `lib/originPageInfo.ts`), or undefined for a plot that is not from Origin. */
 export function pageTitleRatio(styles: readonly ({ originPt?: { page?: { text?: PageText } } } | undefined)[] | undefined): number | undefined {
   const t = styles?.find((s) => s?.originPt?.page?.text)?.originPt?.page?.text;
   return t?.x_title ?? t?.y_title ? ratioOf(t.x_title ?? t.y_title, tickOf(t)) : undefined;
 }
+
+export * from "./originTextSizeDeferred";

@@ -1,3 +1,4 @@
+import "../../store/moreActionsReady";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 
 import DetailsHeaderRow from "./DetailsHeaderRow";

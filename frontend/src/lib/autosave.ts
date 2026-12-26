@@ -88,7 +88,7 @@ let coreLoad: Promise<Core> | null = null;
 
 /** The core chunk, fetched once and bound to this module's state and codec
  *  seam; a load that fails is not cached. */
-function autosaveCore(): Promise<Core> {
+export function autosaveCore(): Promise<Core> {
   coreLoad ??= import("./autosaveCore").then(
     (m) => (m.bindAutosave({ state: autosaveState, codec: workspaceCodec }), (core = m)),
     (e: unknown) => {
@@ -99,7 +99,7 @@ function autosaveCore(): Promise<Core> {
   return coreLoad;
 }
 
-const failure = (e: unknown): string => (e instanceof Error ? e.message : "storage unavailable");
+export const failure = (e: unknown): string => (e instanceof Error ? e.message : "storage unavailable");
 
 /** Swap the backing store. Tests use `memoryBackend()`; production never calls
  *  this. Resets health so one test cannot inherit another's state. */
@@ -164,15 +164,6 @@ export async function listAutosaveGenerations(): Promise<Generation[]> {
   }
 }
 
-/** Wipe every autosaved copy; null on success, else the reason. */
-export async function clearAutosave(): Promise<string | null> {
-  try {
-    return await (await autosaveCore()).clearAutosave();
-  } catch (e) {
-    return failure(e);
-  }
-}
-
 /** Synchronously stash `ws` for a page being left; false when it did not
  *  (the core chunk is not here yet, or the stash declined). */
 export function stashAutosave(ws: WorkspaceState, now = Date.now()): boolean {
@@ -184,3 +175,5 @@ export function resetAutosaveStashState(): void {
   core?.resetStashMemo();
   core = coreLoad = null;
 }
+
+export * from "./autosaveDeferred";

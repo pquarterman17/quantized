@@ -27,10 +27,7 @@ const KEYS = [
   "applyQuickPlotTemplate",
 ] as const satisfies readonly (keyof MiscActionsRun)[];
 
-let loader: ReturnType<typeof lazyActions<MiscActionsRun, (typeof KEYS)[number]>> | null = null;
-
-/** Start loading the bodies (a no-op once loaded). */
-export const warmMiscActions = (): Promise<void> => loader?.warm() ?? Promise.resolve();
+export let loader: ReturnType<typeof lazyActions<MiscActionsRun, (typeof KEYS)[number]>> | null = null;
 
 /** Test-only: forget the loaded bodies so a spec can exercise the cold path. */
 export const resetMiscActionsForTests = (): void => loader?.resetForTests();
@@ -51,3 +48,5 @@ export function miscActions(set: SliceSet, get: SliceGet): MiscActionsRun {
   );
   return loader.actions as MiscActionsRun;
 }
+
+export * from "./miscActionsLazyDeferred";

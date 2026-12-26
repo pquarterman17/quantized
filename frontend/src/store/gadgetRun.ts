@@ -10,6 +10,7 @@
 // Nothing eager may import this module statically, or the bundler folds it
 // back into the entry chunk (`architecture.test.ts`'s SEAMS guard).
 
+import "./moreActionsReady";
 import { fftSpectral, fitModel, peaksIntegrate } from "../lib/api";
 import { directionField, resolvePeakDirection } from "../lib/peakDirection";
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";

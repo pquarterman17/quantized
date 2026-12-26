@@ -13,9 +13,6 @@ import type { PageDocument } from "../lib/pageDocument";
 import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 
-let pageSequence = 0;
-export const nextPageDocumentId = (): string => `page-${Date.now().toString(36)}-${++pageSequence}`;
-
 /** The open Figure Page session: the draft (grid, output, layout) and the slots, held here so the app's undo
  *  history carries every edit as its own step. `key` names one session (a fresh one per open or reopen): an undo
  *  restores the session only while the live one has the same key, so a step from a closed session never reaches
@@ -79,3 +76,5 @@ export function createPageDocumentsSlice(set: SliceSet, get: SliceGet): PageDocu
     deletePageDocument: lz.deletePageDocument,
   };
 }
+
+export * from "./pageDocumentsDeferred";

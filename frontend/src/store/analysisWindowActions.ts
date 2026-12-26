@@ -7,6 +7,7 @@
 // Each returns the one sentence to announce, or null when the action itself
 // shows the result.
 
+import "./moreActionsReady";
 import type { AnalysisTool } from "../lib/analysisCenter";
 import { plotIntentStageTab } from "../lib/stagetab";
 import type { StepId } from "../lib/windowLayout/analysisGuide";

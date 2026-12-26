@@ -1,3 +1,4 @@
+import "../../../store/moreActionsReady";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { analysisResultStatus } from "./analysisResultStatus";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";

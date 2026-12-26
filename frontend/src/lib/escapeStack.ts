@@ -251,7 +251,7 @@ const RESOLVES_AT_KEYDOWN: EscapeLayer = "gesture";
 /** `doc` is the document the surface stands in: an Escape pressed in a document walks only that document's surfaces. */
 type Entry = { layer: EscapeLayer; seq: number; handler: EscapeHandler; doc: Document };
 
-const stack: Entry[] = [];
+export const stack: Entry[] = [];
 let nextSeq = 0;
 /** One pending walk at a time (review finding 3). The previous shape was a
  *  single timer ref that each keydown OVERWROTE without clearing, so two
@@ -263,7 +263,7 @@ let pending: number | null = null;
 let pendingOrder: Entry[] = [];
 
 /** The stack innermost-first: the order Escape is offered in. */
-function orderInnermostFirst(doc: Document): Entry[] {
+export function orderInnermostFirst(doc: Document): Entry[] {
   return stack.filter((e) => e.doc === doc).sort(
     (a, b) => LAYER_RANK[b.layer] - LAYER_RANK[a.layer] || b.seq - a.seq,
   );
@@ -288,7 +288,7 @@ type Offered = "claimed" | "declined" | "threw";
  *  its turn. Under a modal it is NOT (round 9 review, finding 1): a deliberate
  *  decline traps the key — that is what a modal is for — but a throw lifts the
  *  trap and lets the layers below have it. See `onKeyDown`. */
-function offer(entry: Entry, event: KeyboardEvent): Offered {
+export function offer(entry: Entry, event: KeyboardEvent): Offered {
   try {
     return entry.handler(event) ? "claimed" : "declined";
   } catch (error) {
@@ -435,7 +435,7 @@ function onKeyDown(event: KeyboardEvent, doc: Document): void {
 }
 
 /** One keydown listener per document that has a surface registered. */
-const listeners = new Map<Document, { count: number; off: () => void }>();
+export const listeners = new Map<Document, { count: number; off: () => void }>();
 
 /** Register a surface. Returns the unregister function (an effect cleanup).
  *  The surface stands in `doc`, by default the document focused when it opens
@@ -480,20 +480,4 @@ export function useEscapeSurface(layer: EscapeLayer, handler: EscapeHandler, ena
   }, [layer, enabled, doc]);
 }
 
-/** A document is about to be dropped (its window is closing): offer every surface standing in it an Escape, innermost
- *  first, so each takes its own cancel path (a confirm resolves false, a dialog closes), then forget what is left.
- *  Nothing below a surface that declines is skipped: the point is that none stays registered for a dead document. */
-export function releaseDocumentSurfaces(doc: Document): void {
-  const mine = orderInnermostFirst(doc);
-  const event = new (ownerWin(doc) as Window & typeof globalThis).KeyboardEvent("keydown", { key: "Escape", bubbles: true });
-  for (const entry of mine) offer(entry, event);
-  for (const entry of mine) {
-    const at = stack.indexOf(entry);
-    if (at !== -1) stack.splice(at, 1);
-  }
-  const held = listeners.get(doc);
-  if (held) {
-    held.off();
-    listeners.delete(doc);
-  }
-}
+export * from "./escapeStackDeferred";

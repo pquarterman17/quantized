@@ -15,7 +15,7 @@
 // breaks) a formula keeps both in sync.
 
 import { loadFormulaExtension, onFormulaExtension } from "../lib/formulaExt";
-import { FIT_CALL_RE } from "../lib/fitCallPattern";
+
 import type { DerivedSpec } from "../lib/formulaTypes";
 import { moreActions } from "./moreActionsLazy";
 import { createRemoveFormulaProxy } from "./removeFormulaLazy";
@@ -47,20 +47,6 @@ export interface ComputedColumnsSlice {
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 export type SliceGet = () => AppState;
 
-/** P2.5 fitted-value use: after `id`'s saved fit changed, OR an add/edit may
- *  have introduced a fit()/fitval() reference with no snapshot yet (finding
- *  4), re-resolve its columns' fitted values (store/derivedColumnRun, lazy —
- *  so it lands a tick later). Finding 8: skip the import entirely when
- *  nothing on `id` could need it, and report an import failure through the
- *  app's own status line instead of an unhandled rejection. */
-export function refreshFitRefsLater(id: string, get: SliceGet): void {
-  const formulas = get().datasets.find((d) => d.id === id)?.formulas;
-  if (!formulas?.some((f) => f.derived?.fits?.length || FIT_CALL_RE.test(f.expr))) return;
-  void import("./fitRefsRun")
-    .then((m) => m.refreshFitRefsFor(id))
-    .catch((e) => get().setStatus(`could not refresh fitted-value columns: ${e instanceof Error ? e.message : "error"}`, "danger"));
-}
-
 export function createComputedColumnsSlice(set: SliceSet, get: SliceGet): ComputedColumnsSlice {
   // The Origin-style formula syntax is a lazy chunk (lib/formulaExt.ts):
   // load it now, then recalculate any formula that needed it before it came.
@@ -89,3 +75,5 @@ export function createComputedColumnsSlice(set: SliceSet, get: SliceGet): Comput
 
 // `refuseLinkedGraph`, `formulaLetter`, `withRecomputedFormulas`, `recomputeFormulaData` live in ./computedColumnsData.ts: no eager module uses them.
 export * from "./computedColumnsData";
+
+export * from "./computedColumnsRefresh";

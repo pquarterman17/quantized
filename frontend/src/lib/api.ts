@@ -30,9 +30,8 @@
 // sibling from the start — never here — even if it feels like a natural
 // extension of a function that's still (rightly) in this file.
 
-import { readFileNames } from "./readFileNames";
-import { getJSON, postDownload, postImport, postJSON } from "./api/http";
-import type { JobSubmitResponse } from "./jobs";
+import { getJSON, postDownload, postJSON } from "./api/http";
+
 import type { BookSource, CorrectionParams, DataStruct } from "./types";
 
 // The transport helpers the standalone clients already import from "./api"
@@ -63,29 +62,6 @@ export async function health(): Promise<{ status: string; app?: string; version?
   const res = await fetch("/api/health");
   if (!res.ok) throw new Error(`health ${res.status}`);
   return (await res.json()) as { status: string; app?: string; version?: string };
-}
-
-/** Upload a file's bytes from the browser (file-picker / drag-drop) → DataStruct.
- *  `signal` — see importFile. Both remember the parsed dataset's handle.
- *  An Origin project (`.opj`/`.opju`) is imported as a backend job so a big one
- *  reports its stage (`lib/api/importJob.ts`); a quick one still answers inline. */
-export async function uploadFile(
-  file: File,
-  signal?: AbortSignal,
-  /** With a callback the upload goes through XHR for a byte fraction (lib/api/uploadProgress.ts);
-   *  `stage` is the job's own text once the server is parsing. */
-  onProgress?: (fraction: number, stage?: string) => void,
-): Promise<DataStruct> {
-  readFileNames.add(file.name.toLowerCase());
-  const form = new FormData();
-  form.append("file", file, file.name);
-  const url = /\.opju?$/i.test(file.name) ? "/api/parsers/upload?as_job=true" : "/api/parsers/upload";
-  const first = onProgress
-    ? await (await import("./api/uploadProgress")).postImportWithProgress<DataStruct | JobSubmitResponse>(url, form, signal, onProgress)
-    : await postImport<DataStruct | JobSubmitResponse>(url, { body: form, signal });
-  if (!("job_id" in first)) return first;
-  const { awaitImportJob } = await import("./api/importJob");
-  return awaitImportJob<DataStruct>(first.job_id, signal, onProgress && ((stage) => onProgress(1, stage)));
 }
 
 /** Fetch one Origin book's full data (ORIGIN_FILE_DECODE_PLAN #38 — the lazy
@@ -153,32 +129,6 @@ export interface FitRequest {
   display_points?: number;
 }
 
-// ── Export (file downloads) ─────────────────────────────────────────────────
-/** Export XRD data as CSV / Origin ASCII; triggers a browser download.
- *  `signal` lets a caller abort mid-request (P3.4 safe-cancel-for-export —
- *  see lib/exportActive.ts) the same way importFile's does; the backend may
- *  still finish rendering server-side, the client just stops waiting and the
- *  download never fires (postDownload's own abort-race guard). */
-export function exportXrdCsv(body: {
-  dataset: DataStruct;
-  fmt?: string;
-  intensity?: string;
-  include_metadata?: boolean;
-  filename?: string;
-}, signal?: AbortSignal): Promise<void> {
-  return postDownload("/api/export/xrd-csv", body, "export.csv", signal);
-}
-
-/** Export a DataStruct (+ optional corrected view) as a self-describing HDF5
- *  file; triggers a browser download. `signal` — see exportXrdCsv. */
-export function exportHdf5(body: {
-  dataset: DataStruct;
-  corrected?: DataStruct | null;
-  filename?: string;
-}, signal?: AbortSignal): Promise<void> {
-  return postDownload("/api/export/hdf5", body, "export.h5", signal);
-}
-
 /** Current plot-state snapshot for the .ogs GRAPH block (item 26) — mirrors
  *  the Zustand plot fields (yKeys/xKey/xLog/yLog/xLim/yLim/y2Keys). */
 export interface OriginGraphSpec {
@@ -220,15 +170,6 @@ export function sendToOrigin(body: {
   datasets: { dataset: DataStruct; name: string }[];
 }): Promise<{ books: string[]; rows: number[] }> {
   return postJSON("/api/export/origin-com", body);
-}
-
-/** Export several datasets side-by-side into one role-based CSV. */
-export function exportConsolidated(body: {
-  datasets: { dataset: DataStruct; name: string }[];
-  fmt?: string;
-  filename?: string;
-}, signal?: AbortSignal): Promise<void> {
-  return postDownload("/api/export/consolidated", body, "consolidated.csv", signal);
 }
 
 // ── Peak integration (#32) ──────────────────────────────────────────────────
@@ -281,3 +222,7 @@ export interface ErrorPair {
 
 // `fetchDemoSample` live in ./apiDemoSample.ts: no eager module uses them.
 export * from "./apiDemoSample";
+
+export * from "./apiDeferred";
+
+export * from "./apiUpload";

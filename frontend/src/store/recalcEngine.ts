@@ -30,11 +30,11 @@
 // written green against the pre-extraction useApp.ts and unchanged by the
 // move. store/recalc.test.ts covers what a pass recomputes.
 
+import { moreActions } from "./moreActionsLazy";
 import { committedOutputsOf } from "../lib/committedOutputGraph";
 import { downstreamOf, markStale, type RecalcMode } from "../lib/recalc";
 import type { FitSpec } from "../lib/types";
-import { FIT_ROW_IDENTITIES } from "../lib/rowSidecars";
-import { refreshFitRefsLater } from "./computedColumns";
+
 import { drainUserTouches, queueUserTouch } from "./recalcPassState";
 import { failWithRetry } from "./toasts";
 import type { AppState } from "./useApp";
@@ -71,6 +71,8 @@ export interface RecalcEngineSlice {
 
 export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEngineSlice {
   return {
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
     recalcMode: "auto",
     staleDatasets: [],
     staleFits: [],
@@ -165,24 +167,6 @@ export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEng
         _recalcPending = false;
         if (again) void get().recalcNow(again);
       }
-    },
-    setFitSpec: (id, spec, rowIdentities) => {
-      set((s) => ({ datasets: s.datasets.map((d) => {
-        if (d.id !== id) return d;
-        if (!spec) return { ...d, fitSpec: undefined };
-        const raw = d.raw && d.raw.time.length === d.data.time.length && rowIdentities
-          ? { ...d.raw, metadata: { ...d.raw.metadata, [FIT_ROW_IDENTITIES]: rowIdentities } }
-          : d.raw;
-        return {
-          ...d,
-          data: rowIdentities
-            ? { ...d.data, metadata: { ...d.data.metadata, [FIT_ROW_IDENTITIES]: rowIdentities } }
-            : d.data,
-          ...(raw !== d.raw ? { raw } : {}),
-          fitSpec: { ...spec, recalc: spec.recalc ?? d.fitSpec?.recalc }, // a re-fit keeps the fit's own mode
-        };
-      }) }));
-      refreshFitRefsLater(id, get); // P2.5: fit() columns follow the fit
     },
   };
 }

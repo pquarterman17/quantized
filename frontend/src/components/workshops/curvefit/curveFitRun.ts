@@ -6,6 +6,7 @@
 // failing is any other Error. The panel shows them through WorkbenchMessage
 // as a refusal and an error respectively.
 
+import "../../../store/moreActionsReady";
 import { dataSpan } from "../../../lib/fitIllDetermined";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { fitModel } from "../../../lib/api";

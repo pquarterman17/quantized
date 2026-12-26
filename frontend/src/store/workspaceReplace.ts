@@ -10,13 +10,11 @@
 // "Sample posterior". (The dataset scoping in useBumpsFit already hides a
 // stale result; resetting is what stops an orphaned job from running on.)
 
-const listeners = new Set<() => void>();
+export const listeners = new Set<() => void>();
 
 export function onWorkspaceReplace(fn: () => void): () => void {
   listeners.add(fn);
   return () => void listeners.delete(fn);
 }
 
-export function announceWorkspaceReplace(): void {
-  for (const fn of listeners) fn();
-}
+export * from "./workspaceReplaceDeferred";

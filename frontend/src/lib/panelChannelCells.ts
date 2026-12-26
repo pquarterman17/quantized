@@ -43,11 +43,6 @@ export function normalizedCells(datasetIds: string[], channels: readonly (number
 export const channelAt = (panel: { cellChannels?: readonly (number | null)[] } | undefined, i: number): number | null =>
   panel?.cellChannels?.[i] ?? null;
 
-/** The header of a cell: the sheet's name, and `· channel` when the cell is split to one Y channel. The screen's cell header and the
- *  exported panel's title are both this, so a file reads as the window does. */
-export const cellTitleText = (ds: Pick<Dataset, "name" | "data">, channel: number | null): string =>
-  channel === null ? ds.name : `${ds.name} · ${ds.data.labels[channel] ?? `ch ${channel + 1}`}`;
-
 export const plotted = (ds: Dataset | undefined): number[] => cellCurves(ds);
 
 /** The window's cells for `ids`: each sheet with several plotted channels listed once per channel. */
@@ -115,3 +110,5 @@ export function applyCellEdit(panel: StoredPanel, cells: PanelCells): StoredPane
   }
   return { ...rest, datasetIds, ...(cellChannels ? { cellChannels } : {}), ...(Object.keys(next).length ? { cellViews: next } : {}) };
 }
+
+export * from "./panelChannelCellsDeferred";

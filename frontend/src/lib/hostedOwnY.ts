@@ -24,9 +24,4 @@ export function withHostedY(payload: PlotPayload, ds: DataStruct, channels: read
   return { ...payload, series };
 }
 
-/** `[f, o]` with drawn = `own * f + o` for a series: its curve offset (`aff`) over its hosted map; undefined when it has neither. */
-export function readAff(s: { aff?: [number, number]; hosted?: [number, number, string] } | undefined): [number, number] | undefined {
-  if (!s?.hosted) return s?.aff;
-  const [f, o] = s.hosted;
-  return s.aff ? [s.aff[0] * f, s.aff[0] * o + s.aff[1]] : [f, o];
-}
+export * from "./hostedOwnYDeferred";

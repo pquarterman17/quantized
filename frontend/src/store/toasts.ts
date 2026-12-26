@@ -120,19 +120,11 @@ interface ToastsState {
 // (a subscriber would re-render on every toast for no visual reason), and the
 // one consumer — store/diagnostics.ts — reads it imperatively when the user
 // asks for a bundle.
-let totalCount = 0;
-let errorCount = 0;
+export let totalCount = 0;
+export let errorCount = 0;
 /** Epoch ms of the most recent `"danger"` push this session, or null if none
  *  has fired yet. Rendered as an age, never as a wall-clock time. */
-let lastErrorAt: number | null = null;
-
-export function notificationCounts(): {
-  totalCount: number;
-  errorCount: number;
-  lastErrorAt: number | null;
-} {
-  return { totalCount, errorCount, lastErrorAt };
-}
+export let lastErrorAt: number | null = null;
 
 /** Test seam — the counters are module state, so they outlive a store reset. */
 export function resetNotificationCountsForTests(): void {
@@ -227,3 +219,5 @@ export function failWithRetry(setStatus: (msg: string) => void, msg: string, ret
 
 // `notifyMigrationWarnings` live in ./toastsMigration.ts: no eager module uses them.
 export * from "./toastsMigration";
+
+export * from "./toastsDeferred";

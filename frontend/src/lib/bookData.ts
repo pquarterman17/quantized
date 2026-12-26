@@ -19,13 +19,13 @@ type DatasetsSetter = (fn: (s: { datasets: Dataset[] }) => { datasets: Dataset[]
  *  exactly one HTTP fetch. Module scope, not store state: a Promise has no
  *  business flowing through Zustand subscribers or (accidentally) a .dwk
  *  serialize. */
-const _bookFetches = new Map<string, Promise<boolean>>();
+export const _bookFetches = new Map<string, Promise<boolean>>();
 
 export function sameBookSource(a: BookSource, b: BookSource): boolean {
   return a.kind === b.kind && a.path === b.path && a.token === b.token && a.bookId === b.bookId;
 }
 
-const bookRequestKey = (id: string, source: BookSource): string =>
+export const bookRequestKey = (id: string, source: BookSource): string =>
   JSON.stringify([id, source.kind, source.path, source.token, source.bookId]);
 
 /** BUG-009: why the LAST fetch for a dataset failed, or no entry if none has.
@@ -55,7 +55,7 @@ const bookRequestKey = (id: string, source: BookSource): string =>
  *  Keyed by dataset id, like `_bookFetches`, but the entry also records WHICH
  *  source failed: ids can repeat across a project load, and a reason recorded
  *  for a different book must not be reported for this one. */
-const _bookErrors = new Map<string, { source: BookSource; message: string; error: unknown }>();
+export const _bookErrors = new Map<string, { source: BookSource; message: string; error: unknown }>();
 
 /** Why the last fetch for `id` failed, or null while none has failed (or the
  *  recorded failure belongs to a different book). `source` is the book being
@@ -70,24 +70,6 @@ export function lastBookError(id: string, source: BookSource): string | null {
   const rec = _bookErrors.get(id);
   if (!rec) return null;
   return sameBookSource(rec.source, source) ? rec.message : null;
-}
-
-/** Settles (never rejects) when the fetch currently in flight for `id`'s
- *  `source` does; null when none is. Lets a view that kicked
- *  `ensureBookData` ask `lastBookError` afterwards (the worksheet's banner). */
-export function bookFetchSettled(id: string, source: BookSource): Promise<void> | null {
-  const p = _bookFetches.get(bookRequestKey(id, source));
-  return p ? p.then(() => undefined, () => undefined) : null;
-}
-
-/** Did the last fetch of `id`'s `source` fail with exactly this rejection? By
- *  IDENTITY, not message text (BUG-009): two books can fail in the same words
- *  ("Failed to fetch"), and an older failure of a different book must never be
- *  named as the cause of this one. The fetch is single-flight, so a rejection
- *  object belongs to exactly one book. */
-export function failedWith(id: string, source: BookSource, e: unknown): boolean {
-  const rec = _bookErrors.get(id);
-  return rec != null && rec.error === e && sameBookSource(rec.source, source);
 }
 
 /** A backend `detail` can be arbitrarily long — and for a FastAPI 422 it is an
@@ -139,19 +121,9 @@ export function takeBookInstall(id: string): BookInstallInfo | undefined {
 /** The full data objects an install wrote, with the epoch and source they belong
  *  to. A `data` object that is in here and whose dataset still carries that epoch
  *  is the install's own; any user edit replaces `data` with an object that is not. */
-const _installed = new WeakMap<object, Map<string, { epoch: number; lineage: string }>>();
+export const _installed = new WeakMap<object, Map<string, { epoch: number; lineage: string }>>();
 
-const lineageOf = (source: BookSource): string => JSON.stringify([source.kind, source.path, source.token, source.bookId]);
-
-/** The identity of the book a dataset's rows come from, while they are still the
- *  lazy book's own: the pending preview, or the data an install wrote and nothing
- *  has edited since. null for every other dataset. A run key uses it so the
- *  install of the same source is not mistaken for an edit (and an edit still is). */
-export function lazyLineage(ds: Dataset): string | null {
-  if (ds.pending) return lineageOf(ds.pending);
-  const rec = _installed.get(ds.data)?.get(ds.id);
-  return rec && rec.epoch === ds.installEpoch ? rec.lineage : null;
-}
+export const lineageOf = (source: BookSource): string => JSON.stringify([source.kind, source.path, source.token, source.bookId]);
 
 function resolvedExcludedRows(ds: Dataset, sourceRows: number): number[] | undefined {
   const excluded = ds.excludedRows;
@@ -220,3 +192,5 @@ export function installBookData(set: DatasetsSetter, id: string, source: BookSou
   _bookFetches.set(key, p);
   return p;
 }
+
+export * from "./bookDataDeferred";

@@ -18,10 +18,7 @@ type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState
 type SliceGet = () => AppState;
 type RemoveFormulaSlice = Pick<ComputedColumnsSlice, "removeFormula">;
 
-let loader: ReturnType<typeof lazyActions<RemoveFormulaSlice, "removeFormula">> | null = null;
-
-/** Start loading the removal body (a no-op once loaded). */
-export const warmRemoveFormula = (): Promise<void> => loader?.warm() ?? Promise.resolve();
+export let loader: ReturnType<typeof lazyActions<RemoveFormulaSlice, "removeFormula">> | null = null;
 
 /** Test-only: forget the loaded body so a spec can exercise the cold path. */
 export const resetRemoveFormulaForTests = (): void => loader?.resetForTests();
@@ -41,3 +38,5 @@ export function createRemoveFormulaProxy(set: SliceSet, get: SliceGet): RemoveFo
   );
   return loader.actions;
 }
+
+export * from "./removeFormulaLazyDeferred";

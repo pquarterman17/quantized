@@ -33,6 +33,4 @@ export async function openAnimationExport(): Promise<void> {
   useAnimationExport.setState({ seeds });
 }
 
-export function closeAnimationExport(): void {
-  useAnimationExport.setState({ seeds: null });
-}
+export * from "./animationExportOpenDeferred";

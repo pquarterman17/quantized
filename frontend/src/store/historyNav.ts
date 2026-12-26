@@ -19,7 +19,7 @@ import type { HistorySnapshot } from "./historySnapshot";
 import type { AppState } from "./useApp";
 import type { ViewHistoryEntry } from "./viewHistory";
 
-const expected = new WeakMap<HistorySnapshot, NavigationView>();
+export const expected = new WeakMap<HistorySnapshot, NavigationView>();
 /** A gesture recorded in BOTH stacks (Ctrl+Z and Previous view) is one step. The pairing lives in the lazy
  *  ./historyPair (eager-bundle budget), which puts itself here when the first such gesture loads it. */
 export interface ViewPairing {
@@ -37,31 +37,20 @@ export const viewPairing: { current?: ViewPairing } = {};
 // carries its number as `seq`. A view step's is kept beside it, because every move through a stack numbers it again while
 // the pairing needs the entry to stay the same object.
 let last = 0;
-let floor = 0;
-const stamps = new WeakMap<object, number>();
+export let floor = 0;
+export const stamps = new WeakMap<object, number>();
 export const nextSeq = (): number => ++last;
 /** The number of a NEW edit: a view step undone before it is no longer Ctrl+Shift+Z's to redo. */
 export const editSeq = (): number => (floor = ++last);
 export const lastSeq = (): number => last;
-export const editFloor = (): number => floor;
 /** Number a view step that has just been recorded or moved. */
 export const stampStep = (step: object): void => void stamps.set(step, ++last);
-export const stampOf = (step: object): number => stamps.get(step) ?? 0;
 
 /** Close the coalescing run of the newest entry, so no later edit folds into it. */
 export function endRun({ history }: Pick<AppState, "history">): Partial<AppState> {
   const { coalesceKey, ...bare } = history.at(-1) ?? {};
   return coalesceKey ? { history: [...history.slice(0, -1), bare as HistoryEntry] } : {};
 }
-
-/** Mark `snap` (the snapshot a gesture just recorded): restoring it also
- *  restores its limits while the live navigation still equals `after`. */
-export function markNavUndoable(snap: HistorySnapshot, after: NavigationView): void {
-  expected.set(snap, after);
-}
-
-/** Does the entry of `snap` take the X / Y range with it? */
-export const ownsNav = (snap: HistorySnapshot): boolean => expected.has(snap);
 
 /** Carry the mark from the entry being undone/redone (`from`) to its
  *  counterpart (`to`, the snapshot of the state being left). Returns `to`. */
@@ -84,3 +73,5 @@ export function takesNav(s: AppState, snap: HistorySnapshot): boolean {
   const want = expected.get(snap);
   return !!want && JSON.stringify(want) === JSON.stringify(navigationView(s));
 }
+
+export * from "./historyNavDeferred";

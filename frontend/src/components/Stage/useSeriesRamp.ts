@@ -14,16 +14,10 @@ import { useApp } from "../../store/useApp";
 
 /** `view`'s styles with its ramp applied, or the same reference when it has
  *  none, refuses it, or the resolver is still on its way. */
-function rampedOrRaw(view: RampView, ds: Dataset | null | undefined, doc: FigureDocument | undefined): Record<number, SeriesStyle> {
+export function rampedOrRaw(view: RampView, ds: Dataset | null | undefined, doc: FigureDocument | undefined): Record<number, SeriesStyle> {
   if (!view.seriesRamp) return view.seriesStyles;
   if (!marks()) void loadMarks();
   return marks()?.rampedStyles(view, ds, doc) ?? view.seriesStyles;
-}
-
-/** A window's ramped styles, from its own view. */
-export function useRampedStyles(view: RampView, dataset: Dataset | null | undefined, doc: FigureDocument | undefined): Record<number, SeriesStyle> {
-  useMarksVersion();
-  return rampedOrRaw(view, dataset, doc);
 }
 
 /** The FOCUSED window's, from the live store fields. */
@@ -31,3 +25,5 @@ export function useFocusedRampedStyles(dataset: Dataset | null | undefined, doc:
   useMarksVersion();
   return useApp((s) => rampedOrRaw(s, dataset, doc));
 }
+
+export * from "./useSeriesRampDeferred";

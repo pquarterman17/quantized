@@ -11,12 +11,8 @@ export function filenameFromDisposition(cd: string | null, fallback: string): st
   return m?.[1]?.trim() || fallback;
 }
 
-let saves = 0;
-let lastSaved = "";
-
-/** The last file `saveBlob` announced, if it has saved one since `mark`. */
-export const savedSince = (mark: number): string | null => (saves > mark ? lastSaved : null);
-export const saveMark = (): number => saves;
+export let saves = 0;
+export let lastSaved = "";
 
 /** Save a Blob to disk via a synthetic anchor click, and say which file it was:
  *  every export ends here, so every export ends with the same toast. A caller
@@ -37,3 +33,5 @@ export function saveBlob(blob: Blob, filename: string, quiet = false): void {
   lastSaved = `Downloaded ${filename}`; // where it lands is the browser's business
   toast(lastSaved, "ok", { replaces: "file-saved" });
 }
+
+export * from "./downloadDeferred";

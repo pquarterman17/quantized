@@ -51,6 +51,4 @@ export function openInPlaceText(spec: InPlaceSpec): void {
   useInPlaceText.setState({ spec });
 }
 
-export function closeInPlaceText(): void {
-  useInPlaceText.setState({ spec: null });
-}
+export * from "./inPlaceTextDeferred";

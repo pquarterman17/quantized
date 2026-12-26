@@ -41,8 +41,7 @@
 // pre-paste project in one step.
 
 import { clipboardHere } from "../lib/focusedDoc";
-import { copyTextAsync } from "../lib/clipboard";
-import { plural } from "../lib/plural";
+
 import type { BuildTransferResult } from "../lib/workbookTransfer";
 import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
@@ -79,7 +78,7 @@ export type SliceGet = () => AppState;
  *  of the bare core, so the id generators, the merge and the success report
  *  leave the eager bundle too. Same failure contract, same messages. */
 type TransferRun = typeof import("./workbookTransferRun");
-type CopyBuilt = Extract<BuildTransferResult, { ok: true }>;
+export type CopyBuilt = Extract<BuildTransferResult, { ok: true }>;
 
 /** The Paste/Duplicate bodies, or null after reporting that `what` could not run. */
 export async function transferRun(get: SliceGet, what: string): Promise<TransferRun | null> {
@@ -89,37 +88,6 @@ export async function transferRun(get: SliceGet, what: string): Promise<Transfer
     fail(get, `${what} failed: ${e instanceof Error ? e.message : "error"}`);
     return null;
   }
-}
-
-/** Copy's half of the seam, as a promise the caller STARTS INSIDE the click's
- *  own task and hands, still pending, to `copyTextAsync`.
- *
- *  `copyTextAsync` (lib/clipboard.ts) wraps it in a `Promise<Blob>` and hands
- *  that to `ClipboardItem`, so `navigator.clipboard.write` is reached with
- *  ZERO awaits after the gesture while the chunk fetch and the package build
- *  are still in flight.
- *  Awaiting the core first — the first cut of this seam did — spends the
- *  transient user activation the Clipboard API requires, and the copy then
- *  fails reporting "clipboard unavailable", which is not what went wrong.
- *  It is the same rule that kept `lib/openWorkspaceCommand.ts` out of the
- *  bundle diet: its `openFilePicker()` must run in the click's own task too.
- *
- *  Rejects with the COMPLETE user-facing message so the caller reports it
- *  verbatim — both wordings Copy has always used are unchanged. */
-async function buildForCopy(
-  workbookId: string,
-  name: string,
-  get: SliceGet,
-): Promise<CopyBuilt> {
-  let core: typeof import("../lib/workbookTransfer");
-  try {
-    core = await import("../lib/workbookTransfer");
-  } catch (e) {
-    throw new Error(`copy "${name}" failed: ${e instanceof Error ? e.message : "error"}`);
-  }
-  const built = await core.buildCopyText(workbookId, get());
-  if (!built.ok) throw new Error(`copy "${name}" unavailable: ${built.reason}`);
-  return built;
 }
 
 /** Every refusal in this slice reports the SAME way — the persistent status
@@ -174,44 +142,8 @@ export function createWorkbookTransferSlice(set: SliceSet, get: SliceGet): Workb
   // here: its clipboard write must start inside the click's own task (see buildForCopy), so it cannot wait for a chunk.
   const lz = moreActions(set, get);
   return {
-    copyWorkbookToClipboard: async (workbookId) => {
-      const workbook = get().workbooks.find((w) => w.id === workbookId);
-      const name = workbook?.name ?? "workbook";
-      const hasPending = get().datasets.some((d) => d.workbookId === workbookId && d.pending);
-      if (hasPending) {
-        get().setStatus(`resolving worksheets before copying "${name}"…`);
-        try {
-          await get().resolvePendingDatasets();
-        } catch (e) {
-          fail(get, `copy "${name}" failed — couldn't load every worksheet: ${e instanceof Error ? e.message : "error"}`);
-          return;
-        }
-      }
-      // Start the build and the clipboard write TOGETHER, the write first —
-      // see `buildForCopy` above. A refusal from the build is reported in
-      // preference to the write's own `false`, because it is the specific
-      // reason; "clipboard unavailable" is only ever the fallback wording.
-      const build = buildForCopy(workbookId, name, get);
-      const wrote = await copyTextAsync(build.then((b) => b.text));
-      let built: CopyBuilt;
-      try {
-        built = await build;
-      } catch (e) {
-        fail(get, e instanceof Error ? e.message : `copy "${name}" failed: error`);
-        return;
-      }
-      if (!wrote) {
-        // A package already stored for a descriptor that never reached the
-        // clipboard is unreachable: drop it now rather than let it hold
-        // transfer-store room until it expires (Group F).
-        void built.discard?.();
-        fail(get, `copy "${name}" failed: clipboard unavailable`);
-        return;
-      }
-      const n = built.pkg.datasets.length;
-      get().setStatus(`copied "${name}" (${n} worksheet${plural(n)})${built.note ?? ""}`);
-      toast(`copied "${name}"`, "ok");
-    },
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
 
     canPasteWorkbook: lz.canPasteWorkbook,
 

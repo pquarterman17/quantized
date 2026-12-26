@@ -20,11 +20,6 @@ export interface PlotOverlays {
 }
 export type EllipseKind = "data" | "mean";
 
-export const OVERLAY_LEVELS = [0.68, 0.9, 0.95, 0.99] as const;
-export const DEFAULT_OVERLAY_LEVEL = 0.95;
-export const DEFAULT_SMOOTHER_SPAN = 0.5;
-
-
 /** True when at least one overlay is on. */
 export function overlaysOn(o: PlotOverlays | null | undefined): o is PlotOverlays {
   return !!o && !!(o.line || o.smoother || o.ellipse || o.centroid || o.hull);
@@ -60,3 +55,5 @@ export function overlayViewRefusal(v: {
   if (v.waterfall !== 0 || v.waterfallDx !== 0) return "are not drawn on a waterfall (its offsets are display-only)";
   return null;
 }
+
+export * from "./plotOverlaysDeferred";

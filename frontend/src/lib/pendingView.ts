@@ -5,5 +5,4 @@
  *  With `drop` it leaves without recording: the graph it moved is no longer the one in front (an import landed). */
 export const pendingViews = new Set<(drop?: boolean) => boolean | void>();
 
-/** Settle (or drop) every unfinished gesture; true when one is still held. */
-export const settleViews = (drop?: boolean): boolean => [...pendingViews].map((settle) => settle(drop) === true).includes(true);
+export * from "./pendingViewDeferred";

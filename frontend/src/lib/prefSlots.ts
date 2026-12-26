@@ -22,13 +22,9 @@
 
 import { useSyncExternalStore } from "react";
 
-const synced = new Set(["qz.prefs", "qz.fitPrefs", "qz.interactionPrefs", "qz.plotPerfPrefs", "qz.toolbarPrefs"]);
-/** The slots mirrored to the server prefs file. */
-export const syncedPrefSlots = (): string[] => [...synced];
+export const synced = new Set(["qz.prefs", "qz.fitPrefs", "qz.interactionPrefs", "qz.plotPerfPrefs", "qz.toolbarPrefs"]);
 
-const declared: PrefSlot<object>[] = [];
-/** Every slot declared with `definePrefSlot` so far (Preferences ▸ Reset all). */
-export const allPrefSlots = (): readonly PrefSlot<object>[] => declared;
+export const declared: PrefSlot<object>[] = [];
 
 const listeners = new Set<(key: string) => void>();
 /** Called after every slot write with the slot's key; returns an unsubscribe. */
@@ -115,3 +111,5 @@ export function definePrefSlot<T extends object>(
   declared.push(slot);
   return slot;
 }
+
+export * from "./prefSlotsDeferred";

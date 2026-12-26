@@ -204,7 +204,7 @@ export function waterfallStep(
 // no-ops in the alternate render modes), read back by the export at command
 // time. Not store state — publishing must cause no re-render.
 
-let _liveSpan: { datasetId: string | null; span: number; xSpan?: number; logSpan?: number } | null = null;
+export let _liveSpan: { datasetId: string | null; span: number; xSpan?: number; logSpan?: number } | null = null;
 
 /** Publish (or clear, with null) the y-span the focused XY canvas measured its
  *  waterfall stagger from, and the x-span its X step (`xSpan`) is a fraction
@@ -213,11 +213,4 @@ export function publishLiveWaterfallSpan(v: { datasetId: string | null; span: nu
   _liveSpan = v;
 }
 
-/** The focused canvas' span for `datasetId`, or null when no XY canvas is
- *  showing that dataset. The id check is the guard for `exportActive`'s
- *  documented refocus race (`figureSpecStage.buildStageFigureSpec`): a span measured
- *  from a DIFFERENT dataset's payload must never silently stagger this one.
- *  `key: "xSpan"` reads the X step's span instead, behind the same guard. */
-export function readLiveWaterfallSpan(datasetId: string, key: "span" | "xSpan" | "logSpan" = "span"): number | null {
-  return _liveSpan && _liveSpan.datasetId === datasetId ? (_liveSpan[key] ?? null) : null;
-}
+export * from "./waterfallOffsetDeferred";

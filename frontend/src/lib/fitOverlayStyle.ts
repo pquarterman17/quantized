@@ -25,11 +25,10 @@ export const FIT_MARKER_MAX_POINTS = 2000;
 /** A fit curve's line width given the width a plain data line would get. */
 export const fitLineWidth = (base: number): number => Math.max(1, base * 0.8);
 
-/** The legend text of a Curve Fit curve: names the model ("fit: ExpDec1"). */
-export const fitOverlayName = (model: string | undefined): string | undefined => (model ? `fit: ${model}` : undefined);
-
 /** True for the Curve Fit's curve `withFitOverlay` appends (not a band edge). */
 export const isFitSeries = (s: { fit?: boolean; band?: number }): boolean => !!s.fit && !s.band;
 
 /** The default trace data series use while a Curve Fit curve is shown: the one they always have. */
 export const traceWithFit = (trace: DefaultTrace | undefined, _fitShown: boolean, _rows = 0): DefaultTrace | undefined => trace;
+
+export * from "./fitOverlayStyleDeferred";

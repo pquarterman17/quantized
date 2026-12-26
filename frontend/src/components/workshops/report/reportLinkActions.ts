@@ -5,6 +5,7 @@
 // overwritten. A block that cannot be refreshed keeps its last snapshot and is
 // reported, never silently dropped. Lazy (report viewer only).
 
+import "../../../store/moreActionsReady";
 import { refreshFigureBlock } from "../../../lib/reportLinkFigure";
 import { blockLabel, readBlockLink, refreshResultBlock } from "../../../lib/reportLinks";
 import type { ReportBlock, ReportSheet } from "../../../lib/report";

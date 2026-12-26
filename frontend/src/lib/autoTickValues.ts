@@ -126,10 +126,7 @@ function autoNumberFormat(d: number, pad: boolean): Intl.NumberFormat {
 }
 
 /** Each plot's drawn factor exponent per axis index (only axes that may take one). */
-const factors = new WeakMap<object, Map<number, number>>();
-
-/** Whether axis `idx` of `u` draws a ×10ⁿ factor now (set by its `values` call, which uPlot runs before it measures the axis). */
-export const hasAutoFactor = (u: uPlot, idx: number): boolean => factors.get(u)?.has(idx) === true;
+export const factors = new WeakMap<object, Map<number, number>>();
 
 /** The `auto` mode `values` callback (MAIN #20: uPlot's own default caps at
  *  3 fraction digits whatever the increment, which collapsed a dense moment
@@ -220,3 +217,5 @@ export function drawAutoFactors(u: uPlot): void {
   }
   ctx.restore();
 }
+
+export * from "./autoTickValuesDeferred";

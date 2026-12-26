@@ -95,6 +95,31 @@ const KEYS = [
   // workspaceHydration
   "loadWorkspace",
   "clearAll",
+  // datasetMeta
+  "batchEditDatasetMetadata",
+  // workbookTransfer
+  "copyWorkbookToClipboard",
+  // recalcEngine
+  "setFitSpec",
+  // quickPlotTemplates
+  "renameQuickPlotTemplate",
+  "deleteQuickPlotTemplate",
+  // quickFigureBuilder
+  "openQuickFigureBuilder",
+  // workbookSeparate
+  "previewSeparateWorksheets",
+  // worksheetSelection
+  "toggleWorksheetRowSelected",
+  "setWorksheetRowSelection",
+  // rois
+  "saveRoi",
+  "applySavedRoi",
+  "removeSavedRoi",
+  // reportsFigureDocs
+  "addReport",
+  "updateReportSheet",
+  // importAppend
+  "importFilesAppended",
 ] as const satisfies readonly (keyof MoreActionsRun)[];
 
 let loader: ReturnType<typeof lazyActions<MoreActionsRun, (typeof KEYS)[number]>> | null = null;

@@ -6,9 +6,7 @@
 import type { AnalysisResult } from "../lib/analysisResult";
 import type { FitOverlay } from "../lib/types";
 
-const dropped = new WeakMap<AnalysisResult, FitOverlay>();
-
-export const rememberDroppedCurve = (result: AnalysisResult, overlay: FitOverlay): void => void dropped.set(result, overlay);
+export const dropped = new WeakMap<AnalysisResult, FitOverlay>();
 
 /** The `fitOverlay` an undo/redo from `from` to `to` should leave: `overlay` unless a dropped curve moves. */
 export function overlayAfterRestore(from: readonly AnalysisResult[], to: readonly AnalysisResult[], overlay: FitOverlay | null): FitOverlay | null {
@@ -22,3 +20,5 @@ export function overlayAfterRestore(from: readonly AnalysisResult[], to: readonl
   }
   return from.some((r) => dropped.get(r) === overlay && !to.includes(r)) ? null : overlay;
 }
+
+export * from "./droppedCurvesDeferred";

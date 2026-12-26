@@ -116,14 +116,6 @@ export function columnMetaList(ds: Pick<DataStruct, "metadata">): (ColumnMeta | 
   });
 }
 
-/** Metadata for one value-channel index, or undefined when there's none
- *  (non-Origin dataset, a negative index, or `col` past the decoded Origin
- *  columns — e.g. a worksheet computed column). */
-export function columnMetaAt(ds: Pick<DataStruct, "metadata">, col: number): ColumnMeta | undefined {
-  if (col < 0) return undefined;
-  return columnMetaList(ds)[col];
-}
-
 // ── Effective designations: the book's own + the user's "Set As" ──────────
 // The book's own (`columnMetaList` above, decoded from the FILE) overlaid
 // with the user's per-dataset "Set As" choices (`Dataset.columnDesignations`,
@@ -156,3 +148,5 @@ export function effectiveDesignations(
   const n = data.labels.length;
   return Array.from({ length: Math.max(n, meta.length) }, (_, c) => (c < n ? user?.[c] : undefined) ?? meta[c]?.designation);
 }
+
+export * from "./columnmetaDeferred";

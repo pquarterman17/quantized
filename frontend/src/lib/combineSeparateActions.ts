@@ -11,6 +11,7 @@
 // same "act on the whole selection when this row is part of one" idiom
 // datasetRowMenu.ts's own "Move to…" already uses for `moveIds`.
 
+import "../store/moreActionsReady";
 import { openCombineDialog } from "../store/combineDialog";
 import { useApp } from "../store/useApp";
 import { multiSelected, type ContextAction, type DatasetActionTarget } from "./contextActions";

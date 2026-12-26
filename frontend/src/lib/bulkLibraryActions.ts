@@ -4,6 +4,7 @@
 type Field = { key: string; label: string; type: "text"; default: string } | { key: string; label: string; type: "select"; default: string; options: string[] };
 type Ask = (title: string, fields: Field[], opts: { confirmLabel: string }) => Promise<Record<string, unknown> | null>;
 
+import "../store/moreActionsReady";
 import { folderPathLabelIndex } from "./foldertreeQueries";
 import { onLoadFailure, runLazy } from "./runLazy";
 import type { FolderNode } from "./types";

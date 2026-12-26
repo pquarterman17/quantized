@@ -22,6 +22,7 @@
 // grandfathered module that does import ParamDialog itself, and the preset
 // list from ./figurePresets — both shared deliberately so this dialog's style
 // list and greyscale field cannot drift from "Export figure…"'s.
+import "../store/moreActionsReady";
 import { askParams } from "../store/paramDialog";
 import type { FigureSpec } from "./api/figures";
 import type { Dataset } from "./types";

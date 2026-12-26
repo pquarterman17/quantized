@@ -6,6 +6,7 @@
 // to another sheet, so the new sheet gets a window of its own beside it (fail closed
 // instead of silently replacing what the user pinned).
 
+import "./moreActionsReady";
 import { float } from "../lib/windowLayout/ops";
 import { plotRef } from "../lib/windowLayout/refs";
 import { SMALL_SCREEN_PX } from "../lib/windowLayout/seed";

@@ -34,11 +34,6 @@ export interface ImportEntryStore {
 /** What a chooser hands back: browser `File`s, or native filesystem paths. */
 export type ImportPick = { files: File[] } | { paths: string[] };
 
-/** Either shape of a pick (a bare `File[]` is the browser form), as two optionals. */
-export function splitPick(pick: ImportPick | File[]): { files?: File[]; paths?: string[] } {
-  return Array.isArray(pick) ? { files: pick } : pick;
-}
-
 /** Open the best available file chooser and hand what comes back to `onPick`.
  *  Every Import command picks through here, so the native-vs-browser decision,
  *  the remembered working folder and the accept filter are made once.
@@ -111,3 +106,5 @@ export function parentDirectory(path: string): string {
   const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf(String.fromCharCode(92)));
   return cut > 0 ? path.slice(0, cut) : "";
 }
+
+export * from "./importEntryDeferred";

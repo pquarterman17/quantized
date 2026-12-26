@@ -29,11 +29,11 @@
 // move. useApp.test.ts's "importFilesAppended" block covers the fallback's
 // N-dataset result end to end.
 
-import { uploadFile } from "../lib/api";
-import { toast } from "./toasts";
+import { moreActions } from "./moreActionsLazy";
 import type { AppendRunOptions } from "./importAppendRun";
 import type { AppState } from "./useApp";
 
+type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
 export interface ImportAppendSlice {
@@ -49,29 +49,16 @@ export interface ImportAppendSlice {
   importFilesAppended: (files: File[], opts?: AppendRunOptions) => Promise<void>;
 }
 
-// Takes only `get`: every write goes through addDataset/setStatus/pushRecent.
+// The action itself is in store/importAppendLaterRun.ts (only lazy chunks call it).
+// It takes only `get`: every write goes through addDataset/setStatus/pushRecent.
 // The upload/merge body, store/importAppendRun.ts, loads on the first append
 // (bundle diet slice 16). A body that will not load keeps this action's
 // contract: the files land as separate datasets with a danger toast, like
 // every other degrade. A failed load is not cached, so the next append
 // retries it.
-export function createImportAppendSlice(get: SliceGet): ImportAppendSlice {
+export function createImportAppendSlice(set: SliceSet, get: SliceGet): ImportAppendSlice {
   return {
-    importFilesAppended: async (files, opts) => {
-      if (files.length < 2) {
-        toast("append needs ≥2 files — use Import data… for one", "danger");
-        return;
-      }
-      get().setStatus(`importing ${files.length} files to append…`);
-      let body: typeof import("./importAppendRun");
-      try {
-        body = await import("./importAppendRun");
-      } catch (e) {
-        toast(`append import failed to load: ${e instanceof Error ? e.message : "error"} — importing separately instead`, "danger");
-        await get().importFiles(files, { bypassGuard: true });
-        return;
-      }
-      await body.runImportFilesAppended(get, files, uploadFile, opts);
-    },
+    // Actions only lazy chunks call (store/moreActionsLazy.ts).
+    ...moreActions(set, get),
   };
 }

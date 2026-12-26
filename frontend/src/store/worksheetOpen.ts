@@ -14,6 +14,7 @@
 //   a worksheet DOCUMENT window for the dataset, see
 //   components/workshops/windowlayout/openWorksheetWindow.ts.
 
+import "./moreActionsReady";
 import { useApp } from "./useApp";
 
 export interface WorksheetOpenIntent {

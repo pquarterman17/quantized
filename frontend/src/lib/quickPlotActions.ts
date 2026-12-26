@@ -10,6 +10,7 @@
 // outside its own definition, so this is the actual assembly seam, not
 // contextActions.ts itself, which has no line-budget room left).
 
+import "../store/moreActionsReady";
 import { quickPlotAvailability } from "./quickPlot";
 import { onLoadFailure, runLazy } from "./runLazy";
 import type { ContextAction, DatasetActionTarget } from "./contextActions";

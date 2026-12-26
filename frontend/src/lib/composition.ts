@@ -92,11 +92,7 @@ export function breakPanelsOf(c: Composition | null): BreakPanel[] | null {
   return c !== null && c.kind === "break" ? c.panels : null;
 }
 
-/** How many panels the composition arranges (0 when absent). Cheap enough to
- *  call in a render gate. */
-export function compositionPanelCount(c: Composition | null): number {
-  return c === null ? 0 : c.panels.length;
-}
-
 // `spatialComposition` live in ./compositionSpatial.ts: no eager module uses them.
 export * from "./compositionSpatial";
+
+export * from "./compositionDeferred";

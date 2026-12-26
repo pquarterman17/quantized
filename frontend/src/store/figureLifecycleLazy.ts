@@ -30,10 +30,7 @@ const KEYS = [
   "deleteEditableFigure",
 ] as const satisfies readonly (keyof FigureLifecycleRun)[];
 
-let loader: ReturnType<typeof lazyActions<FigureLifecycleRun, (typeof KEYS)[number]>> | null = null;
-
-/** Start loading the figure actions (a no-op once loaded). */
-export const warmFigureLifecycle = (): Promise<void> => loader?.warm() ?? Promise.resolve();
+export let loader: ReturnType<typeof lazyActions<FigureLifecycleRun, (typeof KEYS)[number]>> | null = null;
 
 /** Test-only: forget the loaded bodies so a spec can exercise the cold path. */
 export const resetFigureLifecycleForTests = (): void => loader?.resetForTests();
@@ -53,3 +50,5 @@ export function figureLifecycleProxy(set: SliceSet, get: SliceGet): FigureLifecy
   );
   return loader.actions as FigureLifecycleRun;
 }
+
+export * from "./figureLifecycleLazyDeferred";
