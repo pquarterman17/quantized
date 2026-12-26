@@ -197,9 +197,12 @@ def _planned(
             room = seen.room(1.0 - _NEXT)  # the page that has just proved too crowded
         if best is not None and room.scale >= 1.0 and not room.give:
             break
+        price = 0.0 if short else _PRICE * (1.0 - room.scale)
+        if best is not None and price >= best[0]:
+            break  # without a single fault it would still not be the better page
         page = draw_page(spec, seen.placed(ordered, room), w, h, reduce=room.scale, wrap=room.wrap)
         faults = seen.judge(page)
-        score = faults.score() + (0.0 if short else _PRICE * (1.0 - room.scale))
+        score = faults.score() + price
         if best is None or score < best[0]:
             best = (score, page)
         if room.scale <= seen.floor + 1e-6:

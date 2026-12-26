@@ -237,3 +237,23 @@ def test_a_category_name_cut_short_counts_as_a_fault() -> None:
         return judge_page(fig, axis_names(fig)).score()
 
     assert score(["Temp\u2026", "Temp\u2026"]) > score(["Temperate wet", "Temperate dry"])
+
+
+def test_a_smaller_page_that_cannot_win_is_not_drawn(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every name stands and one pair of texts touches (score 4). Text at 80 % costs 6 by itself,
+    so that page is worse even without a fault: drawing it only took time."""
+    from quantized.calc import figure_page_plan as plan
+    from quantized.calc.figure_page_judge import Faults
+
+    drawn: list[float] = []
+    real = plan.draw_page
+
+    def draw(*args: Any, **kwargs: Any) -> Any:
+        drawn.append(kwargs.get("reduce", 1.0))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(plan, "draw_page", draw)
+    monkeypatch.setattr(plan, "judge_page", lambda *a: Faults(clash=1, cure=0.8))
+    monkeypatch.setattr(plan, "_worth", lambda faults: True)
+    _render(monkeypatch, _panels(2, 2), (10.0, 8.0))
+    assert drawn == [1.0]
