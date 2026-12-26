@@ -28,9 +28,18 @@ const page = (name: string, over: Partial<OriginFigure> = {}) => ({
     curves: [{ book: "One", x: "A", y: "B", style: "line" }], ...over } as OriginFigure,
 });
 const box = [{ book: "One", x: "A", y: "B", style: "line", plotType: "box" } as Partial<OriginCurve>] as OriginCurve[];
+/** A sheet with a Text X: its column chart is drawn from a data set of its own, joined by category. */
+const texts: Dataset = {
+  id: "d2", name: "P:Two",
+  data: { time: [1, 2], values: [[1, 2], [2, 3]], labels: ["B", "C"], units: ["", ""],
+    metadata: { origin_book: "Two", x_column_name: "", origin_column_names: ["B", "C"], origin_text_columns: { A: ["x", "y"] }, column_designations: { A: "X", B: "Y", C: "Y" } } },
+};
+const bar = (y: string, color: string) => ({ book: "Two", x: "A", y, plotType: "column", xRecorded: true, color, barEdge: "#000000", barCluster: 80 }) as Partial<OriginCurve> as OriginCurve;
 const PAGES = [
   page("A", { plot_title: "Imported" }), page("B"),
   page("Hidden", { x_title_hidden: true }),
+  { ...page("Bars", { bar_layout: "grouped", bar_categories: true, legend_labels: ["Control", "Treated"], curves: [bar("B", "#ff0000"), bar("C", "#0000ff")] } as never), datasetId: "d2", siblingIds: ["d1", "d2"] },
+  page("Violin", { curves: [{ ...box[0], plotType: "violin" }], stat_box: { whisker: 7 } as never }),
   page("Box", { curves: box, stat_box: { whisker: 7 } as never }),
 ];
 
@@ -61,7 +70,7 @@ const older = (doc: { plotWindows: Record<string, unknown>[] }) => { for (const 
 
 beforeEach(() => {
   useApp.setState(useApp.getInitialState(), true);
-  app().loadWorkspace({ datasets: [structuredClone(sheet)], activeId: "d1", originFigures: structuredClone(PAGES) } as never);
+  app().loadWorkspace({ datasets: [structuredClone(sheet), structuredClone(texts)], activeId: "d1", originFigures: structuredClone(PAGES) } as never);
   useToasts.setState({ toasts: [] });
 });
 
@@ -136,6 +145,24 @@ describe("another graph of the same sheet", () => {
     expect(five(app())).toEqual(mine);
   });
 
+  it("a column chart over text categories holds no marks of the user's until there is one", () => {
+    open("Bars");
+    expect(Object.keys(app().statMarks.bar?.seriesLooks ?? {})).toEqual(["Control", "Treated"]);
+    open("B");
+    expect(said()).toBe("");
+    open("Bars");
+    useApp.setState({ statMarks: { bar: { ...app().statMarks.bar, tierBrackets: true } } });
+    open("B");
+    expect(said()).toContain("Your marks of the statistics plot on the graph that was here were taken off.");
+  });
+
+  it("says was of one thing", () => {
+    open("A");
+    useApp.setState({ legendFont: { size: 22 } });
+    open("B");
+    expect(said()).toContain("Your legend font on the graph that was here was taken off.");
+  });
+
   it("a page with nothing of the user's on it is replaced in place, and nothing is said", () => {
     open("Hidden");
     reopen();
@@ -158,12 +185,22 @@ describe("a window that cannot say which page it shows (a file of an older versi
     expect(said()).toContain("opened in its own window, so the graph that was here keeps your");
   });
 
-  it("holding nothing of the user's: opens in place", () => {
-    open("A");
+  it.each(["A", "Box", "Violin", "Bars"])("holding nothing of the user's (%s): opens in place, from the Library too", (name) => {
+    open(name);
     reopen(older);
-    open("A");
+    fromLibrary(name);
     expect(app().plotWindows).toHaveLength(1);
     expect(said()).toBe("");
+  });
+
+  it("a value of the page's own record the user changed is the user's", () => {
+    open("Box");
+    expect(app().statMarks.box).toMatchObject({ points: "none" });
+    useApp.setState({ statMarks: { box: { ...app().statMarks.box, points: "outliers" } } });
+    reopen(older);
+    fromLibrary("Box");
+    expect(app().plotWindows).toHaveLength(2);
+    expect(said()).toContain("marks of the statistics plot");
   });
 });
 
