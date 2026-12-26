@@ -1,13 +1,14 @@
-// The export view's action row (UX-H review item 5), under the preview:
-// Close (Cancel while there are unpublished figure edits), the secondary
-// "Apply to plot" and ONE filled primary, the format-aware "Export PDF…",
-// bottom-right. The preview column is sticky (top) and this row sticks to
+// The export view's action row (UX-H review item 5), under the preview: the
+// shared dialog footer, always [Cancel] [Apply to plot] [Export PDF…]. The preview column is sticky (top) and this row sticks to
 // the bottom of the window's scroller, so it stays in reach however long the
 // settings column runs and however short the window is resized.
 
 import { useEffect, useState } from "react";
 
 import { Button } from "../../primitives";
+import { DialogFooter } from "../../primitives/DialogFooter";
+
+const note = { color: "var(--text-dim)", fontSize: "var(--font-size-sm)", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 export default function ExportFooter({
   fmt, onExport, exportDisabledReason, canonical, detached, dirty, canApply, applyBlockedReason, onApply, onClose, revision = null,
@@ -45,24 +46,26 @@ export default function ExportFooter({
           {applyBlockedReason}
         </div>
       )}
-      <div role="group" aria-label="Export actions" style={{ display: "flex", gap: 8, justifyContent: "flex-end", alignItems: "center" }}>
-        {canonical && revision && (
-          <span title="Export writes exactly this revision of the figure; it changes when the figure does." style={{ marginRight: "auto", color: "var(--text-dim)", fontSize: "var(--font-size-sm)", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
-            Revision {revision}
-          </span>
-        )}
-        <span role="status" style={{ color: "var(--text-dim)", fontSize: "var(--font-size-sm)" }}>
-          {canonical && applied && !dirty && !detached ? "Applied to plot" : ""}
-        </span>
-        <Button onClick={onClose}>{canonical && dirty ? "Cancel" : "Close"}</Button>
-        {canonical && (
-          <Button onClick={() => setApplied(onApply() !== false)} disabled={!canApply} title={applyBlockedReason ?? undefined}>
-            {detached ? "Create Editable Figure" : "Apply to plot"}
-          </Button>
-        )}
-        <Button variant="primary" onClick={onExport} disabled={exportDisabledReason !== null} disabledReason={exportDisabledReason}>
-          Export {fmt.toUpperCase()}…
-        </Button>
+      <div role="group" aria-label="Export actions">
+        <DialogFooter
+          tertiary={<>
+            {canonical && revision && (
+              <span title="Export writes exactly this revision of the figure; it changes when the figure does." style={note}>
+                Revision {revision}
+              </span>
+            )}
+            <span role="status" style={note}>{canonical && applied && !dirty && !detached ? "Applied to plot" : ""}</span>
+          </>}
+          onCancel={onClose}
+          secondary={canonical && (
+            <Button onClick={() => setApplied(onApply() !== false)} disabled={!canApply} title={applyBlockedReason ?? undefined}>
+              {detached ? "Create Editable Figure" : "Apply to plot"}
+            </Button>
+          )}
+          confirmLabel={`Export ${fmt.toUpperCase()}…`}
+          onConfirm={onExport}
+          disabledReason={exportDisabledReason}
+        />
       </div>
     </div>
   );

@@ -81,7 +81,7 @@ export function resolveLibraryApply(state: AppState, session: FigurePublicationS
     return {
       kind: "stale",
       toastMsg: saved
-        ? "the saved figure changed while previewing — Cancel and reopen Publication Preview to pick up the changes"
+        ? "the saved figure changed while previewing — Cancel and reopen Export figure to pick up the changes"
         : "the saved figure was deleted while previewing — Cancel to close this preview",
     };
   }
@@ -92,7 +92,7 @@ export function resolveLibraryApply(state: AppState, session: FigurePublicationS
       // (figureLifecycle.ts's applyFigurePublicationEdit / useFigureBuilder.ts's
       // applyBlockedReason) -- one phrase for "a live Stage edit, not a saved
       // change elsewhere", covering both targets.
-      toastMsg: "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+      toastMsg: "the graph changed while previewing — Cancel and reopen Export figure to pick up the changes",
     };
   }
   const problem = figurePublicationSourceUnavailable(document, state.datasets);

@@ -91,7 +91,7 @@ test.describe("SIMS compare + region (P2.3 slice 2)", () => {
 
     // The publication export of this same view carries the same offsets…
     const hitmap = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/export/figure-hitmap");
-    await runPaletteCommand(page, "Publication preview…");
+    await runPaletteCommand(page, "Export figure…");
     const response = await hitmap;
     expect(response.ok()).toBe(true);
     const spec = response.request().postDataJSON() as Record<string, unknown>;

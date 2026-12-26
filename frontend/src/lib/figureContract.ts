@@ -174,7 +174,7 @@ export const FIGURE_CONFIG_FIELD_CONTRACT = {
   seriesStyles: derived("series.styles"),
   errors: derived(
     "bindings.errors",
-    "Graph Builder's Y-error/X-error wells, threaded into FigureDocument.bindings.errors when opening Publication Preview -- independent of Dataset.errorRoles, since the wells may not be committed to the dataset yet.",
+    "Graph Builder's Y-error/X-error wells, threaded into FigureDocument.bindings.errors when opening Export figure -- independent of Dataset.errorRoles, since the wells may not be committed to the dataset yet.",
   ),
 } satisfies FieldContractMap<FigureConfig>;
 

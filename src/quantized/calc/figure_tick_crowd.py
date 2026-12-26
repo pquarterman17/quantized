@@ -23,6 +23,7 @@ from matplotlib.figure import Figure
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter
 
+from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_drawn_ticks import TOUCHING_ONLY
 from quantized.heavy_import import heavy_imports
 
@@ -51,18 +52,30 @@ def _crowded(labs: list[Text], rend: Any, gap: float = 0.0) -> bool:
     return any(_overlap(a, b, gap) for a, b in zip(boxes, boxes[1:], strict=False))
 
 
-def _thin(labs: list[Text], rend: Any, gap: float) -> int:
-    """Hide all but every k-th, then bring back each hidden one that clears the visible ones."""
+def _thin(
+    labs: list[Text], rend: Any, gap: float, typed: tuple[int, ...] = (), slack: float = 0.0
+) -> int:
+    """Hide all but every k-th, then bring back each hidden one that clears the visible ones. The
+    ``typed`` ones come first: one goes only where it would lie on another typed one."""
     boxes = [t.get_window_extent(rend) for t in labs]
-    step = len(labs)
-    for k in range(2, len(labs)):
-        kept = boxes[::k]
+    shown: set[int] = set()
+
+    def clears(i: int, room: float) -> bool:
+        return not any(_overlap(boxes[i], boxes[j], room) for j in shown)
+
+    for i in typed:
+        if clears(i, -slack):
+            shown.add(i)
+    free = [i for i in range(len(labs)) if i not in typed and clears(i, gap)]
+    step = len(free)
+    for k in range(1, len(free)):
+        kept = [boxes[i] for i in free[::k]]
         if not any(_overlap(a, b, gap) for a, b in zip(kept, kept[1:], strict=False)):
             step = k
             break
-    shown = {i for i in range(len(labs)) if i % step == 0}
-    for i in sorted(set(range(len(labs))) - shown, key=lambda i: (i not in (len(labs) - 1,), i)):
-        if not any(_overlap(boxes[i], boxes[j], gap) for j in shown):
+    shown |= set(free[:: max(step, 1)])
+    for i in sorted(set(free) - shown, key=lambda i: (i != free[-1], i)):
+        if clears(i, gap):
             shown.add(i)
     changed = 0
     for i, lab in enumerate(labs):
@@ -165,7 +178,12 @@ def crowd_axis(fig: Figure, ax: Axes, axis: Any, horizontal: bool, rend: Any) ->
         gap = 0.35 * float(labs[0].get_fontsize()) * fig.dpi / 72.0
         if getattr(axis, TOUCHING_ONLY, False):  # the screen's own probability ticks
             gap = 0.0
-        return _thin(labs, rend, gap) if _crowded(labs, rend, gap) else 0
+        along = 0 if axis.axis_name == "x" else 1
+        at = [float(t.get_position()[along]) for t in labs]
+        typed = tuple(i for i, v in enumerate(at) if is_typed(axis, v))
+        # stacked numbers' boxes carry room the digits do not use (a fifth of an em)
+        slack = 0.0 if along == 0 else 0.2 * float(labs[0].get_fontsize()) * fig.dpi / 72.0
+        return _thin(labs, rend, gap, typed, slack) if _crowded(labs, rend, gap) else 0
     if not _crowded(labs, rend):
         return 0  # names: a real overlap is the only trigger
     return _fit_names(fig, ax, axis, labs, horizontal, rend)

@@ -7,6 +7,7 @@ import { createFigureDocument } from "../../lib/figureDocument";
 import { defaultPlotView } from "../../lib/plotview";
 import { useApp } from "../../store/useApp";
 import { cancelPublicationPreview, closeFigureWindow } from "./figureLifecycleUi";
+import { useConfirm } from "../../store/confirmDialog";
 
 const askConfirm = vi.fn();
 vi.mock("../overlays/ConfirmDialog", () => ({
@@ -138,5 +139,45 @@ describe("cancelPublicationPreview", () => {
 
     expect(askConfirm).not.toHaveBeenCalled();
     expect(useApp.getState().figurePublicationSession).toBeNull();
+  });
+});
+
+// Step 3.6: a draft that can be applied is asked about as Cancel / Discard / Keep.
+describe("cancelPublicationPreview with Keep", () => {
+  const open = () => {
+    const baseline = createFigureDocument({ id: "figure-w1", name: "Current plot", datasetId: "d1", view: defaultPlotView() });
+    const apply = vi.fn(() => true);
+    useApp.setState({
+      figurePublicationSession: { target: "window", windowId: "w1", baseline, draft: { ...baseline, name: "Edited" } },
+      figureBuilderOpen: true,
+      applyFigurePublicationEdit: apply,
+    });
+    return apply;
+  };
+
+  it.each([
+    [null, 0, true],
+    ["keep", 1, false],
+    ["discard", 0, false],
+  ] as const)("%s: applies %i time(s), window stays open: %s", async (choice, applies, stays) => {
+    const apply = open();
+    const run = cancelPublicationPreview(true);
+    await vi.waitFor(() => expect(useConfirm.getState().title).toBe("Keep these changes on the graph?"));
+    const dialog = useConfirm.getState();
+    if (choice === "discard") dialog.alt!.run();
+    else dialog.resolve!(choice === "keep");
+    dialog.close();
+    await run;
+    expect(apply).toHaveBeenCalledTimes(applies);
+    expect(useApp.getState().figurePublicationSession !== null).toBe(stays);
+  });
+
+  it("a refused Apply keeps the window and its draft", async () => {
+    open().mockReturnValue(false);
+    const run = cancelPublicationPreview(true);
+    await vi.waitFor(() => expect(useConfirm.getState().title).not.toBeNull());
+    useConfirm.getState().resolve!(true);
+    await run;
+    expect(useApp.getState().figurePublicationSession).not.toBeNull();
   });
 });

@@ -424,7 +424,7 @@ export function useGraphBuilder(): GraphBuilderState {
     if (!ds) return;
     if (figureBuilderLosses.length > 0) {
       const proceed = await askConfirm(
-        "Open Publication Preview with limited settings?",
+        "Open Export figure with limited settings?",
         figureTransitionWarning(figureBuilderLosses),
         "Open Preview",
       );
@@ -433,11 +433,11 @@ export function useGraphBuilder(): GraphBuilderState {
     // P1.4: `encoded` (the preview's own derivation) carries Color/Symbol/Label onto the draft.
     const doc = plotSpecToFigureDocument(spec, activeSpec?.name ?? "Graph Builder plot", useApp.getState().seriesStyles, encoded);
     if (!doc) {
-      toast(plotSpecFigureReason(spec) ?? "This graph cannot open in Publication Preview.", "info");
+      toast(plotSpecFigureReason(spec) ?? "This graph cannot open in Export figure.", "info");
       return;
     }
     if (!useApp.getState().beginDetachedFigurePublicationEdit(doc)) return;
-    setStatus("opened XY plot in Publication Preview");
+    setStatus("opened XY plot in Export figure");
   }
 
   // ── Saved PlotSpecs (#11 / #12 Slice 3) ────────────────────────────────────

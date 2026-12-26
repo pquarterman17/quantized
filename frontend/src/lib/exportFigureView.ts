@@ -22,22 +22,12 @@ export function runQuickExport(s: StoreGet): Promise<void> {
   return runLazy("Loading figure export…", () => import("./exportFigureCommand"))
     .then((m) => m.runExportFigureCommand(s), onLoadFailure);
 }
-/** How the export view was opened, so its window is titled to match: Plot ▸
- *  Export figure… says "Export figure", every other opener the "Publication
- *  preview" it always was. Read once per open; the view resets it on close. */
-let viewLabel = "Publication preview";
-export const getFigureViewLabel = (): string => viewLabel;
-export const resetFigureViewLabel = (): void => { viewLabel = "Publication preview"; };
-
-/** Plot ▸ Publication preview…: a session on the focused plot window, else a
- *  detached draft of the active dataset's on-screen view. */
-export function openPublicationPreview(s: StoreGet, label = "Publication preview"): void {
-  const wasOpen = s().figureBuilderOpen;
-  if (!wasOpen) viewLabel = label;
+/** The export view on the focused plot window, else on a detached draft of the
+ *  active dataset's on-screen view. */
+export function openPublicationPreview(s: StoreGet): void {
   openPreview(s);
-  if (!wasOpen && !s().figureBuilderOpen) resetFigureViewLabel(); // refused: the next opener must not inherit it
 }
-/** Plot ▸ Publication preview…: previews the window the user is working in, resolved the way Export figure… does
+/** The old "Publication preview…" id: previews the window the user is working in, resolved the way Export figure… does
  *  (lib/figureTarget). A plot in front is previewed (it takes the focus the preview edits through); a map in front
  *  offers its own Export map (publicationPreviewMap.ts) and runs nothing itself; a worksheet, snapshot or panel in front, or no window, is refused with the shared reason. */
 export function runPublicationPreview(s: StoreGet): void {
@@ -49,7 +39,7 @@ export function runPublicationPreview(s: StoreGet): void {
 }
 function openPreview(s: StoreGet): void {
   if (s().figurePublicationSession) {
-    s().setStatus("finish or cancel the current Publication Preview before opening another");
+    s().setStatus("finish or cancel the open Export figure window before opening another");
     return;
   }
   if (s().beginFigurePublicationEdit()) return;
@@ -110,6 +100,6 @@ export function runExportFigureView(s: StoreGet, opts: { ownPlot?: boolean } = {
   if (!active || st.statMode || st.polarMode || stack || waterfall) return runQuickExport(s);
   // A multi-panel page exports as the page (every panel, the screen's layout), never one flat plot. Lazy: click-only.
   if (st.composition?.kind === "spatial") return runLazy("Loading page export…", () => import("./exportPageCommand")).then((m) => m.runSpatialFigureExport(s), onLoadFailure);
-  openPublicationPreview(s, "Export figure");
+  openPublicationPreview(s);
   return Promise.resolve();
 }

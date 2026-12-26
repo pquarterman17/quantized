@@ -35,11 +35,17 @@ beforeEach(() => {
   });
 });
 
+/** The dialog's live "what will be written" line, as the answers stand by default. */
+function summaryOf(call: number): string {
+  const fields = vi.mocked(askParams).mock.calls[call]![1];
+  return fields.find((f) => f.key === "what")!.preview!(Object.fromEntries(fields.map((f) => [f.key, f.default])));
+}
+
 describe("worksheet export row scope", () => {
   it("states the row count and what the filter hides, and offers the checkbox (default off)", async () => {
     answer("csv");
     await runExportWorksheet(useApp.getState);
-    expect(dialog()[2]!.message).toContain("5 rows; a filter hides 2 (fits use 3).");
+    expect(summaryOf(0)).toContain("5 rows; a filter hides 2 (fits use 3).");
     const box = dialog()[1].find((f) => f.key === "skipFiltered")!;
     expect(box.label).toBe("Leave out filtered rows");
     expect(box.type).toBe("boolean");
@@ -69,7 +75,7 @@ describe("worksheet export row scope", () => {
     useApp.setState({ activeId: "p" });
     answer("csv");
     await runExportWorksheet(useApp.getState);
-    expect(dialog()[2]!.message).not.toContain("a filter hides");
+    expect(summaryOf(0)).not.toContain("a filter hides");
     expect(dialog()[1].some((f) => f.key === "skipFiltered")).toBe(false);
     expect(useApp.getState().status).not.toContain("filtered");
     expect(written()).toEqual([[[1, 2, 3, 4, 5]]]);
@@ -79,8 +85,8 @@ describe("worksheet export row scope", () => {
     useApp.setState({ selectedIds: ["f", "p"] });
     answer("xlsx", true);
     await runExportWorksheet(useApp.getState);
-    expect(dialog()[2]!.message).toContain('"f.csv": 5 rows; a filter hides 2 (fits use 3).');
-    expect(dialog()[2]!.message).not.toContain('"p.csv"');
+    expect(summaryOf(0)).toContain('"f.csv": 5 rows; a filter hides 2 (fits use 3).');
+    expect(summaryOf(0)).not.toContain('"p.csv"');
     expect(written()).toEqual([[[3, 4, 5], [1, 2, 3, 4, 5]]]);
   });
 });

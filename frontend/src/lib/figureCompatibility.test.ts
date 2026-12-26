@@ -77,7 +77,7 @@ describe("figure transition compatibility", () => {
 
   it("keeps unsupported PlotSpecs blocked rather than describing them as lossy", () => {
     const report = plotSpecPublicationCompatibility(spec({ mark: "box" }));
-    expect(report.blocker).toContain("Publication Preview");
+    expect(report.blocker).toContain("Export figure");
     expect(report.losses).toEqual([]);
   });
 

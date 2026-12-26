@@ -234,3 +234,4 @@ Corpus deltas are "drawn curves" unless stated; "0/0" is lost/changed.
 | Review repair (legend numbers) | 2026-12-25 | A curve takes the caption of its own plot number, also when a plot is hidden beside a drawn copy of its column (`Figure2-c` `Graph2`); corpus judge 0 worse (F-1561) |
 | Lane origin-opj-sheet | 2026-12-24 | `.opj` curves recorded on another sheet are drawn from it (F-1550, owner decision): fit curves of `hc2convert` Graph28-32 / 34 were data columns | 25 curves of 9 graphs change book |
 | Lane origin-opj-sheet | 2026-12-24 | `.opj` `Text` legends are read, and runs around a swatch are removed whole (F-1551) | 3 figures gain captions |
+| Lane origin-percent | 2026-12-25 | Format 6 is Custom display; percent needs the string `#%`, and a right axis is never percent from a left side (F-1700, R-40) | `tick_number.y` 'percent' -> none on `Figure_9` / `10` / `14` / `16` / `17`; allow-file [origin-percent.json](../regress_allow/origin-percent.json) |

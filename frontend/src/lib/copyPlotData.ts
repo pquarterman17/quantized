@@ -11,6 +11,8 @@
 import { upgradeOverlaysForExport } from "../store/fitOverlayUpgrade";
 import { useApp } from "../store/useApp";
 import { copyText, payloadToTSV } from "./clipboard";
+import { csvBlob } from "./csvCell";
+import { saveBlob } from "./download";
 import type { PlotPayload } from "./plotdata";
 
 const frame = (): Promise<void> => new Promise((done) => setTimeout(done, 16));
@@ -79,5 +81,21 @@ export async function copyPlotData(payload: PlotPayload, latest: () => PlotPaylo
     setStatus(ok ? `copied ${nRows}×${cols} to clipboard${note}` : "clipboard unavailable");
   } catch (e) {
     setStatus(`copy data failed: ${e instanceof Error ? e.message : "error"}`, "danger");
+  }
+}
+
+/** Save the plot's curves as a CSV or TSV file ("Export data…"). The same
+ *  columns "Copy data" takes, at the same full resolution. */
+export async function savePlotData(payload: PlotPayload, latest: () => PlotPayload | null, filename: string, fmt: "csv" | "tsv"): Promise<void> {
+  const setStatus = useApp.getState().setStatus;
+  try {
+    const { tsv, omitted } = await plotDataTSV(payload, latest);
+    // Every cell of the TSV is free of tabs and already guarded against formulas; CSV only needs quoting.
+    const text = fmt === "tsv" ? tsv : tsv.split("\n").map((line) => line.split("\t").map((c) => (/[",\r]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n");
+    saveBlob(fmt === "tsv" ? new Blob([`${text}\n`], { type: "text/tab-separated-values" }) : csvBlob(`${text}\n`), filename);
+    const note = omitted.length ? `; left out ${omitted.join(", ")} (only its display curve was available)` : "";
+    setStatus(`exported ${filename}${note}`);
+  } catch (e) {
+    setStatus(`export failed: ${e instanceof Error ? e.message : "error"}`, "danger");
   }
 }

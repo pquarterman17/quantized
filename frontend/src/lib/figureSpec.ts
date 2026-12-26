@@ -17,7 +17,7 @@ import {
   resolveSecondaryAxis,
   secondaryAxisFromView,
   secondaryAxisIsLog,
-  secondaryAxisWire,
+  secondaryAxisWire, exportStep,
 } from "./axisspec";
 import type { FigureSpec } from "./api/figures";
 import type { StoreGet } from "./exportActive";
@@ -360,8 +360,8 @@ function buildFigureSpecForView(
     x_scale: st.xScale,
     y_scale: st.yScale,
     ...axisFmtSpec(st, extras.liveDataset?.data, plotted),
-    x_step: st.xStep,
-    y_step: st.yStep,
+    x_step: exportStep(st.xStep, st.xScale, st.xLim, st.xFmt),
+    y_step: exportStep(st.yStep, st.yScale, st.yLim, st.yFmt),
     // y2Fmt/y2Scale null inherit yFmt/yScale on screen — `resolveSecondaryAxis`
     // applied that same inherit-default above, so the render matches the live
     // plot without this call site restating the rule.

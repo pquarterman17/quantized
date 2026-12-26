@@ -106,14 +106,14 @@ test("ordered scatter survives Publication Preview save/reopen and real PDF/SVG/
   });
 
   const initialPreview = figureRequest(page, "figure-hitmap");
-  await graphBuilder.getByRole("button", { name: "Publication Preview" }).click();
+  await graphBuilder.getByRole("button", { name: "Export figure…" }).click();
   const initialBody = (await initialPreview).postDataJSON() as FigureBody;
   expect(initialBody.x_key).toBe(0);
   expect(initialBody.y_keys).toEqual([0, 1]);
   expect(initialBody.series_styles?.[0]).toMatchObject({ color: "#3366cc", width: 3, line: "none", marker: true });
   expect(initialBody.series_styles?.[1]).toMatchObject({ color: "#cc6633", line: "none", marker: true, marker_size: 7 });
 
-  const figureBuilder = page.locator(".qzk-win").filter({ has: page.getByText(/^Publication preview —/) });
+  const figureBuilder = page.locator(".qzk-win").filter({ has: page.getByText(/^Export figure —/) });
   await expect(figureBuilder).toBeVisible();
   const legendHitbox = figureBuilder.locator('[data-element="legend"]');
   await expect(legendHitbox).toBeVisible();
@@ -147,9 +147,9 @@ test("ordered scatter survives Publication Preview save/reopen and real PDF/SVG/
   // L0.25 (PR #139): in the tree a single click SELECTS a figure row; double-click opens.
   await page.getByTitle('open editable figure "Graph Builder plot"').dblclick();
   const reopenedPreview = figureRequest(page, "figure-hitmap");
-  await runPaletteCommand(page, "Publication preview");
+  await runPaletteCommand(page, "Export figure…");
   await reopenedPreview;
-  const reopenedBuilder = page.locator(".qzk-win").filter({ has: page.getByText(/^Publication preview —/) });
+  const reopenedBuilder = page.locator(".qzk-win").filter({ has: page.getByText(/^Export figure —/) });
   const reopenedPdf = await exportFormat(page, reopenedBuilder, "pdf");
   expectSignature("pdf", reopenedPdf.bytes);
   expect(reopenedPdf.body).toEqual(firstPdf.body);
@@ -171,7 +171,7 @@ test("connected line and line-plus-marker styles remain connected", async ({ pag
   });
   await graphBuilder.getByRole("button", { name: /cycle/ }).click(); // scatter -> line
   const preview = figureRequest(page, "figure-hitmap");
-  await graphBuilder.getByRole("button", { name: "Publication Preview" }).click();
+  await graphBuilder.getByRole("button", { name: "Export figure…" }).click();
   const body = (await preview).postDataJSON() as FigureBody;
   expect(body.y_keys).toEqual([0, 1]);
   expect(body.series_styles?.[0]).toMatchObject({ line: "dashed", marker: true, marker_size: 6 });

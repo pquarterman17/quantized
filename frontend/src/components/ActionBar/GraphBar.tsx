@@ -29,7 +29,7 @@ import type { FitStep } from "./barFit";
 import type { BarButtonSpec, BarGroup, BarMenuSpec } from "./barTypes";
 import { fitItems } from "./fitMenu";
 import { historyGroup, useLayoutGroup } from "./layoutMenu";
-import { commandState, useBarCommands } from "./useBarCommands";
+import { commandItem, commandState, useBarCommands } from "./useBarCommands";
 
 const STEPS: readonly FitStep[] = [
   { id: "analyze", to: "compact" }, { id: "view", to: "compact" }, { id: "measure", to: "more" }, { id: "select", to: "more" },
@@ -153,6 +153,13 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
   const canvasOnly = noCopy ?? (mode === "overlay" ? null : "Only for a single graph: choose View as Overlay first");
   const noImage = clipboardImageSupported() ? null : "This browser cannot copy images";
   const act = (label: string, off: string | null, run: () => void): ContextMenuItem => ({ label, run, disabled: off !== null, title: off ?? undefined });
+  /** A command's row under a name of the menu's own. */
+  const row2 = (id: string, label?: string): ContextMenuItem[] => {
+    const a = cmd.find(id);
+    return a ? [commandItem(a, label ?? a.labelFn?.() ?? a.label)] : [];
+  };
+  const again = () => row2("export-figure-again");
+  const formats = () => ["pdf", "svg", "png"].flatMap((f) => row2(`export-${f}`, `As ${f.toUpperCase()}…`));
   const right: BarGroup[] = [
     {
       id: "copy", label: "Copy",
@@ -171,8 +178,9 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
       controls: [{
         type: "split", id: "export", main: cmd.button("export-figure", "Export figure…", { text: "Export", glyph: G.actionSavePng, off: kind === "panel" ? null : none }),
         menu: { type: "menu", id: "export-as", name: "Export as", desc: "Quick formats, page layouts and the report", off: none, items: () => [
-          ...cmd.items(["export-figure", "export-figure-quick"]), { separator: true }, ...cmd.items(["export-pdf", "export-svg", "export-png"]),
-          act("Save as PNG", canvasOnly, () => withStage((a) => a.savePng())), { separator: true }, ...cmd.items(["figure-builder", "figure-page", "send-figure-to-report"]),
+          ...cmd.items(["export-figure"]), ...again(), { separator: true },
+          ...formats(), act("Screen picture as PNG", canvasOnly, () => withStage((a) => a.savePng())), { separator: true },
+          ...cmd.items(["export-data", "figure-page", "send-figure-to-report"]),
         ] },
       }],
     },

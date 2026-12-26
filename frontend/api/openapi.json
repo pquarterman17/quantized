@@ -7829,6 +7829,17 @@
               }
             ],
             "title": "Labels"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
           }
         },
         "required": [

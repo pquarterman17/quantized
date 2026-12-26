@@ -27,6 +27,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **More keyboard shortcuts.** F1 Help, Ctrl+E Export figure, Ctrl+Shift+E export the worksheet's data, Ctrl+D duplicate the selected dataset, Ctrl+A select every dataset, Ctrl+F find (in the worksheet you are in, otherwise in the whole project), Ctrl+Shift+F find in project, Ctrl+Shift+C Copy as…, and in the desktop app Ctrl+N New project (with unsaved work it asks Save, Don't save or Cancel first, and Undo brings the old project back). They do nothing while you type in a box or a cell. The browser's own help tab (F1) and Open File window (Ctrl+O) no longer appear over the app.
 - The keyboard shortcut sheet (press ?) can be searched by key or by action.
 - The "?" on a tool or panel opens a short explanation beside it, with "Full help" for the rest; Escape closes it, and so does Tab past its last button.
+- **Export figure again as PDF** (or whatever you used last): File menu, the Export button's arrow or the command search repeats the last export of that graph, with the graph as it is now, without any dialog. After an export from the Export figure window it reuses the format, style and resolution, and puts the legend where it is on screen.
+- The graph's curves can be saved as a CSV or TSV file exactly as plotted (Export data…), and the worksheet toolbar's Copy and Export buttons have menus.
 
 ### Changed
 
@@ -39,10 +41,15 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
 - **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
 - **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. It shows the file picker first. A data file you pick is added to the open project, with no question. If you pick a project and there is unsaved work, it then asks Save, Don't save or Cancel before replacing anything. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
+- **One "Export data…" dialog.** XRD CSV, HDF5, worksheet, consolidated CSV and waterfall data are now one dialog (File > Export data…, Ctrl+Shift+E): choose what (worksheet, active, selected or all datasets, the curves on the graph as plotted, or a waterfall stack), the format and the options; it says what will be written before you press Export. The old command names still work in the command search.
+- **"Export figure…" is the one name** for figure export (was also "Publication preview…" and "Export figure (quick dialog)…"). Formats are chosen in the window, or from the arrow beside the Export button. The File > Export submenu is grouped under Figure, Data and Project.
+- The Export figure window's buttons are always Cancel, Apply to plot, Export. Closing it with changes asks **Keep these changes on the graph?** (Cancel, Discard, Keep).
 
 ### Fixed
 
-- Signal processing: if you picked another worksheet just as a new one was being made (Create worksheet, or Rerun as new on a result), the app could jump back to the new one, and your next tool ran on it. Your pick now stays.
+- Tick labels typed by hand in Origin (for example 0.5 to 2.5 written over the values 0.002 to 0.01) now show on imported graphs, on screen and in exports, over the axis's own ticks, so a zoomed axis keeps its numbers. Where quantized cannot draw them as Origin does, the import's list of what is missing names the axis (.opju projects). (#2103)
+- An exported figure with ticks you typed on a log axis no longer adds numbers on the small ticks between them; it now matches the screen. (#2103)
+- Some imported Origin graphs wrote their axis numbers as percent (such as 100 % and 8000 %) where Origin shows plain numbers (1.0 and 80). An axis is now written in percent only when the file says so, and the right axis no longer copies the left axis' percent. Where an Origin axis has a custom number format that quantized does not draw, the import's list of what is missing now says so. Check any figure you exported from such a graph (#2103).
 - The small bar of axis controls no longer stays on top of a curve in the middle of the plot when there is a clear place for it.
 - Export figure: the preview shows a legend you moved or resized as the file has it. It could have other line breaks, width and text size. Clicking a legend, title or note in the preview now hits it where it is drawn. (#2104)
 - **Origin graphs: curves that were missing are drawn (#2101).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.
@@ -69,6 +76,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Long graph titles on screen.** A graph title that wraps, typed or imported, gets the height it needs, so the X axis title below is no longer cut off in a narrow window. It takes at most half of the graph; past that its text gets smaller. A line break in a title is now kept on screen, as in the export. (#2096)
 - **Origin import: legends on pages of panels.** The rows stand in Origin's order, and a legend in the corner of its panel keeps that place. (#2096)
 - **Delete no longer removes data by surprise.** After a menu or command-search command, the keyboard goes back to where you were (the graph, the worksheet or the Library row) instead of to the page. A safety change: the Delete and Backspace keys now remove datasets only while the Library has the keyboard. On a graph, a worksheet or the Format panel they remove only the selected object or cells, and anywhere else they remove nothing and say so. After you type a note on a graph and press Enter, the keyboard is back on that graph, so Delete removes the note you just made. Edit > Delete works as before.
+- Signal processing: if you picked another worksheet just as a new one was being made (Create worksheet, or Rerun as new on a result), the app could jump back to the new one, and your next tool ran on it. Your pick now stays.
 
 ## [0.62.0-rc1] - 2026-12-25
 

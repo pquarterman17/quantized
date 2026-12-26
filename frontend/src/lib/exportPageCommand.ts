@@ -24,7 +24,9 @@
 // ever reaches that control.
 
 import { FORMAT_LABELS, VECTOR_FORMAT } from "./exportFields";
-import { askParams } from "../components/overlays/ParamDialog";
+import { askParams, type ParamField } from "../components/overlays/ParamDialog";
+import { rememberFigureExport } from "./exportAgain";
+import { coerceParams, type ParamValues } from "./params";
 import { exportFigurePage } from "./api";
 import { spatialPanelsOf } from "./composition";
 import { cancelled, type StoreGet } from "./exportActive";
@@ -53,8 +55,8 @@ import { queryAllAnywhere } from "./focusedDoc";
  *  plot of the dataset's columns. Every opener comes here (`lib/exportFigureCommand`, `lib/exportFigureView`), so the one
  *  rule decides: the screen's frame layout (`lib/framedPageExport`), or the page's own export when the user set a page
  *  size. A page this cannot draw is refused with the reason, never exported as something else. `fmt` pre-selects Format. */
-export function runSpatialFigureExport(s: StoreGet, fmt?: string): Promise<void> {
-  return runExportSpatialPageCommand(s, { figure: true, fmt });
+export function runSpatialFigureExport(s: StoreGet, fmt?: string, again?: ParamValues): Promise<void> {
+  return runExportSpatialPageCommand(s, { figure: true, fmt, again });
 }
 
 /** The layer of `panels` the page cannot draw, as the reason to name it (the layer's own note, when it has one), or
@@ -75,7 +77,7 @@ export function emptyLayerReason(panels: readonly SpatialPanel[] | null): string
  *  from the exported page the same way it is gone from the on-screen spatial
  *  grid — `analysisData` is the identity fast-path when neither is active,
  *  so an unedited dataset's export stays byte-identical. */
-export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: boolean; fmt?: string } = {}): Promise<void> {
+export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: boolean; fmt?: string; again?: ParamValues } = {}): Promise<void> {
   const st = s();
   const panels = spatialPanelsOf(st.composition);
   // "Export figure" lays the decoded frames out as the screen does (lib/framedPageExport); "Export page" never does,
@@ -118,7 +120,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   // dialog field depends on the resolved panel data, so there is no reason
   // to resolve first and every reason (the ParamDialog backdrop-swallows-
   // the-Cancel-control bug that reason names) not to.
-  const params = await askParams(opts.figure ? "Export figure" : "Export page", [
+  const fields: ParamField[] = [
     {
       key: "fmt",
       label: "Format",
@@ -148,7 +150,11 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     ...(framed ? pageSizeFields(null, "blank = sized from the panels' own layout; this is the figure's size, not Origin's page") : []),
     ...(trueSize ? pageSizeFields(trueSize, sizeHint(panels!, trueSize)) : []),
     GREYSCALE_FIELD,
-  ], { confirmLabel: "Export" });
+  ];
+  // "Export figure again": the last answers over this page's own defaults, nothing asked.
+  const params = opts.again
+    ? coerceParams({ ...Object.fromEntries(fields.map((f) => [f.key, f.default])), ...opts.again }, fields)
+    : await askParams(opts.figure ? "Export figure" : "Export page", fields, { confirmLabel: "Export" });
   if (!params) return;
   const unit = (params.unit as PageUnit | undefined) ?? "in";
   const inches = (v: unknown): number | null => (v === "" || v == null || !(Number(v) > 0) ? null : toInches(Number(v), unit));
@@ -259,6 +265,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       return;
     }
     toast(`exported ${opts.figure ? "origin_figure" : "origin_page"}.${fmt}`, "ok", { replaces: "file-saved" });
+    if (opts.figure) rememberFigureExport(s(), { fmt, run: () => runExportSpatialPageCommand(s, { figure: true, again: params }) });
   } catch (e: unknown) {
     if (controller.signal.aborted) {
       cancelled(s, "export");
