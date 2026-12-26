@@ -128,7 +128,8 @@ export function installCloseGuard(): () => void {
     refocus = null;
     // Work that arrived behind a prompt with no save question was never asked about.
     if (choice === "discard" && !unsaved && asks()) return answer();
-    if (choice === "discard") discarded = useApp.getState().dirtyRevision;
+    // Only an answer to the save question: "Close anyway" about jobs says nothing of the work.
+    if (choice === "discard" && unsaved) discarded = useApp.getState().dirtyRevision;
     if (choice === "discard" || (choice === "save" && (await save()))) return leave();
     await stay();
   }

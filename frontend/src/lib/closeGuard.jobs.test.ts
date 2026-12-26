@@ -12,6 +12,7 @@ import { jobsLine, runningJobs, type RunningJob } from "./closeJobs";
 import { startConvert } from "./api/convertQuick";
 import { memoryBackend } from "./autosaveBackend";
 import { setAutosaveBackend } from "./autosave";
+import { workflowPrefsSlot } from "./workflowPrefs";
 import "../store/moreActionsReady";
 
 vi.mock("../useWorkspaceAutosave", () => ({ autosaveBusy: () => false }));
@@ -126,6 +127,20 @@ describe("closing while a job runs", () => {
     await text();
     await press("Close anyway");
     await said(["cancel c1", "decision true"]);
+  });
+
+  it("Close anyway about a job is not an answer about the work", async () => {
+    dirty();
+    workflowPrefsSlot.save({ ...workflowPrefsSlot.load(), confirmUnsavedClose: false });
+    await requestClose();
+    expect(await text()).not.toContain("Save changes");
+    await press("Close anyway");
+    await said(["cancel c1", "decision true"]);
+    // The window stayed (say the decision was not taken) and the warning is turned on: same work, never asked about.
+    workflowPrefsSlot.save({ ...workflowPrefsSlot.load(), confirmUnsavedClose: true });
+    await requestClose();
+    expect(await text()).toContain("Save changes to a.dwk?");
+    expect(sent).toEqual(["cancel c1", "decision true"]);
   });
 
   it("is one prompt when there is unsaved work too", async () => {
