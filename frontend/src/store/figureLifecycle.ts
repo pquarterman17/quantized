@@ -1,7 +1,7 @@
 // Editable FigureDocument lifecycle. These are the canonical, reopenable plot
 // documents; legacy FigureDoc objects remain the Publication Preview model.
 import type { FigureDocument } from "../lib/figureDocument";
-import { displayedWindowTitle, type PlotWindow } from "../lib/plotview";
+import { displayedWindowTitle } from "../lib/plotview";
 import type { AppState } from "./useApp";
 import { figureLifecycleProxy } from "./figureLifecycleLazy";
 import { liveWindowDocument } from "./liveWindowDocument";
@@ -17,30 +17,9 @@ let figureSequence = 0;
 // FRESH editable-figure id -- store/quickPlotAction.ts's quickPlotDataset --
 // shares the exact same id scheme instead of inventing a second one.
 export const nextFigureId = (): string => `figure-${Date.now().toString(36)}-${++figureSequence}`;
-// Shared by both begin* refusals (a session already open) — one wording, one
-// place to update, kept off the StatusBar-only rest of the file (toast(...) +
-// status both carry it — the convention the rest of the app follows for
-// refusals/failures the user might not be looking at the status bar for).
-// Exported so a UI entry point (the Library row button) can pre-emptively
-// disable itself with the SAME wording, instead of only discovering the
-// refusal after a click.
-export const SESSION_BUSY_MSG = "finish or cancel the current Publication Preview before opening another";
 
 type SliceSet = (partial: Partial<AppState> | ((state: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
-
-export function editableFigureDirty(state: AppState, window: PlotWindow): boolean {
-  if (window.kind !== "plot" || !window.document) return false;
-  // Cheap path first: this runs inside a per-window Zustand selector on EVERY
-  // store notification (including pointermove-rate window drags), and the
-  // common case — a window never saved as a figure — needs no document
-  // rebuild or stringify to answer. The id never changes with the live
-  // facade, so the lookup is equivalent to resolving the live document.
-  const saved = state.editableFigures.find((document) => document.id === window.document?.id);
-  if (!saved) return true;
-  const current = liveWindowDocument(state, window);
-  return current !== null && JSON.stringify(saved) !== JSON.stringify(current);
-}
 
 // `editableFigureHasUnsavedEdits` and `figurePublicationDirty` (the close
 // and discard confirms) live in store/figureUnsavedEdits.ts: only the lazy
@@ -154,3 +133,6 @@ export function createFigureLifecycleSlice(set: SliceSet, get: SliceGet): Figure
     ...figureLifecycleProxy(set, get),
   };
 }
+
+// `SESSION_BUSY_MSG`, `editableFigureDirty` live in ./figureLifecycleDirty.ts: no eager module uses them.
+export * from "./figureLifecycleDirty";

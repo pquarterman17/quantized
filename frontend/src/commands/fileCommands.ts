@@ -18,7 +18,7 @@ import type { Action } from "../store/commands";
 import { nextDatasetId } from "../store/useApp";
 
 // P3.4 slice 1, 2026-07-26 audit gap #1: the double-import guard. The real
-// chokepoint lives in store/importDatasets.ts's `runImport` (covers ⌘O, the
+// chokepoint lives in store/importDatasets.ts's `runImport` (covers ⌘I, the
 // Library toolbar button, drag-drop, and Recent-files — every entry point
 // that calls importFiles/importPaths, however it got there). These two
 // commands get an EXTRA pre-flight check so clicking "Import…" while a batch
@@ -61,7 +61,9 @@ let demoCounter = 0;
 // (P1.1 C3's native-open wiring pushed this module over the ceiling; see
 // that file's header for the extraction note).
 const lazyHalf = () => import("./fileCommandsLazy");
-const endProject = (label: "new project" | "close project") => void lazyHalf().then((m) => m.closeProject(label), onLoadFailure);
+/** A command whose body is in the lazy half (runLazy reports a chunk that will not load). */
+const viaLazy = (label: string, act: (m: Awaited<ReturnType<typeof lazyHalf>>) => unknown) => () => void runLazy(label, lazyHalf).then(act, onLoadFailure);
+const endProject = (label: "new project" | "close project") => viaLazy("Loading…", (m) => m.closeProject(label));
 
 /** Build the File-group curated palette actions against the live store
  *  handle (`useApp.getState`) — store setters are stable, so callers build
@@ -72,14 +74,13 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "new-workbook",
       group: "File",
       label: "New workbook",
-      shortcut: "⌘N",
       run: () => void runLazy("Opening a new workbook…", () => import("../store/newWorkbook")).then((m) => m.newWorkbook(), onLoadFailure),
     },
     {
       id: "import",
       group: "File",
       label: "Import data…",
-      shortcut: "⌘O",
+      shortcut: "⌘I",
       run: () => {
         void runImportEntry(s());
       },
@@ -145,7 +146,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       group: "File",
       label: "Load sample dataset",
       // Body lazy (commands/fileCommandsLazy.ts): it only runs after a pick.
-      run: () => void runLazy("Loading sample dataset…", () => import("./fileCommandsLazy")).then((m) => m.runLoadSample(s), onLoadFailure),
+      run: viaLazy("Loading sample dataset…", (m) => m.runLoadSample(s)),
     },
     {
       id: "save-workspace",
@@ -186,12 +187,14 @@ export function buildFileCommands(s: StoreGet): Action[] {
       label: "Convert files…",
       run: () => import("./quickConvertCommand").then((m) => m.runQuickConvert()),
     },
-    { id: "new-project", group: "File", label: "New project", run: () => endProject("new project") },
-    { id: "close-project", group: "File", label: "Close project", run: () => endProject("close project") },
+    // Ctrl+N in the installed app (lib/chords). Both ask Save / Don't save / Cancel when work is unsaved.
+    { id: "new-project", group: "File", label: "New project", shortcut: "⌘N", run: endProject("new project") },
+    { id: "close-project", group: "File", label: "Close project", run: endProject("close project") },
     {
       id: "open-workspace",
       group: "File",
-      label: "Open project…",
+      label: "Open…",
+      shortcut: "⌘O",
       // `loadWorkspace` REPLACES the entire library — confirm + undo-record
       // here (not inside `loadWorkspace`, which also has two legitimate
       // non-interactive callers: `clearAll`, and the startup autosave
@@ -228,7 +231,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "clear-autosave",
       group: "File",
       label: "Delete recovery copy…",
-      run: () => void runLazy("Loading autosave tools…", () => import("./fileCommandsLazy")).then((m) => m.runClearAutosave(s), onLoadFailure),
+      run: viaLazy("Loading autosave tools…", (m) => m.runClearAutosave(s)),
     },
     {
       id: "remove-all",
@@ -255,11 +258,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // under the action's label would show two competing busy entries.
       // runLazy (F5) — see that function's own doc — covers the import step
       // itself, which sits outside exportActive's own error handling.
-      run: () =>
-        // TWO-argument `.then` throughout: a throw from the loaded handler is
-        // deliberately NOT swallowed here — see `onLoadFailure`.
-        void runLazy("Loading CSV export…", () => import("./fileCommandsLazy"))
-          .then((m) => m.runExportXrdCsv(s, exportXrdCsv), onLoadFailure),
+      run: viaLazy("Loading CSV export…", (m) => m.runExportXrdCsv(s, exportXrdCsv)),
     },
     {
       id: "export-hdf5",
@@ -267,9 +266,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       label: "Export HDF5",
       // Body lives in lazily-imported commands/fileCommandsLazy.ts — see
       // "export-csv" above (same `void`-prefix + runLazy reasoning).
-      run: () =>
-        void runLazy("Loading HDF5 export…", () => import("./fileCommandsLazy"))
-          .then((m) => m.runExportHdf5(s, exportHdf5), onLoadFailure),
+      run: viaLazy("Loading HDF5 export…", (m) => m.runExportHdf5(s, exportHdf5)),
     },
     {
       id: "figure-builder",
@@ -295,6 +292,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       group: "Plot",
       section: "Export",
       label: "Export figure…",
+      shortcut: "⌘E",
       run: () => figureView((m) => m.runExportFigureView(s)),
     },
     {
@@ -326,9 +324,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // P3.4: runExportOrigin routes through exportActive, which now
       // registers its own cancellable pendingOp — see "export-csv" above.
       // runLazy (F5) — see that function's own doc.
-      run: () =>
-        void runLazy("Loading Origin export…", () => import("./fileCommandsLazy"))
-          .then((m) => m.runExportOrigin(s, exportOrigin), onLoadFailure),
+      run: viaLazy("Loading Origin export…", (m) => m.runExportOrigin(s, exportOrigin)),
     },
     {
       id: "export-origin-project",
@@ -355,6 +351,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "export-worksheet",
       group: "File",
       label: "Export worksheet…",
+      shortcut: "⌘⇧E",
       // Lazy body (bundle ratchet): commands/worksheetExport.ts.
       run: () => void runLazy("Loading export…", () => import("./worksheetExport")).then((m) => m.runExportWorksheet(s), onLoadFailure),
     },
@@ -365,9 +362,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet — see that file's own doc comment). `void` + runLazy as
       // "export-csv" above: the body registers its own cancellable op (P3.4).
-      run: () =>
-        void runLazy("Loading consolidated export…", () => import("./fileCommandsLazy"))
-          .then((m) => m.runExportConsolidated(s, exportConsolidated), onLoadFailure),
+      run: viaLazy("Loading consolidated export…", (m) => m.runExportConsolidated(s, exportConsolidated)),
     },
     {
       id: "preferences",

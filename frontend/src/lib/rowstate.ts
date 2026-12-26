@@ -25,30 +25,12 @@ export function isRowExcluded(ds: HasExcluded, row: number): boolean {
   return !!ds?.excludedRows?.includes(row);
 }
 
-/** Toggle `row` in an exclusion list, returning a new sorted, de-duped array. */
-export function toggleExcluded(current: readonly number[] | undefined, row: number): number[] {
-  const set = new Set(current);
-  if (set.has(row)) set.delete(row);
-  else set.add(row);
-  return [...set].sort((a, b) => a - b);
-}
-
 /** Union a selected-row set into an existing exclusion list ("Exclude
  *  selected" — #50 bulk action), sorted + de-duped. Shared by the legacy
  *  active-dataset selection and the per-worksheet-window one (GUI_INTERACTION
  *  #14) — same math, two callers in store/rowState.ts. */
 export function mergeExcluded(current: readonly number[] | undefined, rows: readonly number[]): number[] {
   return [...new Set([...(current ?? []), ...rows])].sort((a, b) => a - b);
-}
-
-/** Exclude every row NOT in `rows` ("Keep only selected" — #50 bulk action),
- *  given `n` total rows. Returns undefined (no exclusion) when every row is
- *  kept. */
-export function keepOnlyExcluded(rows: readonly number[], n: number): number[] | undefined {
-  const keep = new Set(rows);
-  const excluded: number[] = [];
-  for (let r = 0; r < n; r++) if (!keep.has(r)) excluded.push(r);
-  return excluded.length ? excluded : undefined;
 }
 
 /** Original-row indices that are NOT excluded, in order (the analysis subset). */
@@ -153,44 +135,6 @@ export function analysisData(ds: Dataset | null | undefined): DataStruct | null 
   return analysisView(ds).data;
 }
 
-/** The ORIGINAL dataset row behind each row of `analysisData(ds)`, in order,
- *  or null when nothing is dropped (the analysis view IS the dataset, so the
- *  map is the identity). Lets a consumer that walks the analysis view report
- *  original rows — e.g. the box/strip points' jitter key, which must not move
- *  when an unrelated row is excluded or filtered out. */
-export function analysisRowIds(ds: Dataset | null | undefined): number[] | null {
-  return analysisView(ds).rowIds;
-}
-
-/** `data` after `liveDataset`'s row-drop state (manual exclusion + the local
- *  Data Filter) is applied, or `data` UNCHANGED when there is no live dataset
- *  bound (a frozen/document-only export). The one substitution every export
- *  path that builds a wire payload from a dataset's raw `data` must make so a
- *  screen-hidden row can never reach an export — shared by
- *  `lib/figureSpecFacets.ts`'s facet partition (FIGURE_AUTHORING_WORKFLOW_PLAN
- *  fix-round C2) and `lib/figureSpec.ts`'s flat series build (the same plan's
- *  long-open flat-path gap), so the two can never drift onto two different
- *  pruning paths. `data` need not be `liveDataset.data` verbatim — a caller
- *  may pass a request-local relabeled copy (`figureSpec.ts`'s `seriesLabels`
- *  overlay); only `droppedRows` reads `liveDataset` itself. */
-export function pruneToLiveDataset(data: DataStruct, liveDataset: Dataset | null | undefined): DataStruct {
-  return liveDataset ? pruneExcluded(data, droppedRows(liveDataset)) : data;
-}
-
-/** Expand a pruned-length array back to full row count: each value at its kept
- *  original-row index, null elsewhere. Realigns a fit computed on the analysis
- *  subset with the full-length plot x (which keeps excluded rows as gaps), so
- *  the overlay stays in register in "grey" mode. */
-export function expandToFull(
-  pruned: readonly (number | null)[],
-  kept: readonly number[],
-  n: number,
-): (number | null)[] {
-  const full: (number | null)[] = new Array(n).fill(null);
-  for (let i = 0; i < kept.length && i < pruned.length; i++) full[kept[i]] = pruned[i];
-  return full;
-}
-
 /** Normalize a candidate exclusion list to valid, in-range, sorted, unique
  *  integer indices for a dataset of `n` rows. Used on load (.dwk) and after a
  *  row-count change (cell edits never resize, but a re-import / extract can). */
@@ -214,8 +158,14 @@ export function withOriginExclusions(data: DataStruct, current?: readonly number
   return mergeExcluded(current, rows);
 }
 
-/** `withOriginExclusions` as a new dataset's field patch (`{}` when none). */
-export function originExclusionPatch(data: DataStruct): Pick<Dataset, "excludedRows"> {
-  const rows = withOriginExclusions(data);
-  return rows ? { excludedRows: rows } : {};
+/** The ORIGINAL dataset row behind each row of `analysisData(ds)`, in order,
+ *  or null when nothing is dropped (the analysis view IS the dataset, so the
+ *  map is the identity). Lets a consumer that walks the analysis view report
+ *  original rows — e.g. the box/strip points' jitter key, which must not move
+ *  when an unrelated row is excluded or filtered out. */
+export function analysisRowIds(ds: Dataset | null | undefined): number[] | null {
+  return analysisView(ds).rowIds;
 }
+
+// `toggleExcluded`, `keepOnlyExcluded`, `pruneToLiveDataset`, `expandToFull`, `originExclusionPatch` live in ./rowstateOps.ts: no eager module uses them.
+export * from "./rowstateOps";

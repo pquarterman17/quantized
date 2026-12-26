@@ -25,6 +25,7 @@ describe("menu trees", () => {
       Cut
       Copy
       Copy as >
+        All formats…
         Figure
         Format
       Paste

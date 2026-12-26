@@ -12,7 +12,7 @@
 // reads it for its pre-flight check (so "Import…" does not even pop a file
 // dialog while a batch runs) and sets/clears it around "import-append", whose
 // implementation (`importFilesAppended`) lives in importAppend.ts. Every OTHER import
-// entry point (⌘O, the command palette, the Library toolbar button, drag-drop,
+// entry point (⌘I, the command palette, the Library toolbar button, drag-drop,
 // the Recent-files list) calls `importFiles`/`importPaths` directly or through
 // `lib/importEntry.ts`'s `chooseAndImport`, so guarding those two actions
 // covers all of them from one chokepoint.

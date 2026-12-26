@@ -15,7 +15,7 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   // Label pass 1 (GUI_REDESIGN_PLAN 1.7): one spelling and one name per action.
   "import-origin-template": "Import Origin template otp otpu",
   "load-sample": "Load sample dataset bundled",
-  "open-workspace": "Open workspace dwk session",
+  "open-workspace": "Open project workspace dwk session",
   "append-workspace": "Append workspace dwk session",
   "export-origin": "Export Origin ogs",
   "export-origin-project": "Export Origin project opj",

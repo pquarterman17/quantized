@@ -3,7 +3,7 @@
 // or the `?` key. Content lives in lib/shortcuts (pure, testable); this is just
 // the renderer. Backdrop click / Esc / the Close button dismiss it.
 
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 
 import { isMacPlatform, shortcutGroupsFor } from "../../lib/shortcuts";
 import { Button } from "../primitives";
@@ -19,6 +19,7 @@ export default function ShortcutsDialog() {
   const setOpen = useApp((s) => s.setShortcutsOpen);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
+  const [query, setQuery] = useState("");
 
   // Esc closes even when focus isn't inside the dialog. R1 (P3.3): a `modal`
   // surface in `lib/escapeStack.ts` — this is a true backdrop modal (blocks
@@ -48,7 +49,13 @@ export default function ShortcutsDialog() {
   useDialogFocus(dialogRef, open);
 
   if (!open) return null;
-  const groups = shortcutGroupsFor(IS_MAC);
+  const q = query.trim().toLowerCase();
+  // Keys match however they are typed: "ctrl+k", "ctrl k".
+  const flat = (t: string) => t.toLowerCase().replace(/[\s+]/g, "");
+  // A match on the group's name keeps the group; otherwise on a row's keys or text.
+  const groups = shortcutGroupsFor(IS_MAC)
+    .map((g) => (g.title.toLowerCase().includes(q) ? g : { ...g, items: g.items.filter((s) => s.desc.toLowerCase().includes(q) || flat(s.keys).includes(flat(q))) }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <DialogSurface>
@@ -62,6 +69,15 @@ export default function ShortcutsDialog() {
         onMouseDown={(e) => e.stopPropagation()}
       >
         <h2 id={titleId}>Keyboard &amp; mouse shortcuts</h2>
+        <input
+          type="search"
+          className="qz-cmdk-input"
+          aria-label="Search shortcuts"
+          placeholder="Search by key or action…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {groups.length === 0 && <div className="qz-cmdk-empty">No matching shortcuts</div>}
         <div className="qzk-sc-cols">
           {groups.map((g) => (
             <div key={g.title} className="qzk-sc-group">

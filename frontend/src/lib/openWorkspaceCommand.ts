@@ -4,7 +4,7 @@
 // Append-workspace flow, alongside its existing lib/openWorkspaceReplace.ts
 // neighbor (the replace-and-confirm half of the same feature).
 
-import { openFilePicker } from "./openFilePicker";
+import { IMPORT_ACCEPT, openFilePicker } from "./openFilePicker";
 import { hasDesktopShell } from "./desktopBridge";
 import { onLoadFailure, runLazy } from "./runLazy";
 import type { StoreGet } from "./exportActive";
@@ -83,10 +83,14 @@ export function openWorkspaceCommand(
   const label = verb === "open" ? "Opening project…" : "Appending project…";
   const pick = (accepted?: Ticket): void => {
     const then = (ws: LoadedWorkspace, native?: ProjectIdentity) => dispatch(ws, native, accepted);
+    // Open… also takes data files (lib/openPicked); one project file opens directly, as it always has.
+    const openOne = (file: File) => openWorkspaceFile(s, verb, then, file);
     const viaPicker = () =>
       openFilePicker((files) => {
-        if (files[0]) openWorkspaceFile(s, verb, then, files[0]);
-      }, ".dwk,.json");
+        const data = verb === "open" && (files.length > 1 || isDataFile(files[0]?.name));
+        if (data) void runLazy("Loading…", () => import("./openPicked")).then((m) => m.openPicked(s, files, openOne), onLoadFailure);
+        else if (files[0]) openOne(files[0]);
+      }, verb === "open" ? `.dwk,.json,${IMPORT_ACCEPT}` : ".dwk,.json");
     if (!hasDesktopShell()) return viaPicker();
     // P1.1: open where the user already works (the same working-path hint
     // lib/importEntry.ts's `chooseAndImport` forwards for datasets). The
@@ -113,6 +117,11 @@ export function openWorkspaceCommand(
       .catch(failed(s, verb));
   };
 }
+
+/** A name with a known data extension. Anything else (a project, or a name that says nothing) opens as a
+ *  project, as it always has. */
+export const isDataFile = (name: string | undefined): boolean =>
+  IMPORT_ACCEPT.toLowerCase().split(",").includes(/\.[^.]*$/.exec(name?.toLowerCase() ?? "")?.[0] ?? "");
 
 /** Parse one already-chosen workspace file (picked, or dropped on the window) and hand it to `dispatch`.
  *  The parse entry point (and its Worker) loads once a file is chosen (bundle diet slice 30); a chunk that

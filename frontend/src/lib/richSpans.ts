@@ -7,7 +7,7 @@
 // and a stale one is ignored, never drawn. The export twin is `calc/rich_spans.py`; both read `tests/fixtures/wire/rich_spans.json`.
 // LAZY: the Axis popup, the Titles card, the title plugin; nothing here is eager.
 
-import { richLabelAst, type RichNode, type RunStyle } from "./richtext";
+import type { RunStyle } from "./richtext";
 import { TITLE_FAMILY } from "./titleLook";
 
 export interface Run { text: string; st: RunStyle }
@@ -80,31 +80,7 @@ export function richFor(rich: string | undefined, plain: string): string | undef
   return rich && parseSpans(rich) && stripSpans(rich) === plain ? rich : undefined;
 }
 
-const styled = (nodes: RichNode[], st: RunStyle): RichNode[] =>
-  nodes.map((n) => {
-    if (n.kind === "text") return { ...n, st };
-    if (n.kind === "sub" || n.kind === "sup") return { ...n, children: styled(n.children, st) };
-    if (n.kind === "frac") return { ...n, num: styled(n.num, st), den: styled(n.den, st) };
-    if (n.kind === "sqrt") return { ...n, radicand: styled(n.radicand, st), index: n.index && styled(n.index, st) };
-    return n;
-  });
-
-/** The AST of a span source: each run parsed by the shared label parser (a run with invalid math stays literal), then given its
- *  style. Null when `src` has no valid spans. */
-export function spanAst(src: string): RichNode[] | null {
-  const runs = parseSpans(src);
-  if (!runs) return null;
-  const hasSt = (st: RunStyle): boolean => Object.keys(st).length > 0;
-  return runs.flatMap((r) => {
-    const nodes = richLabelAst(r.text) ?? [{ kind: "text" as const, text: r.text, italic: false }];
-    return hasSt(r.st) ? styled(nodes, r.st) : nodes;
-  });
-}
-
-/** The text a node list shows, flattened: two sources of one text have the same flat text. */
-export const flatText = (nodes: RichNode[]): string =>
-  nodes.map((n) => (n.kind === "text" ? n.text : n.kind === "sub" || n.kind === "sup" ? flatText(n.children) : n.kind === "frac" ? flatText(n.num) + flatText(n.den) : n.kind === "sqrt" ? flatText(n.radicand) : n.op)).join("");
-
 // ── A note's text: lines, each with its own spans ────────────────────────────────────────────────────────────────
 
-export const LINES = /\r?\n/;
+// `styled`, `spanAst`, `flatText`, `LINES` live in ./richSpansAst.ts: no eager module uses them.
+export * from "./richSpansAst";
