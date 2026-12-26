@@ -43,6 +43,7 @@ function Shell({ pending = false }: { pending?: boolean }) {
       {pending && <Pending />}
       <div className="qzk-main">
         <button type="button">background control</button>
+        <div className="qzk-library"><button type="button">library row</button></div>
       </div>
       <ShortcutsDialog />
       {help && <HelpDialog />}
@@ -160,8 +161,9 @@ describe("R15 — background shortcuts do nothing while a modal is open", () => 
   it.each(BACKGROUND)("$name: acts with no dialog open", async ({ combo, acted }) => {
     render(<Shell />);
     expect(isModalOpen()).toBe(false);
-    // Delete is the one key a focused control outside the Library keeps to itself (lib/deleteSelection).
-    if (combo.key !== "Delete" && combo.key !== "Backspace") act(() => screen.getByRole("button", { name: "background control" }).focus());
+    // Delete acts on datasets only from the Library (lib/deleteSelection, UX-022).
+    const from = combo.key === "Delete" || combo.key === "Backspace" ? "library row" : "background control";
+    act(() => screen.getByRole("button", { name: from }).focus());
     press(combo);
     await waitFor(() => expect(acted()).toBe(true)); // F / Y / P launch through a lazy module
   });
@@ -199,7 +201,7 @@ describe("R15 — background shortcuts do nothing while a modal is open", () => 
     rerender(<Shell />);
     expect(isModalOpen()).toBe(false);
     // The key loads its resolver on demand (lib/deleteSelection), so the removal lands a tick later.
-    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => screen.getByRole("button", { name: "library row" }).focus());
     press({ key: "Delete" });
     await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(1));
   });

@@ -30,6 +30,7 @@ function Shell() {
       <Keys />
       <div className="qzk-stage">
         <button type="button">stage control</button>
+        <div className="qzk-library"><button type="button">library row</button></div>
       </div>
       <ToolWindow id="peaks" title="Find peaks" onClose={() => {}}>
         <button type="button">Run</button>
@@ -121,8 +122,8 @@ describe("plain-key shortcuts and tool windows", () => {
   it.each(PLAIN)("$name: acts from the Stage", async ({ combo, acted }) => {
     render(<Shell />);
     focusStage();
-    // Delete is the one key a focused control keeps to itself (lib/deleteSelection): press it on the page.
-    if (combo.key === "Delete" || combo.key === "Backspace") act(() => (document.activeElement as HTMLElement).blur());
+    // Delete acts on datasets only from the Library (lib/deleteSelection, UX-022): press it there.
+    if (combo.key === "Delete" || combo.key === "Backspace") act(() => screen.getByRole("button", { name: "library row" }).focus());
     press(combo);
     await waitFor(() => expect(acted()).toBe(true)); // F / Y / P launch through a lazy module
   });

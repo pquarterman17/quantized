@@ -74,7 +74,8 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
         {refId.startsWith("tool:") && <ToolTitle id={refId.slice(5)} />}
         <WindowControls refId={refId} slot={slot} title={title} marker={false} />
       </div>
-      <div className="qzk-wl-body" data-graph-drop={isPlot && plotWin?.datasetId ? "" : undefined} {...drop.props}>
+      {/* Graph and data windows are work surfaces (lib/focusReturn, deleteSelection): menus return focus here. */}
+      <div className="qzk-wl-body" {...(refId !== "analysis" && !refId.startsWith("tool:") ? { "data-work-surface": "", tabIndex: -1 } : undefined)} data-graph-drop={isPlot && plotWin?.datasetId ? "" : undefined} {...drop.props}>
         <BarWindow value={refId}>
           <LayoutWindowContent refId={refId} />
         </BarWindow>

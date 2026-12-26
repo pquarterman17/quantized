@@ -30,7 +30,7 @@ export type DeleteTarget =
 
 type State = ReturnType<StoreGet>;
 
-const LIBRARY = ".qzk-library";
+const LIBRARY = ".qzk-library,.qzk-library-workspace";
 /** Menus, palettes and dialogs run commands; touching one is not "moving to another surface". */
 const TRANSIENT = '[role="menu"],[role="menubar"],[role="dialog"],[role="listbox"],[role="combobox"]';
 
@@ -95,6 +95,16 @@ export function deleteLabel(t: DeleteTarget): string {
 export function deleteDisabledReason(t: DeleteTarget): string | undefined {
   if (t.kind === "refused") return refusal(t.what, t.hint);
   return t.kind === "none" ? "Nothing selected to delete" : undefined;
+}
+
+/** The Delete KEY (UX-022). It acts only where the user can see what it would remove: in the
+ *  Library, or on a graph / worksheet for the object or cells selected there (never a dataset).
+ *  With focus anywhere else, <body> included, it removes nothing. Edit > Delete is unchanged. */
+export function deleteByKey(s: State, foreign = false): void {
+  const a = focusedDoc().activeElement;
+  if (a?.closest(LIBRARY)) return deleteSelection(s, foreign);
+  if (a?.closest("[data-work-surface]") && deleteTarget(s, true).kind !== "none") return deleteSelection(s, true);
+  s.setStatus("Delete: nothing was removed (select items in the Library, or an object on the graph)");
 }
 
 /** Run the Delete the user asked for. */

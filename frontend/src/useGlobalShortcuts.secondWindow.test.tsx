@@ -16,7 +16,7 @@ let w: OtherWin;
 let off: () => void;
 
 beforeEach(() => {
-  w = new JSDOM("<!doctype html><body><div id=plot tabindex=0>plot</div><input id=field></body>").window as unknown as OtherWin;
+  w = new JSDOM("<!doctype html><body><div id=plot tabindex=0>plot</div><div class=qzk-library><div id=row tabindex=0>row</div></div><input id=field></body>").window as unknown as OtherWin;
   off = trackDocument(w.document);
   useApp.setState({ datasets: [ds("d1"), ds("d2")], activeId: "d1", selectedIds: ["d1"], confirmRemove: false, plotTool: "pointer", annotations: [], shapes: [], selectedAnnotationId: null, selectedShapeId: null });
   renderHook(() => useGlobalShortcuts());
@@ -27,9 +27,9 @@ afterEach(() => {
 });
 
 describe("shortcuts in a second window", () => {
-  it("Delete pressed on the plot of that window removes the selected dataset", async () => {
-    w.document.getElementById("plot")!.focus();
-    fireEvent.keyDown(w.document.getElementById("plot")!, { key: "Delete" });
+  it("Delete pressed in that window's Library removes the selected dataset", async () => {
+    w.document.getElementById("row")!.focus();
+    fireEvent.keyDown(w.document.getElementById("row")!, { key: "Delete" });
     await waitFor(() => expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["d2"]));
   });
 
@@ -44,7 +44,7 @@ describe("shortcuts in a second window", () => {
 
   it("is registered once per window: after the window is dropped its keys do nothing", async () => {
     off();
-    fireEvent.keyDown(w.document.getElementById("plot")!, { key: "Delete" });
+    fireEvent.keyDown(w.document.getElementById("row")!, { key: "Delete" });
     await new Promise((r) => setTimeout(r, 50));
     expect(useApp.getState().datasets).toHaveLength(2);
     off = trackDocument(w.document); // for the cleanup above
