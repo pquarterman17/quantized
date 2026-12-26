@@ -46,6 +46,8 @@ export interface PlotStageActions {
   smartScale: () => void;
   savePng: () => void;
   copyData: () => void;
+  /** "Export data…": the curves on the graph as a CSV or TSV file. */
+  saveData?: (fmt: "csv" | "tsv") => Promise<void>;
   copyFigure: () => void;
   copyFigureSvg?: () => void;
   snapshot: () => void;
@@ -130,6 +132,16 @@ export function usePlotStageActions(
     // fit / lean baseline in full first, and reports its own status.
     void runLazy("Preparing the graph data…", () => import("../../lib/copyPlotData")).then(
       (m) => m.copyPlotData(displayPayload, () => latestPayload.current),
+      onLoadFailure,
+    );
+  }
+
+  function saveData(fmt: "csv" | "tsv"): Promise<void> {
+    const payload = displayPayload;
+    if (!payload) return Promise.resolve(useApp.getState().setStatus("no curves to export"));
+    const stem = active?.name.replace(EXTENSION, "") ?? "plot";
+    return runLazy("Preparing the graph data…", () => import("../../lib/copyPlotData")).then(
+      (m) => m.savePlotData(payload, () => latestPayload.current, `${stem}_curves.${fmt}`, fmt),
       onLoadFailure,
     );
   }
@@ -269,6 +281,7 @@ export function usePlotStageActions(
     smartScale,
     savePng,
     copyData,
+    saveData,
     copyFigure,
     copyFigureSvg,
     snapshot,

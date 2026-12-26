@@ -90,7 +90,7 @@ function openTitle(node: ArtifactNode): string {
     case "editable-figure":
       return `open editable figure "${node.name}"`;
     case "publication-figure":
-      return `open publication figure "${node.name}"${node.entity.live ? "" : " (frozen data)"} in Publication Preview`;
+      return `open publication figure "${node.name}"${node.entity.live ? "" : " (frozen data)"} in Export figure`;
     case "page":
       return `open saved page "${node.name}"`;
     case "report":

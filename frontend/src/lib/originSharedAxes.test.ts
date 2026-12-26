@@ -19,6 +19,16 @@ const layer = (n: number, ys: string[], extra: Partial<OriginFigure> & Record<st
 const ys = (e: OriginFigureEntry) => e.figure.curves!.map((c) => c.y);
 
 describe("joinSharedAxes", () => {
+  it("joins layers with percent or typed tick labels, the labels from the layer that draws the axis", () => {
+    const own = { tick_number_format: { y: "percent" }, typed_ticks: { y: { at: [5], labels: ["mid"] } } };
+    const [one, ...rest] = joinSharedAxes([layer(1, ["C"], own), layer(2, ["D"], { tick_labels_hidden: ["x", "y"], number_format_not_drawn: ["y"] })]);
+    expect(rest).toEqual([]);
+    expect(one.figure).toMatchObject(own);
+    // the table on a layer that draws no numbers is not lost
+    const [other] = joinSharedAxes([layer(1, ["C"]), layer(2, ["D"], { typed_ticks: own.typed_ticks })]);
+    expect(other.figure.typed_ticks).toEqual(own.typed_ticks);
+  });
+
   it("reads two layers on the same axes as one, the curves in Origin's layer order with their bars", () => {
     const up = layer(2, ["G"]);
     up.figure.curves![0].yErr = "H";

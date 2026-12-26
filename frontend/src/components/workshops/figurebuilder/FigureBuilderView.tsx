@@ -24,7 +24,6 @@ import { Button, Select } from "../../primitives";
 import RichLabelInput from "../../primitives/RichLabelInput";
 import { clampToolWindowPos, TITLE_BAR_HEIGHT } from "../../../lib/toolwindow";
 import { figureRevision } from "../../../lib/figureRevision";
-import { getFigureViewLabel, resetFigureViewLabel } from "../../../lib/exportFigureView";
 import { textFacetOptions } from "../../../lib/textFacetOptions";
 import { useApp } from "../../../store/useApp";
 import { useFigureBuilder } from "./useFigureBuilder";
@@ -56,8 +55,7 @@ export default function FigureBuilderView() {
   const [figName, setFigName] = useState("");
   const [figLive, setFigLive] = useState(true);
   const [tplName, setTplName] = useState("");
-  const [label] = useState(getFigureViewLabel); // titled by how it was opened
-  useEffect(() => resetFigureViewLabel, []);
+  const label = "Export figure";
   const title = f.canonical
     ? `${label} — ${f.documentName}${f.dirty ? " (modified)" : ""}`
     : (f.frozen ? `${label} (frozen data)` : label);
@@ -65,7 +63,11 @@ export default function FigureBuilderView() {
   const detachedCanonical = f.publicationTarget === "new-editable";
   const exportDisabledReason = !f.canonical || f.canExport ? null
     : f.exportStale ? STALE_EXPORT : f.error ?? "figure is not ready to export";
-  const onClose = () => (f.canonical ? void cancelPublicationPreview() : setOpen(false));
+  const canKeep = f.canApply && !f.applyBlockedReason;
+  const onClose = () => (f.canonical ? void cancelPublicationPreview(canKeep) : setOpen(false));
+  // What the footer's Cancel does (cancelPublicationPreview): the footer never shows a "Close" button.
+  const cancelNote = !f.dirty ? "Cancel closes this window; there is nothing to discard"
+    : canKeep ? "Cancel asks whether to keep or discard the unpublished changes" : "Cancel asks before the unpublished changes are discarded";
   const sizeCm = f.hitmap && f.previewDpi ? renderedSizeCm(f.hitmap.width, f.hitmap.height, f.previewDpi) : null;
   useLiveRebase(Boolean(f.exportStale));
   // The revision Export writes: the session draft the preview shows (a legacy preview has none).
@@ -99,14 +101,14 @@ export default function FigureBuilderView() {
           <div style={{ width: SETTINGS_WIDTH, flexShrink: 0, display: "flex", flexDirection: "column", gap: 6 }}>
             <div
               role="note"
-              aria-label="Publication preview behavior"
+              aria-label="Export figure behavior"
               className="qzk-ds-meta qzk-msg"
               style={{ color: "var(--text-dim)", marginBottom: 2 }}
             >
               {f.canonical && detachedCanonical
-                ? `Editing ${f.documentName} — Apply creates and saves an editable figure; ${f.dirty ? "Cancel closes the preview and discards this draft after you confirm" : "Close closes the preview with nothing to discard"}.`
+                ? `Editing ${f.documentName} — Apply creates and saves an editable figure; ${cancelNote}.`
                 : f.canonical
-                ? `Editing ${f.documentName}${f.dirty ? " — unpublished changes" : ""} — Apply updates this figure; ${f.dirty ? "Cancel closes the preview and discards the unpublished changes after you confirm" : "Close closes the preview with nothing to discard"}.`
+                ? `Editing ${f.documentName}${f.dirty ? " — unpublished changes" : ""} — Apply updates this figure; ${cancelNote}.`
                 : "Settings here affect saved and exported output; they do not change the editable Stage plot."}
             </div>
             <FigureOutputControls fmt={f.fmt} setFmt={f.setFmt} style={f.style} setStyle={f.setStyle} dpi={f.dpi} setDpi={f.setDpi} rasterDense={f.rasterDense} setRasterDense={f.setRasterDense} hasPeaks={f.hasPeaks} sizeCm={f.busy ? null : sizeCm} />

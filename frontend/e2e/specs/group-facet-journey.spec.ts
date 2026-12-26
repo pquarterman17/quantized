@@ -71,6 +71,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { openFormatDialog } from "../utils/exportView";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
 // (stage tabs, side-column tool windows), so it opts in explicitly and keeps its coverage.
@@ -114,7 +115,7 @@ async function openGraphBuilder(page: Page): Promise<Locator> {
 }
 
 function publicationPreviewWindow(page: Page): Locator {
-  return page.locator(".qzk-win").filter({ has: page.getByText(/^Publication preview —/) });
+  return page.locator(".qzk-win").filter({ has: page.getByText(/^Export figure —/) });
 }
 
 async function readEditableFigures(page: Page): Promise<SavedDocument[]> {
@@ -168,7 +169,7 @@ test("Group well builds one series per level, survives Stage edit + save/reopen,
   // ── Open Publication Preview (real UI) — the request itself proves Group
   //    actually reached the render, group_col and all. ────────────────────
   const initialHitmap = figureHitmapRequest(page);
-  await graphBuilder.getByRole("button", { name: "Publication Preview" }).click();
+  await graphBuilder.getByRole("button", { name: "Export figure…" }).click();
   const initialBody = (await initialHitmap).postDataJSON() as FigureRequestBody;
   expect(initialBody.y_keys).toEqual([0]);
   expect(initialBody.group_col).toBe(1);
@@ -265,7 +266,7 @@ test("Group well builds one series per level, survives Stage edit + save/reopen,
     ))
     .toBe(true);
   const reopenedHitmap = figureHitmapRequest(page);
-  await runPaletteCommand(page, "Publication preview");
+  await runPaletteCommand(page, "Export figure…");
   const reopenedBody = (await reopenedHitmap).postDataJSON() as FigureRequestBody;
   // Same series set + same group binding survived close -> reopen -> a FRESH
   // Publication Preview session, not just the raw stored document.
@@ -447,7 +448,7 @@ test("Group well renders live on the interactive Stage, undoes, survives a windo
   const exportResponse = page.waitForResponse((response) =>
     response.request().method() === "POST" && new URL(response.url()).pathname === "/api/export/figure",
   );
-  await runPaletteCommand(page, "Quick export figure…");
+  await openFormatDialog(page);
   await expect(exportDialog).toBeVisible();
   await exportDialog.getByRole("button", { name: "Export" }).click();
   const response = await exportResponse;

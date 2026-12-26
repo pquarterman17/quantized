@@ -45,6 +45,7 @@ from quantized.io.origin_project.opju_pareto_text import apply_pareto_text
 from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_ridgeline_style import apply_ridgeline_style
 from quantized.io.origin_project.opju_special_points import draw_special_points
+from quantized.io.origin_project.opju_special_ticks import apply_special_ticks
 from quantized.io.origin_project.opju_stat_box_settings import apply_stat_box_settings
 from quantized.io.origin_project.opju_stat_label_apply import apply_stat_labels
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
@@ -109,6 +110,7 @@ def opju_figures(
     raw_figs = settle_x_free_boxes(raw_figs)  # a box freed from sheet_x_not_found (F-801)
     raw_figs = restore_connected_pairs(raw_figs, raw)  # dots + data line: paired (F-1236)
     raw_figs = apply_label_datasets(raw_figs, raw, books)  # tick names from a dataset (F-1321)
+    raw_figs = apply_special_ticks(raw_figs)  # labels typed on single ticks (F-1701)
     # a CDF page's axis titles and plot title (F-141)
     raw_figs = apply_cdf_titles(raw_figs, raw, books)
     # a scatter + two histogram strips page: one marginal plot (opju_marginal)

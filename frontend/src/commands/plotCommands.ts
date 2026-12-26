@@ -117,7 +117,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: () => void runLazy("Loading waterfall…", () => import("./waterfallCommand")).then((m) => m.applyWaterfall(), onLoadFailure),
     },
     {
-      id: "waterfall-export",
+      id: "waterfall-export", paletteOnly: true,
       group: "Plot",
       section: "Layout",
       label: "Waterfall data export…",

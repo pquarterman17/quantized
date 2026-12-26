@@ -13,6 +13,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { openFormatDialog } from "../utils/exportView";
 
 type QzState = {
   yScale: string;
@@ -61,7 +62,7 @@ test("probability Y with custom ticks crossing X = 0, a lasso mask, and linked Y
   await page.screenshot({ path: test.info().outputPath("axis-extras.png") });
 
   // ── The SVG export carries the same format and draws the labels ──
-  await runPaletteCommand(page, "Quick export figure…");
+  await openFormatDialog(page);
   const exportDialog = page.getByRole("dialog", { name: "Export figure" });
   await expect(exportDialog).toBeVisible();
   await exportDialog.getByLabel("Format").selectOption("svg");

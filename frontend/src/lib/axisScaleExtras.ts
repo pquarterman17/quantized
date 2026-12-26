@@ -21,6 +21,7 @@ import {
   probAutoRange, probBackward, probForward, probLabel, probTicks, type ProbUnit,
 } from "./axisScales";
 import { plotRatio } from "./plotRatio";
+import { applyTypedOverlay } from "./typedTickOverlay";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
 type SizeFn = Extract<NonNullable<uPlot.Axis["size"]>, (...args: never[]) => unknown>;
@@ -151,6 +152,7 @@ function applyCustom(axis: uPlot.Axis, fmt: AxisFormat, scale: string, skip: (v:
   const custom = fmt.custom;
   if (!custom) return;
   const ok = (v: number) => drawableOn(v, scale === "probit" ? "linear" : scale, fmt) && !skip(v);
+  if (custom.origin) return applyTypedOverlay(axis, custom, scale, ok); // typed on single ticks: on top of the axis' own
   const labels = new Map<number, string>();
   custom.at.forEach((v, i) => {
     const l = custom.labels?.[i];

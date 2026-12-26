@@ -36,6 +36,9 @@ export interface Action {
    *  "Normalize · peak = 1"): reachable from ⌘K and Help, deliberately left
    *  out of the menus, which already list its parent command. */
   paletteOnly?: boolean;
+  /** An old name of another command: still registered and runnable by id, but
+   *  not listed in the palette or Help, whose search finds the current name. */
+  retired?: boolean;
   /** Opens a dialog, tool or view that "Reopen last dialog" can bring back
    *  (lib/lastAction.ts; commands/dialogCommands.ts lists the curated ones). */
   opensDialog?: boolean;

@@ -147,6 +147,7 @@ const RULES: Record<string, Rule> = {
   "dataset-math": fewDatasets,
   "join-by-key": fewDatasets,
   "export-consolidated": noDatasets,
+  "export-data": noDatasets,
   "export-origin-project": noDatasets,
   // The format shortcuts (File > Export PDF / SVG / PNG) take the same dataset gate as Export figure….
   "export-pdf": noActive,

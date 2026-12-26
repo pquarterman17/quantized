@@ -352,7 +352,7 @@ export default function PreviewOverlay({
           x={menu.x}
           y={menu.y}
           items={menuItems(menu.id, menu.panel)}
-          help={{ label: "figure elements", query: "publication" }}
+          help={{ label: "figure elements", query: "export figure" }}
           onClose={() => setMenu(null)}
         />
       )}

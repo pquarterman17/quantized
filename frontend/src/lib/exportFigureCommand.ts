@@ -12,7 +12,9 @@
 // verbatim with "Copy figure" so a pasted figure and an exported one cannot
 // drift. This file now owns only the DIALOG and the download verb.
 
-import { askParams, type ParamField } from "../components/overlays/ParamDialog";
+import { askParams, type ParamField, type ParamValues } from "../components/overlays/ParamDialog";
+import { rememberFigureExport } from "./exportAgain";
+import { coerceParams } from "./params";
 import { exportFigure } from "./api/figures";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import { AUX_VIEW_HAS_OWN_EXPORT, auxFigureViewShown } from "./auxFigureView";
@@ -113,6 +115,8 @@ export async function runExportFigureCommand(
   s: StoreGet,
   buildSpec?: (stem: string, ds: Dataset, o: FigureRenderOpts) => FigureSpec,
   fmt?: string,
+  /** "Export figure again": the last export's answers, so nothing is asked. */
+  again?: ParamValues,
 ): Promise<void> {
   // A map (or a non-figure window) in front: its own export, or a reason (lib/figureTarget). A caller
   // that brings its own spec builder (Graph Builder) exports its own plot.
@@ -137,17 +141,30 @@ export async function runExportFigureCommand(
   const target = exportTarget(s);
   if (!target) return;
   const dialogTitle = target.title;
-  const reopen = () => runExportFigureCommand(s, buildSpec, fmt);
+  const reopen = () => runExportFigureCommand(s, buildSpec, fmt, again);
+  const ask = (fields: ParamField[]): Promise<ParamValues | null> =>
+    again ? Promise.resolve(coerceParams({ ...Object.fromEntries(fields.map((f) => [f.key, f.default])), ...again }, fields)) : askParams(dialogTitle, fields, { confirmLabel: "Export" }); // live check: the button read "Run"
+  /** Remember these answers for this graph; a title or label typed as the graph already has it follows the graph. */
+  const remember = (answers: ParamValues, fields: ParamField[]): void => {
+    const kept = Object.fromEntries(Object.entries(answers).filter(([key, value]) => {
+      if (["fmt", "style", "dpi", "greyscale"].includes(key)) return true;
+      return ["title", "x_label", "y_label", "y2_label"].includes(key) && value !== fields.find((f) => f.key === key)?.default;
+    }));
+    rememberFigureExport(s(), { fmt: String(answers.fmt), run: () => runExportFigureCommand(s, undefined, undefined, kept) });
+  };
   if (stat) {
-    const p = await askParams(dialogTitle, outputFields(fmt), { confirmLabel: "Export" });
-    if (p && await targetStillActive(s, target, reopen)) await exportStatFigure(s, stat, String(p.fmt), { style: String(p.style), dpi: Number(p.dpi) });
+    const p = await ask(outputFields(fmt));
+    if (p && await targetStillActive(s, target, reopen)) {
+      await exportStatFigure(s, stat, String(p.fmt), { style: String(p.style), dpi: Number(p.dpi) });
+      remember(p, outputFields(fmt));
+    }
     return;
   }
   // A multi-panel page exports as its own panels, whichever opener asked (Export figure…, Export PDF…, Export SVG…): the quick dialog's
   // one request is a single overlaid plot of the dataset's columns, which is not what the screen shows (lib/exportPageCommand).
   if (!buildSpec && !s().statMode && !s().polarMode && spatialPanelsOf(s().composition)) {
     const m = await import("./exportPageCommand");
-    return m.runSpatialFigureExport(s, fmt);
+    return m.runSpatialFigureExport(s, fmt, again);
   }
   // Audit #5: the figure size (the window's page — the SAME `pageSetup` Page
   // setup edits, lib/pageSizeFields.ts) and the secondary axis' label are
@@ -157,7 +174,7 @@ export async function runExportFigureCommand(
   const seed = s().pageSetup ? null : (await import("./originPageScale")).originSeedPage(s().seriesStyles);
   const shown = buildSpec || s().polarMode ? undefined : s().datasets.find((d) => d.id === s().activeId);
   const marksPeaks = !!shown && exportPeakOverlay(shown, s()) !== null;
-  const params = await askParams(dialogTitle, [
+  const fields: ParamField[] = [
     ...outputFields(fmt),
     ...pageSizeFields(s().pageSetup ?? seed, seed && !s().pageSetup ? "Origin's own page size: every mark and letter keeps its size on it. Type a width and the height follows" : undefined),
     GREYSCALE_FIELD,
@@ -173,7 +190,8 @@ export async function runExportFigureCommand(
     },
     { key: "y_label", label: "Y label", type: "text", default: s().yAxisLabel, placeholder: "auto" },
     ...(hasY2 ? [{ key: "y2_label", label: "Y2 label", type: "text" as const, default: s().y2AxisLabel, placeholder: "auto", hint: "Blank = derive from the right-axis column" }] : []),
-  ], { confirmLabel: "Export" }); // live check: the button read "Run"
+  ];
+  const params = await ask(fields);
   if (!params || !(await targetStillActive(s, target, reopen))) return;
   if (marksPeaks && exportPrefs().peakMarkers !== (params.peak_markers === true)) exportPrefsSlot.save({ ...exportPrefs(), peakMarkers: params.peak_markers === true });
   // The size answer writes the window's page (one undoable step, only when it
@@ -233,10 +251,11 @@ export async function runExportFigureCommand(
     const note = [drops.note(picked.value), stackNote && `— ${stackNote}`].filter(Boolean).join(" ");
     const said = stackNote ?? drops.leftOut(picked.value);
     if (said) toast(said, "info"); // as every render warning is: nothing a view leaves out goes unsaid
-    if (stacked) { await exportFigurePage(stacked, signal); return note; }
+    if (stacked) { await exportFigurePage(stacked, signal); if (!buildSpec) remember(params, fields); return note; }
     // A view the request still cannot carry (an inset) says so first (lib/screenOnlyExport.ts).
     if (!buildSpec && !(await confirmScreenOnlyExport(s(), picked.value, "Export"))) return false;
     await exportFigure(withExportPrefs(picked.value), signal); // Preferences ▸ Export: transparent / text as paths where unset
+    if (!buildSpec) remember(params, fields);
     return note;
   });
 }

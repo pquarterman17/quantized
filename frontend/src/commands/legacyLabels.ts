@@ -20,7 +20,6 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   "export-origin": "Export Origin ogs",
   "export-origin-project": "Export Origin project opj",
   "send-to-origin": "Send to Origin COM",
-  "export-figure-quick": "Export figure quick dialog",
   "analysis-center": "Analysis Center Analysis Center",
   "surface-fit": "Surface fit z = f(x, y)",
   "map-stack-fit": "Map stack fit per pixel",

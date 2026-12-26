@@ -31,7 +31,14 @@ export async function exportFromView<B = Record<string, unknown>>(
   const body = (await request).postDataJSON() as B;
   const bytes = await readFile((await (await download).path())!);
   // Closing right after an export asks nothing (no discard prompt).
-  await view.getByRole("button", { name: "Close", exact: true }).click();
+  await view.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(view).toHaveCount(0);
   return { body, bytes, text: bytes.toString("utf8") };
+}
+
+/** The settings-only export dialog (no preview), from the Export button's menu: what "Quick export figure…" used to run. */
+export async function openFormatDialog(page: Page, format: "PDF" | "SVG" | "PNG" = "PDF"): Promise<void> {
+  // The Action bar (window layout) or the plot toolbar (classic): both name the arrow "Export as".
+  await page.getByRole("button", { name: "Export as", exact: true }).filter({ visible: true }).first().click();
+  await page.getByRole("menuitem", { name: `As ${format}…` }).click();
 }

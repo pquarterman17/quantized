@@ -152,12 +152,12 @@ describe("Publication Preview command", () => {
     useApp.setState({ figurePublicationSession: session, setFigureBuilderOpen, beginFigurePublicationEdit, setStatus });
 
     await runAndSettle(buildFileCommands(useApp.getState).find((item) => item.id === "figure-builder"));
-    expect(setStatus).toHaveBeenCalledWith("finish or cancel the current Publication Preview before opening another");
+    expect(setStatus).toHaveBeenCalledWith("finish or cancel the open Export figure window before opening another");
 
     expect(beginFigurePublicationEdit).not.toHaveBeenCalled();
     expect(setFigureBuilderOpen).not.toHaveBeenCalled();
     expect(useApp.getState().figurePublicationSession).toBe(session);
-    expect(setStatus).toHaveBeenCalledWith("finish or cancel the current Publication Preview before opening another");
+    expect(setStatus).toHaveBeenCalledWith("finish or cancel the open Export figure window before opening another");
   });
 
   it("identifies the multi-panel surface as a temporary export composition", async () => {
@@ -266,7 +266,7 @@ describe("Publication Preview command", () => {
   it("keeps the quick dialog reachable as its own command", async () => {
     const called = quickCalled();
     const command = withCommandDocs(buildFileCommands(useApp.getState)).find((item) => item.id === "export-figure-quick");
-    expect(command?.label).toBe("Quick export figure…");
+    expect(command).toMatchObject({ label: "Quick export figure…", retired: true }); // an old name: by id only
     await runAndSettle(command);
     await called;
     expect(quick.run).toHaveBeenCalledTimes(1);
