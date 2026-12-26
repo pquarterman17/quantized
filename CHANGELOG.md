@@ -36,6 +36,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Delete no longer removes data by surprise.** After a menu or command-search command, the keyboard goes back to where you were (the graph, the worksheet or the Library row) instead of to the page. A safety change: the Delete and Backspace keys now remove datasets only while the Library has the keyboard. On a graph or worksheet they remove only the selected object or cells, and anywhere else they remove nothing and say so. Edit > Delete works as before.
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.

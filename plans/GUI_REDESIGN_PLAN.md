@@ -715,6 +715,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
+- 2026-12-26 **UX-022** (branch `claude/fix-menu-focus`, in review): menus and the command palette return focus
+  to where the user was; the Delete key removes datasets only from the Library.
 - 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
   a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
   are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
