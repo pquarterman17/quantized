@@ -119,7 +119,7 @@ async function appendSources(
       if (!merged) throw new Error("append cancelled at the unit/name review");
       const id = nextDatasetId();
       const name = `${uploaded[0].name} +${uploaded.length - 1} more (appended)`;
-      get().addDataset({ id, name, data: merged });
+      get().addDataset({ id, name, data: merged, importedAt: new Date().toISOString() }); // still the files' own rows
       // Already active; `setActive` also drops a worksheet-only override, so the
       // Worksheet tab shows the appended data, not a book opened earlier.
       get().setActive(id);

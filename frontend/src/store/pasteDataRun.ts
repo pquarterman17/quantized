@@ -64,7 +64,7 @@ export async function pasteDataRun(clipboard: string, set: SliceSet, get: SliceG
     _pasteSeq += 1;
     const id = nextDatasetId();
     const name = `pasted data ${_pasteSeq}`;
-    get().addDataset({ id, name, data });
+    get().addDataset({ id, name, data, importedAt: new Date().toISOString() });
     set({ worksheetId: null }); // the Worksheet tab shows the paste, not a book opened earlier
     get().recordMacro(`Paste ${name}`, `qz.pasteData(${lit(name)})`, {
       kind: "import",
