@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from quantized.calc.figure_ink_hits import tick_box
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["set_holes"]
@@ -36,6 +35,16 @@ def _around(bounds: _Rect, holes: Sequence[_Rect]) -> list[_Rect]:
 def set_holes(text: Any, keep: Sequence[Any], renderer: Any) -> Callable[[], None] | None:
     """Clip ``text`` (about to be drawn as a halo) so it paints nothing over the artists ``keep``;
     returns the call that puts its clipping back, or None where there is nothing to keep."""
+    if not keep:
+        return None
+    with heavy_imports(  # the app starts without them
+        "matplotlib.path", "matplotlib.transforms", "quantized.calc.figure_ink_hits"
+    ):
+        from matplotlib.path import Path
+        from matplotlib.transforms import IdentityTransform
+
+        from quantized.calc.figure_ink_hits import tick_box
+
     fig = text.figure
     holes: list[_Rect] = []
     for artist in keep:
@@ -47,9 +56,6 @@ def set_holes(text: Any, keep: Sequence[Any], renderer: Any) -> Callable[[], Non
             holes.append((box.x0, box.y0, box.x1, box.y1))
     if not holes:
         return None
-    with heavy_imports("matplotlib.path", "matplotlib.transforms"):
-        from matplotlib.path import Path
-        from matplotlib.transforms import IdentityTransform
 
     verts: list[tuple[float, float]] = []
     codes: list[Any] = []
