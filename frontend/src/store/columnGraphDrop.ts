@@ -14,16 +14,15 @@ import { defaultDenseChannels } from "../lib/plotdata";
 import { resolveAxisDrop, type AxisAssignment, type AxisZone } from "../lib/dragaxis";
 import { confirmLargeOverlay } from "../lib/overlayRowWarning";
 import { is2DMap } from "../lib/mapdata";
-import { snapshotView } from "../lib/plotview";
 import { linkedGraphYTitle } from "../lib/linkedCurves";
 import { curveX } from "../lib/perSeriesX";
 import { displayedWindowTitle } from "../lib/plotWindows";
 import type { Dataset, LinkedCurve } from "../lib/types";
+import { editedSince, foldDropSteps, landingsSince, takeBackImportFocus } from "./dropImportUndo";
 import { addDatasetsToGraph, addDroppedToGraph, appendCurvesTo, layerCurvesOf } from "./layerContentsApply";
 import { bindDroppedErrors, noteErrorCurves } from "./columnErrorDrop";
 import { toast } from "./toasts";
 import { useApp, type AppState } from "./useApp";
-import { analysisResultReset } from "./windowFocus";
 
 export interface ColumnDragPayload { datasetId: string; cols: number[] }
 
@@ -181,35 +180,25 @@ export async function addDroppedColumns(targetId: string, payload: ColumnDragPay
 /** Most curves one dropped batch adds (a many-sheet workbook); the rest stay in the Library. */
 export const MAX_DROPPED_CURVES = 12;
 
-/** The windows, focus, selection and view as `before` had them. An import
+/** Add the datasets `imported` (the import's resulting ids) to the graph window
+ *  `windowId` shows. `before`: the state when the files were dropped. An import
  *  focuses (and re-points the focused window at) the new data, which is right
  *  for "open this file" but wrong for a file dropped ON a graph: the files are
- *  for that graph, so it keeps its window, its focus and its view. */
-function restoreFocus(before: AppState): void {
-  const reset = Object.keys(analysisResultReset()) as (keyof AppState)[];
-  useApp.setState({
-    ...snapshotView(before),
-    ...Object.fromEntries(reset.map((k) => [k, before[k]])),
-    plotWindows: before.plotWindows,
-    focusedWindowId: before.focusedWindowId,
-    activeId: before.activeId,
-    worksheetId: before.worksheetId,
-    selectedIds: before.selectedIds,
-    librarySelection: before.librarySelection,
-    stageTab: before.stageTab,
-  });
-}
-
-/** Add the datasets `imported` (the import's resulting ids) to the graph window
- *  `windowId` shows. `before`: the state when the files were dropped; the import
+ *  for that graph, so what the import did to the windows, the focus and the
+ *  view is taken back -- that and no more (store/dropImportUndo.ts): what the
+ *  user did while the file was read stays, with its own undo step. The import
  *  and the add then undo as one step. */
 export async function addImportedToGraph(targetId: string, windowId: string, imported: Promise<readonly string[]>, before?: AppState): Promise<boolean> {
   const ids = await imported;
   const s = useApp.getState();
   if (ids.length === 0 || !s.plotWindows.some((w) => w.id === windowId)) return false; // nothing came in, or the window closed meanwhile
-  if (before?.plotWindows.some((w) => w.id === windowId)) restoreFocus(before); // the import focused the new data: the graph to add to is the dropped-on window's
-  else s.focusWindow(windowId);
+  const since = before?.history.at(-1)?.seq ?? -1;
+  const landings = before ? landingsSince(s, since, ids) : [];
+  const asDropped = !!before?.plotWindows.some((w) => w.id === windowId) && landings.length > 0 && takeBackImportFocus(before, landings, editedSince(s, since, landings));
+  // Else the user did something meanwhile (or the window is newer than the drop): the graph to add to is the dropped-on window's.
+  if (!asDropped && useApp.getState().focusedWindowId !== windowId) useApp.getState().focusWindow(windowId);
   const target = s.datasets.find((d) => d.id === targetId);
+  const top = useApp.getState().history.at(-1)?.seq ?? -1;
   const added = await addDatasetsToGraph(targetId, ids, MAX_DROPPED_CURVES);
   if (added) {
     // A plain graph became a live one: the window dropped on shows it, and the windows
@@ -222,7 +211,7 @@ export async function addImportedToGraph(targetId: string, windowId: string, imp
       now.rebindWindow(windowId, landed);
     }
   }
-  if (before) foldSince(before.history.at(-1)?.seq ?? -1, "add dropped files to graph");
+  if (before) foldDropSteps(landings, top, "add dropped files to graph");
   return added;
 }
 
