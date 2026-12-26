@@ -50,7 +50,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
-| 6.5 Format tab order | not started |
+| 6.5 Format tab order | in review (branch `claude/redesign-format-order`): one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Left: not seen in a real desktop window; choices are still remembered per stage tab |
 | 6.6 Shortcuts, Help, Preferences | in this pull request. Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
 | 6.7 Icons | not started |
 
@@ -761,3 +761,9 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
   Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
   values" in the popovers.
+- 2026-12-26 **Step 6.5** (branch `claude/redesign-format-order`): the Format panel's cards keep one order
+  (`lib/inspectorSections.ts`, `INSPECTOR_ORDER`); a selection or a strip icon opens its card and scrolls to it instead
+  of hoisting it. Decided on the way: "Series" is Plot objects, Series style, Point labels and Channels, of which only
+  Plot objects starts open; the map card sits after Axes; the legend's controls moved from the Axes card to a Legend
+  card; Point labels is now left out off the graph and map tabs, like the other plot cards; the inner "Format panel"
+  title is hidden only inside a layout window, the classic column keeps it as its one heading.
