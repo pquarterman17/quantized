@@ -71,3 +71,61 @@ def test_a_note_under_a_panel_is_not_moved_beside_the_panel_above(k: float) -> N
     frames = [a.get_window_extent() for a in axes]
     apart = [max(f.y0 - box.y1, box.y0 - f.y1, 0.0) for f in frames]
     assert apart[1] < apart[0]
+
+
+def _page(curve_at: float, k: float, *notes: dict[str, object]) -> Figure:
+    """One panel near the top of the page with a level curve, and its page labels."""
+    fig = Figure(figsize=(4, 3), dpi=100)
+    FigureCanvasAgg(fig)
+    fig.qz_reduced = k
+    rect = (0.3, 0.1, 0.5, 0.6)
+    ax = fig.add_axes((0.3, 0.3, 0.5, 0.6))
+    ax.plot(range(20), [curve_at] * 20)
+    ax.set_ylim(0, 1)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    fig.draw_without_rendering()
+    draw_page_labels(fig, ax, rect, list(notes))
+    clear_labels_of_titles(fig)
+    fig.draw_without_rendering()
+    return fig
+
+
+def test_a_note_pushed_off_the_page_may_stand_on_its_own_plot_clear_of_the_curve() -> None:
+    """ "0.5 %" over a panel, with the panel's heading in its place: it went in front of the
+    heading, and the line read "0.5 % Power = 11.3 W"."""
+    head = {"text": "Power = 11.3 W", "u": 0.2, "v": -0.12}
+    note = {"text": "0.5 %", "u": 0.45, "v": -0.25}
+    fig = _page(0.2, 1.0, head, note)
+    frame = fig.axes[0].get_window_extent()
+    heading, box = (t.get_window_extent() for t in fig.texts)
+    assert not box.overlaps(heading)
+    assert frame.x0 < box.x0 and box.x1 < frame.x1 and box.y1 < heading.y0 + 1
+
+    box = _page(0.93, 1.0, head, note).texts[1].get_window_extent()  # the curve runs there
+    y = frame.y0 + 0.93 * frame.height
+    assert not (box.y0 < y < box.y1 and box.x0 < frame.x1 and box.x1 > frame.x0)
+
+
+def test_on_a_smaller_page_a_note_does_not_land_on_another_one() -> None:
+    """ "SOP Tolerance" beside a panel was lifted off a title and onto "SOP = 110.1 W"."""
+    fig = Figure(figsize=(6, 3), dpi=100)
+    FigureCanvasAgg(fig)
+    fig.qz_reduced = 0.5
+    rects = [(0.1, 0.2, 0.3, 0.6), (0.6, 0.2, 0.3, 0.6)]
+    axes = [fig.add_axes((x, 1 - y - h, w, h)) for x, y, w, h in rects]
+    axes[1].set_ylabel("Voltage of the cell (V)", labelpad=40)
+    for ax in axes:
+        ax.set_xticks([])
+        ax.set_yticks([])
+    fig.draw_without_rendering()
+    notes = [
+        {"text": "SOP = 110.1 W", "u": 0.8, "v": -0.12},
+        {"text": "SOP\nTolerance", "u": 1.05, "v": 0.3},
+    ]
+    draw_page_labels(fig, axes[0], rects[0], notes)
+    clear_labels_of_titles(fig)
+    fig.draw_without_rendering()
+    title = axes[1].yaxis.label.get_window_extent()
+    first, second = (t.get_window_extent() for t in fig.texts)
+    assert not first.overlaps(second) and not second.overlaps(title)
