@@ -46,6 +46,11 @@ describe("typed ticks over the automatic ones (screen)", () => {
     const items = [{ pos: 10, text: "abc", typed: true }, { pos: 14, text: "def", typed: true }];
     expect([...crowdedLabels(items, 12, false)]).toEqual([1]);
   });
+
+  it("keeps the lower VALUE of two typed labels whichever way the pixels run", () => {
+    const items = [{ pos: 14, text: "0.93", typed: true }, { pos: 10, text: "1.0", typed: true }];
+    expect([...crowdedLabels(items, 12, true)]).toEqual([1]);
+  });
 });
 
 describe("the importer mark of a typed list travels with the axis format", () => {
@@ -70,5 +75,33 @@ describe("the importer mark of a typed list travels with the axis format", () =>
     const format = sanitizeGraphFormat(JSON.parse(JSON.stringify(captureGraphFormat(view, []))));
     expect(format?.yFmt.custom).toEqual(yFmt.custom);
     expect((graphFormatPatch(format!, [], {}, defaultPlotView()).yFmt as AxisFormat).custom).toEqual(yFmt.custom);
+  });
+});
+
+describe("a log axis' own label filter under typed ticks (screen)", () => {
+  it("keeps every typed tick and still judges the automatic ones alone", () => {
+    const splits = [1, 2, 3, 10, 20];
+    const seen: number[][] = [];
+    const axis = {
+      font: "12px sans-serif",
+      splits: () => splits,
+      filter: (_u: uPlot, at: number[]) => (seen.push(at), at.map((v) => (v === 1 || v === 10 ? v : null))),
+    } as unknown as uPlot.Axis;
+    applyTypedOverlay(axis, { at: [3.5, 40], labels: ["a", "b"], origin: true }, "log", (v) => v > 0);
+    const u = { axes: [{ scale: "y", side: 3 }], scales: { y: { min: 1, max: 100 } } } as unknown as uPlot;
+    const at = (axis.splits as unknown as (...a: unknown[]) => number[])(u, 0, 1, 100, 1, 30);
+    const kept = (axis.filter as unknown as (...a: unknown[]) => (number | null)[])(u, at, 0, 30, 1);
+    expect(seen[0]).toEqual(splits);
+    expect(kept).toEqual([1, null, null, 3.5, 10, null, 40]);
+  });
+
+  it("judges an automatic tick that carries a typed label too, so typed decades do not add 2 and 5", () => {
+    const seen: number[][] = [];
+    const axis = { splits: () => [1, 2, 10, 100], filter: (_u: uPlot, at: number[]) => (seen.push(at), at) } as unknown as uPlot.Axis;
+    applyTypedOverlay(axis, { at: [1, 100], labels: ["one", "hundred"], origin: true }, "log", (v) => v > 0);
+    const u = { axes: [{ scale: "y", side: 3 }], scales: { y: { min: 1, max: 100 } } } as unknown as uPlot;
+    const at = (axis.splits as unknown as (...a: unknown[]) => number[])(u, 0, 1, 100, 1, 30);
+    (axis.filter as unknown as (...a: unknown[]) => unknown)(u, at, 0, 30, 1);
+    expect(seen[0]).toEqual([1, 2, 10, 100]);
   });
 });
