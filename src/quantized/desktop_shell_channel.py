@@ -44,10 +44,12 @@ state (src-tauri/src/close_guard.rs)::
 
     {"op": "close_guard", "armed": true}      # hold a close and ask the page
     {"op": "close_ack"}                       # the page received the question
-    {"op": "close_decision", "close": false}  # the page's answer
+    {"op": "close_decision", "close": false, "seq": 3}  # its answer to request 3
 
 The shell asks by dispatching a ``qz:close-requested`` DOM event in the page,
-not over this pipe. End of file on the server's stdout disarms the guard.
+not over this pipe. The event's ``detail.seq`` numbers the request, and a
+decision is honoured only if its ``seq`` is the newest number the shell sent
+(one without ``seq`` never is). End of file on the server's stdout disarms the guard.
 
 Unsolicited, shell -> server::
 
@@ -283,8 +285,11 @@ class ShellWindow:
     def close_ack(self) -> None:
         self._channel.notify("close_ack")
 
-    def close_decision(self, close: bool) -> None:
-        self._channel.notify("close_decision", {"close": close})
+    def close_decision(self, close: bool, seq: int | None) -> None:
+        payload: dict[str, Any] = {"close": close}
+        if seq is not None:
+            payload["seq"] = seq
+        self._channel.notify("close_decision", payload)
 
     def create_file_dialog(
         self,

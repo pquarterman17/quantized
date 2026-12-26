@@ -51,6 +51,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- In the desktop app, pressing the window's close button again right after choosing Cancel on "Save changes?" now asks again. Before, that press could do nothing until you pressed close once more. One new rule: straight after "Don't save", a second close of the same unchanged project does not ask again. A few seconds later, after any change to the project, or after Cancel or Keep open, it asks.
 - Tick labels typed by hand in Origin (for example 0.5 to 2.5 written over the values 0.002 to 0.01) now show on imported graphs, on screen and in exports, over the axis's own ticks, so a zoomed axis keeps its numbers. Where quantized cannot draw them as Origin does, the import's list of what is missing names the axis (.opju projects). (#2103)
 - An exported figure with ticks you typed on a log axis no longer adds numbers on the small ticks between them; it now matches the screen. (#2103)
 - Some imported Origin graphs wrote their axis numbers as percent (such as 100 % and 8000 %) where Origin shows plain numbers (1.0 and 80). An axis is now written in percent only when the file says so, and the right axis no longer copies the left axis' percent. Where an Origin axis has a custom number format that quantized does not draw, the import's list of what is missing now says so. Check any figure you exported from such a graph (#2103).

@@ -62,8 +62,14 @@ pub enum Notice {
     Guard { armed: bool },
     #[serde(rename = "close_ack")]
     Ack,
+    /// `seq`: the close request the page is answering. One that is not a
+    /// number makes the line junk; one that is absent is refused by the guard.
     #[serde(rename = "close_decision")]
-    Decision { close: bool },
+    Decision {
+        close: bool,
+        #[serde(default)]
+        seq: Option<u64>,
+    },
     /// Not on the wire: the pipe ended, so there is no page to ask.
     #[serde(skip)]
     Gone,
