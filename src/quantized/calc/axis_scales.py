@@ -489,3 +489,5 @@ def apply_custom_ticks(
     axis.set_major_locator(_FuncLocator(lambda a, b: custom_ticks_in(raw, a, b, ok)[0]))
     named = {v: lab for v, lab in zip(at, labels, strict=True) if lab is not None}
     axis.set_major_formatter(_CustomFormatter(axis.get_major_formatter(), named))
+    if scale == "log":  # matplotlib numbers minor ticks on a short log span; the screen never does
+        axis.set_minor_formatter(NullFormatter())
