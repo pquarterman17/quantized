@@ -47,7 +47,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits is not changed. (#2108)
+- **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits keeps its text size and its panels where they are. (#2108)
 - What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)
 - Multi-panel figure: where panels you placed lie on each other, a message names them if their text touches or is covered, and the legend of the lower panel is put where the upper one does not hide it. (#@@PR@@)
 - Export: an axis title that ran off the edge of a page of panels is moved, put on two lines or made smaller, so that it is shown whole. A title that had to be cut short is named after the export. (#2108)
@@ -56,7 +56,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - On screen, axis titles on a page of panels no longer run across the panel below; they are made smaller first. (#2108)
 - Export: a logarithmic axis with a "Divide by" factor writes its tick numbers again; they could all come out blank. (#2108)
 - Export: a tick number lying under a text note of an Origin graph is no longer printed twice, which made it look bold. (#2108)
-- Polar plot export: radius numbers no longer print over each other (where some must go, the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#2108)
+- Polar plot export: radius numbers no longer print over each other (only where the numbers themselves touch does one go, and the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#2108)
 - A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#2108)
 - The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#2108)
 - Tick labels typed by hand in Origin (for example 0.5 to 2.5 written over the values 0.002 to 0.01) now show on imported graphs, on screen and in exports, over the axis's own ticks, so a zoomed axis keeps its numbers. Where quantized cannot draw them as Origin does, the import's list of what is missing names the axis (.opju projects). (#2103)

@@ -12,8 +12,8 @@ band scale of ``figure_page_bands``:
   marker handles are scaled afterwards: the font with the page scale (as the axis titles), the
   handles by the factor the curves' own markers got.
 
-Every function is a no-op when there is nothing to fix, so a roomy page exports byte for byte as
-before. ``tests/fixtures/wire/page_export_polish.json`` pins the decisions to the screen's.
+Every function is a no-op when there is nothing to fix.
+``tests/fixtures/wire/page_export_polish.json`` pins the decisions to the screen's.
 """
 
 from __future__ import annotations
