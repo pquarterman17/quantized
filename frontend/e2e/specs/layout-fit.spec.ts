@@ -437,6 +437,8 @@ type QzHarness = { __qz: { useApp: { setState: (s: object) => void } } };
 test("an import toast never covers the plot stage", async ({ page }) => {
   test.setTimeout(60_000);
   await loadPlot(page);
+  // loadPlot's own import toasts too, and it may not be up yet: wait for it, so the first pass cannot take it for its own.
+  await expect(page.locator(".qzk-toast", { hasText: "imported 1 file" })).toBeVisible();
   const cases = [
     ...SIZES.map((size) => ({ size, lc: false, rc: false })),
     { size: SIZES[0], lc: false, rc: true },

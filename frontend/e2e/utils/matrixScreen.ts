@@ -142,12 +142,14 @@ export async function settledScreen(page: Page, panels: number, linesPerPanel: n
   let screen: Screen | null = null;
   await expect.poll(async () => {
     screen = await readScreen(page);
-    const shapeOk = screen.panels.length === panels && screen.panels.every((p, i) => seriesLines(p).length === linesPerPanel[i]) && (!withLegend || screen.legend !== null);
+    const shapeOk = screen.panels.length === panels && screen.panels.every((p, i) => seriesLines(p).length === linesPerPanel[i]);
+    const missing = withLegend && screen.legend === null;
     const json = JSON.stringify(screen);
-    const stable = shapeOk && json === last;
+    const stable = shapeOk && !missing && json === last;
     last = json;
-    return stable;
-  }, { timeout: 15_000, intervals: [250] }).toBe(true);
+    if (shapeOk && missing) return "legend not mounted";
+    return stable ? "settled" : "screen not settled";
+  }, { message: `${panels} panel(s) of ${linesPerPanel.join(", ")} line(s)${withLegend ? " and their legend" : ""}`, timeout: 15_000, intervals: [250] }).toBe("settled");
   return screen!;
 }
 
