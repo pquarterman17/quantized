@@ -45654,6 +45654,29 @@
         ]
       }
     },
+    "/api/desktop/forget_picked_project": {
+      "post": {
+        "operationId": "forget_picked_project_api_desktop_forget_picked_project_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Forget Picked Project Api Desktop Forget Picked Project Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Forget Picked Project",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
     "/api/desktop/grant_source_paths": {
       "post": {
         "operationId": "grant_source_paths_api_desktop_grant_source_paths_post",
@@ -45692,6 +45715,49 @@
           }
         },
         "summary": "Grant Source Paths",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/open_picked_project": {
+      "post": {
+        "operationId": "open_picked_project_api_desktop_open_picked_project_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Open Picked Project Api Desktop Open Picked Project Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Picked Project",
         "tags": [
           "desktop"
         ]

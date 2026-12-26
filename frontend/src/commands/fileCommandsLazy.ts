@@ -292,7 +292,7 @@ export { closeProject } from "../lib/closeProject";
 type Native = Parameters<typeof replaceWorkspace>[2];
 
 /** "Open…" once the file has parsed: replace, asking first when `accepted` (the
- *  answer given before the picker) no longer describes the project. A read that
+ *  answer given after the pick) is missing or no longer describes the project. A read that
  *  is not loaded after all is handed back to the bridge. */
 export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
   let loaded = false;

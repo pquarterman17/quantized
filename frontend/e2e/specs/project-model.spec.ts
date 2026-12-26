@@ -61,6 +61,26 @@ test("save, close with the question, and reopen a project @core", async ({ page 
   await expect(dot).toHaveCount(0);
 });
 
+test("unsaved work: Ctrl+O with a data file asks nothing and adds it to the same project", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("mh-vsm-300K.txt"));
+  await waitForDatasetCount(page, 1);
+  const project = () =>
+    page.evaluate(() => {
+      const s = (window as unknown as { __qz: { useApp: { getState: () => { docEpoch: number; currentProject: unknown; browserFileName: string | null; projectDirty: boolean } } } }).__qz.useApp.getState();
+      return [s.docEpoch, s.currentProject, s.browserFileName, s.projectDirty];
+    });
+  const dot = page.locator(".qzk-project-dirty");
+  await expect(dot).toBeVisible();
+  const before = await project();
+
+  await chooseFiles(page, () => page.keyboard.press("Control+o"), fixturePath("linear-ramp.csv"));
+  await waitForDatasetCount(page, 2);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(dot).toBeVisible();
+  expect(await project()).toEqual(before);
+});
+
 test("a project reopened from the autosave says so, and closing it asks first", async ({ page }) => {
   // Preferences > General > On startup = Reopen last project, kept away from the server's shared prefs file.
   await page.route("**/api/prefs", (route) => route.abort());

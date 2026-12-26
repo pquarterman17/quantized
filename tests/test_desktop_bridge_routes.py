@@ -142,9 +142,8 @@ def _request(name: str, path: str) -> dict[str, Any]:
         return {"json": bodies[name]}
     if name in DIALOGS:
         return {"json": {"directory": path}}
-    if name in {"path_status", "probe_source", "read_project_file"} or name.startswith(
-        "project_lock"
-    ):
+    reads = {"path_status", "probe_source", "read_project_file", "open_picked_project"}
+    if name in reads or name.startswith("project_lock"):
         return {"json": {"path": path}}
     return {}  # no arguments
 
@@ -318,6 +317,31 @@ def test_no_request_body_changes_a_consent_store(desk: Desk, tmp_path: Path) -> 
             # keys no method takes are refused, not passed through
             desk.post(name, json={"path": path, "paths": [path], "content": path})
             assert _stores() == before, (name, path)
+
+
+def test_only_the_project_just_picked_can_be_read_by_path(desk: Desk, tmp_path: Path) -> None:
+    project = tmp_path / "w.dwk"
+    project.write_text(_workspace(), encoding="utf-8")
+    resolved = os.path.realpath(project)
+
+    def read() -> dict[str, Any]:
+        response = desk.post("open_picked_project", json={"path": resolved})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    before = _stores()
+    assert read()["path"] is None  # never picked
+    assert _stores() == before
+
+    assert desk.pick("open_project_file", project, data=True)["project_path"] == resolved
+    foreign = desk.post("open_picked_project", json={"path": resolved}, headers={"origin": "null"})
+    assert foreign.status_code == 403
+    assert desk.post("forget_picked_project").json() == {"ok": True}
+    assert "content" not in read()
+    assert _stores() == before
+
+    desk.pick("open_project_file", project, data=True)
+    assert read()["content"] == _workspace()
 
 
 def test_page_written_project_content_cannot_be_turned_into_a_grant(
