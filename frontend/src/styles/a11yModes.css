@@ -64,3 +64,8 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* Light theme: accent text on the accent tint is 4.46:1 on the panel's darkest surface (1.4.3 needs 4.5). */
+html[data-theme="light"] .qz-seg-btn.qz-active {
+  color: color-mix(in oklab, var(--accent-text), var(--text) 20%);
+}

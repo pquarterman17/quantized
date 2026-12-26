@@ -49,7 +49,8 @@ import { createPortal } from "react-dom";
 
 import { edgeFocusableIndex, nextFocusableIndex, typeaheadIndex } from "../../lib/menuKeyboardNav";
 import { focusedDoc } from "../../lib/focusedDoc";
-import { isElement, ownerDoc, ownerWin } from "../../lib/ownDocument";
+import { ownerDoc, ownerWin } from "../../lib/ownDocument";
+import { scrollKeepsMenu } from "../../lib/menuScroll";
 import { FlyoutBox, MenuDoc, PopupBox } from "./ContextMenuBoxes";
 import ContextMenuRow, { bannerReason, withFixRows } from "./ContextMenuRow";
 import { useSubmenuHover } from "./useSubmenuHover";
@@ -363,9 +364,8 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
     const win = ownerWin(doc);
     doc.addEventListener("mousedown", onDown);
     doc.addEventListener("keydown", onKey);
-    // The menu's own scrolling (M7) must not close it; any other scroll still does.
     const onScroll = (e: Event) => {
-      if (!(isElement(e.target) && e.target.closest(".qzk-ctx"))) onClose();
+      if (!scrollKeepsMenu(e.target, x, y)) onClose();
     };
     win.addEventListener("scroll", onScroll, true);
     win.addEventListener("resize", onClose);
@@ -375,7 +375,7 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
       win.removeEventListener("scroll", onScroll, true);
       win.removeEventListener("resize", onClose);
     };
-  }, [onClose, prevFocus, doc, owner]);
+  }, [onClose, prevFocus, doc, owner, x, y]);
 
   // The Help footer hands focus back to `prevFocus` before Help opens, so
   // closing Help lands on the object the menu was opened from.
