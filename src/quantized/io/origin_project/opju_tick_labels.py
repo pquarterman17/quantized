@@ -153,24 +153,32 @@ _PERCENT_PATTERN = "#%"  # the one custom string proven (and found) to be percen
 
 def tick_number_formats_of_records(
     recs: list[bytes], custom: dict[str, str]
-) -> dict[str, dict[str, str]]:
+) -> dict[str, Any]:
     """``{"tick_number_format": {"y": "percent"}}`` for the axes whose primary side shows numbers
     (label type 0) in Origin's custom display with the percent string (``custom``, the layer's
-    ``cart_custom_formats``), or ``{}`` (same 2D-shape test as the hidden numbers)."""
+    ``cart_custom_formats``), and ``number_format_not_drawn`` (``x`` / ``y`` / ``top`` / ``right``)
+    for every other shown side in custom display, whose string is unread or not percent; else ``{}``
+    (same 2D-shape test as the hidden numbers)."""
     if len(recs) != _RECORDS:
         return {}
     # F-1172's ``0000`` sides are proven for the shown/hidden bits only (Origin's showLabels); the
     # number format of such a layer is not, so it stays unread here.
     if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
         return {}
-    out = {}
-    for axis, (primary, _other) in _SIDES.items():
-        code = recs[primary][37]
-        if (
-            recs[primary][38] & LABEL_SHOWN_BITS
-            and code & 0x0F == 0
-            and ((code >> 4) & 7) + 1 == _CUSTOM
-            and custom.get(axis) == _PERCENT_PATTERN
-        ):
-            out[axis] = "percent"
-    return {"tick_number_format": out} if out else {}
+    out: dict[str, str] = {}
+    unread: list[str] = []
+    for axis, pair in _SIDES.items():
+        for i, side in zip(pair, (axis, {"x": "top", "y": "right"}[axis]), strict=True):
+            code = recs[i][37]
+            if not (recs[i][38] & LABEL_SHOWN_BITS and code & 0x0F == 0):
+                continue
+            if ((code >> 4) & 7) + 1 != _CUSTOM:
+                continue
+            if side == axis and custom.get(axis) == _PERCENT_PATTERN:
+                out[axis] = "percent"
+            else:
+                unread.append(side)
+    return {
+        **({"tick_number_format": out} if out else {}),
+        **({"number_format_not_drawn": unread} if unread else {}),
+    }

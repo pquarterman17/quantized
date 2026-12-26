@@ -50,7 +50,8 @@ _BY_TREATMENT: dict[str, str] = {
         map_plot_not_decoded map_scale_not_decoded marker_scale_not_decoded pie_marks_not_decoded
         axis_scale_not_drawn scale_marks_not_drawn marker_encoding_not_decoded
         histogram_bins_not_decoded script_objects_not_drawn ref_lines_not_drawn
-        point_looks_not_drawn legend_unmatched layers_not_read typed_ticks_not_drawn""",
+        point_looks_not_drawn legend_unmatched layers_not_read typed_ticks_not_drawn
+        number_format_not_drawn""",
     SET: "layer second_y second_y_unread",
     ALL_ATTACHED: "legend_boxes bar_layout",
     REFUSE: """axes_exchanged bar_categories bin_x bin_y box_look coordinates hist_bins hist_side

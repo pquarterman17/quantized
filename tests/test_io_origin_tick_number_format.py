@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import struct
 from pathlib import Path
 
 import pytest
@@ -59,11 +60,12 @@ def test_custom_display_with_the_percent_string_is_percent(code: int) -> None:
 
 @pytest.mark.parametrize("custom", [{}, {"y": ".1"}, {"y": ".2"}, {"y": ".2%"}, {"y": "%"}])
 def test_custom_display_with_another_string_is_not_percent(custom: dict[str, str]) -> None:
-    assert _read(_records(y=0x50), custom) == {}
+    # named in the list of what is missing, not silent
+    assert _read(_records(y=0x50), custom) == {"number_format_not_drawn": ["y"]}
 
 
 def test_the_percent_string_of_the_other_axis_does_not_count() -> None:
-    assert _read(_records(y=0x50), {"x": "#%"}) == {}
+    assert _read(_records(y=0x50), {"x": "#%"}) == {"number_format_not_drawn": ["y"]}
 
 
 @pytest.mark.parametrize("code", [0x00, 0x80, 0x10, 0x20, 0x30, 0x40, 0x60, 0x70])
@@ -85,13 +87,13 @@ def test_a_side_that_hides_its_numbers_is_not_read() -> None:
     assert _read(recs) == {}
 
 
-def test_the_other_side_of_an_axis_is_not_read() -> None:
+def test_the_other_side_of_an_axis_is_only_named() -> None:
     recs = _records()
     top = bytearray(recs[4])
     top[37] = 0x50
     top[38] = 0x40
     recs[4] = bytes(top)
-    assert _read(recs) == {}
+    assert _read(recs) == {"number_format_not_drawn": ["top"]}
 
 
 def test_a_layer_that_is_not_the_2d_shape_reads_nothing() -> None:
@@ -107,13 +109,34 @@ def _leaf(tail: bytes, flags: bytes = bytes.fromhex("880180800101810120")) -> by
     return bytes((0x0D, 0x04, len(flags))) + flags + tail
 
 
-def test_the_custom_string_is_read_from_the_short_leaf_only() -> None:
+def test_the_custom_string_is_read_from_the_short_leaf() -> None:
     assert leaf_custom_format(_leaf(b"\x02#%\x00\x00")) == "#%"
     assert leaf_custom_format(_leaf(b"\x02.1\x00\x00")) == ".1"
     assert leaf_custom_format(_leaf(b"\x00\x00\x00")) is None  # no string
     assert leaf_custom_format(_leaf(b"\x02#%\x00\x00\x07")) is None  # more values follow
     assert leaf_custom_format(_leaf(b"\x02#%")) is None  # cut short
     assert leaf_custom_format(b"\x0d\x04") is None
+
+
+# the two other places Origin keeps the string, from copies of corpus files with the string set to
+# ``#%`` through Origin (a second layer's long leaf; a leaf with a typed tick table)
+_LONG = bytes.fromhex(
+    "0a041b800110840188801301006201442cf80d0100fc03000080fcf8fb43ffff0300022325808080020001148f0e"
+)
+
+
+def _after_table(text: str) -> bytes:
+    raw = text.encode()
+    entry = b"\x23" + struct.pack("<d", 0.002) + b"\x030.5"
+    return _leaf(b"\x01" + entry + bytes((len(raw),)) + raw + b"\x00\xf8\x01")
+
+
+def test_the_custom_string_is_read_in_a_long_leaf_and_after_a_typed_table() -> None:
+    assert leaf_custom_format(_LONG) == "#%"
+    assert leaf_custom_format(_after_table("#%")) == "#%"
+    assert leaf_custom_format(_after_table("#.#%")) == "#.#%"  # read, and then named as not drawn
+    assert leaf_custom_format(_LONG[:-8]) is None  # cut short
+    assert leaf_custom_format(_LONG + _LONG[-16:]) is None  # two candidates: neither
 
 
 # ---- Origin's own read-back ---------------------------------------------------------------------
@@ -203,7 +226,10 @@ def test_realdata_format_six_axes_read_as_origin_draws_them(
     recs = axis_records(raw, *window)
     assert len(recs) == 12 and ((recs[8][37] >> 4) & 7) + 1 == 6
     got = tick_number_formats_of_records(recs, cart_custom_formats(raw, *window))
-    assert got == ({"tick_number_format": {"y": "percent"}} if percent else {})
+    # any other custom string is named in the list of what is missing
+    assert got == (
+        {"tick_number_format": {"y": "percent"}} if percent else {"number_format_not_drawn": ["y"]}
+    )
 
 
 @pytest.mark.realdata
