@@ -83,23 +83,21 @@ def test_the_columns_of_a_legend_nobody_placed_are_left_alone(
     assert drawn[-1]["columns"] == 1
 
 
-def test_names_wrapped_on_screen_bring_the_width_nearer_but_stay_readable(
+def test_names_wrapped_on_screen_wrap_in_that_width_here(
     drawn: list[dict[str, Any]],
 ) -> None:
+    """They used to stay on one line, in smaller text, in a box up to twice as wide."""
     _draw(False, {**HAND}, LONG)
     plain = drawn[-1]
-    sizes = []
-    for share in (1.0, 0.92, 0.75, 0.5, 0.1):
+    for share in (0.92, 0.75, 0.5):
         _draw(False, {**HAND, "width": plain["width"] * share}, LONG)
-        sizes.append(drawn[-1]["size"] / plain["size"])
-        if share > 0.85:
-            assert drawn[-1]["width"] <= plain["width"] * share + 0.01
-    assert sizes == pytest.approx([1.0, 0.9, 0.8, 0.8, 0.8])
+        assert drawn[-1]["width"] == pytest.approx(plain["width"] * share, abs=0.01)
+        assert drawn[-1]["size"] >= 0.8 * plain["size"] - 0.01
 
 
 def test_the_polar_request_takes_the_layout() -> None:
-    spec = PolarLegendSpec(loc="axes", columns=3, width=0.4)
-    assert (spec.model_dump()["columns"], spec.model_dump()["width"]) == (3, 0.4)
+    spec = PolarLegendSpec(loc="axes", columns=3, width=0.4, size=(0.4, 0.2)).model_dump()
+    assert (spec["columns"], spec["width"], spec["size"]) == (3, 0.4, (0.4, 0.2))
 
 
 @pytest.mark.parametrize("leg", [{"loc": "upper right"}, {"loc": "axes", "anchor": [0.3, 0.05]}])

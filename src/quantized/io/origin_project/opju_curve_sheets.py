@@ -267,7 +267,9 @@ def _unbound_reason(
     x_name, values, text_x = entry
     y, x = str(curve.get("y", "")), str(curve.get("x", ""))
     if y == x_name and y not in values:
-        return "y_is_sheet_x"  # the importer made the plotted Y the sheet's X
+        # the importer made the plotted Y the sheet's X: drawn only against another column the
+        # record names (F-1663; the frontend copies the X column, ``originXAsY.ts``)
+        return "" if curve.get("xRecorded") and x != y and x in values else "y_is_sheet_x"
     if y not in values:
         return "column_not_imported"
     pie_labels = x in text_x and curve.get("plotType") == "pie"

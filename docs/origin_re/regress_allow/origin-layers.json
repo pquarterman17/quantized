@@ -1,0 +1,362 @@
+{
+  "*origin_scientific_colors.opju": [
+    {
+      "kind": "curve_lost",
+      "contains": "",
+      "reason": "55 scatter plots of 0.01 pt symbols with data labels on are a layer of text over the page (F-1675): Origin's export shows their labels and no symbol. They were drawn as stray dots; now they are left out and named."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "",
+      "reason": "55 scatter plots of 0.01 pt symbols with data labels on are a layer of text over the page (F-1675): Origin's export shows their labels and no symbol. They were drawn as stray dots; now they are left out and named."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "55 scatter plots of 0.01 pt symbols with data labels on are a layer of text over the page (F-1675): Origin's export shows their labels and no symbol. They were drawn as stray dots; now they are left out and named."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "55 scatter plots of 0.01 pt symbols with data labels on are a layer of text over the page (F-1675): Origin's export shows their labels and no symbol. They were drawn as stray dots; now they are left out and named."
+    }
+  ],
+  "*sm_X2_physical_grid.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "A run of equal bytes inside the packed layer frame is now read (F-1666); all four edges equal COM's."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "A run of equal bytes inside the packed layer frame is now read (F-1666); all four edges equal COM's."
+    }
+  ],
+  "*Fig3_fd_*.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "A run of equal bytes inside the packed layer frame is now read (F-1666); all four edges equal COM's."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "A run of equal bytes inside the packed layer frame is now read (F-1666); all four edges equal COM's."
+    }
+  ],
+  "*Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "14 curves whose Y is an X column of the sheet, against another column their own record names (F-1663); COM lists the same pairs."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "",
+      "reason": "14 curves whose Y is an X column of the sheet, against another column their own record names (F-1663); COM lists the same pairs."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "14 curves whose Y is an X column of the sheet, against another column their own record names (F-1663); COM lists the same pairs."
+    }
+  ],
+  "*Sample_OriginPro_ResonatorData.opju": [
+    {
+      "kind": "figure_gained",
+      "contains": "",
+      "reason": "Layer 1 of RawAndFit has a linear Y axis with two minor ticks (F-1669), confirmed by COM; the layer was skipped."
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "Layer 1 of RawAndFit has a linear Y axis with two minor ticks (F-1669), confirmed by COM; the layer was skipped."
+    }
+  ],
+  "*BD_SC_all.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "A project without workbook windows: an id is its header's place (F-1660). The curves drawn before were other columns than COM lists; the new ones equal COM's plots. Error bars of direction byte 0x43 are attached (F-1673)."
+    },
+    {
+      "kind": "curve_lost",
+      "contains": "",
+      "reason": "A project without workbook windows: an id is its header's place (F-1660). The curves drawn before were other columns than COM lists; the new ones equal COM's plots. Error bars of direction byte 0x43 are attached (F-1673)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "A project without workbook windows: an id is its header's place (F-1660). The curves drawn before were other columns than COM lists; the new ones equal COM's plots. Error bars of direction byte 0x43 are attached (F-1673)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "A project without workbook windows: an id is its header's place (F-1660). The curves drawn before were other columns than COM lists; the new ones equal COM's plots. Error bars of direction byte 0x43 are attached (F-1673)."
+    }
+  ],
+  "*BD_TC_all.opju": [
+    {
+      "kind": "binding_changed",
+      "contains": "",
+      "reason": "As BD_SC_all: ids by header place (F-1660), equal to COM's plots; the plot Origin hides is noted as hidden."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "As BD_SC_all: ids by header place (F-1660), equal to COM's plots; the plot Origin hides is noted as hidden."
+    },
+    {
+      "kind": "curve_lost",
+      "contains": "",
+      "reason": "As BD_SC_all: ids by header place (F-1660), equal to COM's plots; the plot Origin hides is noted as hidden."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "",
+      "reason": "As BD_SC_all: ids by header place (F-1660), equal to COM's plots; the plot Origin hides is noted as hidden."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "As BD_SC_all: ids by header place (F-1660), equal to COM's plots; the plot Origin hides is noted as hidden."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "As BD_SC_all: ids by header place (F-1660), equal to COM's plots; the plot Origin hides is noted as hidden."
+    }
+  ],
+  "*RSOS_SC_all.opju": [
+    {
+      "kind": "figure_gained",
+      "contains": "",
+      "reason": "Three graphs of a project without workbook windows open now (F-1660), each curve equal to COM's plot list."
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "Three graphs of a project without workbook windows open now (F-1660), each curve equal to COM's plot list."
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "",
+      "reason": "Three graphs of a project without workbook windows open now (F-1660), each curve equal to COM's plot list."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "Three graphs of a project without workbook windows open now (F-1660), each curve equal to COM's plot list."
+    },
+    {
+      "kind": "status_changed",
+      "contains": "",
+      "reason": "Three graphs of a project without workbook windows open now (F-1660), each curve equal to COM's plot list."
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "",
+      "reason": "Three graphs of a project without workbook windows open now (F-1660), each curve equal to COM's plot list."
+    }
+  ],
+  "*RSOS_TC_all.opju": [
+    {
+      "kind": "error_role_changed",
+      "contains": "",
+      "reason": "Error bars whose direction byte is 0x43 are symmetric Y bars (F-1673): measured in Origin's exports."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "",
+      "reason": "Error bars whose direction byte is 0x43 are symmetric Y bars (F-1673): measured in Origin's exports."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "Error bars whose direction byte is 0x43 are symmetric Y bars (F-1673): measured in Origin's exports."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "Error bars whose direction byte is 0x43 are symmetric Y bars (F-1673): measured in Origin's exports."
+    }
+  ],
+  "*2x glass Epoxy 160mW.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "Column I is plotted twice, against J and against K (F-1664); COM lists both plots."
+    }
+  ],
+  "*SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "Function plots are read (F-1667): name, point count and ends equal COM's. The one whose formula names no x is left out and named."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "",
+      "reason": "Function plots are read (F-1667): name, point count and ends equal COM's. The one whose formula names no x is left out and named."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "",
+      "reason": "Function plots are read (F-1667): name, point count and ends equal COM's. The one whose formula names no x is left out and named."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "Function plots are read (F-1667): name, point count and ends equal COM's. The one whose formula names no x is left out and named."
+    }
+  ],
+  "*30流场.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    }
+  ],
+  "*50流场.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "Two function plots over the map (F-1667), equal to COM's; the map itself is named as not read."
+    }
+  ],
+  "*ResourceRatio.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "Two function plots (F-1667), equal to COM's."
+    }
+  ],
+  "*plot.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "",
+      "reason": "The fit curve's sheet is the header at its id's place (F-1670): sheet, X and Y equal COM's. That sheet's columns get their long names, equal to COM's."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "The fit curve's sheet is the header at its id's place (F-1670): sheet, X and Y equal COM's. That sheet's columns get their long names, equal to COM's."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "",
+      "reason": "The fit curve's sheet is the header at its id's place (F-1670): sheet, X and Y equal COM's. That sheet's columns get their long names, equal to COM's."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "The fit curve's sheet is the header at its id's place (F-1670): sheet, X and Y equal COM's. That sheet's columns get their long names, equal to COM's."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "The fit curve's sheet is the header at its id's place (F-1670): sheet, X and Y equal COM's. That sheet's columns get their long names, equal to COM's."
+    }
+  ],
+  "*Analiza-Spektroskopowa-Bialek.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "",
+      "reason": "The columns of the peak report sheet get their long names from the header at their place (F-1670); 9 of 9 equal COM's."
+    }
+  ],
+  "*Protein_FTIR_Spectroscopy_Analysis.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "",
+      "reason": "The columns of the peak report sheet get their long names from the header at their place (F-1670); 9 of 9 equal COM's."
+    }
+  ],
+  "*cleaned_data.opju": [
+    {
+      "kind": "color_changed",
+      "contains": "",
+      "reason": "126 members of three groups are drawn in the line colour their records hold, with black end marks (F-1674): Origin's exports show one pink per graph. A 3D plot's note now names its sheet (F-1670)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "",
+      "reason": "126 members of three groups are drawn in the line colour their records hold, with black end marks (F-1674): Origin's exports show one pink per graph. A 3D plot's note now names its sheet (F-1670)."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "",
+      "reason": "126 members of three groups are drawn in the line colour their records hold, with black end marks (F-1674): Origin's exports show one pink per graph. A 3D plot's note now names its sheet (F-1670)."
+    }
+  ],
+  "*likelihood_profile.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "",
+      "reason": "Book1 column C of Graph1 and Graph3 stands on the sheet its header names (F-1670); sheet, X and Y equal COM's."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "",
+      "reason": "Book1 column C of Graph1 and Graph3 stands on the sheet its header names (F-1670); sheet, X and Y equal COM's."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "",
+      "reason": "Book1 column C of Graph1 and Graph3 stands on the sheet its header names (F-1670); sheet, X and Y equal COM's."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "",
+      "reason": "Book1 column C of Graph1 and Graph3 stands on the sheet its header names (F-1670); sheet, X and Y equal COM's."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "",
+      "reason": "Book1 column C of Graph1 and Graph3 stands on the sheet its header names (F-1670); sheet, X and Y equal COM's."
+    }
+  ],
+  "*.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "point_looks_not_drawn",
+      "reason": "A single point with a look of its own (F-1677) that is drawn with the look of its curve is now said. The 57 changes add this one note and nothing else, in 24 projects where COM lists such points."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "point_looks_not_drawn",
+      "reason": "A single point with a look of its own (F-1677) that is drawn with the look of its curve is now said. The 57 changes add this one note and nothing else, in 24 projects where COM lists such points."
+    }
+  ]
+}

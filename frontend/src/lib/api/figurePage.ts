@@ -56,6 +56,8 @@ export interface PagePanelSpec {
   hide_x?: boolean;
   /** Origin page labels pinned to this panel: the corner as fractions of the panel's frame (`calc.figure_page_labels`). */
   page_labels?: { text: string; u: number; v: number; pt?: number; color?: string }[];
+  /** The panel's own title, printed over it in room the page makes (`calc.figure_panel_title`); `held` = the user placed the panel, so it stays. */
+  panel_title?: { text: string; pt?: number; tick?: number; held?: boolean };
   /** Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn times the page's scale
    *  when the request has `origin_page` (`calc.figure_page_scale`). */
   origin_text?: Record<string, number>;

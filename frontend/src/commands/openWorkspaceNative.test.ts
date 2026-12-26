@@ -29,9 +29,16 @@ vi.mock("../lib/openFilePicker", async (orig) => ({
 
 interface FakeApi {
   open_project_file?: (dir?: string) => Promise<Record<string, unknown>>;
+  open_picked_project?: () => Promise<Record<string, unknown>>;
 }
 const setShell = (api: FakeApi | null): void => attachShell(api);
 
+
+/** Open…'s real replies: the picked project comes back unread, then is read. */
+const picks = (path: string, content: string): FakeApi => ({
+  open_project_file: async () => ({ path: null, project_path: path }),
+  open_picked_project: async () => ({ path, content }),
+});
 
 const WS = JSON.stringify({ format: WORKSPACE_FORMAT, version: 3, datasets: [], folders: [] });
 
@@ -103,14 +110,14 @@ describe("desktop shell", () => {
 
 describe("open-workspace — native branch", () => {
   it("imports the natively picked workspace and never opens the browser picker", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
+    setShell(picks("/p/workspace.dwk", WS));
     run("open-workspace");
     await settle();
     expect(openFilePicker).not.toHaveBeenCalled();
   });
 
   it("records a Recent Projects entry on a successful native open", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
+    setShell(picks("/p/workspace.dwk", WS));
     run("open-workspace");
     await settle();
     const recent = useRecentProjects.getState().recentProjects;
@@ -119,7 +126,7 @@ describe("open-workspace — native branch", () => {
   });
 
   it("records the project identity on a successful native open (P1.2 box 1)", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
+    setShell(picks("/p/workspace.dwk", WS));
     run("open-workspace");
     await settle();
     expect(useApp.getState().currentProject).toEqual({ name: "workspace.dwk", path: "/p/workspace.dwk" });
@@ -131,7 +138,7 @@ describe("open-workspace — native branch", () => {
   // (never left as an unresolvable relative string) and records where it
   // came from.
   it("resolves a packed project's bundle-relative source under the project's own directory", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS_WITH_BUNDLE_SOURCE }) });
+    setShell(picks("/p/workspace.dwk", WS_WITH_BUNDLE_SOURCE));
     run("open-workspace");
     await settle();
     const ds = useApp.getState().datasets.find((d) => d.id === "r1");
@@ -139,7 +146,7 @@ describe("open-workspace — native branch", () => {
   });
 
   it("resolves a packed project's bundle-relative source under a Windows-style project directory", async () => {
-    setShell({ open_project_file: async () => ({ path: "C:\\Users\\me\\proj\\workspace.dwk", content: WS_WITH_BUNDLE_SOURCE }) });
+    setShell(picks("C:\\Users\\me\\proj\\workspace.dwk", WS_WITH_BUNDLE_SOURCE));
     run("open-workspace");
     await settle();
     const ds = useApp.getState().datasets.find((d) => d.id === "r1");
@@ -154,7 +161,7 @@ describe("open-workspace — native branch", () => {
   // source exactly like an unknown projectDir — never resolve against a
   // bogus root-anchored path.
   it("degrades a packed project's bundle-relative source when the native path has no directory separator", async () => {
-    setShell({ open_project_file: async () => ({ path: "workspace.dwk", content: WS_WITH_BUNDLE_SOURCE }) });
+    setShell(picks("workspace.dwk", WS_WITH_BUNDLE_SOURCE));
     run("open-workspace");
     await settle();
     const ds = useApp.getState().datasets.find((d) => d.id === "r1");
@@ -178,7 +185,7 @@ describe("open-workspace — native branch", () => {
   });
 
   it("remembers the folder the project was actually opened from", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/sub/workspace.dwk", content: WS }) });
+    setShell(picks("/p/sub/workspace.dwk", WS));
     run("open-workspace");
     await settle();
     expect(useWorkingPaths.getState().current).toBe("/p/sub");
@@ -187,7 +194,7 @@ describe("open-workspace — native branch", () => {
   it("remembers nothing when the replace confirm is declined (DEFECT A rule, applied to the working path)", async () => {
     asked.mockImplementation(() => answer("cancel"));
     useApp.setState({ datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }] });
-    setShell({ open_project_file: async () => ({ path: "/other/x.dwk", content: WS }) });
+    setShell(picks("/other/x.dwk", WS));
     run("open-workspace");
     await settle();
     expect(asked).toHaveBeenCalledOnce();
@@ -229,7 +236,7 @@ describe("open-workspace — native branch", () => {
   });
 
   it("a native pick still asks to confirm replacing a non-empty session, same as the picker path", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
+    setShell(picks("/p/workspace.dwk", WS));
     asked.mockImplementation(() => answer("cancel"));
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }],
@@ -252,7 +259,7 @@ describe("open-workspace — native branch", () => {
   // DEFECT A red test: accept the SAME confirm — now recents ARE recorded,
   // proving the push is gated on acceptance rather than simply removed.
   it("a native pick's recent entry IS recorded once the confirm is accepted", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
+    setShell(picks("/p/workspace.dwk", WS));
     asked.mockImplementation(() => answer("discard"));
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }],
@@ -269,7 +276,7 @@ describe("open-workspace — native branch", () => {
 
 describe("open-workspace-safe — native branch", () => {
   it("shares the same native-open behavior as open-workspace", async () => {
-    setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
+    setShell(picks("/p/workspace.dwk", WS));
     run("open-workspace-safe");
     await settle();
     expect(openFilePicker).not.toHaveBeenCalled();

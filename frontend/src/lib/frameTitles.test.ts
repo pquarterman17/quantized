@@ -14,7 +14,7 @@ import { frameReadyHook as plotFrameReady } from "./plotFrameDraw";
 import { defaultPlotView } from "./plotview";
 import { sanitizePlotView } from "./plotviewRead";
 import { polarLegendWire } from "./polarLegendWire";
-import { textPlan, titleLine, titleSpot } from "./polarText";
+import { laidTitle, textPlan, titleLine, titleSpot } from "./polarText";
 import { staticTitleEdit } from "./staticTitleEdit";
 import { styleTopTitle } from "./uplotTitleLook";
 import { buildOpts } from "./uplotOpts";
@@ -146,6 +146,15 @@ describe("title looks on a grid, a stack, a background window and a polar plot",
     expect(titleLine({ title: "" }, 14)).toBe(0);
     expect(titleLine({ title: " " }, 14)).toBe(0); // the hidden mark
     expect(titleLine(undefined, 14)).toBe(0);
+  });
+  it("a polar title takes the lines it needs: its own breaks, wrapped at the canvas' width, smaller past half its height", () => {
+    const ctx = { font: "", measureText(this: { font: string }, t: string) { return { width: t.length * parseFloat(/([\d.]+)px/.exec(this.font)![1]) * 0.5 }; } } as unknown as CanvasRenderingContext2D;
+    expect(laidTitle(ctx, { title: "One\ntwo" }, 20, 600, 600)).toEqual({ lines: ["One", "two"], px: 20, band: 56 });
+    expect(laidTitle(ctx, { title: "aaaa bbbb cccc dddd" }, 20, 124, 600).lines).toEqual(["aaaa bbbb", "cccc dddd"]);
+    const small = laidTitle(ctx, { title: "aaaa bbbb cccc dddd eeee ffff" }, 20, 124, 120);
+    expect(small.px).toBeLessThan(20);
+    expect(small.band).toBeLessThanOrEqual(60);
+    expect(laidTitle(ctx, { title: "" }, 20, 600, 600).band).toBe(0);
   });
 
   it("the polar export carries the plot title's font whether or not the legend is shown", () => {

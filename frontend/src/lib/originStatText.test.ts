@@ -2,7 +2,8 @@
 // imported text is FIXED, the Stage's tick size times its ratio to Origin's tick size (clamped 0.6 to 2.5), whatever the page's size.
 import { describe, expect, it } from "vitest";
 
-import { paretoTextPatch, STAT_DEFAULT_PX, STAT_TEXT_MAX_PX } from "./originStatText";
+import { originLegendState } from "./originLegendState";
+import { paretoTextPatch, plotTitlePx, STAT_DEFAULT_PX, STAT_TEXT_MAX_PX } from "./originStatText";
 
 const view = { axisLabelStyles: {}, titleFont: undefined } as never;
 const fixed = (pt: number, tick: number) => Math.round(STAT_DEFAULT_PX.tick * Math.min(2.5, Math.max(0.6, pt / tick)));
@@ -49,5 +50,17 @@ describe("paretoTextPatch", () => {
 
   it("does not draw the right axis' own sizes separately (the Stage has one size per plot)", () => {
     expect(paretoTextPatch({ pareto_text_pt: { tick_y2: 30, tick_x: 30, right_title: 30 } }, view)).toBeNull();
+  });
+});
+
+describe("the size of an imported graph title (F-1614)", () => {
+  const fig = (text_pt: object | undefined, plot_title = "Title") => ({ plot_title, text_pt, legend_position: null, x_from: 0, x_to: 1, y_from: 0, y_to: 1, x_log: false, y_log: false }) as never;
+  it("is its ratio to Origin's own tick numbers, within the Stage's range", () => {
+    expect(plotTitlePx(fig({ tick: 18, plot_title: 25 }))).toBe(fixed(25, 18));
+    expect(plotTitlePx(fig({ tick: 10, plot_title: 90 }))).toBe(STAT_TEXT_MAX_PX.plotTitle);
+  });
+  it("reaches the plot's title font, and a file without a size leaves the default", () => {
+    expect(originLegendState(fig({ tick: 18, plot_title: 25 })).titleFont).toEqual({ size: fixed(25, 18) });
+    for (const f of [fig(undefined), fig({ tick: 18 }), fig({ plot_title: 25 }), fig({ tick: 18, plot_title: 25 }, "")]) expect(originLegendState(f)).not.toHaveProperty("titleFont");
   });
 });

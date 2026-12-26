@@ -259,12 +259,13 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const isBreak = !!breakPanelsOf(composition);
   // The plot's layers on their panels (Stage/PanelLayers): the note of what the view leaves out reserves a strip under the panels.
   const [layerNote, setLayerNote] = useState<string | null>(null);
+  const [titleBand, setTitleBand] = useState(0); // the figure title as laid out (PanelFigureText)
 
   return (
     <div className="qzk-stage" onDoubleClick={spatialWin?.onDoubleClick}>
-      <div ref={hostRef} style={withTitleBand(layerNote ? { ...hostStyle, bottom: 8 + NOTE_STRIP * (textNote ? 2.5 : 1.5) } : withNoteStrip(hostStyle, textNote), (isBreak || facetGrid) && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
+      <div ref={hostRef} style={withTitleBand(layerNote ? { ...hostStyle, bottom: 8 + NOTE_STRIP * (textNote ? 2.5 : 1.5) } : withNoteStrip(hostStyle, textNote), (isBreak || facetGrid) && plotTitle.trim() ? titleBand || titleBandPx(titleFont) : 0)} />
       {((isBreak || facetGrid) && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
-        <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
+        <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} onBand={setTitleBand} />
       ) : null}
       {pageText && labelled.length
         ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={pageInkColor(pageSetup?.background, true) ?? inkColor} fontSize={template.fontSize * pageText.scale} />, pageText.target)

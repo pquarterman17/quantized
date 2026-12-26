@@ -68,6 +68,18 @@ def _rec(**kw: Any) -> Any:
     return r
 
 
+@pytest.mark.parametrize(("a", "x"), [(-0.0001, -0.001), (-0.019, -0.19), (0.0, 0.0), (0.03, 0.3)])
+def test_a_legend_whose_corner_rounds_off_the_frame_keeps_its_place(a: float, x: float) -> None:
+    """A legend at the very corner is stored a rounding outside it (F-1615): it keeps the corner
+    Origin has. One that really stands outside the frame is still not placed, and a note keeps its
+    strict rule."""
+    got = framed_position(_rec(a=a, b=-0.001, attach=0), True, GEOM)
+    assert got == pytest.approx((x, 200.1))
+    assert framed_position(_rec(a=-0.021, b=0.1, attach=0), True, GEOM) is None
+    if a < 0:
+        assert framed_position(_rec(a=a, b=0.1, attach=0), False, GEOM) is None
+
+
 # ---- the reader ---------------------------------------------------------------------------------
 
 
@@ -353,8 +365,18 @@ _ANCHOR_AT = {
 }  # fmt: skip
 
 _NOT_TEXT = (
-    "line", "arrow", "rect", "circle", "bracket", "polyline", "style", "table", "latex", "hline",
-    "vline", "pie_",
+    "line",
+    "arrow",
+    "rect",
+    "circle",
+    "bracket",
+    "polyline",
+    "style",
+    "table",
+    "latex",
+    "hline",
+    "vline",
+    "pie_",
 )
 
 
@@ -384,8 +406,10 @@ def test_realdata_every_text_record_field_and_placed_point_equals_origins() -> N
             continue
         raw = path.read_bytes()
         pages = opju_pages(raw)
-        spans = {n: (o, pages[i + 1][0] if i + 1 < len(pages) else len(raw))
-                 for i, (o, n) in enumerate(pages)}
+        spans = {
+            n: (o, pages[i + 1][0] if i + 1 < len(pages) else len(raw))
+            for i, (o, n) in enumerate(pages)
+        }
         figs = {(f["name"], f["layer"]): f for f in figures_opju.extract_figures_opju(raw)}
         for page in row["pages"]:
             span = spans.get(page["name"])

@@ -804,6 +804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/forget_picked_project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forget Picked Project */
+        post: operations["forget_picked_project_api_desktop_forget_picked_project_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desktop/grant_source_paths": {
         parameters: {
             query?: never;
@@ -815,6 +832,23 @@ export interface paths {
         put?: never;
         /** Grant Source Paths */
         post: operations["grant_source_paths_api_desktop_grant_source_paths_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/open_picked_project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Picked Project */
+        post: operations["open_picked_project_api_desktop_open_picked_project_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17950,6 +17984,7 @@ export interface components {
                 number,
                 number
             ] | null;
+            panel_title?: components["schemas"]["PanelTitleSpec"] | null;
             /**
              * Rect Auto
              * @default false
@@ -18101,6 +18136,25 @@ export interface components {
              * @default 1
              */
             width_pt?: number;
+        };
+        /**
+         * PanelTitleSpec
+         * @description The title Origin shows over this panel (calc.figure_page_panel_titles): its text, its size
+         *     and Origin's tick size in points of Origin's page. ``held``: the user placed the panel, so the
+         *     page may not lower its frame to make room.
+         */
+        PanelTitleSpec: {
+            /**
+             * Held
+             * @default false
+             */
+            held?: boolean;
+            /** Pt */
+            pt?: number | null;
+            /** Text */
+            text: string;
+            /** Tick */
+            tick?: number | null;
         };
         /**
          * ParetoOptions
@@ -19401,6 +19455,14 @@ export interface components {
              * @default true
              */
             show?: boolean;
+            /**
+             * Size
+             * @description Dragged: the box's width and height, shares of the frame's.
+             */
+            size?: [
+                number,
+                number
+            ] | null;
             /**
              * Title
              * @description A bold heading above the rows.
@@ -26910,6 +26972,28 @@ export interface operations {
             };
         };
     };
+    forget_picked_project_api_desktop_forget_picked_project_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     grant_source_paths_api_desktop_grant_source_paths_post: {
         parameters: {
             query?: never;
@@ -26920,6 +27004,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PathsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_picked_project_api_desktop_open_picked_project_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathBody"];
             };
         };
         responses: {

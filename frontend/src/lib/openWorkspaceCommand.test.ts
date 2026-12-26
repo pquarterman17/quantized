@@ -12,20 +12,28 @@ import { openWorkspaceCommand } from "./openWorkspaceCommand";
 import { useApp } from "../store/useApp";
 
 const openProject = vi.fn();
+const readPickedProject = vi.fn();
+/** The real reply shape for Open…: the pick comes back unread, then is read. */
+function picks(content: string): void {
+  openProject.mockResolvedValue({ projectPath: "/proj/workspace.dwk" });
+  readPickedProject.mockResolvedValue({ path: "/proj/workspace.dwk", content });
+}
 vi.mock("./desktopBridge", () => ({
   CANCELLED: "qz/desktop-bridge/cancelled",
   hasDesktopShell: () => true,
   openProject: (...a: unknown[]) => openProject(...a),
+  readPickedProject: (...a: unknown[]) => readPickedProject(...a),
 }));
 
 beforeEach(() => {
   openProject.mockReset();
+  readPickedProject.mockReset();
   useApp.getState().setStatus("starting…");
 });
 
 describe("openWorkspaceCommand — native branch, a corrupt/truncated payload", () => {
   it("never calls dispatch and reports 'open failed: …' via setStatus", async () => {
-    openProject.mockResolvedValue({ path: "/proj/workspace.dwk", content: "not json at all" });
+    picks("not json at all");
     const dispatch = vi.fn();
 
     openWorkspaceCommand(useApp.getState, "open", dispatch)();
@@ -36,7 +44,7 @@ describe("openWorkspaceCommand — native branch, a corrupt/truncated payload", 
   });
 
   it("also refuses a well-formed-JSON-but-not-a-workspace payload", async () => {
-    openProject.mockResolvedValue({ path: "/proj/workspace.dwk", content: "[1, 2, 3]" });
+    picks("[1, 2, 3]");
     const dispatch = vi.fn();
 
     openWorkspaceCommand(useApp.getState, "open", dispatch)();
@@ -47,7 +55,7 @@ describe("openWorkspaceCommand — native branch, a corrupt/truncated payload", 
 
   it("a well-formed workspace DOES reach dispatch (positive control)", async () => {
     const good = JSON.stringify({ format: "quantized-workspace", version: 4, datasets: [] });
-    openProject.mockResolvedValue({ path: "/proj/workspace.dwk", content: good });
+    picks(good);
     // Wait on STATE (this flag), never poll the mock call directly — see
     // architecture.test.ts's weak-wait ratchet.
     let dispatched = false;

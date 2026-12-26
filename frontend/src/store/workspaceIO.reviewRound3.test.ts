@@ -55,7 +55,8 @@ describe("an Open that is not loaded is withdrawn", () => {
       path_status: async () => ({ state: "ok" }),
       project_lock_release: release,
       read_project_file: read,
-      open_project_file: read,
+      open_project_file: async () => ({ path: null, project_path: P.path }),
+      open_picked_project: read,
     });
     return releases;
   }

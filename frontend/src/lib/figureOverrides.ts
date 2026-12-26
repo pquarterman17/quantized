@@ -15,6 +15,8 @@ export const annotationSizePt = (px: number): number => px * 0.75;
 export interface FigureOverrides {
   /** Fill under each curve in the figure background, the first curve in front (`calc/figure_waterfall_fill.py`; lib/waterfallFill.ts). */
   waterfall_fill?: boolean;
+  /** The plot title is the imported Origin page's own: the export may lower the plot to show all of it (lib/importedTitle.ts). */
+  title_imported?: boolean;
   font_size?: number;
   font_name?: string;
   /** Per-element sizes (pt) — `calc.figure_fonts`: absent title/legend sizes
@@ -23,7 +25,7 @@ export interface FigureOverrides {
   label_size?: number;
   tick_size?: number;
   legend_size?: number;
-  legend?: { show?: boolean; loc?: string; frame?: boolean; anchor?: [number, number]; point?: [number, number]; pin?: [number, number]; columns?: number; width?: number; title?: string };
+  legend?: { show?: boolean; loc?: string; frame?: boolean; anchor?: [number, number]; point?: [number, number]; pin?: [number, number]; columns?: number; width?: number; size?: [number, number]; title?: string };
   ticks?: { dir?: "in" | "out"; len?: number; minor?: boolean | "log" }; // "log" = log axes only (the app's own, not the checkbox)
   spines?: { top?: boolean; right?: boolean };
   x_lim?: [number | null, number | null];

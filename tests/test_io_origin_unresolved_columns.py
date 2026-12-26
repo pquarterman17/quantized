@@ -90,7 +90,7 @@ def test_an_empty_page_keeps_the_note_and_other_reasons_stay() -> None:
 
 _ANCHORS = {
     # (the tech_gabp loose datasets are named by place since F-911: test_io_origin_ordinal_ids.py)
-    # a function dataset (F35..F37): no column header, not a loose book (F-916 took the fit sheets)
+    # function datasets (F35..F37), unnamed notes until they were read (F-1667)
     "origin/public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": (
         "Graph82",
         1,
@@ -100,7 +100,7 @@ _ANCHORS = {
 
 @pytest.mark.realdata
 @pytest.mark.parametrize("rel", sorted(_ANCHORS))
-def test_realdata_a_page_of_unresolved_plots_opens_with_its_reason(
+def test_realdata_a_page_of_function_plots_draws_them_and_names_the_one_not_read(
     corpus_dir: Path, rel: str
 ) -> None:
     p = corpus_dir / rel
@@ -109,6 +109,6 @@ def test_realdata_a_page_of_unresolved_plots_opens_with_its_reason(
     name, layer = _ANCHORS[rel]
     payload, _books = _import_with_books(p)
     fig = next(f for f in payload["figures"] if f["name"] == name and f["layer"] == layer)
-    assert not fig.get("curves")
-    reasons = {n["reason"] for n in fig["curve_sheet_omitted"]}
-    assert reasons == {COLUMN_ID_UNRESOLVED}
+    assert [c["y"] for c in fig["curves"]] == ["F35", "F36"]
+    notes = [(n["y"], n["reason"]) for n in fig["curve_sheet_omitted"]]
+    assert notes == [("F37", "function_not_read")]  # its formula has no x: Origin draws no point

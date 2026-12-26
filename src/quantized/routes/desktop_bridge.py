@@ -7,8 +7,11 @@ unchanged. Pack Project is in ``desktop_pack.py``, the native clipboard in
 Every route is POST: all loopback ports are same-site, so a cross-port no-CORS
 GET would carry the cookie and no ``Origin``.
 
-No route accepts a path and grants it. A dialog route takes only dialog options
-and consent is granted inside the bridge, from what the dialog returned.
+A dialog route takes only dialog options and consent is granted inside the
+bridge, from what the dialog returned. No route accepts a path and grants it,
+with one bounded exception: ``open_picked_project`` takes a path only when it
+equals the project the Open dialog just answered with, and grants it once; a
+later Open dialog or ``forget_picked_project`` drops it.
 ``grant_source_paths`` takes paths only as a request against the sources the
 open project is eligible to read; page-written content cannot make a path
 eligible that never was
@@ -116,6 +119,16 @@ async def open_project_file(body: OpenProjectBody, api: Bridge) -> JSONResponse:
     # Encoded on the dialog thread: a project can be ~200 MB.
     where, append, data = body.directory, body.append, body.data
     return await run_dialog(lambda: JSONResponse(api.open_project_file(where, append, data)))
+
+
+@router.post("/open_picked_project", response_model=dict[str, Any])
+def open_picked_project(body: PathBody, api: Bridge) -> JSONResponse:
+    return JSONResponse(api.open_picked_project(body.path))
+
+
+@router.post("/forget_picked_project")
+def forget_picked_project(api: Bridge) -> dict[str, Any]:
+    return api.forget_picked_project()
 
 
 # -- paths --------------------------------------------------------------------

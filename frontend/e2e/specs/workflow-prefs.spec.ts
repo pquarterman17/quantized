@@ -123,10 +123,9 @@ test("replace-workspace confirm: Cancel keeps it; off in Preferences opens witho
     await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
     await chooseFiles(page, () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(), saved);
   };
-  // ON by default: with unsaved work the question comes before the picker; Cancel changes nothing.
-  // (The project model replaced the "Replace the current project?" confirm.)
-  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Open…", exact: true }).click();
+  // ON by default: with unsaved work, picking a project asks before it replaces anything; Cancel changes
+  // nothing. (The project model replaced the "Replace the current project?" confirm.)
+  await open();
   const question = page.getByRole("alertdialog", { name: /Save changes to/ });
   await question.getByRole("button", { name: "Cancel" }).click();
   await waitForDatasetCount(page, 2);

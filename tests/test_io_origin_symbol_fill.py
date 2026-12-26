@@ -114,16 +114,16 @@ def test_a_solid_body_is_the_edge_colour_where_the_fill_is_automatic_or_none() -
     assert own["markerEdge"] == "#FF0000" and "markerFillColor" not in own
 
 
-def test_a_group_member_with_an_edge_thickness_is_not_split() -> None:
-    """Its group may step the line colour through a list the record does not hold: the dword is
-    the head's (129 plots of one corpus page, whose picture is a colour ramp). The head and a plot
-    of its own are split."""
-    for role, split in ((MEMBER, False), (0x10, False), (0x11, False), (0x29, True), (0x09, True)):
+def test_a_group_member_with_an_edge_thickness_is_split_like_any_plot() -> None:
+    """F-1674: this test used to refuse the split, on the belief that the group steps its line
+    colour. The colour ramp of that page is its other layer: Origin draws the 129 members (three
+    graphs) in the one line colour their records hold."""
+    for role in (MEMBER, 0x10, 0x11, 0x29, 0x09):
         out = style_fields(
             record(interior=0, symbol_color=RED, line_color=BLUE, term=40, role=role)
         )
-        assert ("markerEdge" in out) is split, hex(role)
-        assert out["color"] == ("#0000FF" if split else "#FF0000")
+        assert "markerEdge" in out, hex(role)
+        assert out["color"] == "#0000FF"
     # a member whose edge is automatic is split, as it always was (F-434)
     out = style_fields(record(interior=0, symbol_color=RED, line_color=BLUE, role=MEMBER))
     assert out["markerEdge"] == "#FF0000"

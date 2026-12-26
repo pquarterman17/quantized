@@ -199,10 +199,10 @@ export const PLOT_WINDOW: Classify<PlotWindow> = {
   id: V, kind: V, title: V, datasetId: V, geometry: V, z: V, winState: V, view: V, ["document"]: V, bg: V, // computed key: not a document write (architecture F1 guard)
   linkGroup: V, snapshot: V, pinned: V, panel: V,
   linkYGroup: G,
-  // `pageId` (which Origin page a map window shows, lib/mapPageView.ts): SAFE-DROP, measured against
+  // `pageId` (the Origin page a map or plot window shows, lib/mapPageView.ts, lib/originSamePage.ts): SAFE-DROP, measured against
   // `git show v0.46.0:frontend/src/lib/plotWindows.ts`: sanitizePlotWindows builds each window key by key and has no
   // `pageId`, so v0.46.0 drops it on open + save. Its map window then reads the matrix's own look (a plainer map, as
-  // before the key existed; the matrix books themselves are carried in the file), never other data. Not gated.
+  // before the key existed; the matrix books are carried in the file), never other data; a plot window draws the same. Not gated.
   pageId: S,
 };
 

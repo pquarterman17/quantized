@@ -26,11 +26,13 @@ export async function restoreWindowPages(pages: WindowPageRefs): Promise<void> {
     if (!fresh()) return;
     const kept: Record<string, WindowArrangement> = {};
     let why = "";
+    let note = "";
     for (const [id, ref] of refs) {
       const win = app().plotWindows.find((w) => w.id === id);
       if (!win || win.kind !== "plot" || win.datasetId !== ref.datasetId) continue;
       const page = rebuildPage(app(), ref.figureId, libs);
       if ("reason" in page) { why ||= `"${win.title || id}" opened without its Origin page: ${page.reason}`; continue; }
+      note ||= page.note ?? "";
       kept[id] = { datasetId: ref.datasetId, composition: page.composition, figureId: ref.figureId };
     }
     if (!fresh()) return;
@@ -39,7 +41,7 @@ export async function restoreWindowPages(pages: WindowPageRefs): Promise<void> {
       const live = s.focusedWindowId ? kept[s.focusedWindowId] : undefined;
       return { windowArrangements: { ...s.windowArrangements, ...kept }, ...(live && !s.composition ? { composition: live.composition } : {}) };
     });
-    if (why) app().setStatus(why, "warn");
+    if (why || note) app().setStatus(why || note, "warn");
   } catch (e) {
     if (fresh()) app().setStatus(`windows opened without their Origin pages: ${e instanceof Error ? e.message : "the figure tools did not load"}`, "warn");
   }

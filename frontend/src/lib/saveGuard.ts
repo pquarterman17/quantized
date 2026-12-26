@@ -6,16 +6,15 @@
 // or opened; or a project with no file name that holds anything at all (it
 // exists nowhere but the recovery copy).
 //
-// The question comes BEFORE the file picker. Accepting it returns a ticket
+// Open… asks after the pick, and only for a project (a data file replaces
+// nothing); the other paths ask before anything else. Accepting returns a ticket
 // naming the state that was accepted; the replace itself re-checks the ticket
-// and asks again if the project changed while the picker or the read was open.
+// and asks again if the project changed while the read was open.
 
-import { askConfirm } from "../store/confirmDialog";
 import { waitingSave } from "../store/saveOnce";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { flushAutosaveNow } from "../useWorkspaceAutosave";
-import { hasDesktopShell } from "./desktopBridge";
 import { hasWorkspaceContent, skipLayoutNote } from "./openWorkspaceReplace";
 import { plural } from "./plural";
 import { workflowPrefsSlot } from "./workflowPrefs";
@@ -31,8 +30,6 @@ export interface GuardOptions {
   opening?: boolean;
   /** "Open without window layout": the question says so. */
   skipsLayout?: boolean;
-  /** A file picker follows: it needs a click the browser still counts. */
-  picker?: boolean;
 }
 
 const ticket = (): Ticket => ({ revision: useApp.getState().dirtyRevision, doc: useApp.getState().docEpoch });
@@ -71,17 +68,7 @@ export async function askToLoseWork(options: GuardOptions = {}, accepted?: Ticke
   const { openUnsavedCloseDialog } = await import("../components/overlays/UnsavedCloseDialog");
   const choice = await openUnsavedCloseDialog({ unsaved: true, name, jobs: [], message }).choice;
   if (choice === "cancel" || (choice === "save" && !(await save()))) return null;
-  // A slow save outlives the click that answered; the picker needs a fresh one.
-  if (choice === "save" && options.picker && !hasDesktopShell() && navigator.userActivation?.isActive === false) {
-    if (!(await askConfirm("Project saved", "Continue to choose the project to open.", "Continue"))) return null;
-  }
   return ticket();
-}
-
-/** Open: the question, then the picker with the accepted ticket. */
-export async function askThenPick(options: GuardOptions, pick: (accepted: Ticket) => void): Promise<void> {
-  const accepted = await askToLoseWork({ opening: true, picker: true, ...options });
-  if (accepted) pick(accepted);
 }
 
 /** The commit point of every replace: ask again if need be, then put unsaved

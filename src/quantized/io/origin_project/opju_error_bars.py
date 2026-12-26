@@ -90,6 +90,10 @@ _DIRECTION = 23  # bits 0x01 plus, 0x02 minus (3 = both); 0x10 = an X-error plot
 _BAND = 28  # 2 = a filled band, 0 = bars
 _BOTH = 3
 _X_AXIS = 0x10
+# Both ways plus bit 0x40 (F-1673): the same Y bars; only 8 records of the corpus carry the bit, and
+# Origin draws each of their 152 ends at the curve -+ the column (its own export, within 1 px of
+# 2,296). No other value with the bit has been seen, so none is read.
+_BOTH_THROUGH = 0x43
 # the link keys a left-out note carries until attach_error_bars reads them
 _DECORATES, _DIR, _AXIS, _FILL = "decorates", "direction", "axis", "band"
 _LINK_KEYS = (_DECORATES, _DIR, _AXIS, _FILL)
@@ -122,6 +126,7 @@ def error_link(record: bytes | None) -> ErrorLink | None:
         return None
     target = int.from_bytes(record[_X_ID : _X_ID + 2], "little")
     flags, band = record[_DIRECTION], record[_BAND]
+    flags = _BOTH if flags == _BOTH_THROUGH else flags
     direction, axis = flags & _BOTH, "x" if flags & _X_AXIS else "y"
     # byte 76 0xe7 with bit 0x10 is an X-error plot (COM reads 233 on all 12)
     if not target or not direction or flags & ~(_BOTH | _X_AXIS) or band not in (0, 2):

@@ -61,7 +61,7 @@ import { annotationSizePt, compactOverrides, gateY2Overrides, type FigureOverrid
 import { spatialGridSize, spatialPlottedChannels, type SpatialPanel } from "./multipanel";
 import { pageValidRects, suppressedXIndices } from "./panelLayout";
 import { lookKeys } from "./legendLookWire";
-import { readLegendLook } from "./legendLookRead";
+import { legendRowOrder, readLegendLook } from "./legendLookRead";
 import { originTextWire, withOriginSized, type OriginPageRef } from "./originPageScale";
 import { withPageGreyscale } from "./pageGreyscale";
 import { pageSizeInches } from "./pageGeometry";
@@ -317,7 +317,7 @@ function spatialPanelFigure(
         legends,
       ) ?? undefined,
     // a panel's legend sits on a background, so a row over a curve of its own colour stays readable (`legendFace`)
-    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: { ...legendFace(appearance?.legendLook), ...(panel.legendColumns ? { columns: panel.legendColumns, by_row: true } : {}) } } } : {}),
+    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: { ...legendFace(appearance?.legendLook), ...(panel.legendOrder ? { rows: legendRowOrder({ order: panel.legendOrder }, plotted, plotted.map((_, i) => i)) } : {}), ...(panel.legendColumns ? { columns: panel.legendColumns, by_row: true } : {}) } } } : {}),
     // The bars the cell canvas draws (`spatialPanelFetch`): Origin's
     // asymmetric / X spans and the symmetric `errKeys` whiskers.
     ...(errors.length ? { error_spans: exportErrorSpans(dataset, plotted, errors) } : {}),
@@ -385,6 +385,7 @@ export function buildSpatialPageRequest(
       page_rect: [r.left, r.top, r.width, r.height],
       ...(sharedX.has(i) && !p.stat ? { hide_x: true } : {}), // a stat cell draws its own X axis on screen whatever the shared-axis rule says
       ...(p.frame ? { frame: { ...(p.frame.color ? { color: p.frame.color } : {}), width_pt: p.frame.width ?? FRAME_PT } } : {}),
+      ...(p.title ? { panel_title: { ...p.title, ...(p.placed ? { held: true } : {}) } } : {}),
       ...(p.pageLabels?.length
         ? {
             page_labels: p.pageLabels.map(({ text, u, v, figureId, index }) => {

@@ -47,7 +47,13 @@ from quantized.io.origin_project.opju_column_fixed import fixed_column_record
 from quantized.io.origin_project.opju_column_records import parse_column_record
 from quantized.io.origin_project.opju_curve_token import column_id_records
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, opju_pages
-from quantized.io.origin_project.opju_sheet_signals import SheetGates, header_column_refs, sheet_map
+from quantized.io.origin_project.opju_ordinal_ids import sheets_by_place
+from quantized.io.origin_project.opju_sheet_signals import (
+    SheetGates,
+    header_column_refs,
+    sheet_map,
+    sheets_signals_name,
+)
 
 __all__ = ["SHEET_MARK", "record_segments", "resolve_by_segments", "sheet_map_with_segments"]
 
@@ -134,12 +140,30 @@ def resolve_by_segments(
     return out
 
 
+def _uncontested(b: bytes, table: ColumnIdTable, off_sheet: Mapping[int, str]) -> dict[int, str]:
+    """``sheets_by_place`` for the ids no other signal speaks against (F-1670): one that H or P
+    puts on another sheet, or whose name another id already holds on that sheet, stays unknown."""
+    placed = sheets_by_place(b, table, off_sheet)
+    if not placed:
+        return {}
+    ids = {**table.ids, **table.z_ids}
+    named = sheets_signals_name(b, ids, table.x_partner, off_sheet)
+    held = {(*key, off_sheet.get(cid, key[0])) for cid, key in ids.items()}
+    return {
+        cid: sheet
+        for cid, sheet in placed.items()
+        if named.get(cid, set()) <= {sheet} and (cid not in ids or (*ids[cid], sheet) not in held)
+    }
+
+
 def sheet_map_with_segments(b: bytes, table: ColumnIdTable) -> tuple[dict[int, str], SheetGates]:
-    """``opju_sheet_signals.sheet_map`` plus signal S: the ids S places join
+    """``opju_sheet_signals.sheet_map`` plus signal S and, for the ids it leaves, the name of the
+    dataset header at the id's place (``opju_ordinal_ids.sheets_by_place``, F-1670): they join
     ``gates.newly`` (the curves plotting them face the same
     ``newly_proven_reason`` checks as H/P-placed ones)."""
     off_sheet, gates = sheet_map(b, table)
     after = resolve_by_segments(b, table.ids, off_sheet)
+    after |= _uncontested(b, table, after)
     added = frozenset(c for c, s in after.items() if s and not off_sheet.get(c))
     if not added:
         return off_sheet, gates

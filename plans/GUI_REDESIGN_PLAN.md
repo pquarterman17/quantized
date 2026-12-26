@@ -51,7 +51,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | not started |
-| 6.6 Shortcuts, Help, Preferences | in this pull request. Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
+| 6.6 Shortcuts, Help, Preferences | merged (PR #2097). Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
 | 6.7 Icons | not started |
 
 ## Design decision
@@ -479,7 +479,7 @@ The code prop values stay (`default | primary | ghost | danger`): renaming them 
 
 - **Irreversible confirm:** [Cancel] [Delete permanently]. Cancel has focus and a bare Enter never confirms (recorded P3.3 behaviour, kept).
 - **Reversible delete:** no dialog; toast "Deleted 2 datasets · Undo" for about 8 s (owner decision 3).
-- **Unsaved project:** [Don't save] …… [Cancel] [Save], asked before the file picker and only when edited.
+- **Unsaved project:** [Don't save] …… [Cancel] [Save], asked before the file picker (Open… asks after the pick: decision 8) and only when edited.
 - **Figure popups (Axis, Format curve, Legend):** unchanged (OK, Cancel, Apply) until owner decision 5; then [Apply] …… [Cancel] [OK].
 - **Dismiss-only:** "Close" for viewers, "Done" for apply-immediately dialogs. Never "Got it".
 - **Export figure window:** always [Cancel] [Apply to plot] [Export PDF…]. No button relabels itself. Closing with changes asks "Keep these changes on the plot?" [Discard] [Keep].
@@ -657,6 +657,10 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 6. **Ctrl+Z and view changes.** Ctrl+Z undoes a zoom or pan when that was the last thing done in the focused graph; the two histories stay separate internally. Recommended: yes. Minimum if refused: Ctrl+Z never undoes an import while newer view steps exist, and Previous view is a visible button.
 7. **Library interaction.** The whole row is draggable (reverses "the grip is the only draggable element"); Details moves into the stage with Tiles as one Library browser (changes L0.56). Recommended: yes to both.
 
+8. **Open… and the save question (new, 2026-12-25).** Decided 2026-12-26 by the owner: ask after picking. The picker
+   comes first; Save / Don't save / Cancel is asked only when a project file was picked; data files are imported with no
+   question; New, Close, Open recent and a dropped project still ask first.
+
 **Decided by default 2026-12-24, owner may revise** (the recommended defaults the implementation took):
 
 - Tools on the same edge become tabs (decision 4). On the tool-windows branch, not yet on `main`.
@@ -715,6 +719,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
+- 2026-12-26 **Open decision 8**: Open… shows the picker first and asks Save / Don't save / Cancel only for a picked
+  project.
 - 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
   a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
   are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
@@ -761,6 +767,12 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
   Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
   values" in the popovers.
+- 2026-12-25 **Wave 6 landed:** steps 3.4, 5.3, 5.5 (browser), 6.3, 6.4 and 6.6 are on `main` (PRs #2090 to #2094 and
+  #2097), each written by one session, reviewed by another, checked again and then run through CI. CI caught four
+  things the lane checks had missed: three tests elsewhere that still expected the old design or a repository rule,
+  and one race in an existing recalculation test. Lesson for the next steps: authors and reviewers run the whole unit
+  suite (the root rule tests included) and the whole browser suite. PR #2095 freed 6 kB of the startup bundle.
+  Left: 3.6 Export, 4.6 top bar (optional), 6.5 Format tab order, 6.7 icons, and UX-022.
 - 2026-12-26 **Step 3.6**: one Export data… dialog (old data ids open it on their preset); "Export figure…" the one
   name, with the old figure ids still runnable but no longer listed; Export figure again; File > Export grouped
   Figure / Data / Project; shared footer and [Cancel] [Discard] [Keep] prompt in the Export figure window. Decisions:

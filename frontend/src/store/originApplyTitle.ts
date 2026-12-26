@@ -5,6 +5,7 @@
 // already shows the bound data's name). Rides the apply chunk.
 
 import { figureLabel, figureLayerFamily } from "../lib/originFigures";
+import { notReadNotices } from "../lib/originLeftOutLayers";
 import { withLayerAlone } from "../lib/originLayerAlone";
 import { dedupeWindowTitle, displayedWindowTitle, isDefaultWindowTitle } from "../lib/plotWindows";
 import { mapPageTarget } from "./originApplyMapPage";
@@ -21,14 +22,13 @@ export function runOriginFigureApplyTitled(...a: Args): void {
   const family = figureLayerFamily(entry, before.originFigures);
   const lost = get() === before ? null : pageLabelNotice(family, get().composition);
   if (lost) toast(lost, "info");
+  const page = before.originFigures.filter((e) => e.stem === entry.stem && e.figure.name === entry.figure.name && e.siblingIds[0] === entry.siblingIds[0]);
+  for (const msg of notReadNotices(entry.figure.name, page.map((m) => m.figure))) toast(msg, "info");
   // One layer of a page of several, drawn on its own, is not the page: its export fills the figure as the screen does (F-1650).
   // Only the styles THIS apply wrote: a page that lands elsewhere (a heat map's own window) leaves the plot that is here alone.
   const drew = get().seriesStyles !== before.seriesStyles && !get().composition;
   const alone = drew ? withLayerAlone(get().seriesStyles, family.map((m) => m.figure)) : null;
-  // A page laid out as panels gives the window its page (Origin's proportions at a default width, `aspectDerived`). That page
-  // is the PANELS' page: a single plot drawn over it afterwards was exported at the other page's shape. A size the user typed stays.
-  const stale = drew && get().pageSetup?.aspectDerived === true;
-  if (alone || stale) set({ ...(alone ? { seriesStyles: alone } : {}), ...(stale ? { pageSetup: null } : {}) });
+  if (alone) set({ seriesStyles: alone });
   // A heat-map page lands in its own map window, never in the focused plot window: none is renamed for it.
   if (mapPageTarget(get, entry, libs)) return;
   const s = get();
