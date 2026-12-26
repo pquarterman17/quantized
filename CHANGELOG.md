@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Recheck results made with earlier versions
+
+- **Some Origin graphs drew the wrong columns.** In an `.opju` project whose workbook windows were all deleted, curves could be drawn from other columns than Origin plots. Where two layers on one frame have different X ranges, the upper layer's curves could be drawn against the lower layer's X column, and an export could draw some curves of an overlay against a wrong X. Import such a project again and recheck values read from these graphs. (#2101)
+
 ### Added
 
 - **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
@@ -36,6 +40,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Origin graphs: curves that were missing are drawn (#2101).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.
+- **Origin graphs: what is not drawn is named (#2101).** A message names each layer that could not be read, has more Y axes than the view can show, or holds only text labels, and each color map that could not be read. A color map on a page of panels no longer stops the other panels from opening; its panel says how to open it.
+- Origin graphs: tiny symbols that only carry text labels are no longer drawn as dots. (#2101)
+- Origin graphs: a single point that has its own symbol on a line is drawn. On other plots such a point keeps the look of its curve, and the import report says so. (#2101)
+- Opening a large Origin graph keeps the "Opening page" sign until its own curves are drawn; for a few seconds the previous graph's curve stood in the new axes. (#2101)
+- Origin graphs: grouped bars drawn with wide lines have their own color, not the black of their end marks. (#2101)
+- Origin graphs: error bars that pass through open symbols are drawn; they were listed as left out. (#2101)
+- Origin graphs: on a page with a second X axis on the top or a second Y axis on the right, the lines, notes and shades of the upper layer stand where Origin draws them. (#2101)
+- Figure export: error bars no longer fade out on a curve that shares its graph with curves of many more points. (#2101)
+- Origin graphs: opening a graph again from the row of another of its layers asks before your row exclusions, formulas or corrections on its shared sheet are discarded. (#2101)
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - **A legend you resize shows every name whole.** Long names were cut with "..." after two lines; they now take as many lines as they need, and the box stops at the size its names need. Made narrower, it gets higher. (#2099)

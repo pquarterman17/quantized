@@ -78,6 +78,7 @@ _INERT = frozenset(
         "row_range",
         "drawn_shapes_refused",
         "ref_lines_not_drawn",
+        "point_looks_not_drawn",
         "box_marks_not_decoded",
         "data_marks_not_decoded",
         "axes_exchanged",

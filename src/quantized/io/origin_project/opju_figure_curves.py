@@ -90,17 +90,14 @@ missed) and never overlaps form A ids (checked corpus-wide: 0 overlaps in
   the corpus with the constant 0x89 (and 0x02) regardless of what is plotted
   — a style-boilerplate coincidence that happens to equal Graph5's true
   column id 137, chased and refuted during this rework.
-* Embedded fit-report graphs (the oracle's ``FitLine*``/``Residual*`` pages,
-  which are NOT ``0a``-framed pages): their report-sheet spans (Book2/Book3)
-  carry one canonical token per embedded layer anchor, resolving to the
-  fitted source column (Book2!C/D/E) — in-oracle, but per-graph attribution
-  for them is unverifiable (no page name), so they ship on unnamed figures
-  only. The fit-CURVE overlays (``FitNLCurveN!B`` etc.) are not
-  token-encoded anywhere and are honestly missing.
+* Embedded fit-report graphs (the oracle's ``FitLine*``/``Residual*`` pages, NOT ``0a``-framed
+  pages): their report-sheet spans (Book2/Book3) carry one canonical token per embedded layer
+  anchor, resolving to the fitted source column (Book2!C/D/E) — in-oracle, but with no page
+  name, so they ship on unnamed figures only. The fit-CURVE overlays (``FitNLCurveN!B`` etc.)
+  are not token-encoded anywhere and are honestly missing.
 
-The old counting decoders stay in place as the fallback for byte streams
-with no id table at all (synthetic fixtures; degraded files): see
-``figures_opju.extract_figures_opju``.
+A project with no column record reads its ids from the dataset headers when its plots prove them
+(``opju_header_ids``, F-1660); else the old counting decoders (``figures_opju``) read it.
 """
 
 from __future__ import annotations
@@ -143,6 +140,7 @@ from quantized.io.origin_project.opju_data_labels import apply_data_labels
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
 from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
+from quantized.io.origin_project.opju_header_ids import header_ids
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.opju_offset_proof import offset_proof_fields
 from quantized.io.origin_project.opju_packed_token import token_at
@@ -157,7 +155,7 @@ from quantized.io.origin_project.opju_plot_kinds import (
     stat_x_reason,
     token_modifiers,
 )
-from quantized.io.origin_project.opju_plot_numbers import Key, settle, spare
+from quantized.io.origin_project.opju_plot_numbers import Key, plot_key, settle, spare
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
 from quantized.io.origin_project.opju_style_record import opju_style_record
 from quantized.io.origin_project.opju_unread_x import (
@@ -261,6 +259,8 @@ def column_id_table(b: bytes, pages: list[tuple[int, str]]) -> ColumnIdTable:
         if desig == "X":
             x_ids.append(cid)
             book_x.setdefault(book, name)
+    if not walked and not added:
+        ids = header_ids(b, pages)  # every book deleted: no record at all
     for cid in poisoned:
         ids.pop(cid, None)
         x_partner.pop(cid, None)
@@ -325,12 +325,12 @@ def extract_curves_by_id(
     pseudo-book). A curve whose sheet is not proven is left out -- after
     colour resolution, so the kept curves keep their plot-order colours --
     and appended to ``omitted`` as ``(plot index, {book, x, y, recorded, reason})``; the
-    index is the curve's position in plot order, the order ``legend_labels`` follows. ``gates``
+    index is the curve's place in plot order, as ``legend_labels``. ``gates``
     (``opju_sheet_signals.sheet_map``) omits the same way an unproven-filter book's curve
     (``worksheet_filter``, ``SheetGates.filter_omits``) and a curve placed only by the second
-    sheet signal when ``newly_proven_reason`` gives a reason, or when the layer plots it again
-    (``plotted_twice``). Dedup is per
-    ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
+    sheet signal when ``newly_proven_reason`` says so, or when the layer plots it again
+    (``plotted_twice``). Dedup is per ``(book, y, sheet)`` and recorded X (``plot_key``), so
+    a layer plotting ``B`` of two sheets, or against two X columns, keeps both.
     A plot Origin HIDES (``token_hidden``) is omitted the same way, ``hidden_in_origin``.
     ``window`` (one-layer page): the ``(first, last)`` of ONE window, else each curve's ``rows``.
     """
@@ -341,7 +341,7 @@ def extract_curves_by_id(
     notes: list[dict[str, str]] = []  # per curve: its sheet note (reason "" = kept)
     cids: list[int] = []  # per curve: its column id (opju_error_bars links)
     unhidden: list[str] = []  # per curve: its reason were it not hidden
-    seen: dict[tuple[str, str, str], int] = {}  # key -> its curve's index
+    seen: dict[tuple[str, ...], int] = {}  # key -> its curve's index
     plots = [] if plots is None else plots  # the key of every plot in layer order (F-1561)
     again: set[int] = set()  # indices of curves the layer plots a second time (row-range parts)
     placed: set[int] = set()  # indices of curves the second/third sheet signal placed
@@ -358,7 +358,7 @@ def extract_curves_by_id(
     for m in tokens:
         cid = token_id(b, m)
         if cid is None or in_style_holder(b, m.start() - 1):
-            continue  # not a plot (a plot-style template's column reference)
+            continue  # not a plot (one data point with its own look, F-1677)
         z_col = cid not in table.ids and cid in table.z_ids
         info = table.z_ids[cid] if z_col else table.ids.get(cid)
         if info is None or (not is_shipped_form(m) and cid in shipped):
@@ -404,20 +404,21 @@ def extract_curves_by_id(
             reason = X_COLUMN_NOT_IMPORTED
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
+        own_x = partner is not None and partner == recorded_x  # the record names this X itself
         newly = gates.newly if gates is not None else frozenset()
         if not reason and stat not in X_FREE and (cid in newly or partner in newly):
             span = (m.end(), token_starts[bisect_right(token_starts, m.start())])
-            ids = {**table.ids, **table.z_ids}
-            reason = newly_proven_reason(b, cid, x_col, span, (start, end), ids, table.x_ids)
+            args = (span, (start, end), {**table.ids, **table.z_ids}, table.x_ids, own_x)
+            reason = newly_proven_reason(b, cid, x_col, *args)
         itself = x_col == y_col and partner is None and not stat and not rows_x  # never its own X
         this = (sheet or book, x_col)
         if not reason and (itself or _yerr_x_unproven(m, cid, partner, table, prev, this)):
             reason = "x_unproven"
-        key = (book, y_col, sheet)
+        key = plot_key(seen, out, (book, y_col, sheet), x_col, own_x)
         plots.append(Key(key, cid, token_hidden(b, m.start() + 3)))
         if key in seen:
-            # Origin plots the same column again (row-range parts, SOP_meas Graph12 x3):
-            # undecoded, so a curve only the new sheet signals place is withheld (item 67)
+            # the same column again (row-range parts, SOP_meas Graph12 x3): undecoded, so a
+            # curve only the new sheet signals place is withheld (item 67)
             k = seen[key]
             again.add(k)
             if notes[k]["reason"] == HIDDEN_IN_ORIGIN and cid not in hidden:
@@ -439,8 +440,7 @@ def extract_curves_by_id(
                 reason = reason or INTERVAL_UNREAD
             else:
                 curve.update(ivf)
-        elif partner is not None and partner == recorded_x:
-            # the record's own X: the frontend lets it win over nearest-preceding-X (A2)
+        elif own_x:  # the frontend lets it win over nearest-preceding-X (A2)
             curve["xRecorded"] = True
         record = stat_record
         curve.update(attached_fields(rb, rp + 3))  # F-1600: on the layer's second Y axis

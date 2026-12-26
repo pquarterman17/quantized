@@ -5,6 +5,7 @@
 
 import { figureLayerFamily, type OriginFigureEntry } from "./originFigures";
 import { framesCoincide } from "./originPanels";
+import { sameAxisRange } from "./originSameRange";
 
 /** The other layer's entry when `entry` is one half of a genuine Origin
  *  "double-Y" pair: EXACTLY 2 layer-entries share the window (rules out
@@ -36,5 +37,15 @@ export function doubleYPartner(
   // axis; an undecoded frame cannot prove either, so it keeps the idiom.
   const [fa, fb] = [entry.figure.frame, partner.figure.frame];
   if (fa && fb && !framesCoincide(fa, fb)) return null;
+  // One plot has ONE X axis here: an upper layer with another X range would be drawn against the lower layer's (F-1662: Battery
+  // Graph4 plotted G against B, Origin F). `overlayTopXPair` draws that pair.
+  const [a, b] = [entry.figure, partner.figure];
+  if (!sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
   return partner;
+}
+
+/** A pair whose file states different X columns (an inferred X is no evidence): one plot has one X column, so the pair is drawn
+ *  through an overlay, each curve on its own. */
+export function mixedX(pair: readonly OriginFigureEntry[]): boolean {
+  return new Set(pair.flatMap((e) => (e.figure.curves ?? []).filter((c) => c.x && c.xRecorded).map((c) => c.x))).size > 1;
 }

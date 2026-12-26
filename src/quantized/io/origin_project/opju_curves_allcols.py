@@ -170,10 +170,10 @@ _CURVE_RE = re.compile(rb"[\x00-\xff]\x01\x01\x01\x80\x01(.)")
 # ``_letter_index`` already handles arbitrary-width bijective base-26.
 _PURE_COLUMN = re.compile(r"[A-Z]+")
 
-# A token that opens a STYLE-HOLDER object (Origin's saved plot-style
-# templates, named "Style", "Style1", ...: length byte, name, then
-# ``a2|a3 01 28 aa 00 80`` right before the token) references a column for
-# the template, not a plot (2026-11-20, lane M). Whole corpus: 6 such hits in
+# A token that opens a STYLE-HOLDER object (one data point with its own look,
+# F-1677, named "Style", "Style1", ...: length byte, name, then
+# ``a2|a3 01 28 aa 00 80`` right before the token) names the plot the point
+# belongs to and is not a plot (2026-11-20, lane M). Whole corpus: 6 such hits in
 # 3 files (SerialCore Bqqbar.opju 4, MeyerJackson Minis "Figure 3 and 4" 1,
 # PacoSanto Etna origin.opju 1),
 # each followed by 0x84 / 0x80 instead of the 0x83 every one of the 897
@@ -270,7 +270,7 @@ def extract_curves_allcols(
     out: list[dict[str, str | float]] = []
     for m in _CURVE_RE.finditer(b, start, end):
         if in_style_holder(b, m.start()):
-            continue  # a plot-style template's column reference, not a plot
+            continue  # one point's own look (F-1677), not a plot
         info = ordmap.get(m.group(1)[0])
         if info is None:
             continue

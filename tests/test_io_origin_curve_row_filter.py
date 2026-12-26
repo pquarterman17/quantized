@@ -213,8 +213,8 @@ def test_realdata_likelihood_profile_draws_origins_rows() -> None:
     rows = {"Book7": 290, "Book1": 48, "Book3": 5, "Book2": 2, "Book4": 1000, "Book6": 16}
     for name, x, y in (("Graph2", "A", "B"), ("Graph3", "A", "C"), ("Graph1", "B", "C")):
         want = {(b, x, y, n) for b, n in rows.items()}
-        if y == "C":  # two sheets of Book1 hold a C: which one is plotted is not proven here
-            want.discard(("Book1", x, y, 48))
-            assert left[name] == {"sheet_unknown"}
+        # two sheets of Book1 hold a C: the header at the id's place names the one Origin's
+        # range string gives (F-1670), so no curve of these pages is left out any more
         assert want <= drawn[name], name
+        assert name not in left, name
     assert "Graph4" not in drawn and left["Graph4"] == {"plot_3d_not_drawn"}

@@ -13,9 +13,11 @@ import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/o
 import { hostedLayerGroup } from "../lib/originHostedLayers";
 import { multiYLayerGroup } from "../lib/originMultiYLayers";
 import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
+import { needsOwnColumns, withoutOwnColumns } from "../lib/originXAsY";
 import { FIGURE_MARK_PREFIX, FIGURE_NOTE_PREFIX, keepOwnObjects } from "../lib/originDataMarks";
 import { originDividePatch } from "../lib/originTickDivide";
-import { coveredLayerNotice, crossBookPairs, otherHalf } from "../lib/originPanelPairs";
+import { coveredLayerNotice, crossBookPairs, isMapLayer, otherHalf } from "../lib/originPanelPairs";
+import { tooManyAxesNotice } from "../lib/originLeftOutLayers";
 import { refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset, DataStruct } from "../lib/types";
@@ -73,9 +75,10 @@ const ownOverlay = (member: OriginFigureEntry, datasets: Dataset[]): Dataset | u
 });
 
 /** `data` as `member`'s own overlay. `origin_overlay_panel` marks it as rebuilt by EVERY apply of its window (the re-apply
- *  discard check, `confirmOriginReapplyDiscard`, asks for it). */
+ *  discard check, `confirmOriginReapplyDiscard`, asks for it), `origin_overlay_joined` names the layers it was built for
+ *  when they are drawn as one (`originPageRebuild`, which may meet an older file's overlay of the first layer alone). */
 function panelOverlay(member: OriginFigureEntry, data: DataStruct, existing: Dataset | undefined, extra: Record<string, unknown> = {}): Dataset {
-  const marked = { ...data, metadata: { ...data.metadata, origin_overlay_panel: true, ...extra } };
+  const marked = { ...data, metadata: { ...data.metadata, origin_overlay_panel: true, ...(member.figure.layers_joined ? { origin_overlay_joined: member.figure.layers_joined } : {}), ...extra } };
   return originOverlayDataset(existing?.id ?? nextDatasetId(), `${member.stem}:${figureLabel(member)} (overlay)`, marked, member.id, member.id, existing);
 }
 
@@ -103,7 +106,10 @@ export function layerOverlays(
     if (win.refusal) refused = true;
     const data = win.refusal ? null : buildOverlayDataset(member.figure, siblings, undefined, !!win.rowRange, undefined, win.rowRange);
     if (!data) return member;
-    const ds = panelOverlay(member, data, ownOverlay(member, datasets));
+    const held = ownOverlay(member, datasets);
+    // a page saved when this layer needed no overlay (F-1663, F-1664, F-1667 came later) was drawn from the book, and still is
+    if (saved && !held && needsOwnColumns(siblings, member.figure) && !buildOverlayDataset(withoutOwnColumns(siblings, member.figure), siblings, undefined, !!win.rowRange, undefined, win.rowRange)) return member;
+    const ds = panelOverlay(member, data, held);
     staged.push(ds);
     return { ...member, datasetId: ds.id };
   });
@@ -173,11 +179,12 @@ export function applySpatialPanels(
   libs: OriginApplyLibs,
   staged: Dataset[] = [],
 ): boolean {
+  if (isMapLayer(entry.figure)) return false; // its own row in the Library opens the map (F-1665)
   const stagedIds = new Set(staged.map((d) => d.id));
   const pool = [...get().datasets.filter((d) => !stagedIds.has(d.id)), ...staged];
   const spatialResult = libs.resolveSpatialPanels(family, pool);
   if (!spatialResult) return false;
-  const { panels: placedAll, layout, droppedOverlays } = spatialResult;
+  const { panels: placedAll, layout, droppedOverlays, dropped } = spatialResult;
   const page = pageHere(get(), entry) === "same" ? pageLayers(entry, get().originFigures) : null; // before the stage changes
   // a legend Origin places outside its frame, under a layer that stands over that frame, is left out (lib/originLegendCovered)
   const covered = coveredLegendPanels(placedAll, new Map(family.map((e) => [e.id, e.figure] as const)));
@@ -231,7 +238,7 @@ export function applySpatialPanels(
   });
   showPage(set, get, family[0].id);
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
-  for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");
+  for (const msg of libs.spatialApplyNotices(layout, placed.length, tooManyAxesNotice(figName, dropped))) toast(msg, "info");
   // a statistics panel draws its own axes: a line across its plot is missing there (one on the frame's edge is not)
   const across = new Set(family.filter((e) => e.figure.ref_lines?.some((ln) => !ln.edge)).map((e) => e.id));
   const statLines = placed.filter((p) => p.stat && p.sourceFigureIds?.some((fid) => across.has(fid))).length;

@@ -27,7 +27,8 @@ import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
-import { barsBeneath, pairShapes } from "./originPanelPairs";
+import { ownsYAxis } from "./originSharedAxes";
+import { barsBeneath, isMapLayer, pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
 import { panelTitleFor } from "./panelTitleSource";
@@ -62,10 +63,12 @@ export function resolveFigurePanels(
     // plots every overlay column; book letters do not apply there.
     const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds, entry) : figureChannelSelection(entry.figure, ds);
     const statPicks = statLayerPicks(entry.figure, ds); // a violin layer: a statistics panel (F-560)
-    const empty = !found && !statPicks && figureHasCurveEvidence(entry.figure);
+    // a map layer among curve layers keeps its place and says why it is blank: it no longer stops the page (F-1665)
+    const map = isMapLayer(entry.figure);
+    const empty = !statPicks && (map || (!found && figureHasCurveEvidence(entry.figure)));
     const datasetId = ds?.id ?? (empty ? fallbackId : undefined);
     if (!datasetId || (!found && !empty && !statPicks)) return null;
-    const sel = found ?? EMPTY_SELECTION;
+    const sel = (empty ? null : found) ?? EMPTY_SELECTION;
     const fig = entry.figure;
     const legend = originLegendState(fig, sel.curveChannels);
     out.push({
@@ -136,7 +139,8 @@ function panelFmt(family: OriginFigureEntry[], fi: number, upper?: OriginFigure)
 
 /** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */
 function leftOutNote(fig: OriginFigure): string {
-  const lines = omittedCurveLines(fig);
+  if (isMapLayer(fig)) return `Layer ${fig.layer ?? 1} is a color map, which a page of plot panels cannot draw. To see it, open its own row under this graph in the Library.`;
+  const lines = [...new Set(omittedCurveLines(fig))];
   return lines.length ? `Left out of this page: ${lines.join("; ")}` : NO_RESOLVED_CURVES_REASON;
 }
 
@@ -199,7 +203,7 @@ function isFrameCoincidentY2Overlay(host: OriginFigureEntry, candidate: OriginFi
   if (!framesCoincide(hf.frame, cf.frame)) return false;
   if (!host.datasetId || !candidate.datasetId || host.datasetId !== candidate.datasetId) return false;
   if ((hf.curves ?? []).length === 0 || (cf.curves ?? []).length === 0) return false;
-  if (sameAxisRange(hf.y_from, hf.y_to, hf.y_log, cf.y_from, cf.y_to, cf.y_log)) return false; // must DIFFER
+  if (sameAxisRange(hf.y_from, hf.y_to, hf.y_log, cf.y_from, cf.y_to, cf.y_log) && !ownsYAxis(hf, cf)) return false; // must DIFFER, or be its own right axis
   return sameAxisRange(hf.x_from, hf.x_to, hf.x_log, cf.x_from, cf.x_to, cf.x_log); // must MATCH
 }
 
@@ -352,6 +356,8 @@ export function resolveSpatialPanels(
    *  layer fit. Provenance for these still lands in the merged panel's
    *  `sourceFigureIds`. */
   droppedOverlays: number;
+  /** Those layers, to be named (lib/originLeftOutLayers). */
+  dropped: OriginFigure[];
 } | null {
   const all = resolveFigurePanels(family, datasets);
   if (!all) return null;
@@ -359,7 +365,7 @@ export function resolveSpatialPanels(
   const { family: kept, resolved } = foldEmptyOverlays(family, all);
   family = kept;
   const groups = coincidentOverlayGroups(family);
-  let droppedOverlays = 0;
+  const gone: OriginFigure[] = [];
   const reducedIndices: number[] = [];
   const reducedPanels: Omit<SpatialPanel, "row" | "col">[] = [];
   for (const { indices } of groups) {
@@ -376,7 +382,7 @@ export function resolveSpatialPanels(
       reducedPanels.push(merged);
       continue;
     }
-    droppedOverlays += dropped.length;
+    gone.push(...dropped.map((i) => family[i].figure));
     reducedPanels.push({
       ...merged,
       sourceFigureIds: [...(merged.sourceFigureIds ?? []), ...dropped.map((i) => family[i].id)],
@@ -427,7 +433,7 @@ export function resolveSpatialPanels(
   // the ordinal fallback there is no layout to keep, so the caller's
   // single-layer apply stands, as before.
   if (layoutKind === "ordinal" && panels.some((p) => p.emptyNote)) return null;
-  return { panels, spatial: layout.spatial, layout: layoutKind, droppedOverlays };
+  return { panels, spatial: layout.spatial, layout: layoutKind, droppedOverlays: gone.length, dropped: gone };
 }
 
 /** An EMPTY layer (`emptyNote`) drawn in the SAME frame as a layer that
@@ -459,25 +465,20 @@ function foldEmptyOverlays(
 /** Info-toast wording for `applyOriginFigure`'s spatial branch (#54
  *  residual) — one line per condition the apply couldn't render exactly as
  *  decoded: the ordinal fallback (page geometry not decoded, unchanged
- *  wording) and/or coincident overlay layers a native 2-axis panel couldn't
- *  also carry (`resolveSpatialPanels`'s `droppedOverlays`) — pointing the
- *  user at the figure's saved preview/Graph Builder fallback for those.
+ *  wording) and/or `leftOut`, the line that names the coincident layers a
+ *  2-axis panel can't also carry (`lib/originLeftOutLayers.tooManyAxesNotice`).
  *  Both can fire together; `[]` means the apply rendered cleanly. Pulled out
  *  of `useApp.applyOriginFigure` so the store's per-condition toast wiring
  *  stays a one-line loop (store-size ratchet). */
 export function spatialApplyNotices(
   layout: "tiled" | "page" | "ordinal",
   panelCount: number,
-  droppedOverlays: number,
+  leftOut: string | null,
 ): string[] {
   const out: string[] = [];
   if (layout === "ordinal") {
     out.push(`applied ${panelCount} panels stacked in layer order — page geometry not decoded`);
   }
-  if (droppedOverlays > 0) {
-    out.push(
-      `${droppedOverlays} overlay layer(s) exceed the 2-axis native renderer — open the figure's saved preview for the original`,
-    );
-  }
+  if (leftOut) out.push(leftOut);
   return out;
 }

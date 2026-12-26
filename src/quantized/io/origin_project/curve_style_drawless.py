@@ -26,6 +26,7 @@ from quantized.io.origin_project.curve_style_unset import draws_no_line
 
 __all__ = [
     "NO_LINE_NO_SYMBOL",
+    "ONLY_TEXT_LABELS",
     "drawless_reason",
     "drop_line_mode",
     "has_drop_lines",
@@ -33,6 +34,13 @@ __all__ = [
 ]
 
 NO_LINE_NO_SYMBOL = "no_line_no_symbol"
+# A scatter plot whose symbols are too small to see and whose data labels are on (F-1675): the plot
+# is its labels, which a page builder places as text. 55 plots in each of three corpus projects, all
+# of 0.01 pt; the next larger size of the corpus is 0.5 pt, which Origin draws as a dot.
+ONLY_TEXT_LABELS = "only_text_labels"
+_SCATTER = 0xC9
+_SYMBOL_SIZE_OFF, _UNSEEN_SIZE = 25, 25  # u16 in 1/500 pt: below 0.05 pt
+_LABEL_OFF, _LABELS_ON = 372, 0x10  # opju_data_labels
 _DROP_LINES_OFF = 28
 _HORIZONTAL_BIT = 4  # ``get %C -lh`` (F-1120)
 _CONNECT_OFF = 17  # ``get %C -l``
@@ -85,9 +93,22 @@ def drawless_reason(record: bytes | None) -> str:
     (a plot whose only mark is its drop lines is kept: :func:`with_drop_lines` draws the sticks)."""
     if record is None or len(record) <= _DROP_LINES_OFF:
         return ""
+    if _text_only(record):
+        return ONLY_TEXT_LABELS
     if not (draws_no_line(record) and symbols_hidden(record)):
         return ""
     return "" if drop_line_mode(record) else NO_LINE_NO_SYMBOL
+
+
+def _text_only(record: bytes) -> bool:
+    size = int.from_bytes(record[_SYMBOL_SIZE_OFF : _SYMBOL_SIZE_OFF + 2], "little")
+    return (
+        len(record) > _LABEL_OFF
+        and record[_STYLE_OFF] == _SCATTER
+        and 0 < size < _UNSEEN_SIZE
+        and bool(record[_LABEL_OFF] & _LABELS_ON)
+        and not drop_line_mode(record)
+    )
 
 
 def _has(record: bytes, off: int) -> bool:
