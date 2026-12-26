@@ -12316,6 +12316,8 @@ export interface components {
             at: number[];
             /** Labels */
             labels?: string[] | null;
+            /** Origin */
+            origin?: boolean | null;
         };
         /**
          * CutSegmentRequest

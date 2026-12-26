@@ -60,19 +60,20 @@ def _apply(table: list[tuple[int, float | None, str | None]], **kw: Any) -> Any:
 BLANK0 = (0x13, 0.0, None)
 
 
-def test_text_labels_on_every_major_are_drawn_and_the_blank_end_is_left_out() -> None:
+def test_text_labels_are_handed_over_with_the_blank_end() -> None:
     out = _apply([BLANK0, (0x23, 2.0, "one"), (0x23, 4.0, "two")], _custom_display={"y": ".2"})
-    assert out["typed_ticks"] == {"y": {"at": [2.0, 4.0], "labels": ["one", "two"]}}
+    assert out["typed_ticks"] == {"y": {"at": [0.0, 2.0, 4.0], "labels": ["", "one", "two"]}}
 
 
-def test_a_label_between_majors_is_added_and_one_outside_the_range_is_not_drawn() -> None:
+def test_only_typed_entries_are_handed_over_also_one_outside_the_range() -> None:
     out = _apply([(0x23, 3.0, "mid"), (0x23, 9.0, "far")])
-    assert out["typed_ticks"]["y"] == {"at": [0.0, 2.0, 3.0, 4.0], "labels": ["0", "2", "mid", "4"]}
+    # the app numbers the other majors; a wider view shows the label at 9
+    assert out["typed_ticks"]["y"] == {"at": [3.0, 9.0], "labels": ["mid", "far"]}
 
 
 def test_begin_and_end_entries_sit_on_the_axis_ends() -> None:
     out = _apply([(0x20, None, "a"), (0x21, None, "z")])
-    assert out["typed_ticks"]["y"]["labels"] == ["a", "2", "z"]
+    assert out["typed_ticks"]["y"] == {"at": [0.0, 4.0], "labels": ["a", "z"]}
 
 
 def test_labels_on_a_log_axis_sit_on_the_decades() -> None:
@@ -132,7 +133,9 @@ def _labels(*pairs: tuple[float, str]) -> dict[str, list[Any]]:
 
 
 _HALF = [(0.5, "0.5"), (1.0, "1"), (1.5, "1.5"), (2.0, "2"), (2.5, "2.5")]
-_TENTHS = _labels((0.002, "0.5"), (0.004, "1.0"), (0.006, "1.5"), (0.008, "2.0"), (0.01, "2.5"))
+_TENTHS = _labels(
+    (0.0, ""), (0.002, "0.5"), (0.004, "1.0"), (0.006, "1.5"), (0.008, "2.0"), (0.01, "2.5")
+)
 
 
 @pytest.mark.realdata
@@ -142,12 +145,12 @@ _TENTHS = _labels((0.002, "0.5"), (0.004, "1.0"), (0.006, "1.5"), (0.008, "2.0")
         # each as Origin's own export prints the page (2026-12-25)
         ("Figure_14", "Graph4", {"y": _TENTHS}, []),
         ("Figure_17", "Graph4", {"y": _TENTHS}, []),
-        ("Figure_16", "Graph4", {"y": _labels(*[(v / 100, t) for v, t in _HALF])}, []),
+        ("Figure_16", "Graph4", {"y": _labels((0.0, ""), *[(v / 100, t) for v, t in _HALF])}, []),
         (
             "Figure_3",
             "Graph2",
             {
-                "x": _labels((10.0, "10"), (285.0, "300"), (813.0, "813")),
+                "x": _labels((0.0, ""), (10.0, "10"), (285.0, "300")),
                 "y": _labels((0.0, "0"), (0.26, "0.26"), (0.94, "0.93"), (1.0, "1.0")),
             },
             [],
@@ -185,3 +188,66 @@ def test_typed_ticks_on_a_log_axis_leave_no_numbered_minor_ticks_in_the_export()
     apply_custom_ticks(ax.yaxis, fmt, "log", lambda v: False)
     ax.figure.canvas.draw()
     assert [t.get_text() for t in ax.get_yticklabels(minor=True) if t.get_text()] == []
+
+
+def _overlay_axis(lo: float, hi: float, step: float, at: list[float], labels: list[str]) -> Any:
+    from matplotlib.figure import Figure
+    from matplotlib.ticker import MultipleLocator
+
+    from quantized.calc.axis_scales import apply_custom_ticks
+
+    fig = Figure(figsize=(5, 4))
+    ax = fig.subplots()
+    ax.set_xlim(lo, hi)
+    ax.xaxis.set_major_locator(MultipleLocator(step))
+    fmt = {"custom": {"at": at, "labels": labels, "origin": True}}
+    apply_custom_ticks(ax.xaxis, fmt, "linear", lambda v: False)
+    fig.canvas.draw()
+    return {
+        round(float(v), 9): t.get_text()
+        for v, t in zip(ax.get_xticks(), ax.get_xticklabels(), strict=True)
+        if lo <= v <= hi
+    }
+
+
+# Figure_3's X axis: increment 813, "10" at 10, "300" at 285, no number at the begin
+_F3 = ([0.0, 10.0, 285.0], ["", "10", "300"])
+
+
+def test_typed_ticks_lie_over_the_automatic_ones_in_the_export() -> None:
+    assert _overlay_axis(0, 813, 813, *_F3) == {0.0: "", 10.0: "10", 285.0: "300", 813.0: "813"}
+
+
+@pytest.mark.parametrize("lo, hi", [(50, 250), (300, 800)])
+def test_a_zoomed_view_without_a_typed_tick_still_has_numbers(lo: float, hi: float) -> None:
+    got = _overlay_axis(lo, hi, 813, *_F3)
+    assert len([t for t in got.values() if t]) >= 3
+    assert all(t == f"{v:g}" for v, t in got.items())
+
+
+def test_an_automatic_number_too_close_to_a_typed_one_gives_way() -> None:
+    got = _overlay_axis(0, 100, 20, [21.0], ["typed"])
+    assert got[21.0] == "typed" and got[20.0] == ""  # the tick stays, its number goes
+    assert got[40.0] == "40"
+
+
+def test_a_hand_made_typed_list_still_replaces_every_tick() -> None:
+    from matplotlib.figure import Figure
+
+    from quantized.calc.axis_scales import apply_custom_ticks
+
+    fig = Figure()
+    ax = fig.subplots()
+    ax.set_xlim(0, 100)
+    typed = {"custom": {"at": [21.0], "labels": ["a"]}}
+    apply_custom_ticks(ax.xaxis, typed, "linear", lambda v: False)
+    fig.canvas.draw()
+    assert list(ax.get_xticks()) == [21.0]
+
+
+def test_the_export_route_keeps_the_importer_mark_of_a_typed_list() -> None:
+    from quantized.routes.export_figures_schema import TickFormatSpec
+
+    custom = {"at": [10.0], "labels": ["a"], "origin": True}
+    spec = TickFormatSpec.model_validate({"custom": custom})
+    assert spec.model_dump(exclude_none=True)["custom"] == custom

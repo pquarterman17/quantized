@@ -15,12 +15,14 @@ automatic number; a typed tick between two majors is added; one outside the axis
 drawn; an empty text draws blank. ``0x23`` text at a position, ``0x20`` / ``0x21`` text at the
 axis begin / end, ``0x10`` no number at the axis begin, ``0x13`` at 0 no number at 0.
 
-**What is drawn here.** The app's typed ticks (``AxisFormat.custom``) replace all major ticks, so
-a list is handed over only for the bottom X / left Y axis, and only when every major tick is either
-typed or carries a whole number the app writes the same way. A blank can be drawn only by leaving
-out a tick on the frame's corner. Everything else is reported in ``typed_ticks_not_drawn`` (the
-import's list of what is missing): a top or right axis, a second layer, a no-text entry of another
-kind (it shows an automatic number this module does not reproduce).
+**What is drawn here.** The app lays the list over its own automatic ticks
+(``calc.axis_typed_overlay``, ``lib/typedTickOverlay.ts``), for the bottom X / left Y axis only, and
+only when every major tick in the range is either typed or a whole number the app writes the same
+way. A blank is drawn only on the frame's corner. A text at the axis begin / end is kept at that
+value (Origin moves it with the end, where it would stand on another number). Everything else is
+reported in ``typed_ticks_not_drawn`` (the import's list of what is missing): a top or right axis, a
+second layer, a no-text entry of another kind (it shows an automatic number this module does not
+reproduce).
 
 Pure library: bytes and figure dicts in, figure dicts out.
 """
@@ -46,7 +48,7 @@ _LONG_FORM = b"\xff\xff\x03"
 Entry = tuple[int, float | None, str | None]
 
 
-def _table(leaf: bytes, p: int) -> list[Entry] | None:
+def _table(leaf: bytes, p: int) -> tuple[list[Entry], int] | None:
     if p >= len(leaf) or not 1 <= leaf[p] <= _MAX + 2:
         return None
     count, p = leaf[p], p + 1
@@ -75,12 +77,19 @@ def _table(leaf: bytes, p: int) -> list[Entry] | None:
                 return None
             p += 1 + ln
         out.append((kind, value, text))
-    return out
+    return out, p
 
 
 def leaf_specials(leaf: bytes) -> list[Entry] | None:
     """The typed entries at the head of a leaf's values, or ``None`` when there is no such table
-    with at least one text in it. Three head shapes; exactly one may parse."""
+    with at least one text in it."""
+    found = typed_table(leaf)
+    return None if found is None else found[0]
+
+
+def typed_table(leaf: bytes) -> tuple[list[Entry], int] | None:
+    """``(entries, the offset after them)`` of the table at the head of a leaf's values, with at
+    least one text in it. Three head shapes; exactly one may parse."""
     if len(leaf) < 6 or leaf[1] != 4:
         return None
     base = 3 + leaf[2]
@@ -92,7 +101,7 @@ def leaf_specials(leaf: bytes) -> list[Entry] | None:
     found = [
         t
         for t in (_table(leaf, p) for p in starts)
-        if t is not None and any(e[2] is not None for e in t)
+        if t is not None and any(e[2] is not None for e in t[0])
     ]
     return found[0] if len(found) == 1 else None
 
@@ -183,18 +192,19 @@ def _typed(fig: dict[str, Any], axis: str, table: list[Entry]) -> dict[str, Any]
         or fig.get("_custom_display", {}).get(axis)
     )
     divided = bool((fig.get("tick_label_divide") or {}).get("bottom" if axis == "x" else "left"))
-    for p in majors:
+    for p in majors:  # the app numbers these itself: it must write what Origin writes
         if p not in inside:
             # zero divided by a factor is still "0"
             if not plain or (divided and p != 0) or _number(p) is None:
                 return None
-            inside[p] = _number(p) or ""
     if any(not s and abs(p - lo) > tol and abs(p - hi) > tol for p, s in inside.items()):
         return None  # a blank inside the frame: the app's typed ticks cannot say "no number"
-    at = sorted(p for p, s in inside.items() if s)
-    if not 0 < len(at) <= _MAX:
+    # every text, also one outside the range (a wider view shows it); a blank only where it acts
+    kept = {p: s for p, s in slots.items() if s or p in inside}
+    at = sorted(kept)
+    if not any(kept.values()) or len(at) > _MAX:
         return None
-    return {"at": at, "labels": [inside[p] for p in at]}
+    return {"at": at, "labels": [kept[p] for p in at]}
 
 
 # figure keys under which an axis is not the plain value axis the typed positions belong on
