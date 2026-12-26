@@ -81,6 +81,8 @@ page <-- same dict pywebview returns <-- grant_paths(...) <--+
 3. The page acknowledges; if dirty, shows Save / Don't save / Cancel through the normal save path.
 4. The page flushes autosave, releases its lock, then posts `close-decision`.
 5. No acknowledgement in ~3 s: native "not responding, close anyway?".
+6. Requests are numbered (`detail.seq`); a decision counts only if it names the newest request sent
+   (`plans/close_guard_sequence_2026-12-26.md`).
 Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a pure state machine.
 
 ### Threat model

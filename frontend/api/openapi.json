@@ -4547,10 +4547,16 @@
           "close": {
             "title": "Close",
             "type": "boolean"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
           }
         },
         "required": [
-          "close"
+          "close",
+          "seq"
         ],
         "title": "CloseDecisionBody",
         "type": "object"

@@ -51,8 +51,10 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
+// Each request has the next number, as the shell's have.
+let requests = 0;
 const requestClose = () =>
-  act(async () => void window.dispatchEvent(new CustomEvent(CLOSE_REQUESTED)));
+  act(async () => void window.dispatchEvent(new CustomEvent(CLOSE_REQUESTED, { detail: { seq: ++requests } })));
 const decisions = () => told.filter(([r]) => r === "close_decision").map(([, b]) => (b as { close: boolean }).close);
 const dialog = () => screen.findByRole("alertdialog");
 const press = async (name: string) => {

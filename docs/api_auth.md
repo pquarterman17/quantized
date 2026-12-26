@@ -317,8 +317,21 @@ tell the shell's guard (over the private pipe, or in process for
 none (the page then shows nothing). The guard
 honours a decision only while it is holding a close the user asked for, so a
 script in the page cannot close the app; it could disarm the question, or delay
-a close until the "not responding" box. The one script `qz --desktop` runs in
-the page is a constant that dispatches that question's DOM event.
+a close until the "not responding" box.
+
+Close requests are numbered. The shell's `qz:close-requested` event carries
+`detail.seq`, a strictly increasing integer, and `close_decision` takes
+`{"close": bool, "seq": int}`. The guard honours a decision only if `seq` is
+the newest number it sent: an older one, one it never sent, or a notice without
+a number is ignored, and the request stays held. A request whose send to the
+page failed does not count as sent: the guard goes back to holding the request
+before it, or no request number at all when there was none (no decision is
+then taken). The route refuses a body without `seq` (422) and tells the shell
+nothing. `close_ack` is not numbered.
+
+The one script each shell runs in the page dispatches that DOM event. It is
+constant apart from the request's number, an integer the shell formats itself;
+nothing from the page or from a file is put into it.
 
 **Declared sources.** `grant_source_paths` and Pack Project may read the
 dataset sources a project file names. The paths in a request are only checked
