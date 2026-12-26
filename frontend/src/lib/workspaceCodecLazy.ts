@@ -27,8 +27,6 @@
 // static importers reachable from the entry chunk, or the bundler folds them
 // straight back in. `src/architecture.test.ts`'s SEAMS list is the guard.
 
-import { toast } from "../store/toasts";
-
 type WorkspaceCodec = typeof import("./workspace");
 
 let inflight: Promise<WorkspaceCodec> | null = null;
@@ -47,26 +45,12 @@ export function workspaceCodec(): Promise<WorkspaceCodec> {
   return inflight;
 }
 
-/** `workspaceCodec()` for a caller whose failure channel is "status line +
- *  danger toast, then bail" (Save and Save As, `store/workspaceIO.ts`):
- *  resolves null after reporting a load failure, nothing written. */
-export async function workspaceCodecOrReport(
-  what: string,
-  setStatus: (msg: string) => void,
-): Promise<WorkspaceCodec | null> {
-  try {
-    return await workspaceCodec();
-  } catch (e: unknown) {
-    const msg = `${what} failed — couldn't load the workspace file codec: ${e instanceof Error ? e.message : "error"}`;
-    setStatus(msg);
-    toast(msg, "danger");
-    return null;
-  }
-}
-
 /** Test-only: forget the cached promise so a spec can exercise the COLD
  *  (deferred) path, or a freshly `vi.doMock`ed module. Production code never
  *  calls this. */
 export function resetWorkspaceCodecForTests(): void {
   inflight = null;
 }
+
+// `workspaceCodecOrReport` live in ./workspaceCodecReport.ts: no eager module uses them.
+export * from "./workspaceCodecReport";

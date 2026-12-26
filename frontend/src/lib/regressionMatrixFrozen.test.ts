@@ -8,7 +8,7 @@ import { matrixData, matrixDataset, plainFigure } from "./regressionMatrixFixtur
 import { projectExport, projectScreen } from "./regressionMatrixLegs.testkit";
 import { projectReopen, reopenProject } from "./regressionMatrixReopen.testkit";
 
-it("keeps a frozen missing-data gap on screen, in export, and after workspace reopen", () => {
+it("keeps a frozen missing-data gap on screen, in export, and after project reopen", () => {
   const snapshot = matrixData();
   snapshot.values[2][0] = Number.NaN;
   snapshot.values[3][0] = -0;

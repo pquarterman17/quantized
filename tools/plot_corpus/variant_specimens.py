@@ -53,6 +53,7 @@ from variant_recipes_o35 import FAMILIES_O35  # noqa: E402
 from variant_recipes_pareto_text import FAMILIES_I  # noqa: E402
 from variant_recipes_stat import FAMILIES_B  # noqa: E402
 from variant_recipes_strips import FAMILIES_E  # noqa: E402
+from variant_recipes_symbol_fill import FAMILIES_SYMBOL_FILL  # noqa: E402
 from variant_types import Family  # noqa: E402
 
 ALL_FAMILIES: tuple[Family, ...] = (
@@ -76,6 +77,7 @@ ALL_FAMILIES: tuple[Family, ...] = (
     + FAMILIES_CAP2
     + FAMILIES_GAP
     + FAMILIES_SUBSIZE
+    + FAMILIES_SYMBOL_FILL
 )
 DEFAULT_TIMEOUT = 90.0
 TOOLS_C = ("qz_oracle.c", "qz_tree.c", "qz_hist.c", "qz_box.c")

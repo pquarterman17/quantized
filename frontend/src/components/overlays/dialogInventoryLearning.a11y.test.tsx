@@ -1,5 +1,5 @@
 // The dialog basics (`test/dialogA11y.ts`) for the learning aids: Recent hints,
-// Sample gallery, Tip of the day, and their shared LearningModal frame.
+// Sample data, Tip of the day, and their shared LearningModal frame.
 
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

@@ -83,7 +83,7 @@ import { reportAutosaveHealth } from "./store/autosaveStatus";
 import { useProjectLock } from "./store/projectLock";
 import { BROWSER_AUTOSAVE_LOCK_PATH } from "./store/projectLockPaths";
 import { toast } from "./store/toasts";
-import { applyingRestore, shouldAutosave } from "./store/autosaveTrigger";
+import { applyingRestore, isProjectEdit, shouldAutosave } from "./store/autosaveTrigger";
 import { useApp } from "./store/useApp";
 import { workflowPrefsSlot } from "./lib/workflowPrefs";
 
@@ -109,8 +109,8 @@ export async function engageBrowserAutosaveLock(opts?: { quiet?: boolean }): Pro
   if (!result.readOnly || opts?.quiet) return;
   const reason =
     result.status === "held-by-other-stale"
-      ? "another tab (unresponsive) has this browser session open — Take Over Editing is available"
-      : "another tab has this browser session open for editing — opened read-only";
+      ? "another tab (unresponsive) has this browser's project open — Take Over Editing is available"
+      : "another tab has this browser's project open for editing — opened read-only";
   toast(reason, "info");
 }
 
@@ -250,7 +250,7 @@ function autosavePausedCause(): { key: string; message: string } {
     return {
       key: "opened-as-copy",
       message:
-        "autosave is off — this session was opened as a copy and never writes the shared browser slot; export or Save to keep changes",
+        "autosave is off — this project was opened as a copy and never writes the shared browser slot; export or Save to keep changes",
     };
   }
   return { key: "other-tab", message: "autosave paused — open in another tab" };
@@ -351,7 +351,7 @@ export function useWorkspaceAutosave(): void {
       // right back to false in the SAME synchronous tick via its own
       // setCurrentProject call, which runs after this subscriber fires (see
       // store/project.ts's header on why ordering there is safe).
-      useApp.getState().markProjectDirty();
+      if (isProjectEdit(state, prev)) useApp.getState().markProjectDirty(); // navigation is saved, not an edit
       stashedNow = false;
       clearTimeout(timer);
       timer = setTimeout(flushPending, workflowPrefsSlot.load().autosaveDebounceSec * 1000);

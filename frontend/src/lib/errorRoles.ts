@@ -21,6 +21,7 @@ import type { DataStruct, Dataset } from "./types";
 import { classifyErrorLabel, classifyErrorLabelInLabels, type ErrorSide } from "./errorLabelClassify";
 import { flatNorm } from "./errorLabelCandidates";
 import { axisUncertaintyBindings } from "./errorAxisUncertainty";
+import { spinErrorPairs } from "./errorSpinPairs";
 import { compareUnits } from "./errorUnitEvidence";
 
 export type { ErrorSide };
@@ -72,10 +73,16 @@ export function inferErrorBindingsFromLabels(labels: readonly string[], delta = 
     const c = classifyErrorLabelInLabels(labels, i);
     return c && !delta && c.axis && flatNorm(l) === "d" + c.axis ? null : c;
   });
-  const isError = classified.map((c) => c !== null);
+  const spin = spinErrorPairs(labels); // `dR++` of `R++`, by exact name only
+  const isError = classified.map((c, i) => c !== null || spin.has(i));
   const bindings: ErrorBinding[] = [];
 
   for (let ch = 0; ch < labels.length; ch++) {
+    const paired = spin.get(ch);
+    if (paired !== undefined) {
+      if (paired >= 0) bindings.push({ channel: ch, target: paired, axis: "y", side: "both" });
+      continue;
+    }
     const info = classified[ch];
     if (!info) continue;
 
@@ -177,35 +184,6 @@ export function asymmetricPair(
   return plus && minus ? { plus: plus.channel, minus: minus.channel } : null;
 }
 
-/** The asymmetric error slots that have only one half assigned.
- *
- * Rendering intentionally ignores these (see `asymmetricPair`), but the
- * mapping UI needs to explain why a column the user assigned does not show
- * up in the preview. Keep this alongside the canonical binding helpers so
- * every builder/editor uses the same pairing semantics.
- */
-export interface IncompleteAsymmetricPair {
-  target: number;
-  axis: "x" | "y";
-  plus: number | null;
-  minus: number | null;
-}
-
-export function incompleteAsymmetricPairs(
-  bindings: readonly ErrorBinding[],
-): IncompleteAsymmetricPair[] {
-  const groups = new Map<string, IncompleteAsymmetricPair>();
-  for (const binding of bindings) {
-    if (binding.side === "both") continue;
-    const key = `${binding.axis}:${binding.target}`;
-    const pair = groups.get(key) ?? { target: binding.target, axis: binding.axis, plus: null, minus: null };
-    if (binding.side === "+") pair.plus ??= binding.channel;
-    else pair.minus ??= binding.channel;
-    groups.set(key, pair);
-  }
-  return [...groups.values()].filter((pair) => pair.plus === null || pair.minus === null);
-}
-
 /** The symmetric binding for a target on one axis, if any. */
 export function symmetricBinding(
   bindings: readonly ErrorBinding[],
@@ -214,28 +192,6 @@ export function symmetricBinding(
 ): number | null {
   const b = bindings.find((x) => x.target === target && x.axis === axis && x.side === "both");
   return b ? b.channel : null;
-}
-
-/** The symmetric-Y error column drawn for series `target`: the legacy
- *  `errKeys` pick, else the dataset's role binding (the Error columns card's
- *  answer). ONE rule for every reader, so no card or fit disagrees with the
- *  plot about whether a series has error bars. */
-export function effectiveYError(
-  errKeys: Readonly<Record<number, number>>,
-  roles: readonly ErrorBinding[] | undefined,
-  target: number,
-): number | null {
-  return errKeys[target] ?? symmetricBinding(roles ?? [], target, "y");
-}
-
-/** `errKeys` widened with the dataset's symmetric-Y role bindings (a legacy
- *  pick wins) -- the map every analysis reader should use instead of the
- *  live `errKeys` alone, which misses a column bound only via roles. */
-export function effectiveErrKeys(
-  errKeys: Readonly<Record<number, number>>,
-  roles: readonly ErrorBinding[] | undefined,
-): Record<number, number> {
-  return roles?.length ? { ...errKeysFromBindings(roles), ...errKeys } : errKeys;
 }
 
 /** Does this binding set contain anything the legacy `errKeys` shape (value
@@ -264,3 +220,6 @@ export function hasRichErrorBindings(errors: readonly ErrorBinding[] | undefined
 // The binding validator and the declared-binding test live in ./errorRolesSanitize.ts
 // (bundle diet slice 32), re-exported so every importer is unchanged.
 export * from "./errorRolesSanitize";
+
+// `effectiveYError`, `effectiveErrKeys` live in ./errorRolesEffective.ts: no eager module uses them.
+export * from "./errorRolesEffective";

@@ -39,7 +39,19 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import least_squares
 
-__all__ = ["LOSSES", "auto_f_scale", "bisquare_irls", "clean_xy", "poly_design", "robust_curve_fit"]
+from quantized.calc._polyfit_stable import centred_basis
+from quantized.calc.fit_scaling import solver_units
+
+__all__ = [
+    "LOSSES",
+    "auto_f_scale",
+    "bisquare_irls",
+    "centre_spread",
+    "clean_xy",
+    "in_data_units",
+    "poly_design",
+    "robust_curve_fit",
+]
 
 LOSSES = ("linear", "soft_l1", "huber", "cauchy")
 MAX_POLY_DEGREE = 8
@@ -49,10 +61,6 @@ _SCALE_PASSES = 25  # cap on the automatic-scale refinement (it settles in 2-4 p
 _SCALE_RTOL = 1e-4
 
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
-
-
-def _degenerate(scale: float, y: NDArray[np.float64]) -> bool:
-    return not scale > 1e-12 * (1.0 + float(np.max(np.abs(y))))
 
 
 def _mad(r: NDArray[np.float64]) -> float:
@@ -137,16 +145,29 @@ def robust_curve_fit(
         start = np.where(np.isfinite(lb) & (start <= lb), lb + 1e-10 * (1 + np.abs(lb)), start)
         start = np.where(np.isfinite(ub) & (start >= ub), ub - 1e-10 * (1 + np.abs(ub)), start)
 
-    def resid(p: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(sw * (model_fcn(xv, p) - yv), dtype=float)
+    # least_squares' gradient tolerance is absolute, so it is switched off (with
+    # y ~ 1e-9 it stopped near the start), and the residuals are given in units of
+    # the data's range. Its difference step is absolute below 1 (1.5e-8): lost in
+    # y ~ 1e9 from a start of 0 or 1, so the parameters get fit_scaling's units
+    # (all 1 for data of ordinary size).
+    unit = float(np.ptp(sw * yv)) or float(np.max(np.abs(sw * yv))) or 1.0
 
-    ls = least_squares(resid, start, bounds=(lb, ub), method="trf", x_scale="jac")
-    f = auto_f_scale(ls.fun) if f_scale is None else float(f_scale)
+    p_unit = solver_units(
+        lambda p: np.asarray(sw * (yv - model_fcn(xv, p)), dtype=float),
+        start, lb, ub, range(m), [(xv, yv, w)],
+    ).unit
+
+    def resid(u: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.asarray(sw * (model_fcn(xv, u * p_unit) - yv) / unit, dtype=float)
+
+    box = (lb / p_unit, ub / p_unit)
+    ls = least_squares(resid, start / p_unit, bounds=box, method="trf", x_scale="jac", gtol=None)
+    f = auto_f_scale(ls.fun) if f_scale is None else float(f_scale) / unit
 
     def robust_solve(scale: float, x0: NDArray[np.float64]) -> Any:
         return least_squares(
-            resid, x0, bounds=(lb, ub), method="trf", loss=loss, f_scale=scale, x_scale="jac",
-            max_nfev=2000 * max(m, 1),
+            resid, x0, bounds=box, method="trf", loss=loss, f_scale=scale, x_scale="jac",
+            gtol=None, max_nfev=2000 * max(m, 1),
         )
 
     if loss == "linear":
@@ -167,14 +188,14 @@ def robust_curve_fit(
                     break
                 f = f_new
                 sol = robust_solve(f, sol.x)
-    p = np.asarray(sol.x, dtype=float)
-    r_w = np.asarray(resid(p), dtype=float)  # weighted residuals
+    p = np.asarray(sol.x * p_unit, dtype=float)
+    r_w = np.asarray(resid(sol.x), dtype=float)  # weighted residuals, in ``unit``
     rw = _rho_weights(loss, r_w, f)
     s2 = float(np.sum(rw * r_w**2) / max(n - m, 1))
     errs: NDArray[np.float64] = np.full(m, np.nan)
     try:
         jtj_inv = np.linalg.inv(sol.jac.T @ sol.jac)
-        errs = np.asarray(np.sqrt(np.abs(np.diag(jtj_inv)) * s2), dtype=float)
+        errs = np.asarray(p_unit * np.sqrt(np.abs(np.diag(jtj_inv)) * s2), dtype=float)
     except np.linalg.LinAlgError:
         pass
     y_fit = np.asarray(model_fcn(xv, p), dtype=float)
@@ -186,21 +207,49 @@ def robust_curve_fit(
         "robustWeights": rw,
         "outliers": np.flatnonzero(rw < 0.5),
         "loss": loss,
-        "fScale": f,
+        "fScale": f * unit,
         "fScaleAuto": f_scale is None,
-        "cost": float(sol.cost),
-        "lsParams": np.asarray(ls.x, dtype=float),
+        "cost": float(sol.cost) * unit**2,
+        "lsParams": np.asarray(ls.x * p_unit, dtype=float),
         "nPoints": n,
         "success": bool(sol.success),
         "message": str(sol.message),
     }
 
 
-def poly_design(x: NDArray[np.float64], degree: int) -> NDArray[np.float64]:
-    """Monomial design matrix, columns ``1, x, ..., x^degree`` (intercept first)."""
+def poly_design(
+    x: NDArray[np.float64], degree: int
+) -> tuple[NDArray[np.float64], float, float, NDArray[np.float64]]:
+    """:func:`centred_basis` for a robust fit: the design is in the centred,
+    scaled variable (raw powers of an offset x are rank deficient in floats);
+    refuses a degree out of range or too few distinct x values."""
     if not 1 <= degree <= MAX_POLY_DEGREE:
         raise ValueError(f"polynomial degree must be 1..{MAX_POLY_DEGREE}, got {degree}")
-    return np.asarray(np.vander(x, degree + 1, increasing=True), dtype=float)
+    out = centred_basis(x, degree)
+    if x.size > degree and np.linalg.matrix_rank(out[0]) <= degree:
+        raise ValueError("design is rank deficient (too few distinct x values for this degree)")
+    return out
+
+
+def centre_spread(v: NDArray[np.float64]) -> tuple[float, float]:
+    """Median and twice the median distance from it: the units a polynomial fit is
+    solved in, because LP and convergence tolerances are absolute.
+
+    Not the range: one outlier of 1e6 squeezed the real scatter below them. The
+    range is the fallback when most values tie.
+    """
+    if not v.size:
+        return 0.0, 1.0
+    centre = float(np.median(v))
+    dist = np.abs(v - centre)
+    return centre, 2.0 * float(np.median(dist)) or float(np.max(dist)) or 1.0
+
+
+def in_data_units(beta: NDArray[np.float64], centre: float, spread: float) -> NDArray[np.float64]:
+    """Coefficients (constant first) of ``centre + spread * poly``."""
+    out = np.asarray(spread * beta, dtype=float)
+    out[0] += centre
+    return out
 
 
 def _tukey_w(z: NDArray[np.float64], c: float) -> NDArray[np.float64]:
@@ -231,33 +280,35 @@ def bisquare_irls(
     xv, yv = clean_xy(x, y)
     if not (math.isfinite(c) and c > 0):
         raise ValueError("c must be a positive finite number")
-    X = poly_design(xv, degree)
+    X, centre, half, basis = poly_design(xv, degree)  # X in u = (x - centre) / half
+    cy, sy = centre_spread(yv)
+    v = (yv - cy) / sy
+    # Residuals at rounding level of the raw y are an exact fit.
+    floor = max(1e-12, 8 * float(np.finfo(float).eps * np.max(np.abs(yv), initial=0.0)) / sy)
     n, p = X.shape
     if n <= p:
         raise ValueError(f"need more points than coefficients (n={n}, coefficients={p})")
-    if np.linalg.matrix_rank(X) < p:
-        raise ValueError("design is rank deficient (too few distinct x values for this degree)")
-    ols = np.asarray(np.linalg.lstsq(X, yv, rcond=None)[0], dtype=float)
+    ols = np.asarray(np.linalg.lstsq(X, v, rcond=None)[0], dtype=float)
     beta = ols
     converged = False
     it = 0
     while it < max_iter:
         it += 1
-        scale = _mad(yv - X @ beta)
-        if _degenerate(scale, yv):
+        scale = _mad(v - X @ beta)
+        if not scale > floor:
             raise ValueError("residual scale is zero (over half the points fitted exactly)")
-        sw = np.sqrt(_tukey_w((yv - X @ beta) / scale, c))
+        sw = np.sqrt(_tukey_w((v - X @ beta) / scale, c))
         if np.count_nonzero(sw) < p:
             raise ValueError("bisquare left fewer points than coefficients; no robust fit")
-        new = np.asarray(np.linalg.lstsq(X * sw[:, None], yv * sw, rcond=None)[0], dtype=float)
+        new = np.asarray(np.linalg.lstsq(X * sw[:, None], v * sw, rcond=None)[0], dtype=float)
         step = float(np.max(np.abs(new - beta)))
         beta = new
-        if step <= tol * (1.0 + float(np.max(np.abs(beta)))):
+        if step <= tol * (1.0 + float(np.max(np.abs(beta)))):  # in u: x-offset invariant
             converged = True
             break
-    r = yv - X @ beta
+    r = v - X @ beta
     scale = _mad(r)
-    if _degenerate(scale, yv):
+    if not scale > floor:
         raise ValueError("residual scale is zero (over half the points fitted exactly)")
     z = r / scale
     dpsi = _tukey_dpsi(z, c)
@@ -267,20 +318,24 @@ def bisquare_irls(
         k = 1 + p / n * float(np.var(dpsi)) / m_**2
         ss_psi = float(np.sum((z * _tukey_w(z, c)) ** 2))
         cov = k**2 * (ss_psi * scale**2 / (n - p)) / m_**2 * np.linalg.inv(X.T @ X)
-        errs = np.asarray(np.sqrt(np.diag(cov)), dtype=float)
+        errs = np.asarray(sy * np.sqrt(np.diag(basis @ cov @ basis.T)), dtype=float)
     w = _tukey_w(z, c)
     return {
-        "coefficients": beta,
+        "coefficients": in_data_units(basis @ beta, cy, sy),
+        # The same polynomial in u = (x - xCenter) / xScale: evaluate THIS form.
+        "xCenter": centre,
+        "xScale": half,
+        "coeffsScaled": in_data_units(beta, cy, sy),
         "errors": errs,
-        "yFit": X @ beta,
-        "residuals": r,
+        "yFit": cy + sy * (X @ beta),
+        "residuals": r * sy,
         "robustWeights": w,
         "outliers": np.flatnonzero(w < 0.5),
-        "scale": scale,
+        "scale": scale * sy,
         "c": float(c),
         "degree": int(degree),
         "iterations": it,
         "converged": converged,
-        "olsCoefficients": ols,
+        "olsCoefficients": in_data_units(basis @ ols, cy, sy),
         "nPoints": n,
     }

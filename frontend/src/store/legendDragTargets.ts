@@ -8,7 +8,7 @@
 // One undo step: `setSeriesOrder` is one. Document-level (every window the app is shown in, so a graph in a desktop
 // window of its own takes the drag too) so the eager bundle holds only the drag's state (lib/legendDrag).
 
-import { commitLegendPlace, legendPlaceAt } from "./legendMove";
+import { commitLegendPlace, type Held, legendPlaceAt, settle } from "./legendMove";
 import { armMoveDrop } from "./legendMoveDrop";
 import { resolveAxisZone } from "../lib/dragaxis";
 import { listenEachDocument } from "../lib/focusedDoc";
@@ -46,6 +46,12 @@ const hideOutline = (): void => {
   outline = null;
 };
 
+/** How the box is held in a drag by one of its rows: it stays where it is until the drop. */
+function heldBy(grip: [number, number], box: HTMLElement): Held {
+  const r = box.getBoundingClientRect();
+  return { grip, wide: Math.ceil(r.width), from: [r.left, r.top] };
+}
+
 /** The legend's new place when the pointer of `e` is on the stage clear of the axis bands. The bands are drawn over the
  *  edge of the plot, and a drop on one re-plots the curve, so they come first. Pointer tool only, as for a drag of the box. */
 function moveAt(e: DragEvent): ReturnType<typeof legendPlaceAt> {
@@ -56,7 +62,7 @@ function moveAt(e: DragEvent): ReturnType<typeof legendPlaceAt> {
   if (!d?.grab || !box || !stage || s.plotTool !== "pointer" || !stage.contains(e.target as Node)) return null;
   const r = stage.getBoundingClientRect();
   if (resolveAxisZone(r, { x: e.clientX - r.left, y: e.clientY - r.top }, turnedOf(s))) return null;
-  return legendPlaceAt(box, e.clientX - d.grab[0], e.clientY - d.grab[1]);
+  return legendPlaceAt(box, e.clientX - d.grab[0], e.clientY - d.grab[1], undefined, undefined, heldBy(d.grab, box));
 }
 
 function showOutline(at: Element, rect: { left: number; top: number; width: number; height: number }): void {
@@ -123,7 +129,9 @@ export function armLegendDragTargets(): void {
       if (to) {
         e.preventDefault();
         e.stopPropagation(); // not an axis band's drop as well
+        const [left, top] = [e.clientX - d!.grab![0], e.clientY - d!.grab![1]], held = heldBy(d!.grab!, d!.box!);
         commitLegendPlace(to.patch);
+        settle(() => legendPlaceAt(d!.box!, left, top, undefined, undefined, held)?.patch); // the box leaves the outside column: place it again
       }
       if (t && d?.plotted) {
         e.preventDefault();

@@ -112,6 +112,10 @@ WRITE_SITE_ALLOWLIST: dict[str, str] = {
         "(a duplicated file descriptor, never a path) to write protocol lines "
         "to the native shell -- no file on disk is opened or created."
     ),
+    "desktop_project_open.py": (
+        "a uniquely named empty probe file made and removed beside an opened project, to see "
+        "that its folder takes new files; no existing file is opened or replaced"
+    ),
     "desktop_project_file.py": (
         "cleanup_stray_write_temps: removes this module's OWN "
         "`.qz-write-*` crash-leftover temp files from a project's save "

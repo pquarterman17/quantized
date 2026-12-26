@@ -32,7 +32,8 @@ import { useHeldRestore } from "../store/heldRestore";
 import { toast, useToasts } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
 import { onWorkspaceReplace } from "../store/workspaceReplace";
-import { autosaveHealth, autosaveRestorePending, autosaveRestoreSettled } from "./autosave";
+import { autosaveHealth, autosaveRestorePending } from "./autosave";
+import { autosaveRestoreSettled, holdSession } from "./autosavePins";
 import { needsReplaceConfirm, replaceConfirmMessage, replaceWorkspace } from "./openWorkspaceReplace";
 import type { LoadedWorkspace } from "./workspace";
 
@@ -43,6 +44,13 @@ interface Held {
   appended?: boolean;
 }
 let held: Held | null = null;
+/** An older unanswered session, held after the current one is answered. */
+let older: Held | null = null;
+function holdOlder(): void {
+  const next = older;
+  older = null;
+  if (next) holdQuietly(next);
+}
 /** The held session came from a crash (kept across Append, which re-sets `held`). */
 let heldCrashed = false;
 
@@ -62,35 +70,46 @@ function setHeld(next: Held | null, crashed?: boolean): void {
   });
 }
 
-const PENDING = "The previous session's autosave is waiting: choose Append, Replace or Discard (click to choose again)";
-const KEPT = "The previous session was appended; its full copy is kept until you Replace or Discard it (click to choose)";
-const PROMPT = "Recovered previous session";
+const PENDING = "Unsaved work from last time is waiting: choose Append, Replace or Discard (click to choose again)";
+const WAITING = "Older unsaved work is waiting, and kept until you answer (click to choose Append, Replace or Discard)";
+const KEPT = "Your unsaved work from last time was appended; its full copy is kept until you Replace or Discard it (click to choose)";
+const PROMPT = "Recovered unsaved work";
 const report = () => reportAutosaveHealth(autosaveHealth());
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 // Review F6: a replace while a recovery is pending never discards it.
 onWorkspaceReplace(() => {
-  if (held) toast("The previous session's autosave is still kept — choose Replace or Discard from the status bar", "info");
+  if (held) toast("Your unsaved work from last time is still kept — choose Replace or Discard from the status bar", "info");
 });
 
 /** Hold `picked` and ask. The pin stays until Discard or a Replace. */
-export function offerLateRestore(picked: Held): void {
+export function offerLateRestore(picked: Held, carried?: Held): void {
+  older = carried ?? older;
   setHeld({ workspace: picked.workspace, at: picked.at }, false);
-  autosaveRestorePending(PENDING, picked.at + 1);
+  holdSession(PENDING, picked.at + 1);
   report();
   reofferLateRestore();
 }
 
-const WELCOME_PENDING = "The previous session was not reopened: restore it from the welcome screen, or click to choose Append, Replace or Discard";
+/** Hold `picked` without a prompt, right after the user answered another
+ *  question: the status bar's label (and the welcome card) ask when they want. */
+export function holdQuietly(picked: Held): void {
+  setHeld({ workspace: picked.workspace, at: picked.at }, false);
+  holdSession(WAITING, picked.at + 1, true);
+  report();
+}
+
+const WELCOME_PENDING = "Your unsaved work from last time was not reopened: restore it from the welcome screen, or click to choose Append, Replace or Discard";
 
 /** Hold `picked` for the WELCOME SCREEN (Preferences ▸ General ▸ On startup,
  *  owner decision 2026-11-26): no toast, no load. The card there calls
  *  `replaceRecovered`; the status bar's label re-opens the full prompt. The pin
  *  (`pinBefore` = now) keeps EVERY generation from before this session out of
  *  the rotation until Replace or Discard, so nothing is deleted automatically. */
-export function holdForWelcome(picked: Held, crashed: boolean): void {
+export function holdForWelcome(picked: Held, crashed: boolean, carried?: Held): void {
+  older = carried ?? null;
   setHeld({ workspace: picked.workspace, at: picked.at }, crashed);
-  autosaveRestorePending(WELCOME_PENDING);
+  holdSession(WELCOME_PENDING, picked.at + 1);
   report();
 }
 
@@ -120,7 +139,7 @@ export async function replaceRecovered(): Promise<boolean> {
   if (!mine) return false;
   const s = useApp.getState;
   if (needsReplaceConfirm(s)) {
-    const ok = await askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length), "Replace", true);
+    const ok = await askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true);
     if (!ok || held !== mine) return false;
   }
   setHeld(null); // before the replace, which announces itself (the F6 notice)
@@ -130,7 +149,8 @@ export async function replaceRecovered(): Promise<boolean> {
   }
   autosaveRestoreSettled();
   report();
-  toast("Replaced the workspace with the recovered previous session (Ctrl+Z undoes it)", "info");
+  toast("Replaced the project with your recovered unsaved work (Ctrl+Z undoes it)", "info");
+  holdOlder();
   return true;
 }
 
@@ -140,7 +160,7 @@ export async function discardRecovered(): Promise<boolean> {
   const mine = held;
   if (!mine) return false;
   const ok = await askConfirm(
-    "Discard the previous session?",
+    "Discard your unsaved work from last time?",
     "Its autosave stops being kept and is replaced by newer autosaves. This cannot be undone.",
     "Discard",
     true,
@@ -149,7 +169,8 @@ export async function discardRecovered(): Promise<boolean> {
   setHeld(null);
   autosaveRestoreSettled();
   report();
-  toast("Discarded the recovered previous session", "info");
+  toast("Discarded the recovered unsaved work", "info");
+  holdOlder();
   return true;
 }
 
@@ -169,7 +190,7 @@ export async function appendRecovered(): Promise<boolean> {
     ok = await s().appendWorkspace(ws);
   } catch (e) {
     if (held !== mine) return false;
-    autosaveRestorePending(`Couldn't append the previous session (${e instanceof Error ? e.message : "load failed"}) — it is kept; click to choose again`);
+    autosaveRestorePending(`Couldn't append your unsaved work (${e instanceof Error ? e.message : "load failed"}) — it is kept; click to choose again`);
     report();
     return false;
   }
@@ -202,7 +223,7 @@ export async function appendRecovered(): Promise<boolean> {
   report();
   const project = st.currentProject ? ` — added to ${st.currentProject.name}; save to keep it there` : "";
   toast(
-    `Appended the previous session: ${plural(ws.datasets.length, "dataset")}` +
+    `Appended your unsaved work: ${plural(ws.datasets.length, "dataset")}` +
       (added ? ` and ${plural(added, "other library item")}` : "") +
       (left ? `; ${plural(left, "item")} could not join (ids in use) — Replace restores everything` : "") +
       `${project}. The full copy stays available until you Discard it.`,
@@ -238,5 +259,6 @@ function placement(ws: LoadedWorkspace, st: AppState, joined: ReadonlySet<string
 
 /** Test seam. */
 export function resetLateRestore(): void {
+  older = null;
   setHeld(null);
 }

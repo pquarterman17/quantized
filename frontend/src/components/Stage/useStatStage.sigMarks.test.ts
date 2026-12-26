@@ -118,7 +118,7 @@ describe("refusals draw nothing and say why", () => {
   it("a source run on other groups names the groups on each side", async () => {
     const { result } = hook({ box: { sig: sigOf("wrong") } });
     await waitFor(() => expect(result.current.comparisons.error).toContain('names "Z"'));
-    expect(result.current.comparisons.error).toContain("no p-values for the plot's \"C\"");
+    expect(result.current.comparisons.error).toContain("no p-values for the graph's \"C\"");
     await waitFor(() => expect(result.current.draw?.mode).toBe("box"));
     expect((result.current.draw as { comparisons?: unknown }).comparisons).toBeUndefined();
     expect(result.current.errorNote).toBeNull();

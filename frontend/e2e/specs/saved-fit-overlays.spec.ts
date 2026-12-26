@@ -119,17 +119,17 @@ test("a fitted figure keeps its fit: export title, window switch, autosave reloa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [saved] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save workspace as…", { exact: true }).click(),
+    page.getByRole("menuitem", { name: "Save as…" }).click(),
   ]);
   const savedPath = await saved.path();
   expect(savedPath, "the .dwk download completed").toBeTruthy();
-  expect(saved.suggestedFilename(), "UX9-I: named after the dataset").not.toBe("workspace.dwk");
+  expect(saved.suggestedFilename(), "UX9-I: named after the dataset").not.toBe("project.dwk");
   const fresh = await (await browser.newContext()).newPage();
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   // The menu ITEM: an empty fresh context also shows the first-run screen's
-  // own "Open workspace (.dwk)…" button (#719), so the bare text is ambiguous.
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), savedPath!);
+  // own "Open workspace…" button (#719), so the bare text is ambiguous.
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), savedPath!);
   await waitForDatasetCount(fresh, 2);
   await expect.poll(async () => (await snap(fresh)).fitFor, { timeout: 15_000 }).not.toBeNull();
   expect((await snap(fresh)).band).toBeGreaterThan(0);

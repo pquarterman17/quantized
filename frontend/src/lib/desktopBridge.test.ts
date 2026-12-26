@@ -97,6 +97,11 @@ describe("openProject", () => {
     expect(await openProject()).toEqual({ path: "/p/w.dwk", content: '{"v":1}' });
   });
 
+  it("Open…: a picked data file comes back as its path, unread", async () => {
+    setShell({ open_project_file: async () => ({ path: null, data_path: "/p/a.csv" }) });
+    expect(await openProject(undefined, undefined, false, true)).toEqual({ dataPath: "/p/a.csv" });
+  });
+
   it("returns CANCELLED (not null) when the dialog reports no path", async () => {
     setShell({ open_project_file: async () => ({ path: null }) });
     expect(await openProject()).toBe(CANCELLED);
@@ -240,10 +245,10 @@ describe("saveProjectAs", () => {
     });
     setShell({
       save_file_dialog: async () => ({ path: "/p/raw.csv" }),
-      write_project_file: async () => ({ ok: false, error: "refusing to write — that path is a data source of this workspace" }),
+      write_project_file: async () => ({ ok: false, error: "refusing to write — that path is a data source of this project" }),
     });
     expect(await saveProjectAs("w.dwk", "{}")).toEqual({
-      refused: "refusing to write — that path is a data source of this workspace",
+      refused: "refusing to write — that path is a data source of this project",
     });
   });
 
@@ -271,13 +276,13 @@ describe("saveProjectTo", () => {
 
   it("returns {refused} when the backend declines the destination as a declared source (self-review on #291)", async () => {
     setShell({
-      write_project_file: async () => ({ ok: false, error: "refusing to write — that path is a data source of this workspace" }),
+      write_project_file: async () => ({ ok: false, error: "refusing to write — that path is a data source of this project" }),
     });
     expect(await saveProjectTo("/p/raw.csv", "{}")).toEqual({
-      refused: "refusing to write — that path is a data source of this workspace",
+      refused: "refusing to write — that path is a data source of this project",
     });
-    expect(saveErrorStatus("refusing to write — that path is a data source of this workspace")).toBe(
-      "save refused — that path is a data source of this workspace",
+    expect(saveErrorStatus("refusing to write — that path is a data source of this project")).toBe(
+      "save refused — that path is a data source of this project",
     );
     expect(saveErrorStatus("no window attached")).toBe("save failed — no window attached");
   });

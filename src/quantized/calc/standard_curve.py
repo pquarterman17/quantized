@@ -36,7 +36,9 @@ nonzero (``t^2 s^2 / (b^2 Sxx) >= 0.1``, Draper & Smith's rule) the exact
 Fail closed. A response outside the curve (a 4PL ``y0`` not strictly between
 ``A`` and ``D``, a quadratic with no real root) gives ``x = None`` and the
 reason. A root outside the range of the standards is returned but marked
-``extrapolated``. A quadratic with two roots inside the range is ``ambiguous``.
+``extrapolated``. A quadratic with two roots inside the range is ``ambiguous``, as
+is one that turns within the standards and has both roots outside them, neither more
+than ten times nearer than the other.
 """
 
 from __future__ import annotations
@@ -51,11 +53,15 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import curve_fit
 from scipy.stats import t as student_t
 
+from quantized.calc._polyfit_stable import centred_basis
+
 __all__ = ["STANDARD_MODELS", "standard_curve"]
 
 _Arr = NDArray[np.float64]
 #: A line is trusted for an interval below this value of Draper & Smith's ``g``.
 _G_MAX = 0.1
+#: How much farther outside the standards the other root of a quadratic must lie (provisional).
+_CLEARLY_NEARER = 10.0
 
 
 @dataclass(frozen=True)
@@ -163,14 +169,43 @@ STANDARD_MODELS: dict[str, _Model] = {
 }
 
 
-def _fit(model: _Model, name: str, x: _Arr, y: _Arr) -> tuple[_Arr, _Arr, float, int]:
+def _units(
+    name: str, k: int, x: _Arr, y: _Arr
+) -> tuple[float, float, float, float, _Arr, _Arr]:
+    """``(x0, sx, y0, sy, jac, off)``: the curve is fitted and inverted in
+    ``u = (x - x0) / sx``, ``v = (y - y0) / sy`` and its data-unit parameters are
+    ``off + jac @ p``.
+
+    The fit's tolerances and starts assume numbers near 1: in raw units a 4PL on
+    picomolar concentrations (1e-12 M) or a response of 1e-8 stopped on its start
+    values, and a polynomial on an offset x (years, timestamps) cancels.
+    """
+    y0, sy = float(y.mean()), float(np.ptp(y)) or 1.0
+    if name == "4pl":  # its x has a true zero: scale only
+        positive = x[x > 0]
+        sx = float(np.median(positive)) if positive.size else 1.0
+        return 0.0, sx, y0, sy, np.diag([sy, 1.0, sx, sy]), np.array([y0, 0.0, 0.0, y0])
+    _, x0, sx, basis = centred_basis(x, k - 1)
+    off = np.zeros(k)
+    off[0] = y0
+    return x0, sx, y0, sy, np.asarray(sy * basis, dtype=float), off
+
+
+def _fit(model: _Model, name: str, x: _Arr, y: _Arr, raw_x: _Arr) -> tuple[_Arr, _Arr, float, int]:
     n, k = x.size, model.n_params
-    if n <= k:
-        raise ValueError(f"the {name} curve has {k} parameters and needs more than {k} standards")
-    if name == "4pl" and np.any(x < 0):
+    if name == "4pl" and np.any(raw_x < 0):
         raise ValueError("the 4pl curve needs standards with x >= 0")
-    if np.unique(x).size < k:
+    if np.unique(raw_x).size < k:
         raise ValueError(f"the {name} curve needs at least {k} distinct standard x values")
+    if name != "4pl":
+        # Linear in its parameters: solved and inverted exactly. A numerical Jacobian
+        # loses the constant's column when it fits to ~1e-17 (centred data, always),
+        # and with it every interval.
+        beta = np.asarray(model.p0(x, y), dtype=float)
+        rest = y - model.f(x, beta)
+        var = float(rest @ rest / (n - k))
+        design = np.vander(x, k, increasing=True)
+        return beta, np.asarray(var * np.linalg.inv(design.T @ design)), var, n - k
     lo, hi = model.bounds(x, y)
     try:
         popt, pcov = curve_fit(
@@ -182,6 +217,22 @@ def _fit(model: _Model, name: str, x: _Arr, y: _Arr) -> tuple[_Arr, _Arr, float,
     res = y - model.f(x, popt)
     dof = n - k
     return np.asarray(popt, float), np.asarray(pcov, float), float(res @ res / dof), dof
+
+
+def _at_limit(model: _Model, p: _Arr, u: _Arr, v: _Arr) -> list[int]:
+    """Parameters the bounded fit left on a limit: the data did not determine them."""
+    lo, hi = (np.asarray(b, float) for b in model.bounds(u, v))
+    out = []
+    for i in range(p.size):
+        if not (math.isfinite(lo[i]) and math.isfinite(hi[i])):
+            continue
+        if lo[i] > 0:  # a positive quantity over decades (C): judged by ratio
+            hit = p[i] <= lo[i] * 1.01 or p[i] >= hi[i] / 1.01
+        else:
+            hit = min(p[i] - lo[i], hi[i] - p[i]) <= 1e-3 * (hi[i] - lo[i])
+        if hit:
+            out.append(i)
+    return out
 
 
 def _line_is_weak(p: _Arr, s2: float, dof: int, x: _Arr, tq: float) -> bool:
@@ -206,6 +257,15 @@ def _unknown(
     if len(inside) > 1:
         out["status"], out["reason"] = "ambiguous", "two concentrations in range give this response"
         return out
+    if not inside and len(roots) == 2 and roots[0] < roots[1]:
+        # A curve that turns within the standards reaches this response once on each side of
+        # them. Unless one root is far nearer (a blank just below the lowest standard of a
+        # curve that turns near the top), neither is the better extrapolation.
+        near, far = sorted((abs(xlo - roots[0]), abs(roots[1] - xhi)))
+        if xlo < 0.5 * (roots[0] + roots[1]) < xhi and far < _CLEARLY_NEARER * near:
+            out["status"], out["reason"] = (
+                "ambiguous", "a concentration on each side of the standards gives this response")
+            return out
     x0 = inside[0] if inside else min(roots, key=lambda r: min(abs(r - xlo), abs(r - xhi)))
     if not inside:
         out["status"], out["reason"] = "extrapolated", "outside the range of the standards"
@@ -242,7 +302,8 @@ def standard_curve(
     ``replicates`` is the number of readings averaged into each unknown response
     (``m`` in the module doc). Returns ``{model, paramNames, params, paramSE,
     n, dof, residualSE, r2, xRange, tCrit, confidence, unknowns}``; each unknown has
-    ``y, x, se, lower, upper, status, reason``. ``ValueError`` for input that
+    ``y, x, se, lower, upper, status, reason``; ``warnings`` lists a parameter left
+    on a fit limit (then no standard errors or intervals). ``ValueError`` for input that
     cannot be fitted (too few or non-finite standards, a bad model name)."""
     spec = STANDARD_MODELS.get(model)
     if spec is None:
@@ -260,24 +321,52 @@ def standard_curve(
         raise ValueError("the standards must be finite numbers")
     if not all(math.isfinite(float(v)) for v in unknowns):
         raise ValueError("the unknown responses must be finite numbers")
-    popt, pcov, s2, dof = _fit(spec, model, xv, yv)
+    if yv.size and np.ptp(yv) == 0:
+        raise ValueError("every standard has the same response: no curve can be read")
+    if xv.size <= spec.n_params:
+        raise ValueError(f"the {model} curve has {spec.n_params} parameters and needs more than "
+                         f"{spec.n_params} standards")
+    x0, sx, y0, sy, jac, off = _units(model, spec.n_params, xv, yv)
+    u, v = (xv - x0) / sx, (yv - y0) / sy
+    popt, pcov, s2, dof = _fit(spec, model, u, v, xv)
     tq = float(student_t.ppf(1.0 - (1.0 - confidence) / 2.0, dof))
-    sst = float(((yv - yv.mean()) ** 2).sum())
-    sse = s2 * dof
+    sst = float(((v - v.mean()) ** 2).sum())
+    with np.errstate(invalid="ignore"):  # an inestimable (infinite) covariance stays non-finite
+        param_se = np.sqrt(np.diag(jac @ pcov @ jac.T))
+    pinned = _at_limit(spec, popt, u, v)
+    warnings: list[str] = []
+    if pinned:
+        names = ", ".join(spec.param_names[i] for i in pinned)
+        warnings.append(
+            f"parameter {names} ran to the limit of the {model} fit: the standards do not "
+            "determine it, so no standard errors or intervals are given")
+        param_se = np.full(popt.size, math.nan)
+    readings = []
+    for value in unknowns:
+        out = _unknown(spec, model, (float(value) - y0) / sy, popt, pcov, s2, dof, u,
+                       replicates, tq)
+        out["y"] = float(value)
+        if pinned and out["x"] is not None:
+            out.update(se=None, lower=None, upper=None)
+            out["reason"] = out["reason"] or "a curve parameter ran to its limit: no interval"
+        for key in ("x", "lower", "upper"):
+            if out[key] is not None:
+                out[key] = float(x0 + sx * out[key])
+        if out["se"] is not None:
+            out["se"] = float(sx * out["se"])
+        readings.append(out)
     return {
         "model": model,
         "paramNames": list(spec.param_names),
-        "params": [float(v) for v in popt],
-        "paramSE": [float(v) for v in np.sqrt(np.diag(pcov))],
+        "params": [float(v) for v in off + jac @ popt],
+        "paramSE": [float(v) for v in param_se],
         "n": int(xv.size),
         "dof": dof,
-        "residualSE": math.sqrt(s2),
-        "r2": 1.0 - sse / sst if sst > 0 else None,
+        "residualSE": math.sqrt(s2) * sy,
+        "r2": 1.0 - s2 * dof / sst,
         "xRange": [float(xv.min()), float(xv.max())],
         "tCrit": tq,
         "confidence": confidence,
-        "unknowns": [
-            _unknown(spec, model, float(v), popt, pcov, s2, dof, xv, replicates, tq)
-            for v in unknowns
-        ],
+        "unknowns": readings,
+        "warnings": warnings,
     }

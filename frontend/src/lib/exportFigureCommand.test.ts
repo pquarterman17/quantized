@@ -79,9 +79,9 @@ describe("liveViewOverrides", () => {
     expect(ov?.legend).toEqual({ show: true, loc: "lower left" });
   });
 
-  it("maps a free legendXY to loc:custom + anchor (MAIN #18)", () => {
+  it("maps a free legendXY to loc:hand (an older pair: its top left) (MAIN #18)", () => {
     const ov = liveViewOverrides(fakeGet({ legendXY: [0.25, 0.75] }));
-    expect(ov?.legend).toEqual({ show: true, loc: "custom", anchor: [0.25, 0.75] });
+    expect(ov?.legend).toEqual({ show: true, loc: "axes", anchor: [0.25, 0.75], pin: [0, 0] });
   });
 
   it("sends show:false when the screen legend is hidden, ignoring legendPos/legendXY", () => {
@@ -93,7 +93,7 @@ describe("liveViewOverrides", () => {
     const corner = liveViewOverrides(fakeGet({ legendTitle: "Nb/Au" }));
     expect(corner?.legend).toEqual({ show: true, loc: "upper right", title: "Nb/Au" });
     const free = liveViewOverrides(fakeGet({ legendTitle: "Nb/Au", legendXY: [0.2, 0.8] }));
-    expect(free?.legend).toEqual({ show: true, loc: "custom", anchor: [0.2, 0.8], title: "Nb/Au" });
+    expect(free?.legend).toEqual({ show: true, loc: "axes", anchor: [0.2, 0.8], pin: [0, 0], title: "Nb/Au" });
   });
 
   it("maps a frame anchor to loc:axes + anchor, winning over legendXY (decode #52)", () => {
@@ -286,7 +286,7 @@ describe("runExportFigureCommand — P3.3 greyscale (print-safe) export option",
     expect(body.greyscale).toBe(true);
   });
 
-  it("asks for peak markers only when the plot has peaks, and sends what was ticked", async () => {
+  it("asks for peak markers only when the graph has peaks, and sends what was ticked", async () => {
     const answers = { fmt: "pdf", style: "default", dpi: 300, title: "", x_label: "", y_label: "", greyscale: false };
     const asked = () => (vi.mocked(askParams).mock.lastCall![1] as { key: string }[]).some((f) => f.key === "peak_markers");
     const sent = () => vi.mocked(exportFigure).mock.lastCall![0].dataset.labels;
@@ -320,7 +320,7 @@ describe("runExportFigureCommand — a named, pinned target (audit A2/D2)", () =
     });
   });
 
-  it("names the focused plot B, not the selected Library item A, and exports B", async () => {
+  it("names the focused graph B, not the selected Library item A, and exports B", async () => {
     await runExportFigureCommand(useApp.getState);
     expect(vi.mocked(askParams).mock.calls[0][0]).toBe("Export figure — plot-b.csv");
     const body = vi.mocked(exportFigure).mock.calls[0][0];
@@ -335,14 +335,14 @@ describe("runExportFigureCommand — a named, pinned target (audit A2/D2)", () =
     expect(vi.mocked(exportFigure).mock.calls[0][0].filename).toBe("library-a");
   });
 
-  it("writes nothing when the active plot changes while the dialog is open", async () => {
+  it("writes nothing when the active graph changes while the dialog is open", async () => {
     vi.mocked(askParams).mockImplementationOnce(async () => {
       useApp.setState({ activeId: "a" });
       return { fmt: "pdf", style: "default", dpi: 300, title: "", x_label: "", y_label: "" };
     });
     await runExportFigureCommand(useApp.getState);
     expect(exportFigure).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toContain("active plot changed");
+    expect(useApp.getState().status).toContain("active graph changed");
   });
 });
 

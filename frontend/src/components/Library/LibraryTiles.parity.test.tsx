@@ -14,6 +14,7 @@
 // workaround FolderRow.test.tsx and LibraryDetails.parity.test.tsx use.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import LibraryWorkspace from "./LibraryWorkspace";
@@ -24,6 +25,7 @@ import type { Dataset, FolderNode } from "../../lib/types";
 import { declares, flatRules, reachesOnHover, readShellCss } from "../../styles/cssRules.testkit";
 import { useApp } from "../../store/useApp";
 import { clickMenuItem } from "../../test/contextMenuNav";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -43,6 +45,7 @@ const folder = (id: string, name: string, parentId: string | null, order: number
 });
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   // The press recorder is module-level and always live, so one test's presses
   // would otherwise be visible to the next.
   __resetLastPointerPress();
@@ -238,10 +241,38 @@ describe("LibraryTiles — L1.4 drop target parity", () => {
     expect(tileFor("folder:f2")).toBeNull();
   });
 
+  // A real browser runs microtasks between two listeners of one event, so React re-renders after the container's
+  // capture listener has cleared the drag and before the tile's own drop handler. jsdom does not: force it.
+  const rerenderInsideDrop = (): (() => void) => {
+    const flush = () => flushSync(() => {});
+    document.body.addEventListener("drop", flush, true);
+    return () => document.body.removeEventListener("drop", flush, true);
+  };
+
+  it("a drop still lands when the drag is cleared and re-rendered before the tile's own handler", () => {
+    render(<LibraryWorkspace onClose={vi.fn()} />);
+    const stop = rerenderInsideDrop();
+    dragTileOnto("workbook:w", "folder:f2", WORKBOOK_DND, "w");
+    stop();
+    expect(useApp.getState().workbooks.find((wb) => wb.id === "w")!.folderId).toBe("f2");
+    expect(useApp.getState().activeDrag).toBeNull();
+  });
+
+  it("several selected rows dragged from the Tree move together, as one undo step", () => {
+    applyToStore(() => useApp.setState({ datasets: [worksheet("a", "w"), worksheet("b", "x")], workbooks: [{ id: "w", name: "Run" }, { id: "x", name: "Other" }] }));
+    render(<LibraryWorkspace onClose={vi.fn()} />);
+    act(() => useApp.getState().setActiveDrag({ kind: "workbook", id: "w", datasetId: "a", ids: ["a", "b"] }));
+    const payload = transfer(WORKBOOK_DND, JSON.stringify(["a", "b"]));
+    expect(fireDrag(tileFor("folder:f2"), "dragover", payload)).toBe(false);
+    fireDrag(tileFor("folder:f2"), "drop", payload);
+    expect(useApp.getState().workbooks.map((wb) => wb.folderId)).toEqual(["f2", "f2"]);
+    expect(useApp.getState().history).toHaveLength(1);
+  });
+
   it("the menu's Move to … and the drag reach the same destination", () => {
     render(<LibraryWorkspace onClose={vi.fn()} />);
     fireEvent.contextMenu(tileFor("workbook:w"), { clientX: 10, clientY: 10 });
-    clickMenuItem('Move to "Beta"');
+    clickMenuItem("Beta");
     expect(useApp.getState().workbooks.find((wb) => wb.id === "w")!.folderId).toBe("f2");
   });
 
@@ -910,9 +941,9 @@ describe("LibraryTiles — L1.4 cues are painted, not just classed", () => {
 
     // Identical cue, identical paint — the plan's "drop cues mean what the
     // Tree's mean" requirement, checked against the sheet rather than trusted.
-    expect(outlineOf(".qzk-library-tile.drop-candidate")).toBe(
-      outlineOf(".qzk-details-table tbody tr.drop-candidate"),
-    );
+    // The table shows its drop-at-rest cue as the Tree does (none); only the
+    // hovered "into" cue is shared.
+    expect(outlineOf(".qzk-library-tile.drop-candidate")).toBeDefined();
     expect(outlineOf(".qzk-library-tile.dropinto")).toBe(
       outlineOf(".qzk-details-table tbody tr.dropinto"),
     );

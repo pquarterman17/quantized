@@ -15,6 +15,7 @@ import { usePendingOps } from "./pendingOps";
 import { isImportRunning, useImportBatch } from "./importBatch";
 import { pathBasename } from "./importDatasets";
 import { importCore } from "./importDatasetsLazy";
+import { useImportSurfaces } from "./importSurfaces";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
 import { plotWindowView } from "./windowDocuments";
@@ -62,6 +63,7 @@ beforeEach(() => {
   useImportBatch.setState({ running: false });
   usePendingOps.setState({ ops: [] });
   useToasts.setState({ toasts: [] });
+  useImportSurfaces.setState({ problems: [], landed: "" });
   vi.mocked(importFile).mockResolvedValue(payload());
   vi.mocked(uploadFile).mockResolvedValue(payload());
   vi.mocked(probeSource).mockResolvedValue(null);
@@ -1032,7 +1034,7 @@ describe("finding 3 — a failed recipe-suggestion lookup never swallows the fai
 
     await useApp.getState().importPaths(["/gone.dat", "/ok.dat"]);
 
-    expect(useToasts.getState().toasts.some((t) => t.kind === "danger" && t.msg.includes("gone.dat"))).toBe(true);
+    expect(useImportSurfaces.getState().problems.map((p) => p.headline).join()).toContain("gone.dat");
   });
 });
 
@@ -1041,19 +1043,16 @@ describe("finding 3 — a failed recipe-suggestion lookup never swallows the fai
 // and not the second — the status line carried "imported 1/2" while the toast,
 // which is what actually appears over the stage, named only the broken file.
 describe("a partly-failed batch says how much of it landed", () => {
-  it("the failure toast carries the imported count, not just the failure", async () => {
+  it("the problems card carries the imported count, not just the failure", async () => {
     vi.mocked(importFile)
       .mockRejectedValueOnce(new Error("file not found"))
       .mockResolvedValueOnce(payload());
 
     await useApp.getState().importPaths(["/gone.dat", "/ok.dat"]);
 
-    // UX-C: plain-language headline (technical text sits behind Details), same facts.
-    const failure = useToasts.getState().toasts.find((t) => t.kind === "danger");
-    expect(failure, "the failed file still gets a danger toast").toBeDefined();
-    expect(failure!.msg, "which file").toContain("gone.dat");
-    expect(failure!.msg, "whether data changed").toContain("Imported 1 of 2 files");
-    expect(failure!.actions?.map((a) => a.label), "next action").toContain("Details");
+    const { problems, landed } = useImportSurfaces.getState();
+    expect(problems.map((p) => p.name), "which file").toEqual(["gone.dat"]);
+    expect(landed, "whether data changed").toContain("Imported 1 of 2 files");
   });
 });
 
@@ -1482,17 +1481,14 @@ describe("XRD map colour scale", () => {
 });
 
 describe("a failed upload (UX-C)", () => {
-  it("raises a plain-language danger toast whose wizard action carries the file", async () => {
+  it("puts one row on the problems card, keeping the File for its answers, and no toast", async () => {
     vi.mocked(uploadFile).mockRejectedValueOnce(new Error("no parser registered for 'garbage.dat' (extension '.dat')"));
     useToasts.setState({ toasts: [] });
-    useApp.setState({ importWizardOpen: false });
     const file = new File([new Uint8Array([0, 255, 7, 1])], "garbage.dat");
     await useApp.getState().importFiles([file]);
-    const t = useToasts.getState().toasts.find((x) => x.kind === "danger");
-    expect(t?.msg).toBe("Couldn't read garbage.dat — the format wasn't recognised.");
-    t?.actions?.find((a) => a.label === "Open import wizard")?.onClick();
-    expect(useApp.getState().importWizardOpen).toBe(true);
-    const { useWizardHandoff } = await import("../lib/importFailureToast");
-    expect(useWizardHandoff.getState().file).toBe(file);
+    const [row] = useImportSurfaces.getState().problems;
+    expect(row.headline).toBe("Couldn't read garbage.dat — the format wasn't recognised.");
+    expect(row.file).toBe(file);
+    expect(useToasts.getState().toasts.filter((t) => t.kind === "danger")).toEqual([]);
   });
 });

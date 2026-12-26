@@ -59,13 +59,13 @@ export default function NoteDialog({ id, conv, onClose }: { id: string; conv?: N
                 onChange={(e) => set("pin", e.target.value as "data" | "page")}
               />
             </div>
-            {!conv && <div className="qzk-helptext">Open the note from the plot (double-click it) to change what it is pinned to.</div>}
+            {!conv && <div className="qzk-helptext">Open the note from the graph (double-click it) to change what it is pinned to.</div>}
           </div>
         )}
       </div>
       {blank && <div role="alert" className="qzk-msg">A note needs text.</div>}
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} disabled={blank} />
+        <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} disabledReason={blank && "A note needs text."} />
       </div>
     </div>
   );

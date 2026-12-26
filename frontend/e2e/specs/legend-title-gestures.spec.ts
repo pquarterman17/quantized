@@ -11,10 +11,9 @@ import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { readSvgFigure } from "../utils/svgFigure";
 
 interface View {
-  legendXY: [number, number] | null;
+  legendXY: number[] | null; // the place, and which edges of the box it pins (lib/legendHand.ts)
   y2Keys: number[] | null;
   legendPos: string;
-  legendFrameXY: [number, number] | null;
   seriesOrder: number[] | null;
   hiddenChannels: number[];
   seriesLabels: Record<number, string>;
@@ -24,8 +23,8 @@ interface View {
 const view = (page: Page): Promise<View> =>
   page.evaluate(() => {
     const s = (window as never as { __qz: { useApp: { getState: () => Omit<View, "history"> & { history: unknown[] } } } }).__qz.useApp.getState();
-    const { legendXY, y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle } = s;
-    return { legendXY, y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle, history: s.history.length };
+    const { legendXY, y2Keys, legendPos, seriesOrder, hiddenChannels, seriesLabels, plotTitle } = s;
+    return { legendXY, y2Keys, legendPos, seriesOrder, hiddenChannels, seriesLabels, plotTitle, history: s.history.length };
   });
 
 const shots = process.env.QZ_E2E_SHOTS;
@@ -69,7 +68,7 @@ test("@core a row dragged onto the plot moves the legend; the export puts it the
   await open(page);
   const [start, f] = [await view(page), await frameOf(page)];
   await drag(page, await centre(labels(page).first()), [f.x + f.width * 0.5, f.y + f.height * 0.45], "legend-row-to-plot");
-  await expect.poll(async () => (await view(page)).legendFrameXY).not.toBeNull();
+  await expect.poll(async () => (await view(page)).legendXY).not.toBeNull();
   const moved = await view(page);
   expect(moved.history).toBe(start.history + 1);
   expect(moved.seriesOrder).toBeNull(); // a move, not a reorder
@@ -83,7 +82,7 @@ test("@core a row dragged onto the plot moves the legend; the export puts it the
   expect(Math.abs(fig.top - at.top)).toBeLessThan(0.05);
 
   await page.keyboard.press("Control+z");
-  await expect.poll(async () => (await view(page)).legendFrameXY).toBeNull();
+  await expect.poll(async () => (await view(page)).legendXY).toBeNull();
 });
 
 test("@core a row dropped on the Y2 band re-plots the curve there, though the band lies inside the plot frame", async ({ page }) => {
@@ -106,7 +105,7 @@ test("@core a row dropped on the Y2 band re-plots the curve there, though the ba
   await page.mouse.up();
   await expect.poll(async () => (await view(page)).y2Keys).toEqual([1]);
   await expect(page.getByText("Voltage is now plotted on Y2")).toBeVisible();
-  expect((await view(page)).legendFrameXY).toBeNull();
+  expect((await view(page)).legendXY).toBeNull();
 });
 
 test("@core dragged near a corner it snaps to that legend position and stays inside the frame", async ({ page }) => {
@@ -119,7 +118,7 @@ test("@core dragged near a corner it snaps to that legend position and stays ins
   // Top right: clear of the axis bands, which take a row for re-plotting.
   await drag(page, row, [f.x + f.width - start.width - 10 + grab[0], f.y + 10 + grab[1]]);
   await expect.poll(async () => (await view(page)).legendPos).toBe("ne");
-  expect((await view(page)).legendFrameXY).toBeNull();
+  expect((await view(page)).legendXY).toBeNull();
   const at = await place(page);
   expect(at.right).toBeLessThanOrEqual(1);
   expect(at.top).toBeGreaterThanOrEqual(0);
@@ -136,10 +135,13 @@ test("@core dragged near a corner it snaps to that legend position and stays ins
   expect(low.left).toBeGreaterThanOrEqual(0);
   expect(low.bottom).toBeLessThanOrEqual(1);
 
-  // Pushed well past the frame it stands in the margin, as before.
+  // Pushed well past the frame it stands in the margin, whole on the stage and beside the axis numbers.
   const again = (await legend(page).boundingBox())!;
   await drag(page, [again.x + 20, again.y + again.height - 4], [f.x - 300, f.y - 300]);
-  await expect.poll(async () => (await view(page)).legendXY).toEqual([0, 0]);
+  await expect.poll(async () => (await place(page)).left).toBeLessThan(-0.05);
+  const [stage, out] = [(await page.locator(".qzk-stage").first().boundingBox())!, (await legend(page).boundingBox())!];
+  expect(out.x).toBeGreaterThanOrEqual(stage.x);
+  expect(out.y).toBeGreaterThanOrEqual(stage.y);
 });
 
 test("@core a row dragged onto another row reorders: the legend, the store and the export agree", async ({ page }) => {
@@ -149,7 +151,7 @@ test("@core a row dragged onto another row reorders: the legend, the store and t
   await rows.nth(0).dragTo(rows.nth(1), { targetPosition: { x: 30, y: second.height - 3 } });
   await expect(labels(page)).toHaveText(["Voltage (V)", "Resistance (ohm)"]);
   expect((await view(page)).seriesOrder).toEqual([1, 0]);
-  expect((await view(page)).legendFrameXY).toBeNull();
+  expect((await view(page)).legendXY).toBeNull();
   const { text } = await exportFromView(page, "svg");
   expect((await readSvgFigure(page, text)).legend!.labels).toEqual(["Voltage (V)", "Resistance (ohm)"]);
 });

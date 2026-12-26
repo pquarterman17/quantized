@@ -73,8 +73,24 @@ export async function waitForDatasetCount(page: Page, n: number): Promise<void> 
   await expect(page.locator("[data-ds-id]")).toHaveCount(n, { timeout: 15_000 });
 }
 
+/** Run `open` (a File > Open… of a project) and wait until the project on screen HAS been replaced.
+ *  Counts and rows cannot tell: the project being replaced often holds the same data, and a step taken
+ *  before the replace lands is an edit the app rightly asks about. */
+export async function untilProjectReplaced(page: Page, open: () => Promise<void>): Promise<void> {
+  const epoch = () => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { docEpoch: number } } } }).__qz.useApp.getState().docEpoch);
+  const before = await epoch();
+  await open();
+  await expect.poll(epoch, { timeout: 15_000 }).toBeGreaterThan(before);
+}
+
 /** A launch with an autosaved session shows the welcome screen (owner decision
  *  2026-11-26) instead of loading it: click its "Restore last session" action. */
 export async function restoreLastSession(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /Restore last session/ }).click();
+  await page.getByRole("button", { name: /Restore last project/ }).click();
+}
+
+/** The Library header's New menu, "New folder". */
+export async function newFolder(page: Page): Promise<void> {
+  await page.locator(".qzk-lib-actions").getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "New folder" }).click();
 }

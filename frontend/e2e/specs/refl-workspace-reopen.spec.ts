@@ -42,7 +42,7 @@ const records = (page: Page) => page.evaluate(() => (window as unknown as Qz).__
 /** Save the project through the File menu and open it in a fresh browser; the workspace is opened there on the saved fit. */
 async function reopen(page: Page, browser: Browser, classic: boolean): Promise<Page> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   const path = await saved.path();
   expect(path, "the .dwk download completed").toBeTruthy();
   const context = await browser.newContext();
@@ -51,7 +51,7 @@ async function reopen(page: Page, browser: Browser, classic: boolean): Promise<P
   await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), path!);
   await waitForDatasetCount(fresh, 1);
   await runPaletteCommand(fresh, "Reflectometry workspace…");
   await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();

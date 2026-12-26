@@ -20,7 +20,7 @@ export function parseResponses(text: string): { values: number[] } | { bad: stri
 export function standardCurveTable(r: StandardCurveResult, format: "tsv" | "csv"): string {
   const pct = `${Math.round(r.confidence * 100)}%`;
   const rows: Cell[][] = r.unknowns.map((u) => [
-    u.y, u.x, u.lower, u.upper, u.status === "ok" ? "" : [u.status, u.reason].filter(Boolean).join(": "),
+    u.y, u.x, u.lower, u.upper, u.status === "ok" ? (u.lower == null ? u.reason ?? "" : "") : [u.status, u.reason].filter(Boolean).join(": "),
   ]);
   const table = {
     title: `Standard curve (${r.model}, n = ${r.n})`,

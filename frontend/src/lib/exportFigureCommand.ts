@@ -37,6 +37,7 @@ import { exportStatFigure } from "./statFigureCommands";
 import { activeStatExporter } from "./statStageBridge";
 import type { Dataset } from "./types";
 import { toast } from "../store/toasts";
+import { FORMAT_LABELS, VECTOR_FORMAT } from "./exportFields";
 import { exportDpiFor, exportFormatFor, exportPrefs, exportPrefsSlot, withExportPrefs } from "./exportPrefs";
 
 /** PRIMARY_SOFTWARE_AUDIT_PLAN P3.3's "Greyscale (print-safe)" checkbox — the
@@ -67,6 +68,7 @@ const OUTPUT_FIELDS: ParamField[] = [
     type: "select",
     default: "pdf",
     options: ["pdf", "svg", "eps", "png", "tiff"],
+    optionLabels: FORMAT_LABELS,
     hint: "PDF / SVG / EPS are vector; PNG / TIFF are raster",
   },
   {
@@ -83,6 +85,7 @@ const OUTPUT_FIELDS: ParamField[] = [
   {
     key: "dpi",
     label: "DPI (raster)",
+    disabledIf: VECTOR_FORMAT,
     type: "number",
     default: 300,
     hint: "Resolution for PNG / TIFF (50–1200); ignored by vector",
@@ -159,16 +162,17 @@ export async function runExportFigureCommand(
     ...pageSizeFields(s().pageSetup ?? seed, seed && !s().pageSetup ? "Origin's own page size: every mark and letter keeps its size on it. Type a width and the height follows" : undefined),
     GREYSCALE_FIELD,
     ...(marksPeaks ? [peakMarkersField()] : []),
-    { key: "title", label: "Title", type: "text", default: s().plotTitle },
+    { key: "title", label: "Title", type: "text", default: s().plotTitle, placeholder: "(none)" },
     {
       key: "x_label",
       label: "X label",
       type: "text",
       default: s().xAxisLabel,
+      placeholder: "auto",
       hint: "Blank = derive from the data column",
     },
-    { key: "y_label", label: "Y label", type: "text", default: s().yAxisLabel },
-    ...(hasY2 ? [{ key: "y2_label", label: "Y2 label", type: "text" as const, default: s().y2AxisLabel, hint: "Blank = derive from the right-axis column" }] : []),
+    { key: "y_label", label: "Y label", type: "text", default: s().yAxisLabel, placeholder: "auto" },
+    ...(hasY2 ? [{ key: "y2_label", label: "Y2 label", type: "text" as const, default: s().y2AxisLabel, placeholder: "auto", hint: "Blank = derive from the right-axis column" }] : []),
   ], { confirmLabel: "Export" }); // live check: the button read "Run"
   if (!params || !(await targetStillActive(s, target, reopen))) return;
   if (marksPeaks && exportPrefs().peakMarkers !== (params.peak_markers === true)) exportPrefsSlot.save({ ...exportPrefs(), peakMarkers: params.peak_markers === true });

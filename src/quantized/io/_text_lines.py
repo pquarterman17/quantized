@@ -120,7 +120,7 @@ def strip_inline_comment(line: str) -> str:
     return line
 
 
-_RULE_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
+_RULE_RE = re.compile(r"^\s*(?:\|\s*)?:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*(?:\|\s*)?$")
 
 
 def is_markdown_rule(line: str) -> bool:

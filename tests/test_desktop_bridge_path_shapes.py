@@ -148,10 +148,10 @@ requires_symlinks = pytest.mark.skipif(
 
 
 UNICODE_NAMES = [
-    "運行データ.csv",  # CJK
-    "Ω-résumé.csv",  # Greek + Latin-1 supplement
-    unicodedata.normalize("NFD", "café-run.csv"),  # decomposed combining accent
-    "🔬-lab-run.csv",  # astral-plane emoji (surrogate pair in UTF-16/JS)
+    "運行データ.dwk",  # CJK
+    "Ω-résumé.dwk",  # Greek + Latin-1 supplement
+    unicodedata.normalize("NFD", "café-run.dwk"),  # decomposed combining accent
+    "🔬-lab-run.dwk",  # astral-plane emoji (surrogate pair in UTF-16/JS)
 ]
 
 
@@ -684,14 +684,14 @@ def test_write_refuses_a_hardlinked_alias_declared_only_by_the_payload(tmp_path:
     """The authoritative payload guard works without a native project open."""
     raw = tmp_path / "raw.csv"
     raw.write_text("T,M\n1,10\n", encoding="utf-8")
-    alias = tmp_path / "raw-alias.csv"
+    alias = tmp_path / "raw-alias.json"
     os.link(raw, alias)
     granted = grant_write_path(str(alias))
     assert granted is not None
 
     out = DesktopApi().write_project_file(granted, _workspace_json_declaring(str(raw)))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == "T,M\n1,10\n"
 
 
@@ -709,7 +709,7 @@ def test_hardlink_bypass_does_not_actually_corrupt_the_shared_inodes_bytes(
     raw = tmp_path / "raw.csv"
     original = "T,M\n1,10\n"
     raw.write_text(original, encoding="utf-8")
-    alias = tmp_path / "raw-alias.csv"
+    alias = tmp_path / "raw-alias.json"
     os.link(raw, alias)
     api = DesktopApi()
     path = _grant_write(api, alias)

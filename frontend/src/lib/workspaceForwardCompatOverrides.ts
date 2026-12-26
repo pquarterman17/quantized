@@ -10,6 +10,7 @@ import type { V034Class } from "./workspaceForwardCompat";
 type Classify<T> = Record<keyof T, V034Class>;
 const V = "v034" as const;
 const K = "kept-by-034" as const;
+const S = "safe-drop" as const;
 
 // The export-request object persisted in figure documents (publication deltas,
 // templates). `layers` is wire-only: sanitizeFigureOverrides never persists it.
@@ -19,7 +20,7 @@ export const OVERRIDE_SHAPE: Classify<OvList<"shapes">> = {
   kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
   x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, pts: K, // see SHAPE: gated by the kind value (a many-point kind is unknown to v0.46.0, which drops the shape whole)
 };
-export const OVERRIDE_REF_LINE: Classify<OvList<"ref_lines">> = { axis: V, value: V, label: V, group_id: V, group_label: V, stick: V };
+export const OVERRIDE_REF_LINE: Classify<OvList<"ref_lines">> = { axis: V, value: V, label: V, group_id: V, group_label: V, stick: V, edge: S, show_value: S }; // edge / show_value: an Origin frame line (see REF_LINE): an older renderer reads neither and draws the line at `value`
 export const OVERRIDE_REGION_SHADE: Classify<OvList<"region_shades">> = { x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, full_height: V };
 export const OVERRIDE_INSET: Classify<OvList<"inset">> = { x: V, y: V, y2: V, at: V, lines: V };
 // Nested objects inside the elements above (and inside FigureOverrides), each a
@@ -31,7 +32,7 @@ export const REFERENCE_STICK: Classify<ReferenceStick> = {
 export const OVERRIDE_STICK: Classify<NonNullable<OvList<"ref_lines">["stick"]>> = {
   intensity: V, baseline: V, height: V, color: V, visible: V, show_label: V,
 };
-export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, title: V };
+export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, point: S, pin: S, columns: S, width: S, title: V }; // point, pin, columns, width: SAFE-DROP, see below
 export const OVERRIDE_TICKS: Classify<NonNullable<FigureOverrides["ticks"]>> = { dir: V, len: V, minor: V };
 export const OVERRIDE_SPINES: Classify<NonNullable<FigureOverrides["spines"]>> = { top: V, right: V };
 /** `margins` and `page_pad` share one shape (asserted below). */
@@ -60,3 +61,13 @@ type _OverrideAnnotationIsAnnotation = Exclude<
   keyof Annotation
 > extends never ? true : never;
 export const OVERRIDE_ANNOTATION_OK: _OverrideAnnotationIsAnnotation = true;
+
+// NESTED KEYS `overrides.legend.pin` and `.point` (a legend placed by hand: `loc: "axes"`, `point` = the pinned point, `pin` = which
+// point, `anchor` = the box's top left corner): SAFE-DROP, classified by hand against `git show v0.61.0:` figureOverridesParse.ts (neither key), figure_overrides.py and
+// PolarLegendSpec (`axes` is known, extra keys are ignored): that release draws a saved report figure with the box hung by its
+// top left at the anchor, where it stood, and drops both on a re-save; the figure never fails to render. Not gated, so no new rung.
+// `.columns` and `.width` (the box's layout on screen, beside `pin`): the same, dropped by that release, which lays the box out itself.
+
+// NEW VALUE: `legendXY` of four or five numbers, a legend placed by hand (`PlotView`, a plot recipe, a Graph Builder block, a graph format;
+// lib/legendHand.ts): SAFE-DROP against v0.61.0, whose reader takes a pair only: it shows the legend at its corner, never at a
+// wrong place, and loses the hand place if the file is saved there. Where a legend stands, never a value. Not gated.

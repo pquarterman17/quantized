@@ -8,7 +8,9 @@ letters already settled -- and a letter that touches one moves to the first free
 
 1. straight below the legend or number it touched (same left edge);
 2. down the frame's left side, then its right side, from the top corner in half-letter steps;
-3. above the frame, at its left edge (the ``outside`` placement's slot).
+3. above the frame, at its left edge (the ``outside`` placement's slot);
+4. under a legend that stands above the frame, which made the plot lower: the nearest place of the
+   page outside every frame.
 
 A letter that touches nothing (its own panel's curves included) is not moved, so a roomy page
 is byte-identical. When no place is free the least-touched one is kept: a letter is never
@@ -22,6 +24,8 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+
+from quantized.calc.figure_legend_spot import free_spot
 
 __all__ = ["clear_auto_labels", "hold_auto_label", "letters_collide"]
 
@@ -79,6 +83,18 @@ def _obstacles(fig: Any, renderer: Any) -> list[Box]:
                     bb = lab.get_window_extent(renderer)
                     if bb.width > 0 and bb.height > 0:
                         out.append(_box(bb))
+    return out
+
+
+def _nudged(ax: Any, renderer: Any) -> list[Box]:
+    """Where the X axis' end numbers may still go: the save moves one inwards, by up to half its
+    width, when it touches the Y axis' lowest number (the two meet when the plot gets lower)."""
+    out: list[Box] = []
+    shown = [t for t in ax.xaxis.get_ticklabels() if t.get_visible() and t.get_text().strip()]
+    for text in (shown[0], shown[-1]) if shown else ():
+        x0, y0, x1, y1 = _box(text.get_window_extent(renderer))
+        half = (x1 - x0) / 2.0
+        out.append((x0 - half, y0, x1 + half, y1))
     return out
 
 
@@ -182,6 +198,10 @@ def clear_auto_labels(fig: Any) -> None:
         cur = _box(text.get_window_extent(renderer))
         w, h = cur[2] - cur[0], cur[3] - cur[1]
         curves = _curves(ax)
+        legend = ax.get_legend()
+        above = getattr(legend, "_qz_above", None) is not None and not legend._qz_inside
+        if above:
+            obstacles += _nudged(ax, renderer)
 
         touched = [o for o in obstacles if _hits(cur, o, gap)]
         start = _cost(cur, obstacles, curves, gap)
@@ -213,6 +233,11 @@ def clear_auto_labels(fig: Any) -> None:
                 best, best_cost = (x, top), c
             if c == 0.0:
                 break
+        if best_cost > 0.0 and above:
+            frames = [_box(a.get_window_extent(renderer)) for a in fig.axes if a.get_visible()]
+            x, y, covers = free_spot(
+                (frame[0], frame[3] + gap), (w, h), page, [*obstacles, *frames], (), gap)
+            best = (x, y + h) if covers == 0 else best
         if best is not None:
             x, top = best
             ax_x, ax_y = ax.transAxes.inverted().transform((x, top))

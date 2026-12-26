@@ -19,16 +19,30 @@ export async function pickNativeDirectory(directory?: string): Promise<string | 
   }
 }
 
+/** A stored path's reachability, and whether a missing file's folder is gone too. */
+export interface PathCheck {
+  state: PathState;
+  /** The file is missing because the folder that held it was deleted or renamed
+   *  (the drive itself is there): it cannot be written anew where it was. */
+  folderGone: boolean;
+}
+
 /** Reachability of a stored path. `unknown` when there is no bridge to ask —
  *  the honest answer in a browser, and specifically NOT `missing`, so nothing
  *  downstream can offer to clean up a source it never actually checked. */
-export async function pathState(path: string): Promise<PathState> {
+export async function pathCheck(path: string): Promise<PathCheck> {
   const bridge = api();
-  if (!bridge?.path_status) return "unknown";
+  if (!bridge?.path_status) return { state: "unknown", folderGone: false };
   try {
-    const state = str((await bridge.path_status(path)).state);
-    return PATH_STATES.find((s) => s === state) ?? "unknown";
+    const out = await bridge.path_status(path);
+    const said = str(out.state);
+    const state = PATH_STATES.find((s) => s === said) ?? "unknown";
+    return { state, folderGone: state === "missing" && out.folder_missing === true };
   } catch {
-    return "unknown";
+    return { state: "unknown", folderGone: false };
   }
+}
+
+export async function pathState(path: string): Promise<PathState> {
+  return (await pathCheck(path)).state;
 }

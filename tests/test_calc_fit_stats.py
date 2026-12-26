@@ -187,3 +187,43 @@ def test_residual_kurtosis_respects_fit_weights() -> None:
     w[[2, 7]] = 0.0
     got = residual_diagnostics(r, weights=w)["kurtosis"]
     np.testing.assert_allclose(got, kurtosis(r[w > 0], bias=False), rtol=1e-12)
+
+
+@pytest.mark.parametrize("tau", [1.0, 1e-9, 1e-13])
+def test_band_of_a_tiny_parameter_matches_the_delta_method(tau: float) -> None:
+    """A exp(-x/tau) with its analytic gradient: the units of tau must not matter."""
+    x = np.linspace(0.0, 3.0, 7) * tau
+    cov = np.diag([0.01, (0.02 * tau) ** 2])
+
+    def model(t, p):  # type: ignore[no-untyped-def]
+        return p[0] * np.exp(-t / p[1])
+
+    out = fit_bands(x, model, [2.0, tau], cov, 20, 2)
+    jac = np.array([np.exp(-x / tau), 2.0 * x / tau**2 * np.exp(-x / tau)]).T
+    half = student_t.ppf(0.975, 18) * np.sqrt(np.sum((jac @ cov) * jac, axis=1))
+    np.testing.assert_allclose(out["ciHi"] - out["yFit"], half, rtol=1e-5)
+
+
+def test_bands_of_an_unidentified_parameter_use_a_local_slope() -> None:
+    """A huge standard error must not set the difference step: exp(x/tau) was
+    differenced over a step thousands of times tau."""
+    x = np.linspace(0.0, 10.0, 21)
+    p = np.array([2.0])
+    cov = np.array([[1e16]])
+    bands = fit_bands(x, lambda xx, pp: np.exp(-xx / pp[0]), p, cov, 21, 1)
+    half = np.asarray(bands["ciHi"]) - np.asarray(bands["yFit"])
+    slope = np.exp(-x / 2.0) * x / 4.0  # d/dtau exp(-x/tau) at tau = 2
+    np.testing.assert_allclose(half, student_t.ppf(0.975, 20) * slope * 1e8, rtol=1e-3, atol=1e-3)
+
+
+def test_one_undefined_grid_point_does_not_shrink_the_band_steps() -> None:
+    x = np.linspace(0.0, 10.0, 101)
+    x[50] = np.nan
+    cov = np.diag([1e-8, 2.5e-7])
+    bands = fit_bands(x, lambda xx, pp: pp[0] * xx + pp[1], np.array([2.0, 0.0]), cov, 101, 2)
+    half = np.asarray(bands["ciHi"]) - np.asarray(bands["yFit"])
+    want = student_t.ppf(0.975, 99) * np.sqrt(1e-8 * x**2 + 2.5e-7)
+    ok = np.isfinite(x)
+    np.testing.assert_allclose(half[ok], want[ok], rtol=1e-5)
+    whole = fit_bands(x[ok], lambda xx, pp: pp[0] * xx + pp[1], np.array([2.0, 0.0]), cov, 101, 2)
+    np.testing.assert_array_equal(np.asarray(bands["ciHi"])[ok], np.asarray(whole["ciHi"]))

@@ -96,7 +96,7 @@ describe("fails closed, and says why", () => {
     load(DECAY);
     useApp.setState({ hiddenChannels: [0] });
     expect(await restoreSavedFitOverlay()).toBe("refused");
-    expect(useApp.getState().status).toMatch(/the fitted curve is not on this plot/);
+    expect(useApp.getState().status).toMatch(/the fitted curve is not on this graph/);
     expect(mocks.fitBands).not.toHaveBeenCalled();
   });
 

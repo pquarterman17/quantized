@@ -6,7 +6,7 @@
 
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
 import { inspectorSections } from "../../lib/inspectorSections";
-import type { LibraryViewMode } from "../../lib/libraryViewPrefs";
+import { useLibraryBrowser } from "../../store/libraryBrowser";
 import { closePanelOverlay, openPanelOverlay, usePanelOverlay } from "../../store/panelLayout";
 import { useApp } from "../../store/useApp";
 import { PanelPinButton } from "./PanelPinButton";
@@ -22,15 +22,11 @@ const focusFilter = (): void => {
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLInputElement>('input[aria-label="Filter library"]')?.focus()));
 };
 
-interface LibraryStripProps {
-  viewMode: LibraryViewMode;
-  onViewMode: (mode: LibraryViewMode) => void;
-}
-
-function LibraryStrip({ viewMode, onViewMode }: LibraryStripProps) {
+function LibraryStrip() {
   const count = useApp((s) => s.datasets.length);
   const open = usePanelOverlay((o) => o.panel === "left");
-  const tiles = viewMode === "tiles";
+  const browsing = useLibraryBrowser((s) => s.open);
+  const setBrowsing = useLibraryBrowser((s) => s.setOpen);
   return (
     <nav className="qzk-strip qzk-strip-left" aria-label="Library strip">
       <PanelPinButton panel="left" inStrip />
@@ -38,12 +34,11 @@ function LibraryStrip({ viewMode, onViewMode }: LibraryStripProps) {
         type="button"
         className="qzk-strip-btn"
         aria-label="Library tree"
-        aria-expanded={open && !tiles}
-        aria-pressed={!tiles}
+        aria-expanded={open}
         title="Library tree: browse folders, workbooks and sheets"
         onClick={() => {
-          if (tiles) onViewMode("tree");
-          toggleOverlay("left", null, open && !tiles);
+          setBrowsing(false);
+          toggleOverlay("left", null, open);
         }}
       >
         <span className="qzk-strip-glyph" aria-hidden="true">☰</span>
@@ -51,12 +46,12 @@ function LibraryStrip({ viewMode, onViewMode }: LibraryStripProps) {
       <button
         type="button"
         className="qzk-strip-btn"
-        aria-label="Library tiles"
-        aria-pressed={tiles}
-        title="Library tiles: browse the Library in the main workspace"
+        aria-label="Library browser"
+        aria-pressed={browsing}
+        title="Library browser: table or tiles in the main area"
         onClick={() => {
           closePanelOverlay();
-          onViewMode("tiles");
+          setBrowsing(true);
         }}
       >
         <span className="qzk-strip-glyph" aria-hidden="true">▦</span>
@@ -67,7 +62,6 @@ function LibraryStrip({ viewMode, onViewMode }: LibraryStripProps) {
         aria-label="Search the Library"
         title={`Search the Library (${count} ${count === 1 ? "item" : "items"})`}
         onClick={() => {
-          if (tiles) onViewMode("tree");
           openPanelOverlay("left");
           focusFilter();
         }}
@@ -87,10 +81,10 @@ function InspectorStrip() {
   const sections = inspectorSections(ctx, stageTab, objectEditorIsPopup());
   const open = overlay.panel === "right";
   return (
-    <nav className="qzk-strip qzk-strip-right" aria-label="Inspector strip">
+    <nav className="qzk-strip qzk-strip-right" aria-label="Format panel strip">
       <PanelPinButton panel="right" inStrip />
       {ctx === "empty" && (
-        <button type="button" className="qzk-strip-btn" aria-label="Inspector" aria-expanded={open} title="Inspector" onClick={() => toggleOverlay("right", null, open)}>
+        <button type="button" className="qzk-strip-btn" aria-label="Format panel" aria-expanded={open} title="Format panel" onClick={() => toggleOverlay("right", null, open)}>
           <span className="qzk-strip-glyph" aria-hidden="true">◧</span>
         </button>
       )}
@@ -115,6 +109,6 @@ function InspectorStrip() {
 }
 
 /** One lazy entry for both strips (App mounts it only for a collapsed panel; the column is reserved by the grid, so nothing shifts while it loads). */
-export default function PanelStrip({ side, viewMode, onViewMode }: { side: "left" | "right" } & LibraryStripProps) {
-  return side === "left" ? <LibraryStrip viewMode={viewMode} onViewMode={onViewMode} /> : <InspectorStrip />;
+export default function PanelStrip({ side }: { side: "left" | "right" }) {
+  return side === "left" ? <LibraryStrip /> : <InspectorStrip />;
 }

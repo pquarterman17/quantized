@@ -1,6 +1,6 @@
 // Browser "Save in place" through the File System Access API (audit-6 lane O,
 // P11/B9). A plain browser tab cannot learn a durable path, so before this
-// module every Save downloaded a fresh `workspace.dwk`. Where the API exists
+// module every Save downloaded a fresh generic file. Where the API exists
 // (Chromium), the first Save As picks a file handle and keeps it, and every
 // later Ctrl+S overwrites THAT file. Firefox / Safari have no
 // `showSaveFilePicker`: callers fall back to the download, unchanged.
@@ -22,6 +22,7 @@
 // The handle belongs to ONE document: `checkHandle` refuses it whenever the store's
 // `docEpoch` differs from the one it was saved under (Open, restore, Remove all, undo).
 
+import { readFileNames } from "./readFileNames";
 import { useApp } from "../store/useApp";
 import { focusedDoc } from "./focusedDoc";
 import { ownerWin } from "./ownDocument";
@@ -43,6 +44,7 @@ export interface FsHandle {
 interface PickerWindow {
   showSaveFilePicker?: (o: {
     suggestedName?: string;
+    excludeAcceptAllOption?: boolean;
     types?: { description: string; accept: Record<string, string[]> }[];
   }) => Promise<FsHandle>;
 }
@@ -51,7 +53,9 @@ export type BrowserSave =
   | { kind: "saved"; name: string; unverified?: true }
   | { kind: "cancelled" }
   | { kind: "stale"; reason: string }
-  | { kind: "failed"; reason: string };
+  /** `picked`: a file had been chosen, so the browser may already have emptied it. */
+  | { kind: "failed"; reason: string; picked?: true }
+  | { kind: "refused"; reason: string };
 
 /** `epoch` = the document (`useApp.docEpoch`) the handle was saved under. It changes on every
  *  Open / restore / Remove all and is restored by undo/redo, so the handle follows the DOCUMENT. */
@@ -82,10 +86,10 @@ export const canPickSaveFile = (): boolean => typeof picker() === "function";
 export const hasSaveHandle = (): boolean => held !== null;
 
 /** The file name a Save As / download should offer: the kept handle's own name,
- *  else the opened workspace's, else the project's, else `workspace.dwk`. */
+ *  else the opened workspace's, else the project's, else `project.dwk`. */
 export function defaultSaveName(projectName?: string | null): string {
   const named = openedName && openedName.epoch === liveEpoch() ? openedName.name : null;
-  const base = held?.handle.name ?? named ?? projectName ?? "workspace";
+  const base = held?.handle.name ?? named ?? projectName ?? "project";
   return /\.(dwk|json)$/i.test(base) ? base : `${base}.dwk`;
 }
 
@@ -140,26 +144,67 @@ function keep(handle: FsHandle, stamp: string | null, epoch: number, was: Held |
   return stamp === null ? { kind: "saved", name: handle.name, unverified: true } : { kind: "saved", name: handle.name };
 }
 
-/** Save As: ask the user for a file, write it, keep the handle. */
-export async function saveAsPicked(content: string, projectName?: string | null, docEpoch?: number): Promise<BrowserSave> {
+/** Why the picked file must not be written, or null. A browser shows no paths, so a file imported
+ *  from is known by its name, whatever the case: the data files the datasets here came from. */
+function badName(name: string): string | null {
+  const wanted = name.toLowerCase();
+  const imported = readFileNames.has(wanted) || useApp.getState().datasets.some((d) => [d.name, d.source?.path].some((n) => n?.split(/[\\/]/).pop()?.toLowerCase() === wanted));
+  if (imported) return `${name} is a file you imported from. Choose another name.`;
+  return /\.(dwk|json)$/i.test(name) ? null : `${name} is not a project file name (use .dwk). Choose another name.`;
+}
+
+/** Chrome empties a chosen file before the page sees it: say so when it did (it cannot be undone). */
+async function emptied(handle: FsHandle): Promise<string> {
+  const size = await handle.getFile().then((f) => f.size, () => -1);
+  return size === 0 ? ` ${handle.name} is now empty: the browser clears a file as soon as you choose it.` : "";
+}
+
+let warnedFor = -1;
+
+/** The line to show before the first Save As of a document that holds data, else null. Dataset names do not tell where data came
+ *  from ("stem:Book1"), so nothing is guessed from them. */
+export function pickWarning(): string | null {
+  if (useApp.getState().datasets.length === 0 || warnedFor === liveEpoch()) return null;
+  warnedFor = liveEpoch();
+  return "Pick a new name: the browser empties a file as soon as you choose it";
+}
+
+/** Save As: ask the user for a file, write it, keep the handle. A refused pick is told to
+ *  `refused` and the picker opens again. */
+export async function saveAsPicked(
+  content: string,
+  projectName?: string | null,
+  docEpoch?: number,
+  refused?: (why: string) => void,
+): Promise<BrowserSave> {
   const pick = picker();
   if (!pick) return { kind: "failed", reason: "this browser cannot pick a save location" };
   let handle: FsHandle;
   const was = held;
   const epoch = docEpoch ?? liveEpoch(); // the epoch the CONTENT was serialized under, when the caller knows it
-  try {
-    handle = await pick({
-      suggestedName: defaultSaveName(projectName),
-      types: [{ description: "Quantized workspace", accept: { "application/json": [".dwk"] } }],
-    });
-  } catch (e) {
-    return errName(e) === "AbortError" ? { kind: "cancelled" } : { kind: "failed", reason: errMsg(e) };
+  let why: string | null = null;
+  for (;;) {
+    try {
+      handle = await pick({
+        suggestedName: defaultSaveName(projectName),
+        types: [{ description: "Quantized project", accept: { "application/json": [".dwk"] } }],
+        excludeAcceptAllOption: true,
+      });
+    } catch (e) {
+      if (errName(e) === "AbortError") return { kind: "cancelled" };
+      // A browser may not open a second picker without a new key press: the refusal stands.
+      return why === null ? { kind: "failed", reason: errMsg(e) } : { kind: "refused", reason: why };
+    }
+    why = badName(handle.name);
+    if (why === null) break;
+    why += await emptied(handle);
+    refused?.(why);
   }
   try {
     return keep(handle, await writeThrough(handle, content), epoch, was);
   } catch (e) {
     if (held === was) held = null;
-    return { kind: "failed", reason: errMsg(e) };
+    return { kind: "failed", reason: errMsg(e) + (await emptied(handle)).replace(/^ /, ". ").replace(/\.$/, ""), picked: true };
   }
 }
 
@@ -177,7 +222,7 @@ export async function checkHandle(): Promise<Extract<BrowserSave, { kind: "stale
   };
   // A different document (Open, restore, Remove all, or an undo across one): never write it
   // into this file. Undoing back to the saved document makes the epochs match again.
-  if (cur.epoch !== useApp.getState().docEpoch) return drop(`the workspace changed since ${handle.name} was chosen`, false);
+  if (cur.epoch !== useApp.getState().docEpoch) return drop(`the project changed since ${handle.name} was chosen`, false);
   try {
     let perm = (await handle.queryPermission?.({ mode: "readwrite" })) ?? "granted";
     if (perm !== "granted") perm = (await handle.requestPermission?.({ mode: "readwrite" })) ?? "denied";

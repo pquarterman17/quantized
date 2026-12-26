@@ -206,9 +206,8 @@ async def _app_lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
     except OSError:
         logging.getLogger(__name__).warning("transfer-package cleanup failed", exc_info=True)
     yield
-    # Shutdown: terminate the job executor with pending cancellation
-    jobs._pool.shutdown(wait=False, cancel_futures=True)
-    jobs._fast_pool.shutdown(wait=False, cancel_futures=True)
+    # Shutdown: release queued jobs and terminate both job executors
+    jobs.shutdown()
     # RSM_CUTS_PLAN item 18: drop every cached dataset (local-server-
     # hardening -- lifespan hook, never atexit).
     _datasetcache.clear_cache()

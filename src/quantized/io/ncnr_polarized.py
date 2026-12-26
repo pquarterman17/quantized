@@ -114,6 +114,7 @@ _REFL1D_SECTION = {".data": "mm", ".datb": "mp", ".datc": "pm", ".datd": "pp"}
 _NCNR_DAT_LABELS = ["dQ", "R", "dR", "theory", "fresnel"]
 _NCNR_DAT_UNITS = ["1/A", "", "", "", ""]
 _NCNR_UNIT_BY_LABEL = dict(zip(_NCNR_DAT_LABELS, _NCNR_DAT_UNITS, strict=True))
+_WORD_RE = re.compile(r"[^\s()]+")
 _HEADER_TOKEN_RE = re.compile(r"([^\s()]+)(?:\s*\([^)]*\))?")
 
 
@@ -122,7 +123,10 @@ def _header_labels(line: str, n_val: int) -> list[str] | None:
     are refl1d's own and match the data width. A probe with no measurement
     writes ``Q dQ theory fresnel``: read by position, the theory became "R" and
     the Fresnel curve its error bar."""
-    names = _HEADER_TOKEN_RE.findall(line.lstrip("# "))[1:]
+    text = line.lstrip("# ")
+    # no unit can close after the last ")": take plain words there (linear time)
+    cut = text.rfind(")") + 1
+    names = (_HEADER_TOKEN_RE.findall(text[:cut]) + _WORD_RE.findall(text[cut:]))[1:]
     if len(names) == n_val and all(n in _NCNR_UNIT_BY_LABEL for n in names):
         return names
     return None

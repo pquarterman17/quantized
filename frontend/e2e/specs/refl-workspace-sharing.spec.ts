@@ -7,7 +7,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { chooseFiles } from "../utils/fileChooser";
-import { chooseRadiation, openDetails, selectTab, chooseIn } from "../utils/reflWs";
+import { chooseRadiation, selectTab, chooseIn } from "../utils/reflWs";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
@@ -42,7 +42,7 @@ async function fit(page: Page): Promise<Done> {
   const onReq = (r: { url(): string; method(): string; postData(): string | null }): void => {
     if (r.method() === "POST" && r.url().endsWith("/api/reflectivity/fit/job")) request = (JSON.parse(r.postData() ?? "{}") as { parameters: Wire[] }).parameters;
   };
-  let result: { n_free: number; parameters: (Wire & { stderr: number | null })[] } | null = null;
+  let result = null as { n_free: number; parameters: (Wire & { stderr: number | null })[] } | null;
   const onRes = async (r: Response): Promise<void> => {
     if (!/\/api\/jobs\/[^/]+\/result$/.test(r.url()) || r.request().method() !== "GET") return;
     try {
@@ -176,14 +176,14 @@ test.describe("the path a user takes", () => {
 
     // Save the project, open it in a fresh browser, restore the fit's setup: the same numbers, the same groups.
     await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
     const path = await saved.path();
     const context = await browser.newContext();
     const fresh = await context.newPage();
     await fresh.setViewportSize({ width: 1440, height: 900 });
     await gotoApp(fresh);
     await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
+    await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), path!);
     await waitForDatasetCount(fresh, 1);
     await runPaletteCommand(fresh, "Reflectometry workspace…");
     await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();

@@ -132,7 +132,11 @@ describe("rows the platform can never serve are left out of the menus", () => {
   });
 
   it("shows the lock commands while another instance holds the lock", () => {
-    useProjectLock.setState({ status: "held-by-other-live" } as never);
+    useProjectLock.setState({ status: "held-by-other-live", record: { instanceId: "other" } } as never);
     expect(file()).toEqual(expect.arrayContaining(["Take over editing", "Open as copy"]));
+    // A lock that could not be read names nobody to take over from.
+    useProjectLock.setState({ status: "held-by-other-live", record: null } as never);
+    expect(file()).toContain("Open as copy");
+    expect(file()).not.toContain("Take over editing");
   });
 });

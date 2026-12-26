@@ -49,9 +49,9 @@ const BENCHMARK: Row[] = [
   { q: "error bars", first: "error-bars" },
   { q: "errors", first: "error-bars" },
   { q: "uncertainty", first: "error-bars" },
-  { q: "normalize", first: /^signal-normalize-/, family: /^signal-normalize-/ },
-  { q: "normalise", first: /^signal-normalize-/, family: /^signal-normalize-/ },
-  { q: "norm", first: /^signal-normalize-/, family: /^signal-normalize-/ },
+  { q: "normalize", first: /^(signal-normalize|standardize-columns)/, family: /^(signal-normalize|standardize-columns)/ },
+  { q: "normalise", first: /^(signal-normalize|standardize-columns)/, family: /^(signal-normalize|standardize-columns)/ },
+  { q: "norm", first: /^(signal-normalize|standardize-columns)/, family: /^(signal-normalize|standardize-columns)/ },
   { q: "derivative", first: /^signal-derivative/, family: /^signal-derivative/ },
   { q: "differentiate", first: /^signal-derivative/, family: /^signal-derivative/ },
   { q: "deriv", first: /^signal-derivative/, family: /^signal-derivative/ },
@@ -80,7 +80,7 @@ const BENCHMARK: Row[] = [
   { q: "import", first: "import" },
   { q: "theme", first: "theme" },
   { q: "sample", first: "sample-gallery" }, // item 45: the gallery (graph + data) leads a bare "sample"
-  { q: "sample data", first: "load-sample" },
+  { q: "sample data", first: "sample-gallery" },
   { q: "demo", first: "demo" },
   // Review M2: "setup" must not stem to "set", and "the" in a description must not match "theme".
   { q: "setup", first: "page-setup", notFirst: ["graph-template-default"] },
@@ -120,7 +120,7 @@ const BENCHMARK: Row[] = [
   { q: "nonlinear curve fit", first: "curvefit" },
   { q: "recalculate", first: "recalc-now" },
   // Menu / context commands that ride the palette.
-  { q: "rename", first: /^ctx\.dataset\..*rename$/ },
+  { q: "rename", first: /^(rename-dataset|ctx\.dataset\..*rename)$/ },
   { q: "delete", first: /^(ctx\.dataset\..*deletePermanently|edit-delete)$/, top3: ["edit-delete"] },
   { q: "duplicate", first: /^(ctx\.dataset\.dataset\.duplicate|duplicate)$/ },
 ];

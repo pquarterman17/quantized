@@ -24,7 +24,29 @@ __all__ = ["import_refl1d_dat", "is_refl1d_dat"]
 
 _KV_RE = re.compile(r"^(\w[\w\s]*\w|\w+):\s*(.+)$")
 _TOKEN_RE = re.compile(r"\S+(?:\s*\([^)]*\))?")
-_UNIT_RE = re.compile(r"^(.+?)\s*\(([^)]+)\)$")
+
+
+def _tokens(line: str) -> list[str]:
+    """``_TOKEN_RE.findall(line)`` in linear time: after the last ``)`` no
+    parenthesised part can close, so plain words are taken there instead of
+    searching to the end of the line at each one."""
+    cut = line.rfind(")") + 1
+    while cut < len(line) and not line[cut].isspace():
+        cut += 1
+    return _TOKEN_RE.findall(line[:cut]) + line[cut:].split()
+
+
+def _split_unit(token: str) -> tuple[str, str]:
+    """``"name (unit)"`` as ``(name, unit)``; ``(token, "")`` when it is not
+    that. The unit opens at the first ``(`` after any earlier ``)`` (a plain
+    scan: the equivalent regex is quadratic)."""
+    if token.endswith(")"):
+        open_at = token.find("(", max(token.rfind(")", 0, -1) + 1, 1))
+        if 0 < open_at < len(token) - 2:
+            return token[:open_at].strip(), token[open_at + 1 : -1].strip()
+    return token, ""
+
+
 # Column-header signals, matched on word boundaries so a prose comment like
 # "rhodium thermometer" or "quick readout" no longer false-positives (the bare
 # substrings "rho"/"q"+"r" did — mis-routing PPMS files into this parser).
@@ -106,19 +128,15 @@ def import_refl1d_dat(filepath: str | Path) -> DataStruct:
     # last comment (a trailing remark used to relabel and truncate the table).
     # A comment naming a profile / reflectivity axis beats any prose remark.
     headers = [c for c in comments if _names_axis(c)] or comments
-    named = [c for c in headers if len(_TOKEN_RE.findall(c)) == width]
+    named = [c for c in headers if len(_tokens(c)) == width]
     column_line = (named or headers or [""])[-1]
 
     labels_all: list[str] = []
     units_all: list[str] = []
-    for tok in _TOKEN_RE.findall(column_line):
-        unit_match = _UNIT_RE.match(tok.strip())
-        if unit_match:
-            labels_all.append(unit_match.group(1).strip())
-            units_all.append(unit_match.group(2).strip())
-        else:
-            labels_all.append(tok.strip())
-            units_all.append("")
+    for tok in _tokens(column_line):
+        label, unit = _split_unit(tok.strip())
+        labels_all.append(label)
+        units_all.append(unit)
 
     # Data wider than the header names keeps its extra columns, unnamed.
     if labels_all and width > len(labels_all):

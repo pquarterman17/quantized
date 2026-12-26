@@ -172,13 +172,13 @@ describe("parseWorkspace workbooks (v4, LIBRARY_WORKBOOK_UX_PLAN PR A2)", () => 
     );
   });
 
-  it("rejects a version 14 document (5 = transform steps, 6 = features v0.34.0 drops, 7 = features v0.38.0 drops, 8 = features v0.41.0 drops, 9 = features v0.45.0 drops, 10 = features v0.46.0-rc2 drops, 11 = features v0.46.0 drops, 12 = features v0.49.0 drops, 13 = features v0.50.0 drops)", () => {
+  it("rejects a version 15 document (14 = features v0.61.0 drops, 5 = transform steps, 6 = features v0.34.0 drops, 7 = features v0.38.0 drops, 8 = features v0.41.0 drops, 9 = features v0.45.0 drops, 10 = features v0.46.0-rc2 drops, 11 = features v0.46.0 drops, 12 = features v0.49.0 drops, 13 = features v0.50.0 drops)", () => {
     expect(() =>
-      parseWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 14, datasets: [] })),
-    ).toThrow(/unsupported workspace version/);
+      parseWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 15, datasets: [] })),
+    ).toThrow(/unsupported project file version/);
   });
 
-  it("an empty v4 workspace parses to empty workbooks", () => {
+  it("an empty v4 project parses to empty workbooks", () => {
     const ws = parseWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 4, datasets: [], workbooks: [] }));
     expect(ws.workbooks).toEqual([]);
     expect(ws.datasets).toEqual([]);

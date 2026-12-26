@@ -38,7 +38,7 @@ describe("range, step and titles belong to one plot", () => {
     await setStat(true);
     expect(st()).toMatchObject({ yLim: [0, 5], yAxisLabel: "Counts" }); // the statistics plot's own come back too
   });
-  it("nothing parked when the plot being left has nothing typed", async () => {
+  it("nothing parked when the graph being left has nothing typed", async () => {
     await setStat(true);
     expect(st().axesParked).toBeUndefined();
   });

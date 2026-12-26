@@ -4,8 +4,7 @@
 // in tree mode, that the flat Figures section is hidden then (no duplication),
 // and that it reappears in the flat no-folders mode.
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useRef, useState } from "react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import Library from "./Library";
@@ -15,8 +14,11 @@ import type { OriginFigureEntry } from "../../lib/originFigures";
 import { createPageDocument } from "../../lib/pageDocumentActions";
 import { defaultPlotView } from "../../lib/plotview";
 import type { Dataset, FolderNode } from "../../lib/types";
-import { LIBRARY_VIEW_PREFS_KEY, type LibraryViewMode } from "../../lib/libraryViewPrefs";
+import { LIBRARY_VIEW_PREFS_KEY } from "../../lib/libraryViewPrefs";
+import { useLibraryBrowser } from "../../store/libraryBrowser";
 import { useImportBatch } from "../../store/importBatch";
+import { buildFileCommands } from "../../commands/fileCommands";
+import { clickMenuItem } from "../../test/contextMenuNav";
 import { useApp } from "../../store/useApp";
 
 const dsWith = (id: string, folderId?: string): Dataset => ({
@@ -46,6 +48,7 @@ const figEntry = (id: string, datasetId: string | null, name: string): OriginFig
 
 beforeEach(() => {
   localStorage.removeItem(LIBRARY_VIEW_PREFS_KEY);
+  useLibraryBrowser.setState({ open: false });
   useApp.setState({
     datasets: [],
     folders: [],
@@ -183,7 +186,7 @@ describe("Library — focused project exploration", () => {
     render(<Library />);
     const workbook = (await screen.findByText("Book A")).closest('[data-lib-row="workbook:w1"]')!;
     fireEvent.contextMenu(workbook, { clientX: 20, clientY: 20 });
-    fireEvent.click(screen.getByText("Focus on this workbook"));
+    clickMenuItem("Focus on this workbook");
 
     expect(screen.queryByText("Book B")).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Focused Library location" })).toHaveTextContent("Book A");
@@ -273,10 +276,11 @@ describe("Library — focused project exploration", () => {
 // doc would) must NOT resurrect any of that UI; the flat-list fallback keeps
 // rendering it normally instead.
 describe("Library header (UX-Q)", () => {
-  it("carries no Add demo button: the demo dataset lives in File > Import and the palette", () => {
+  it("carries no Add demo button: the demo dataset lives in File > Import and the palette", async () => {
     render(<Library />);
     expect(screen.queryByRole("button", { name: "Add demo" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Import data" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Import data" })).toHaveTextContent("Import"); // labelled
+    expect(screen.getByRole("button", { name: "New" })).toHaveAttribute("aria-haspopup", "menu");
   });
 });
 
@@ -566,157 +570,69 @@ describe("Library — smart-folder query grammar in the filter box (item 9)", ()
   });
 });
 
-describe("Library — Tree / Details renderer continuity (PR D)", () => {
-  it("restores the preference and preserves selection, query, and focused item", async () => {
+describe("Library — a saved Details or Tiles view (before the Library browser)", () => {
+  it.each(["details", "tiles"])("a saved %s view opens with the Tree and the browser available", async (mode) => {
     const dataset = { ...dsWith("beta.csv"), workbookId: "w1" };
-    localStorage.setItem(LIBRARY_VIEW_PREFS_KEY, JSON.stringify({ mode: "details" }));
-    useApp.setState({
-      datasets: [dataset],
-      workbooks: [{ id: "w1", name: "Run" }],
-    });
-    render(<Library />);
+    localStorage.setItem(LIBRARY_VIEW_PREFS_KEY, JSON.stringify({ mode }));
+    useApp.setState({ datasets: [dataset], workbooks: [{ id: "w1", name: "Run" }], expandedWorkbookIds: ["w1"], originFigures: [], editableFigures: [], figureDocs: [], pages: [], reports: [] });
+    render(<AppLibraryHarness />);
 
-    await screen.findByLabelText("Library details table");
-    expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute("aria-pressed", "true");
-    const row = screen.getByText("beta.csv").closest("tr") as HTMLTableRowElement;
-    fireEvent.click(row);
-    row.focus();
-
-    fireEvent.click(screen.getByRole("button", { name: "Tree" }));
     await waitFor(() => expect(document.querySelector('[data-ds-id="beta.csv"]')).not.toBeNull());
-    expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
-    await waitFor(() => expect(document.activeElement).toHaveAttribute("data-ds-id", "beta.csv"));
-    expect(JSON.parse(localStorage.getItem(LIBRARY_VIEW_PREFS_KEY) ?? "{}")).toEqual({ mode: "tree" });
+    expect(screen.queryByLabelText("Library details table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Library browser" })).not.toBeInTheDocument();
 
-    const filter = screen.getByPlaceholderText(/Filter/);
-    fireEvent.change(filter, { target: { value: "beta" } });
-    fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(filter).toHaveValue("beta");
-    expect(screen.getByText("beta.csv")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Library browser" }));
+    const browser = await screen.findByRole("region", { name: "Library browser" });
+    expect(within(browser).getByRole("button", { name: mode === "tiles" ? "Tiles" : "Table" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
-// A faithful mirror of App.tsx's own libraryViewMode wiring (the isolated
-// <Library/> renders above never engage it: an uncontrolled "Tiles" click
-// there just flips the sidebar's internal mode, since Library.tsx itself
-// never mounts LibraryWorkspace — only App.tsx does, conditionally, next to
-// it). Library (the narrow sidebar, always mounted) and LibraryWorkspace
-// (the wide Tiles browser, mounted only while `viewMode === "tiles"`) share
-// ONE controlled mode + the same previousBrowseMode bookkeeping App.tsx
-// uses on close, so a "Tree -> Tiles -> Details" click sequence here
-// exercises the real selector -> App -> both-components path.
+// App.tsx's wiring: the column is always mounted; the browser takes the stage while open.
 function AppLibraryHarness() {
-  const [viewMode, setViewMode] = useState<LibraryViewMode>("tree");
-  const previousBrowseMode = useRef<Exclude<LibraryViewMode, "tiles">>("tree");
-  const changeViewMode = (next: LibraryViewMode): void => {
-    if (next !== "tiles") previousBrowseMode.current = next;
-    setViewMode(next);
-  };
+  const browsing = useLibraryBrowser((s) => s.open);
   return (
     <>
-      <Library viewMode={viewMode} onViewModeChange={changeViewMode} />
-      {viewMode === "tiles" && (
-        <LibraryWorkspace onClose={() => changeViewMode(previousBrowseMode.current)} />
-      )}
+      <Library />
+      {browsing && <LibraryWorkspace />}
     </>
   );
 }
 
-describe("Library — Tree -> Tiles -> Details selection continuity (LIBRARY_WORKBOOK_UX_PLAN acceptance scenario)", () => {
-  it("selection remains stable across Tree -> Tiles -> Details, with no duplicated Library objects once back to one panel", () => {
-    const dataset = { ...dsWith("beta.csv"), workbookId: "w1" };
+describe("Library — the browser keeps the selection and the model", () => {
+  beforeEach(() => {
     useApp.setState({
-      datasets: [dataset],
+      datasets: [{ ...dsWith("beta.csv"), workbookId: "w1" }],
       workbooks: [{ id: "w1", name: "Run" }],
       expandedWorkbookIds: ["w1"], // the worksheet row is visible in Tree without a manual expand click
-      originFigures: [],
-      editableFigures: [],
-      figureDocs: [],
-      pages: [],
-      reports: [],
-      revealTarget: null,
-      workbookLastChild: {},
-      figurePageOpen: false,
-      cmdkOpen: false,
-      confirmRemove: false,
+      originFigures: [], editableFigures: [], figureDocs: [], pages: [], reports: [],
+      revealTarget: null, workbookLastChild: {}, figurePageOpen: false, cmdkOpen: false, confirmRemove: false,
     });
+  });
+
+  it("opening and closing it changes no selection, active graph or object id", async () => {
     render(<AppLibraryHarness />);
+    fireEvent.doubleClick((await screen.findByText("beta.csv")).closest("[data-ds-id]")!);
+    const modelIds = () => {
+      const s = useApp.getState();
+      return [s.datasets, s.workbooks, s.folders].map((l) => l.map((x) => x.id).sort());
+    };
+    const before = modelIds();
 
-    // Tree: select the worksheet.
-    expect(screen.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByText("beta.csv").closest("[data-ds-id]")!);
-    expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
-
-    // Tiles: opens LibraryWorkspace as a SECOND panel alongside the sidebar
-    // (by design — not the duplication this scenario guards against) without
-    // disturbing the selection made in Tree.
-    fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
-    expect(screen.getByLabelText("Library workspace")).toBeInTheDocument();
-    expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
-
-    // Details: Tiles closes (back to one panel), selection is still the
-    // worksheet chosen in Tree, and it renders exactly ONCE — no stale row
-    // left behind by either prior renderer.
-    fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(screen.queryByLabelText("Library workspace")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute("aria-pressed", "true");
-    expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
+    fireEvent.click(screen.getByRole("button", { name: "Library browser" }));
+    const browser = await screen.findByRole("region", { name: "Library browser" });
+    await within(browser).findByLabelText("Library details table");
+    for (const layout of ["Tiles", "Table"]) {
+      fireEvent.click(within(browser).getByRole("button", { name: layout }));
+      expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
+      expect(useApp.getState().activeId).toBe("beta.csv");
+      expect(modelIds()).toEqual(before);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Library browser" }));
+    expect(screen.queryByRole("region", { name: "Library browser" })).not.toBeInTheDocument();
     expect(screen.getAllByText("beta.csv")).toHaveLength(1);
   });
 
-  // The test above proves the SELECTION half; this one closes the two gaps
-  // the acceptance scenario's own wording also names: the ACTIVE plot
-  // (`activeId`, not only `selectedIds`) surviving the same switch, and the
-  // MODEL itself (every store collection's own id set) never growing or
-  // reshuffling as a side effect of a view-mode change -- the concrete shape
-  // "no duplicated Library objects" takes at the store layer, as opposed to
-  // the rendered-DOM-count check above.
-  it("the active plot and the model's own object ids are unchanged across Tree -> Tiles -> Details", () => {
-    const dataset = { ...dsWith("beta.csv"), workbookId: "w1" };
-    useApp.setState({
-      datasets: [dataset],
-      workbooks: [{ id: "w1", name: "Run" }],
-      expandedWorkbookIds: ["w1"],
-      originFigures: [],
-      editableFigures: [],
-      figureDocs: [],
-      pages: [],
-      reports: [],
-      revealTarget: null,
-      workbookLastChild: {},
-      figurePageOpen: false,
-      cmdkOpen: false,
-      confirmRemove: false,
-    });
-    render(<AppLibraryHarness />);
-
-    // Tree: double-click OPENS the worksheet, so both the selection and the
-    // active plot now name "beta.csv" -- the "active content" half of the
-    // scenario the click-only test above never exercises.
-    fireEvent.doubleClick(screen.getByText("beta.csv").closest("[data-ds-id]")!);
-    expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
-    expect(useApp.getState().activeId).toBe("beta.csv");
-
-    const modelIds = (s: ReturnType<typeof useApp.getState>) => ({
-      datasetIds: s.datasets.map((d) => d.id).sort(),
-      workbookIds: s.workbooks.map((w) => w.id).sort(),
-      folderIds: s.folders.map((f) => f.id).sort(),
-    });
-    const before = modelIds(useApp.getState());
-
-    fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
-    expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
-    expect(useApp.getState().activeId).toBe("beta.csv");
-    expect(modelIds(useApp.getState())).toEqual(before); // no object created/duplicated by mounting Tiles
-
-    fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
-    expect(useApp.getState().activeId).toBe("beta.csv");
-    expect(modelIds(useApp.getState())).toEqual(before); // still exactly the same ids back on one panel
-    expect(screen.getAllByText("beta.csv")).toHaveLength(1);
-  });
-
-  it("exits Tiles when an Origin migration review opens", async () => {
+  it("closes the browser when an Origin migration review opens", async () => {
     const dataset = { ...dsWith("origin-sheet"), workbookId: "w1" };
     useApp.setState({
       datasets: [dataset],
@@ -730,15 +646,14 @@ describe("Library — Tree -> Tiles -> Details selection continuity (LIBRARY_WOR
       }],
     });
     render(<AppLibraryHarness />);
-    fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
-    expect(screen.getByLabelText("Library workspace")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Library browser" }));
+    expect(await screen.findByRole("region", { name: "Library browser" })).toBeInTheDocument();
 
     fireEvent.click(await screen.findByText("Origin fidelity"));
     fireEvent.click(screen.getByText(/Origin Project · Best effort/));
     fireEvent.click(screen.getByRole("button", { name: "Review import…" }));
 
-    expect(screen.queryByLabelText("Library workspace")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("region", { name: "Library browser" })).not.toBeInTheDocument();
     expect(useApp.getState().stageTab).toBe("technique");
   });
 });
@@ -797,5 +712,40 @@ describe("Library — OriginFidelitySection disclosure survives search (FU-2)", 
     fireEvent.change(filter, { target: { value: "" } });
     expect(await screen.findByText("Origin fidelity")).toBeInTheDocument();
     expect(screen.getByText(/XRD · Best effort/)).toBeInTheDocument();
+  });
+});
+
+describe("Library header and pinned foot (GUI_REDESIGN_PLAN section 3)", () => {
+  it("offers the other ways to import beside Import", async () => {
+    render(<Library />);
+    fireEvent.click(await screen.findByRole("button", { name: "More ways to import" }));
+    const commands = buildFileCommands(useApp.getState);
+    for (const id of ["import-sheets", "import-append", "import-wizard"]) {
+      const name = commands.find((a) => a.id === id)!.label; // the command's own name, not a copy
+      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("New makes a workbook or a folder", async () => {
+    useApp.setState({ datasets: [], folders: [], workbooks: [] });
+    render(<Library />);
+    fireEvent.click(await screen.findByRole("button", { name: "New" }));
+    expect(await screen.findByRole("menuitem", { name: "New note" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "New workbook" }));
+    await waitFor(() => expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["Book1"]), { timeout: 5000 });
+  });
+
+  it("puts the selection bar in the pinned foot, after the list, never above it", async () => {
+    useApp.setState({ datasets: [dsWith("a"), dsWith("b")], selectedIds: ["a", "b"] });
+    const { container } = render(<Library />);
+    const bar = await waitFor(() => {
+      const el = container.querySelector(".qzk-multiselect-bar");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    const foot = container.querySelector(".qzk-lib-foot")!;
+    expect(foot.contains(bar)).toBe(true);
+    const list = await screen.findByRole("tree", { name: "Library" });
+    expect(list.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

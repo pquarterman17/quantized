@@ -102,7 +102,7 @@ async function linkAxisWith(axis: "x" | "y"): Promise<void> {
   }
   const others = s.plotWindows.filter((w) => w.id !== id && w.kind === "plot");
   if (others.length === 0) {
-    toast("open another graph window to link with (Window ▸ New window)", "danger");
+    toast("open another graph window to link with (Window ▸ New graph window)", "danger");
     return;
   }
   const name = (w: PlotWindow) => displayedWindowTitle(w, s.datasets);

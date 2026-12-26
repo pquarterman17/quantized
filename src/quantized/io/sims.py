@@ -25,13 +25,12 @@ from quantized.io import _delimited_layout as layout
 from quantized.io._sims_grid import detect_paired, paired_grid, paired_notes, shared_grid
 from quantized.io._sims_header import (
     _BARE_UNIT_RE,
-    _BRACK_RE,
-    _PAREN_RE,
     _detect_depth_unit,
     _detect_time_axis,
     _is_cycle_axis,
     _numeric_score,
     _two_row_header,
+    _unit_suffix,
 )
 from quantized.io.base import read_head, read_text
 from quantized.sims_depths import OWN_DEPTHS_KEY
@@ -126,36 +125,44 @@ def _detect_layout(tokens: Sequence[Sequence[str]]) -> tuple[int, int]:
 
 _CONC_RE = re.compile(r"^\s*(?:conc(?:entration)?)\s+", re.IGNORECASE)
 _MASS_PREFIX_RE = re.compile(r"^\d+([A-Z][a-z]?)")
+_MASS_LAST_RE = re.compile(r"^([A-Z][a-z]?)(\d{2,3})$")  # As75: the same species as 75As
 _MASS_TRAIL_RE = re.compile(r"^([A-Z][a-z]?)\d+[+\-]?$")
 
 
 def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
     names: list[str] = []
     units: list[str] = []
+    full: list[str] = []  # each name with its mass number still on
     for header in headers:
         h = header.strip()
         bare = _BARE_UNIT_RE.match(h)
         if bare:
             names.append("")
+            full.append("")
             units.append(bare.group(1).strip())
             continue
         unit = ""
-        paren = _PAREN_RE.match(h)
-        brack = _BRACK_RE.match(h)
-        if paren:
-            h, unit = paren.group(1).strip(), paren.group(2).strip()
-        elif brack:
-            h, unit = brack.group(1).strip(), brack.group(2).strip()
+        suffix = _unit_suffix(h)
+        if suffix:
+            h, unit = suffix[0].strip(), suffix[1].strip()
         h = _CONC_RE.sub("", h)
+        full.append(h.rstrip("+-"))
         mass_prefix = _MASS_PREFIX_RE.match(h)
         if mass_prefix:
             h = mass_prefix.group(1)
         mass_trail = _MASS_TRAIL_RE.match(h)
         if mass_trail:
             h = mass_trail.group(1)
-        h = re.sub(r"[+\-]+$", "", h)
+        h = h.rstrip("+-")
         names.append(h)
         units.append(unit)
+    # Two isotopes of one element (10B, 11B) must stay tellable apart: where dropping the
+    # mass number would give two different species one name, it stays. One isotope in two
+    # columns (counts and concentration) is one species: its name does not change.
+    species: dict[str, set[str]] = {}
+    for n, f in zip(names, full, strict=True):
+        species.setdefault(n, set()).add(_MASS_LAST_RE.sub(r"\2\1", f))
+    names = [f if n and len(species[n]) > 1 else n for n, f in zip(names, full, strict=True)]
     return names, units
 
 

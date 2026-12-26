@@ -44,7 +44,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Load the bundled sample data for a guided first workflow without finding a file.",
     keywords: "demo example first-run VSM hysteresis try this",
   },
-  "save-workspace": { description: "Save datasets, folders, figures, results, and settings as a Quantized workspace." },
+  "save-workspace": { description: "Save datasets, folders, figures, results, and settings as a Quantized project file." },
   "new-note": { description: "Add a free-text note to the project: a Notes row in the Library that opens in a window of its own.", keywords: "notes text memo jotter comment write" },
   "project-properties": { description: "The project's facts and its one free comment.", keywords: "project comment description notes info" },
   "pack-project": {
@@ -52,19 +52,21 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "pack project portable bundle copy sources",
   },
   "quick-convert": {
-    description: "Convert data files to CSV, Excel, HDF5 and more, without loading them into the workspace.",
+    description: "Convert data files to CSV, Excel, HDF5 and more, without loading them into the project.",
     keywords: "convert converter export csv xlsx hdf5 nexus mat json npz batch many bulk folder files",
   },
-  "open-workspace": { description: "Replace the current session with a previously saved Quantized workspace." },
+  "new-project": { description: "Start an empty project." },
+  "close-project": { description: "Return to the welcome screen." },
+  "open-workspace": { description: "Open a saved project (replacing this one) or data files." },
   "open-workspace-safe": {
-    description: "Replace the current session with a saved workspace, skipping its saved window layout.",
+    description: "Replace the current project with a saved project, skipping its saved window layout.",
     keywords: "safe recovery layout skip windows corrupted crash",
   },
   "append-workspace": {
-    description: "Merge another saved workspace into the current library without replacing it.",
+    description: "Merge another saved project into the current library without replacing it.",
     keywords: "merge combine import project origin append second library",
   },
-  "clear-autosave": { description: "Delete the recovery snapshot while leaving the currently open workspace unchanged." },
+  "clear-autosave": { description: "Delete the recovery snapshot while leaving the currently open project unchanged." },
   about: { description: "Show the version, build commit and date, server details and licence.", keywords: "about version and build info stale licence license changelog documentation" },
   "remove-all": { description: "Deletes everything from this project (datasets go to the Trash); Edit ▸ Undo brings it back while it is still in the undo history." },
   "export-csv": { description: "Export the active dataset as a diffraction-friendly CSV file." },
@@ -82,19 +84,19 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "pdf svg eps png tiff vector raster image save publication preview journal preset aps nature thesis slide poster",
   },
   "export-figure-quick": {
-    description: "Export the current plot or composed page straight from a settings dialog, without the preview.",
+    description: "Export the current graph or composed page straight from a settings dialog, without the preview.",
     keywords: "quick export figure pdf svg eps png tiff dialog power user",
   },
   "export-animation": {
     description: "Export a GIF, animated PNG or PNG-frame ZIP: one frame per By level of a saved figure, or one per selected dataset.",
     keywords: "animation gif apng movie frames video slideshow by level",
   },
-  "export-origin": { description: "Export data and current plot settings as an Origin script plus accompanying data." },
+  "export-origin": { description: "Export data and current graph settings as an Origin script plus accompanying data." },
   "export-origin-project": {
     description: "Save the selected datasets, or all of them, as workbooks in one Origin project.",
     keywords: "opj opju origin project workbook books export",
   },
-  "send-to-origin": { description: "Send selected datasets directly to a running Origin session on supported Windows systems." },
+  "send-to-origin": { description: "Send selected datasets directly to a running copy of Origin on supported Windows systems." },
   "export-worksheet": { description: "Save worksheets as CSV, TSV or Excel with Long Name and Units rows.", keywords: "Export worksheet CSV TSV Excel" },
   "export-consolidated": { description: "Combine every loaded dataset into one consolidated CSV export." },
   preferences: { description: "Configure application appearance, behavior, and persistent user preferences." },
@@ -108,11 +110,12 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   "theme-light": { description: "Use the light appearance (Preferences also offers System).", keywords: "day mode light theme" },
   density: { description: "Cycle interface spacing between compact, regular, and comfortable layouts." },
   accent: { description: "Cycle the interface highlight color without changing plot series colors." },
-  "toggle-excluded-rows": { description: "Switch XY plot windows between graying and hiding excluded or filtered-out rows.", keywords: "greyed grey gray excluded rows hide show" },
+  "toggle-excluded-rows": { description: "Switch XY graph windows between graying and hiding excluded or filtered-out rows.", keywords: "greyed grey gray excluded rows hide show" },
+  "library-browser": { description: "Compare, sort and filter the whole project in the main area, as a table or tiles.", keywords: "library browser details view tiles view table columns sort filter thumbnails" },
   left: { description: "Dock the Library as a column, or fold it to an icon strip (Ctrl+B)." },
-  right: { description: "Dock the Inspector as a column, or fold it to an icon strip (Ctrl+Alt+B)." },
-  "panels-auto": { description: "Let the window width and the selection decide whether the Library and Inspector are columns or icon strips.", keywords: "panels automatic strip dock library inspector reset" },
-  "look-classic": { description: "Switch the shell to the Classic look: a more visible toolbar, Project Explorer style Library, Object Manager style Inspector, framed plot page.", keywords: "classic origin look style theme skin" },
+  right: { description: "Dock the Format panel as a column, or fold it to an icon strip (Ctrl+Alt+B)." },
+  "panels-auto": { description: "Let the window width and the selection decide whether the Library and Format panel are columns or icon strips.", keywords: "panels automatic strip dock library inspector reset" },
+  "look-classic": { description: "Switch the shell to the Classic look: a more visible toolbar, Project Explorer style Library, Object Manager style Format panel, framed plot page.", keywords: "classic origin look style theme skin" },
   "column-switcher": { description: "Quickly preview and switch the plotted data channels in the active dataset.", keywords: "Column switcher flip through channels" },
   worksheet: { description: "Switch the central stage to the active dataset's worksheet." },
   workflow: { description: "Show analysis steps for the active worksheet." },
@@ -127,7 +130,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   shortcuts: { description: "Open the keyboard and mouse shortcut reference." },
   "text-format-help": { description: "View syntax for Greek letters, scientific symbols, fractions, roots, and formatted plot text." },
   "copy-diagnostics": {
-    description: "Copy a plain-text report of app settings, display, and workspace size for a bug report — no dataset names, file paths, or measured values.",
+    description: "Copy a plain-text report of app settings, display, and project size for a bug report — no dataset names, file paths, or measured values.",
     keywords: "bug report support troubleshoot environment version bundle",
   },
   "what-is-this": {
@@ -228,7 +231,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   xLog: { description: "Switch the horizontal axis between linear, logarithmic, and reciprocal scales, one step per click; the menu label shows the current scale.", keywords: "Cycle X axis scale linear log reciprocal" },
   xTickFormat: { description: "Change horizontal-axis labels between automatic, fixed, scientific, and engineering notation." },
   grid: { description: "Show or hide major plot grid lines." },
-  legend: { description: "Show or hide the plot legend." },
+  legend: { description: "Show or hide the graph legend." },
   stacked: { description: "Switch between overlaid curves and vertically stacked plot lanes." },
   "panel-fit": {
     description: "Choose whether a multi-panel page preserves its aspect ratio or fills the available stage.",
@@ -251,7 +254,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "page size margins width height print export #54",
   },
   statMode: { description: "Switch the active numeric column between its plot and statistical distribution views (box, violin, Q-Q, histogram).", keywords: "Toggle statistics view box violin Q-Q histogram" },
-  "inset-mode": { description: "Show a zoomed inset of a region over the plot.", keywords: "zoom inset magnify detail" },
+  "inset-mode": { description: "Show a zoomed inset of a region over the graph.", keywords: "zoom inset magnify detail" },
   "facet-by-column": { description: "Split data into small-multiple panels using the distinct values of a selected column." },
   "break-x-axis": { description: "Detect large gaps in horizontal values and display a discontinuous x-axis." },
   "break-y-axis": {
@@ -259,7 +262,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "axis break gap discontinuous",
   },
   "plot-in-new-window": {
-    description: "Open the active dataset in a new plot window, independent of the currently focused window.",
+    description: "Open the active dataset in a new graph window, independent of the currently focused window.",
     keywords: "duplicate window multiple views compare side by side library discoverability",
   },
   "panel-row": { description: "Arrange selected datasets in one horizontal row of aligned panels." },
@@ -274,7 +277,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "plot selected together combine merge overlay library selection legend",
   },
   "plot-setup": {
-    description: "Choose which column is X, Y, Y error, X error and Label for the current plot, and list every plot with its columns and rows.",
+    description: "Choose which column is X, Y, Y error, X error and Label for the current graph, and list every plot with its columns and rows.",
     keywords: "plot setup role grid x y error label columns designation plot list range origin axis labels titles choose pick select",
   },
   "layer-contents": {
@@ -295,11 +298,11 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "link sync synchronize y axis zoom pan windows graphs compare",
   },
   "add-curve-from": {
-    description: "Add a curve from another dataset to the current graph (opens Layer Contents); the graph stays linked to its sources.",
+    description: "Add a curve from another dataset to the current graph (opens Graph data); the graph stays linked to its sources.",
     keywords: "layer contents add plot curve overlay dataset book",
   },
   "send-figure-to-report": {
-    description: "Add the current plot to a report; Word, PowerPoint and HTML report exports embed it as rendered.",
+    description: "Add the current graph to a report; Word, PowerPoint and HTML report exports embed it as rendered.",
     keywords: "report figure embed word powerpoint docx pptx html",
   },
   "axis-dialog": {
@@ -334,15 +337,15 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Apply the copied style to every graph in this folder, the Library selection, or all open graphs; one undo step.",
     keywords: "style folder all batch consistent theme",
   },
-  "insert-arrow": { description: "Draw an arrow annotation directly on the active plot.", keywords: "annotate annotation pointer" },
-  "insert-line": { description: "Draw a straight reference or annotation line on the active plot." },
-  "insert-rect": { description: "Draw a rectangular region or callout on the active plot." },
-  "insert-ellipse": { description: "Draw an elliptical region or callout on the active plot." },
-  "insert-textbox": { description: "Place a movable rich-text annotation box on the active plot.", keywords: "annotate label note caption" },
+  "insert-arrow": { description: "Draw an arrow annotation directly on the active graph.", keywords: "annotate annotation pointer" },
+  "insert-line": { description: "Draw a straight reference or annotation line on the active graph." },
+  "insert-rect": { description: "Draw a rectangular region or callout on the active graph." },
+  "insert-ellipse": { description: "Draw an elliptical region or callout on the active graph." },
+  "insert-textbox": { description: "Place a movable rich-text annotation box on the active graph.", keywords: "annotate label note caption" },
   "insert-sig-bracket": { description: "Click two groups of a box, violin, strip or bar plot to put a significance bracket between them." },
-  "insert-inset": { description: "A small graph of any data, on its own axes, over the plot." },
-  "insert-image": { description: "A PNG, JPEG or SVG image on the plot." },
-  "insert-table": { description: "A small table, typed or from worksheet rows, on the plot." },
+  "insert-inset": { description: "A small graph of any data, on its own axes, over the graph." },
+  "insert-image": { description: "A PNG, JPEG or SVG image on the graph." },
+  "insert-table": { description: "A small table, typed or from worksheet rows, on the graph." },
 };
 
 /** `actions` with each core command's description and keywords merged in. */

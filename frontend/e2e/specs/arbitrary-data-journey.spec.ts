@@ -20,8 +20,8 @@
 // is real but it is a POST-import adjustment surface, not a confirmation
 // gate — nothing pauses there for approval. The one surface that actually
 // shows the app's GUESS and blocks on user confirmation before any data
-// lands is the **Import wizard** (`ImportWizardPanel.tsx`, commands/
-// fileCommands.ts's "Import wizard…"):
+// lands is the **Import with options** (`ImportWizardPanel.tsx`, commands/
+// fileCommands.ts's "Import with options…"):
 // `POST /api/import/guess` (`io/import_preview.py::guess_settings`) proposes
 // a delimiter, header/units line, and a per-column role — x / y / error /
 // label / ignore (`io.import_preview.DATA_ROLES`) — and `PreviewTable.tsx`
@@ -95,7 +95,7 @@ const GUESSED_COLUMNS: { name: string; unit: string; role: string }[] = [
 ];
 
 function importWizardWindow(page: Page): Locator {
-  return page.locator(".qzk-win").filter({ has: page.getByText("Import wizard", { exact: true }) });
+  return page.locator(".qzk-win").filter({ has: page.getByText("Import with options", { exact: true }) });
 }
 
 function publicationPreviewWindow(page: Page): Locator {
@@ -112,12 +112,14 @@ test("importing an arbitrary CSV confirms the guessed roles and reaches a clean,
   test.setTimeout(60_000);
   await gotoApp(page);
 
-  // ── Open the Import wizard (real UI — the command hint every failed
-  //    import already points at: "try the Import wizard (⌘K → Import
+  // ── Open the Import with options (real UI — the command hint every failed
+  //    import already points at: "try Import with options (⌘K → Import
   //    wizard…)", store/importDatasets.ts) ──────────────────────────────────
-  await runPaletteCommand(page, "Import wizard");
+  // The command asks for the file first (plan 6.4), then opens the sheet on it.
+  const chooserEvent = page.waitForEvent("filechooser");
+  await runPaletteCommand(page, "Import with options");
+  const chooser = await chooserEvent;
   const wizard = importWizardWindow(page);
-  await expect(wizard).toBeVisible();
 
   // ── Pick the fixture through a real file input (Playwright's documented
   //    stand-in for an OS file-picker dialog — no automation framework can
@@ -126,8 +128,9 @@ test("importing an arbitrary CSV confirms the guessed roles and reaches a clean,
   const previewResponse = page.waitForResponse((r) =>
     r.request().method() === "POST" && new URL(r.url()).pathname === "/api/import/preview",
   );
-  await wizard.locator('input[type="file"]').setInputFiles(fixturePath("arbitrary-lab-log.csv"));
+  await chooser.setFiles(fixturePath("arbitrary-lab-log.csv"));
   await previewResponse;
+  await expect(wizard).toBeVisible();
 
   // ── Confirm the guess IS what the import UI presents, before touching
   //    anything — asserted against the real rendered fields, one column at a

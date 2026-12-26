@@ -1,16 +1,16 @@
 // A collapsed Origin page's row stands for layer 1 (lib/libraryPages.ts), so every lookup of layer 1's key must
-// still find a row: Show in Library, the Tree/Details switch and closing Tiles. The page row carries layer 1's key
+// still find a row: Show in Library, closing the Library browser. The page row carries layer 1's key
 // in `data-lib-wb` (the attribute a collapsed workbook's sheet row uses) while collapsed; a layer the page hides is
-// revealed by opening the page. Each test goes through the real Library (and LibraryWorkspace for Tiles).
+// revealed by opening the page. Each test goes through the real Library (and LibraryWorkspace for the browser).
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useRef, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Library from "./Library";
 import LibraryWorkspace from "./LibraryWorkspace";
 import type { OriginFigureEntry } from "../../lib/originFigures";
-import { LIBRARY_VIEW_PREFS_KEY, type LibraryViewMode } from "../../lib/libraryViewPrefs";
+import { LIBRARY_VIEW_PREFS_KEY, saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
+import { useLibraryBrowser } from "../../store/libraryBrowser";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { pressEscape } from "../../test/pressEscape";
@@ -22,17 +22,13 @@ const layer = (id: string, n: number): OriginFigureEntry => ({
 });
 const PAGE = 'origin-figure:page:p4a';
 
+// App.tsx's wiring: the column is always mounted; the browser takes the stage while open.
 function AppLibraryHarness() {
-  const [viewMode, setViewMode] = useState<LibraryViewMode>("tree");
-  const previous = useRef<Exclude<LibraryViewMode, "tiles">>("tree");
-  const change = (next: LibraryViewMode): void => {
-    if (next !== "tiles") previous.current = next;
-    setViewMode(next);
-  };
+  const browsing = useLibraryBrowser((s) => s.open);
   return (
     <>
-      <Library viewMode={viewMode} onViewModeChange={change} />
-      {viewMode === "tiles" && <LibraryWorkspace onClose={() => change(previous.current)} />}
+      <Library />
+      {browsing && <LibraryWorkspace />}
     </>
   );
 }
@@ -43,11 +39,12 @@ beforeAll(async () => {
   await import("./LibraryDetails");
 });
 beforeEach(() => {
-  // The Tree/Details switch retries its focus for five animation frames; jsdom mounts the lazy Details chunk
+  // The focus restore retries for five animation frames; jsdom mounts lazy chunks
   // later than that at 16 ms a frame, so slow the frame down for the retries to span the mount.
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => window.setTimeout(() => cb(performance.now()), 150) as unknown as number);
   scrolled.length = 0;
   localStorage.removeItem(LIBRARY_VIEW_PREFS_KEY);
+  useLibraryBrowser.setState({ open: false });
   Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.getAttribute("data-lib-row") ?? "?"); };
   useApp.setState({
     folders: [], workbooks: [{ id: "wA", name: "BookA", originBook: "BookA" }], datasets: [sheet],
@@ -77,32 +74,13 @@ describe("a collapsed page row is found by layer 1's key", () => {
     expect(useApp.getState().expandedOriginGroupIds).toEqual(["page-p4a"]);
   });
 
-  it("Tree to Details and back keeps focus on the page row's layer", async () => {
-    render(<AppLibraryHarness />);
-    const row = (await screen.findByText("Graph4")).closest<HTMLElement>("[data-lib-row]")!;
-    expect(row.getAttribute("data-lib-row")).toBe(PAGE);
-    row.focus();
-    fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    // Details now has the page row too; it answers to layer 1's key.
-    await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-lead")).toBe("origin-figure:p4a"));
-    fireEvent.click(screen.getByRole("button", { name: "Tree" }));
-    await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-row")).toBe(PAGE));
-  });
-
-  it("CONTROL worksheet", async () => {
-    render(<AppLibraryHarness />);
-    const row = (await screen.findByText("BookA:dA")).closest<HTMLElement>("[data-ds-id]")!;
-    row.focus();
-    fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-row")).toBe("worksheet:dA"));
-  });
-
   it("closing Tiles with layer 1 selected returns focus to the page row", async () => {
+    saveLibraryBrowserLayout("tiles");
     useApp.setState({ librarySelection: { kind: "origin-figure", id: "p4a" } });
     render(<AppLibraryHarness />);
     await screen.findByText("Graph4");
-    fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    fireEvent.click(screen.getByRole("button", { name: "Library browser" }));
+    await pressEscape(await screen.findByRole("region", { name: "Library browser" }));
     await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-row")).toBe(PAGE));
   });
 });

@@ -77,7 +77,7 @@ function axisErrors(name: string, a: AxisDraft): string[] {
 export function draftErrors(d: LayerDraft, kind: GraphLayer["kind"]): string[] {
   const out: string[] = [];
   const at = d.at.map(Number);
-  if (!at.every(Number.isFinite)) out.push("Position: every field must be a number (percent of the plot).");
+  if (!at.every(Number.isFinite)) out.push("Position: every field must be a number (percent of the graph).");
   else if (!(at[2] > 0 && at[3] > 0)) out.push("Position: width and height must be above 0%.");
   if (kind === "inset") out.push(...axisErrors("X axis", d.x), ...axisErrors("Y axis", d.y));
   if (kind === "table" && !d.cells.trim()) out.push("Table: type at least one cell.");

@@ -128,6 +128,8 @@
   border-bottom-right-radius: 0;
 }
 .qz-split > .qz-btn:last-of-type {
+  min-width: 24px; /* the smallest click target */
+  justify-content: center;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   margin-left: -1px;

@@ -56,14 +56,14 @@ export interface ColumnMenuContext {
   setDesignation?: (col: number, designation: OriginDesignation) => void;
 }
 
-/** The "Set As" submenu for a real value column (`col >= 0`). */
+/** The "Set as" submenu for a real value column (`col >= 0`). */
 function setAsItems(col: number, ctx: ColumnMenuContext): ContextMenuItem[] {
   const set = ctx.setDesignation;
   if (col < 0 || !set) return [];
   const current = ctx.designationOf?.(col);
   return [
     {
-      label: "Set As",
+      label: "Set as",
       // Set As › X also plots against the column: one entry for "this is
       // the X", where there used to be a separate "Set as X axis" right next
       // to Set As › that did only the plot half (re-audit #20).

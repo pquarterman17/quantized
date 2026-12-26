@@ -1,43 +1,27 @@
-// The empty-Library home screen (MAIN_PLAN #38).
+// The empty-Library home screen (MAIN_PLAN #38): recent files, working paths and
+// autosave health. The start page in the centre (Stage/EmptyProjectStage) owns
+// Open, Import, Sample data and recent projects, so none of those repeat here.
 //
-// The empty Library used to say "Drop files here" and nothing else, which makes
-// the most common launch state — no project open yet — the least useful screen
-// in the app. This is the resume-work surface: what you had open, where your
-// data lives, and whether your last session was saved.
-//
-// COMPOSES, never duplicates (#38's own instruction): recents and working paths
-// come from the #31 stores, recovery health from the #32 one. Nothing here owns
-// state, so nothing here can disagree with the menus and panels that show the
-// same things elsewhere.
-//
-// UX8-I: ONE empty state. The first-run STAGE card owns "Import data… / Paste /
-// Open / Add demo / Import wizard…"; this panel used to repeat four of those
-// (two empty states, four overlapping entry points), so it now keeps only what
-// the stage card lacks: the "Try an example" chips plus the resume lists. The
-// Library header's own import icon is still one click away.
+// COMPOSES, never duplicates: recents and working paths come from the #31
+// stores, recovery health from the #32 one. Nothing here owns state.
 //
 // Non-destructive by construction. A missing or offline source is SHOWN and
-// nothing more — no automatic cleanup, no "tidy up your recents", because a
-// share that is merely unmounted must never be treated as a deleted file.
+// nothing more: a share that is merely unmounted must never be treated as a
+// deleted file.
 
-import { useEffect, useId, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
 import { plural } from "../../lib/plural";
 
 import { pathState, type PathState } from "../../lib/desktopBridge";
-import { makeFirstRunExample, type FirstRunExampleKind } from "../../lib/firstRunExamples";
-import { plotIntentStageTab } from "../../lib/stagetab";
 import { recentKey, type RecentFile } from "../../lib/recentFiles";
 import { recentParentLabel, relativeTime } from "../../lib/recentLabels";
 import { reopenRecent } from "../../lib/reopenRecent";
-import { openRecentProject } from "../../commands/recentProjectsCommands";
 import { useAutosaveStatus } from "../../store/autosaveStatus";
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../lib/focusGuard";
-import { nextDatasetId, useApp } from "../../store/useApp";
-import { useRecentProjects } from "../../store/recentProjects";
+import { useApp } from "../../store/useApp";
 import { useWorkingPaths } from "../../store/workingPaths";
 import { IconButton } from "../primitives/IconButton";
-import { Button } from "../primitives/ButtonSelect";
 
 /** Short badge for a source's reachability. `ok`/`unknown` render nothing —
  *  a badge on every healthy row is noise, and "unknown" (no desktop bridge to
@@ -71,42 +55,10 @@ function useRecentStates(recent: RecentFile[]): Record<string, PathState> {
   return states;
 }
 
-/** Load a first-run example as ONE user action, through the ordinary
- *  `addDataset` entry point (the same one import/paste/demo use).
- *
- *  Synchronous on purpose. The generator ships in Home's own lazy chunk
- *  (Library.tsx loads Home through `lazyRegion`), so it costs the eager
- *  bundle nothing — and a second dynamic import here would only reopen an
- *  async gap in which a real import could land first and the example then
- *  pile on top of it.
- *
- *  Never over existing data: Home is mounted only over an empty Library, but
- *  a fast double-click dispatches twice before React re-renders Home away. */
-function loadFirstRunExample(kind: FirstRunExampleKind): void {
-  const s = useApp.getState();
-  if (s.datasets.length > 0) return;
-  const example = makeFirstRunExample(kind);
-  const ds = { id: nextDatasetId(), name: example.name, data: example.data };
-  s.addDataset(ds); // records the one "add dataset" undo entry
-  // Grouping + tab ride that same entry: its pre-mutation snapshot already
-  // restores both. `setGroupKey` would push a SECOND "change group" entry
-  // (one Undo then leaves an ungrouped dataset behind) and record a macro
-  // step the user never took. The tab is plot-intent routing (the rule
-  // "Plot (make active)" uses), so a Worksheet-tab start still shows a plot.
-  useApp.setState({ groupKey: example.groupKey, ...(example.yKeys ? { yKeys: example.yKeys } : {}), stageTab: plotIntentStageTab(ds) });
-  s.setStatus(`loaded example: ${example.description}`);
-}
-
 export default function HomeScreen({ onImport }: { onImport: () => void }) {
   const recent = useApp((s) => s.recent);
   const removeRecent = useApp((s) => s.removeRecent);
-  const recentProjects = useRecentProjects((s) => s.recentProjects);
   const homeRef = useRef<HTMLDivElement>(null);
-  // A double-click on a project row must not start a second reopen: the
-  // second would find the first's workspace applied and ask "Replace the
-  // current workspace?" about the very project just opened.
-  const reopening = useRef(false);
-  const examplesLabelId = useId();
   const paths = useWorkingPaths((s) => s.paths);
   const setPinned = useWorkingPaths((s) => s.setPinned);
   // Not `usePath`: a `use`-prefixed local reads as a React hook (and trips
@@ -114,15 +66,6 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
   const recordPathUse = useWorkingPaths((s) => s.use);
   const health = useAutosaveStatus((s) => s.health);
   const states = useRecentStates(recent);
-  const reopenProject = async (name: string, path: string): Promise<void> => {
-    if (reopening.current) return;
-    reopening.current = true;
-    try {
-      await openRecentProject(name, path); // the one missing/offline-aware path
-    } finally {
-      reopening.current = false;
-    }
-  };
 
   return (
     // tabIndex/keydown: hardening review fix — the recents ✕ removal needs a
@@ -130,24 +73,6 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
     // Chromium orphans focus to <body> and the next Delete removes the
     // active dataset (lib/focusGuard.ts's incident class).
     <div ref={homeRef} tabIndex={-1} onKeyDown={absorbStrayDeleteOnContainer} style={{ padding: 10, display: "flex", flexDirection: "column", gap: 12 }}>
-      {recentProjects.length > 0 && (
-        <div>
-          <div className="qzk-menu-label">Recent projects</div>
-          {recentProjects.slice(0, 4).map((project) => (
-            <button
-              key={project.path}
-              className="qzk-menu-item"
-              style={{ width: "100%", textAlign: "left" }}
-              title={project.path}
-              onClick={() => void reopenProject(project.name, project.path)}
-            >
-              <span className="qzk-menu-trunc">{project.name}</span>
-              <span className="qz-shortcut">{relativeTime(project.at, Date.now())}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
       {recent.length > 0 && (
         <div>
           <div className="qzk-menu-label">Recent</div>
@@ -243,32 +168,10 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
         </div>
       )}
 
-      <div>
-        <div className="qzk-menu-label" id={examplesLabelId}>Try an example</div>
-        <div
-          role="group"
-          aria-labelledby={examplesLabelId}
-          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7.5rem, 1fr))", gap: 4 }}
-        >
-          <Button type="button" size="sm" title="Load a simple 1-D line example" onClick={() => loadFirstRunExample("line")}>
-            Plot a curve
-          </Button>
-          <Button type="button" size="sm" title="Load data grouped by lot" onClick={() => loadFirstRunExample("grouped")}>
-            Compare groups
-          </Button>
-          <Button type="button" size="sm" title="Load a small 2-D intensity map" onClick={() => loadFirstRunExample("map")}>
-            Inspect a map
-          </Button>
-        </div>
-        <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>
-          Examples are generated locally and never replace your files.
-        </div>
-      </div>
-
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         {health.error ? (
           <span role="alert" style={{ color: "var(--danger, #d33)" }}>
-            ⚠ autosave is failing — use File ▸ Save workspace
+            ⚠ autosave is failing — use File ▸ Save
           </span>
         ) : health.savedAt != null ? (
           <>
@@ -276,7 +179,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
             {plural(health.count)}
           </>
         ) : (
-          "Nothing autosaved yet this session"
+          "Nothing autosaved yet since the app started"
         )}
       </div>
     </div>

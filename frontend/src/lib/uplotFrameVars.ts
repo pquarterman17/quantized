@@ -60,10 +60,14 @@ export function frameAnchorStyle([fx, fy]: [number, number]): {
   top: string;
   right: "auto";
   bottom: "auto";
+  "--lg-a"?: number;
 } {
+  // `fy < 0`: a legend ABOVE the frame (`legend_above`): its left edge, centre or right edge (fx 0, 0.5, 1) on the frame's.
   return {
-    left: `calc(var(${FRAME_VARS.left}, 0px) + var(${FRAME_VARS.width}, 100%) * ${fx})`,
-    top: `calc(var(${FRAME_VARS.top}, 0px) + var(${FRAME_VARS.height}, 100%) * ${fy})`,
+    ...(fy < 0 && { "--lg-a": fx }), // shell.css stands the box over the frame
+    // FRAME_VARS' names written out: this module is eager, and the literals are shorter in the bundle.
+    left: `calc(var(--qz-frame-left, 0px) + var(--qz-frame-width, 100%) * ${fx})`,
+    top: `calc(var(--qz-frame-top, 0px) + var(--qz-frame-height, 100%) * ${Math.max(fy, 0)})`,
     right: "auto",
     bottom: "auto",
   };
@@ -72,10 +76,7 @@ export function frameAnchorStyle([fx, fy]: [number, number]): {
 /** Write the frame rect onto the stage element's CSS custom properties. Pure
  *  DOM side-effect; exported for unit testing with a mocked element. */
 export function publishFrameVars(stage: HTMLElement, r: FrameRect): void {
-  stage.style.setProperty(FRAME_VARS.left, `${r.left}px`);
-  stage.style.setProperty(FRAME_VARS.top, `${r.top}px`);
-  stage.style.setProperty(FRAME_VARS.width, `${r.width}px`);
-  stage.style.setProperty(FRAME_VARS.height, `${r.height}px`);
+  for (const k in FRAME_VARS) stage.style.setProperty(FRAME_VARS[k as keyof FrameRect], `${r[k as keyof FrameRect]}px`);
 }
 
 /** uPlot plugin: on layout (ready), resize (setSize) and every redraw (draw —

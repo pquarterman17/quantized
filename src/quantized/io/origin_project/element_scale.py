@@ -38,6 +38,7 @@ _SIZES = (
     "barPatternWidth",
     "boxEdgeWidth",
     "dropWidth",
+    "markerEdgeWidth",
 )
 
 

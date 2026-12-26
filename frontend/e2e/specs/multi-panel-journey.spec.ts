@@ -55,7 +55,7 @@
 // "Save/reopen" is checked at TWO levels, matching A3/A5's discipline: the
 // PAGE itself (F3.3's Save, `store.pages`) AND the whole PROJECT (.dwk) round
 // trip through the real File menu (quick-figure-lifecycle.spec.ts's own
-// precedent for driving "Save workspace (.dwk)…" / "Open workspace (.dwk)…"
+// precedent for driving "Save workspace (.dwk)…" / "Open workspace…"
 // headlessly via Playwright's `download`/`filechooser` events) — a page that
 // only survived the in-memory store, not the actual file format, would be a
 // false pass.
@@ -65,7 +65,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
 interface FigurePanelSpecLike {
@@ -133,9 +133,9 @@ async function saveFocusedWindowAsFigure(page: Page, plotTitle: string): Promise
     (title) => (window as unknown as QzWindow).__qz.useApp.setState({ plotTitle: title }),
     plotTitle,
   );
-  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
-  await page.getByText("Save editable figure", { exact: true }).click();
+  await page.locator(".qzk-menubar").getByText("Plot", { exact: true }).click();
+  await page.getByRole("menuitem", { name: "Templates", exact: true }).hover();
+  await page.getByText("Save figure", { exact: true }).click();
   const figs = await editableFiguresState(page);
   const last = figs.at(-1);
   expect(last, `"Save Editable Figure" stored a document for "${plotTitle}"`).toBeTruthy();
@@ -143,7 +143,7 @@ async function saveFocusedWindowAsFigure(page: Page, plotTitle: string): Promise
 }
 
 function figurePageWindow(page: Page): Locator {
-  return page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  return page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
 }
 
 function slot(win: Locator, i: number): Locator {
@@ -248,7 +248,7 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   expect(new Set([figA1.id, figA2.id, figB1.id, figB2.id]).size, "four distinct saved figures").toBe(4);
 
   // ── Open the composer, build the 2×2 grid via the real click-assign flow ─
-  await runPaletteCommand(page, "Multi-panel export");
+  await runPaletteCommand(page, "Multi-panel figure");
   const win = figurePageWindow(page);
   await expect(win).toBeVisible();
 
@@ -371,18 +371,20 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save workspace as…", { exact: true }).click(),
+    page.getByRole("menuitem", { name: "Save as…" }).click(),
   ]);
   const savedPath = await download.path();
   expect(savedPath, "the .dwk download completed").toBeTruthy();
 
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(
-    page,
-    () => page.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(),
-    savedPath!,
+  await untilProjectReplaced(page, () =>
+    chooseFiles(
+      page,
+      () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
+      savedPath!,
+    ),
   );
-  await page.getByRole("button", { name: "Replace", exact: true }).click(); // replacing non-empty content confirms first
+  // Just saved, so nothing is unsaved: no question before the picker.
 
   await waitForDatasetCount(page, 2);
   await expect.poll(() => pagesState(page).then((p) => p.length)).toBe(1);

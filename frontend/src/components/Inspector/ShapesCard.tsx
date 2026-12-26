@@ -1,8 +1,8 @@
 // Inspector card: drawn shapes (MAIN #27 — arrow/line/rect/ellipse) pinned
 // on the plot. Overview list (kind glyph + stroke color chip + anchor tag +
-// delete) + "Clear all" — matches the RefLines/Annotations card conventions
+// delete) + "Delete all shapes" — matches the RefLines/Annotations card conventions
 // for the list/delete half. Unlike those cards, there's no inline "add"
-// form here: a shape is created via the plot's dock flyout / Insert menu
+// form here: a shape is created via the plot's dock flyout / Plot ▸ Insert
 // (drag-to-draw needs a live canvas, not a text field), so this card is
 // purely the overview + bulk-delete surface.
 //
@@ -23,6 +23,7 @@ import { IconButton } from "../primitives/IconButton";
 import { Button } from "../primitives";
 import ShapeCoordField from "./ShapeCoordField";
 import Card from "../primitives/Card";
+import { shapeNoun } from "../../lib/shapeNoun";
 
 const KIND_GLYPH: Record<string, string> = { arrow: "↗", line: "╱", rect: "▭", ellipse: "◯", slope: "◿", distance: "⟷", angle: "∠", scalebar: "⊣" };
 
@@ -54,7 +55,7 @@ export default function ShapesCard() {
     <Card title="Shapes" count={shapes.length || undefined} defaultOpen={false}>
       {shapes.length === 0 && (
         <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11 }}>
-          Draw one from the plot's ▱ dock button or the Insert menu.
+          Draw one from the graph's ▱ dock button or Plot ▸ Insert.
         </div>
       )}
       {/* tabIndex=-1: an invisible, programmatic-only focus anchor — see
@@ -82,7 +83,7 @@ export default function ShapesCard() {
                 }}
               />
               <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-faint)", flex: 1 }}>
-                {sh.kind}
+                {shapeNoun(sh.kind)}
                 {sh.anchor === "page" ? " (page)" : ""}
               </span>
               <IconButton
@@ -121,9 +122,9 @@ export default function ShapesCard() {
             // deletes). Undo can restore either way — clearShapes records a
             // "clear shapes" history entry — so the body says so.
             void askConfirm(
-              `Clear all ${shapes.length} shape${shapes.length === 1 ? "" : "s"}?`,
-              "Every drawn shape on this plot will be removed. You can restore them with Undo.",
-              "Clear all",
+              `Delete all ${shapes.length} shape${shapes.length === 1 ? "" : "s"}?`,
+              "Every drawn shape on this graph will be removed. You can restore them with Undo.",
+              "Delete all shapes",
               true,
             ).then((confirmed) => {
               if (confirmed) clearShapes(true);
@@ -131,7 +132,7 @@ export default function ShapesCard() {
           }}
           style={{ marginTop: 6 }}
         >
-          Clear all
+          Delete all shapes
         </Button>
       )}
     </Card>

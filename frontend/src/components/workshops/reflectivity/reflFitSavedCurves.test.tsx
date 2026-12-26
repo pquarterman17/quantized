@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 describe("a saved fit's stored curves", () => {
-  it("overlay and add fit curves after a workspace save -> reopen, without re-running", async () => {
+  it("overlay and add fit curves after a project save -> reopen, without re-running", async () => {
     vi.mocked(reflFit).mockResolvedValueOnce(fitResponse());
     const view = renderHook(() => useBoth());
     await waitFor(() => expect(view.result.current.refl.presets).toHaveLength(TEST_PRESETS.length));

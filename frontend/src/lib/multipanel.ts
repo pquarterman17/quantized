@@ -79,6 +79,8 @@ export interface SpatialPanel {
    *  and the renderer uses its ordinary north-east fallback. */
   legendTitle?: string;
   legendFrameXY?: [number, number];
+  /** Entries on one line of Origin's legend text (`legend_columns`): the legend's columns, filled row by row. */
+  legendColumns?: number;
   /** This panel's Origin Y-error pairings (value channel -> error channel),
    *  from `originFigures.figureChannelSelection`'s dataset-level
    *  `errorbars.originErrKeys` — draws whiskers via `buildErrorColumns`
@@ -108,6 +110,8 @@ export interface SpatialPanel {
   /** This panel's own decoded Origin rectangular bands in its data coords.
    *  Missing/empty means no proven band; renderers never synthesize one. */
   regionShades?: RegionShade[];
+  /** This panel's own Origin reference lines, in its data units (`lib/originRefLines.ts`); a merged right-axis layer's on `y2`. */
+  refLines?: import("./plotDecorTypes").RefLine[];
   /** This layer's text sizes in points of Origin's page (`figure.text_pt`, F-471): the page export draws them times the
    *  page scale. Absent = none decoded (the preset's sizes stay). */
   originText?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number };

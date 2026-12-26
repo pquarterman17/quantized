@@ -36,17 +36,17 @@ beforeEach(() => {
 describe("welcome screen restore card", () => {
   it("is absent when nothing is held", () => {
     render(<EmptyProjectStage />);
-    expect(screen.queryByRole("button", { name: /Restore last session/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Restore last project/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Import data/ })).toBeInTheDocument();
   });
 
   it("names what would come back and when, and keeps the usual start actions", () => {
     hold(false);
     render(<EmptyProjectStage />);
-    const restore = screen.getByRole("button", { name: /Restore last session \(MH_300K\.dat, / });
+    const restore = screen.getByRole("button", { name: /Restore last project \(MH_300K\.dat, / });
     expect(restore).toBeInTheDocument();
     expect(screen.getByText(/2 datasets: MH_300K\.dat, MH_10K\.dat/)).toBeInTheDocument();
-    expect(screen.getByText("Your last session is saved")).toBeInTheDocument();
+    expect(screen.getByText("Your last project is saved")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Import data/ })).toBeInTheDocument();
   });
 
@@ -59,10 +59,10 @@ describe("welcome screen restore card", () => {
   it("Restore loads the session and the card goes away", async () => {
     hold(false);
     render(<EmptyProjectStage />);
-    await userEvent.click(screen.getByRole("button", { name: /Restore last session/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Restore last project/ }));
     await waitFor(() => expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["MH_300K.dat", "MH_10K.dat"]));
     expect(useHeldRestore.getState().held).toBeNull();
     await act(async () => undefined);
-    expect(screen.queryByRole("button", { name: /Restore last session/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Restore last project/ })).toBeNull();
   });
 });

@@ -6,15 +6,14 @@
 // lazy) imports it directly. See recentProjectsCommands.ts's header for the
 // missing-vs-offline rationale this implements.
 
+import { declineProjectRead } from "../lib/desktopLockBridge";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { CANCELLED, openProject, pathState, readProject, type OpenProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { rejectIfImportRunning } from "../lib/importRunningGuard";
-import {
-  needsReplaceConfirm,
-  replaceConfirmMessage,
-  replaceWorkspace,
-} from "../lib/openWorkspaceReplace";
+import { CHECKING_DRIVE, sayWhileSlow } from "../lib/slowStatus";
+import { replaceWorkspace } from "../lib/openWorkspaceReplace";
+import { askToLoseWork, mayReplace, type Ticket } from "../lib/saveGuard";
 import { currentViewport } from "../lib/currentViewport";
 import { workspaceCodec } from "../lib/workspaceCodecLazy";
 import { useRecentProjects } from "../store/recentProjects";
@@ -37,7 +36,7 @@ async function pickProjectNear(
 ): Promise<OpenProjectResult | "cancelled" | "failed"> {
   const picked = await openProject(parentDirectory(path) || undefined);
   if (picked === CANCELLED) return "cancelled";
-  if (picked === null) {
+  if (picked === null || "dataPath" in picked) {
     toast(`${name}: could not be reopened`, "danger");
     return "failed";
   }
@@ -64,7 +63,11 @@ async function pickProjectNear(
  *    — `read_project_file`'s documented contract — rather than a dead end. */
 export async function openRecentProject(name: string, path: string): Promise<ReopenProjectOutcome> {
   if (rejectIfImportRunning()) return "cancelled";
-  const state = await pathState(path);
+  // Save / Don't save / Cancel comes before the dialogs and the read.
+  const accepted = await askToLoseWork({ opening: true });
+  if (!accepted) return "cancelled";
+  // A network address that does not answer takes most of a minute: say so.
+  const state = await sayWhileSlow(pathState(path), CHECKING_DRIVE, useApp.getState);
   if (state === "offline") {
     toast(`${name}: the drive or share is not available right now — reconnect and try again`, "danger");
     return "failed";
@@ -94,7 +97,7 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     // "ok", or "unknown" (no bridge to ask — but this whole command only
     // exists because a bridge granted this path earlier, so a bridge that
     // vanished mid-session is the only way to land here with "unknown").
-    const read = await readProject(path);
+    const read = await sayWhileSlow(readProject(path), CHECKING_DRIVE, useApp.getState);
     if (read !== null) {
       result = read;
     } else {
@@ -103,7 +106,13 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     }
   }
   if (typeof result === "string") return result;
-  const opened = result;
+  const outcome = await applyRead(name, path, result, relocating, accepted);
+  if (outcome !== "applied") declineProjectRead(result.path);
+  return outcome;
+}
+
+/** Parse what was read, ask before replacing, and load it. */
+async function applyRead(name: string, path: string, opened: OpenProjectResult, relocating: boolean, accepted: Ticket): Promise<ReopenProjectOutcome> {
   let ws;
   try {
     // P1.7 PR 3: a Recent Projects reopen is a native read of a real file at
@@ -116,7 +125,7 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
       projectDir: parentDirectory(opened.path) || undefined,
     });
   } catch (e) {
-    toast(`${name}: ${e instanceof Error ? e.message : "invalid workspace file"}`, "danger");
+    toast(`${name}: ${e instanceof Error ? e.message : "invalid project file"}`, "danger");
     return "failed";
   }
   const s = useApp.getState;
@@ -128,16 +137,6 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     if (replaced && relocating && opened.path !== path) useRecentProjects.getState().removeRecentProject(path);
     return replaced;
   };
-  if (!needsReplaceConfirm(s)) {
-    return apply() ? "applied" : "cancelled";
-  }
-  const ok = await askConfirm(
-    "Replace the current workspace?",
-    replaceConfirmMessage(s().datasets.length),
-    "Replace",
-    true,
-  );
-  if (!ok) return "cancelled";
+  if (!(await mayReplace({ opening: true }, accepted))) return "cancelled";
   return apply() ? "applied" : "cancelled";
 }
-

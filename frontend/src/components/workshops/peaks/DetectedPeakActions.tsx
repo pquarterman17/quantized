@@ -42,12 +42,12 @@ export default function DetectedPeakActions(props: Props) {
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <Button size="sm" onClick={() => void addByValue()}>Add peak…</Button>
         <Button size="sm" disabled={selected.size === 0} onClick={() => removePeaks(selected)}>
-          Remove selected
+          Remove selected peaks
         </Button>
         <Button
           size="sm"
           aria-pressed={editing}
-          title="Click the plot to add a peak; click an existing peak marker to remove it."
+          title="Click the graph to add a peak; click an existing peak marker to remove it."
           onClick={() => setEditing(!editing)}
         >
           {editing ? "Stop plot editing" : "Edit peaks on plot"}
@@ -55,7 +55,7 @@ export default function DetectedPeakActions(props: Props) {
       </div>
       {editing && (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)", marginTop: 4 }}>
-          Click the plot to add a peak or a marker to remove it; Esc stops.
+          Click the graph to add a peak or a marker to remove it; Esc stops.
         </div>
       )}
     </div>

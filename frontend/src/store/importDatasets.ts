@@ -50,11 +50,12 @@ import { presentBatchOutcome } from "./importBatchOffers";
 import { createErrorRolesActions, seedErrorRoles, type ErrorRolesActions } from "./importErrorRoles";
 import type { StructurePreset } from "./crystalStructures";
 import { loadPath, loadUpload, pathBasename, presentStructures, type ImportLoad, type ImportOrigin } from "./importLoaders";
-import { dropImportFailureToast, notifyParserNotes, parserNotes, parserNotesSummary } from "./importNotes";
+import { dropImportProblem, notifyParserNotes, parserNotes, parserNotesSummary } from "./importNotes";
 import { resolveImportTargetFolderId } from "./importTargetFolder";
 import { beginOp, endOp, updateOp, type OpId } from "./pendingOps";
 import { withFirstPlot } from "./firstPlotNotice";
 import { toast } from "./toasts";
+import { createPopupSession } from "./popupSession";
 import { nextDatasetId, nextFolderId } from "./idSeq";
 import type { AppState } from "./useApp";
 import { nextWorkbookId } from "./workbookIds";
@@ -91,7 +92,7 @@ interface InternalRunOptions {
 /** R6 F1/F2 (POST_SPRINT_INDEPENDENT_REVIEW.md code-review round): options
  *  for a batched, self-reporting caller — today only
  *  `store/relink.ts`'s `importChangedAsNewVersion`. Every ordinary caller
- *  (⌘O, drag-drop, the command palette, Recent files, …) omits this entirely
+ *  (⌘I, drag-drop, the command palette, Recent files, …) omits this entirely
  *  and gets today's unchanged behavior. */
 export interface ImportPathsOptions extends InternalRunOptions {
   /** Forward an enclosing `withHistoryBatch`'s token so every dataset this
@@ -375,8 +376,7 @@ async function runImport<T>(
   // are called directly (no length guard) by several `openFilePicker` sites
   // — lib/importEntry.ts, useGlobalShortcuts.ts, lib/reopenRecent.ts (x3) —
   // now that a canceled picker settles with `onPick([])` instead of never
-  // firing. Without this guard `label(0)` below reads `describe(items[0])`
-  // on an empty array and throws. A single choke point here (rather than
+  // firing. Without this guard `label(0)` below throws. A single choke point here (rather than
   // patching every one of those call sites) protects every current AND
   // future caller the same way; a silent no-op matches every other
   // openFilePicker cancel path in this codebase (no status/toast change).
@@ -397,19 +397,20 @@ async function runImport<T>(
   const opId = existingOpId ?? beginOp(label(0), () => controller.abort());
   if (existingOpId !== undefined) updateOp(existingOpId, label(0), () => controller.abort());
   if (!bypassGuard) useImportBatch.setState({ running: true });
-  // L0.46: resolved ONCE per batch — librarySelection doesn't change mid-batch.
+  // L0.46: resolved ONCE per batch.
   const targetFolderId = resolveImportTargetFolderId(get);
 
   let added = 0;
   let lastError = "";
   let lastFailed = ""; // its file name/path: picks the follow-up hint below
   let failedN = 0;
-  const failures: { name: string; technical: string }[] = []; // every failure, for the toast's Details/Copy
-  let lastItem: T | undefined; // ...and the item itself, for the toast's wizard hand-off
+  const failures: { item: T; name: string; technical: string }[] = []; // every failure, for the problems card
   let cancelled = false;
   const createdIds: string[] = [];
   // Only a self-reporting batch (presentOutcome) opens a project's first graph.
   const openFirst = presentOutcome ? { opened: false } : undefined;
+  // The batch is ONE undo step, folded after every file (a long one evicts nothing). An edit made meanwhile splits it.
+  const asOne = historyToken ? <R>(add: () => R) => add() : createPopupSession(get, "add dataset", false).run;
   const structures: StructurePreset[] = []; // .cif: lattice presets, not datasets
   const noted: { name: string; notes: string[] }[] = []; // parser notes (importNotes.ts)
   try {
@@ -426,9 +427,9 @@ async function runImport<T>(
         if ("structure" in loaded) structures.push(loaded.structure);
         else {
           noted.push({ name: describe(item), notes: parserNotes(loaded.data) });
-          createdIds.push(...adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst)));
+          createdIds.push(...asOne(() => adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst))));
         }
-        added += 1; dropImportFailureToast(describe(item)); // an earlier failure of this very file is stale now
+        added += 1; dropImportProblem(item); // an earlier failure of this very file is stale now
       } catch (e) {
         // A rejection that lands after cancel() was called is the abort,
         // regardless of what the fetch layer happened to throw for it —
@@ -439,10 +440,9 @@ async function runImport<T>(
           break;
         }
         lastFailed = describe(item);
-        lastItem = item;
         failedN += 1;
         lastError = `${lastFailed}: ${e instanceof Error ? e.message : "error"}`;
-        failures.push({ name: lastFailed, technical: lastError });
+        failures.push({ item, name: lastFailed, technical: lastError });
       }
     }
   } finally {
@@ -458,11 +458,9 @@ async function runImport<T>(
     return createdIds; // files already fully imported STAY — see this function's own doc
   }
 
-  // With the wizard hint for a failed text file (lib/importFailureHint).
-  // Several failures: the toast lists them all; the status line only counts them.
+  // With the wizard hint for a failed text file. Several failures: the toast lists them, the status line counts them.
   const summary = importSummary(added, items.length, lastError, lastFailed, failedN);
-  // A parser note (a skipped workbook sheet, dropped rows) rides on the status
-  // line too -- the toast is transient; the danger toast below keeps `summary`.
+  // A parser note (a skipped sheet, dropped rows) rides on the status line too: the toast is transient.
   const notes = parserNotesSummary(noted);
   get().setStatus(notes ? `${summary} — ${notes}` : summary, lastError ? "danger" : "ok");
   // P2 review fix: `added` (files actually imported), not createdIds.length
@@ -478,8 +476,8 @@ async function runImport<T>(
   const dataAdded = added - structures.length;
   if (structures.length > 0) presentStructures(structures);
   if (dataAdded > 0 && presentOutcome) await presentBatchOutcome(get, dataAdded, createdIds, targetFolderId, { suppressFolderOffer });
-  // UX-C: plain-language failure toast (lazy chunk; a failed load must not swallow the failure).
-  if (lastError) await import("../lib/importFailureToast").then((m) => m.toastImportFailure(lastFailed, lastError, lastItem instanceof File ? lastItem : undefined, { added, failed: failedN, total: items.length, all: failures }), () => toast(`${summary}. ${lastError}`, "danger")); // no chunk: carry the reason here
+  // One card for every file that failed (lazy chunk; a failed load must not swallow the failure).
+  if (lastError) await import("../lib/importProblems").then((m) => m.reportImportFailures(failures, { added, total: items.length }), () => toast(`${summary}. ${lastError}`, "danger")); // no chunk: carry the reason here
   notifyParserNotes(noted);
   return createdIds;
 }

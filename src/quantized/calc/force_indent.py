@@ -18,7 +18,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["indentation", "deflection"]
+__all__ = ["indentation", "deflection", "deflection_slopes"]
 
 
 def indentation(
@@ -42,3 +42,16 @@ def deflection(
     """Lever deflection (nm, positive = pushed back) at base travel ``q``."""
     ind = indentation(q, k, a, fa, power)
     return np.asarray(np.where(k * q + fa > 0.0, q - ind, 0.0))
+
+
+def deflection_slopes(
+    q: NDArray[np.float64], k: float, a: float, fa: float, power: float
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Derivatives of :func:`deflection` by ``q``, ``a`` and ``fa``, from the force balance
+    (``a * power * ind**(power - 1) + k`` is how the left side grows with ``ind``)."""
+    ind = indentation(q, k, a, fa, power)
+    touching = k * q + fa > 0.0
+    grow = np.where(touching, a * power * ind ** (power - 1.0) + k, 1.0)
+    parts = (1.0 - k / grow, ind**power / grow, -1.0 / grow)
+    by_q, by_a, by_fa = (np.asarray(np.where(touching, v, 0.0)) for v in parts)
+    return by_q, by_a, by_fa

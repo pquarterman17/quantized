@@ -37,7 +37,11 @@ export function useProjectLockCommands(): void {
         group: "File",
         section: "Project",
         label: "Take over editing",
-        hidden: () => !heldElsewhere(),
+        // Only with another window's record in hand: an unreadable lock names nobody.
+        hidden: () => {
+          const { record, instanceId } = useProjectLock.getState();
+          return !heldElsewhere() || record === null || record.instanceId === instanceId;
+        },
         disabled: () => useProjectLock.getState().status !== "held-by-other-stale",
         disabledReason: () =>
           useProjectLock.getState().status === "held-by-other-live"

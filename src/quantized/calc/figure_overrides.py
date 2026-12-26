@@ -29,6 +29,8 @@ from quantized.calc.figure_frame import apply_frame, validate_frame
 from quantized.calc.figure_inset import validate_inset
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
+from quantized.calc.figure_legend_above import above_kwargs, is_above
+from quantized.calc.figure_legend_hand import hand_kwargs, usable_legend
 from quantized.calc.figure_legend_order import draw_legend
 from quantized.calc.figure_note_attach import attach_shapes
 from quantized.calc.figure_note_look import validate_note_looks
@@ -42,7 +44,7 @@ __all__ = ["_apply_overrides", "_validate_overrides", "apply_axis_shape_override
 _LEGEND_LOCS = frozenset({
     "best", "upper right", "upper left", "lower left", "lower right",
     "right", "center left", "center right", "lower center", "upper center",
-    "center", "outside right", "outside top", "custom", "axes", "auto",
+    "center", "outside right", "outside top", "custom", "axes", "auto", "hand",
 })
 
 # ``auto`` (the screen's default legend placement): matplotlib's "best" while
@@ -79,7 +81,7 @@ def _validate_overrides(ov: Mapping[str, Any]) -> None:
             v = margins.get(side)
             if v is not None and not 0.0 <= float(v) <= 1.0:
                 raise ValueError("margins are figure fractions in [0, 1]")
-    if ov.get("exchange_xy") is not None:  # Plot > Exchange X-Y axes (calc.figure_orient)
+    if ov.get("exchange_xy") is not None:  # Plot > Axes: exchange X and Y (calc.figure_orient)
         if not isinstance(ov["exchange_xy"], bool):
             raise ValueError("exchange_xy must be true or false")
         if ov["exchange_xy"] and ov.get("x_breaks"):
@@ -162,7 +164,7 @@ def apply_axis_shape_overrides(
     if "grid" in ov:
         # matplotlib treats ``grid(False, alpha=...)`` as "line properties were
         # supplied, so turn the grid ON" (with a UserWarning): a plot whose grid
-        # is off on screen (Preferences > Plot > Grid lines, or the Grid toggle)
+        # is off on screen (the Grid lines preference, or the Grid toggle)
         # exported WITH a grid. Off passes no line properties.
         if ov["grid"]:
             grid_as_canvas(ax, st.grid_alpha or 0.3, st.grid_alpha or 0.3)
@@ -176,6 +178,7 @@ def legend_kwargs(
     """The ``ax.legend`` keyword arguments a ``legend`` override asks for, or
     ``None`` when it asks for no legend. Shared with ``calc.figure_y2``, which
     rebuilds ONE legend over both axes with this same placement and title."""
+    legend = usable_legend(legend)
     show = legend.get("show")
     # A legend TITLE (Origin's bold legend header, decode-plan #52) forces
     # the legend on even for a single series — the header is the point.
@@ -204,6 +207,10 @@ def legend_kwargs(
             bbox_to_anchor=(float(anchor[0]), float(anchor[1])),
             bbox_transform=fig.transFigure,
         )
+    elif loc == "hand":
+        kw.update(hand_kwargs(ax, legend))  # dragged on screen (``figure_legend_hand``)
+    elif is_above(legend):
+        kw.update(above_kwargs(legend))  # over the frame (``figure_legend_above``)
     elif loc == "axes":
         # decode-plan #52: a frame-anchored Origin legend. The anchor is
         # an AXES fraction -- Origin's legend frame fraction IS the axes

@@ -450,6 +450,7 @@ def test_the_distances_of_titles_and_tick_labels_scale_with_the_page() -> None:
     assert fps.page_rc(st, {}) == {}
 
 
+@pytest.mark.usefixtures("shipped_mpl_defaults")
 def test_a_title_that_cannot_reach_the_page_is_drawn_smaller() -> None:
     fig = figure.Figure(figsize=(6, 4))
     FigureCanvasAgg(fig)

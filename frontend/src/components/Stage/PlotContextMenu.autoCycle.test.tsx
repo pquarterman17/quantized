@@ -78,9 +78,10 @@ function open(autoSeriesStyles: boolean, styles: Record<number, SeriesStyle> = {
   );
 }
 
+// The dash kinds sit in "Style" (radios under "Line style"); the symbols in its "Marker" submenu.
 function submenu(name: string) {
-  fireEvent.click(screen.getByText("Style").closest("button")!); // M7: pickers live under Style
-  fireEvent.click(screen.getByText(name).closest("button")!);
+  fireEvent.click(screen.getByText("Style").closest("button")!);
+  if (name === "Marker") fireEvent.click(screen.getByText(name).closest("button")!);
 }
 const checkedNames = () =>
   screen
@@ -93,15 +94,15 @@ describe("PlotContextMenu — drawn style under the auto cycle (P3.3)", () => {
     open(true);
     expect(screen.getByText("B")).toBeInTheDocument();
     submenu("Line style");
-    const dashed = screen.getByRole("menuitemcheckbox", { name: /Dashed.*\(auto\)/ });
+    const dashed = screen.getByRole("menuitemradio", { name: /Dashed.*\(auto\)/ });
     expect(dashed).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("menuitemcheckbox", { name: /^Solid/ })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("menuitemradio", { name: /^Solid/ })).toHaveAttribute("aria-checked", "false");
   });
 
   it("picking the auto entry still stores an explicit line style", () => {
     open(true);
     submenu("Line style");
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Dashed.*\(auto\)/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Dashed.*\(auto\)/ }));
     expect(useApp.getState().seriesStyles[1]?.line).toBe("dashed");
   });
 
@@ -109,14 +110,14 @@ describe("PlotContextMenu — drawn style under the auto cycle (P3.3)", () => {
     open(true, { 1: { line: "dotted" } });
     submenu("Line style");
     expect(screen.queryByText(/\(auto\)/)).toBeNull();
-    expect(screen.getByRole("menuitemcheckbox", { name: /^Dotted/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: /^Dotted/ })).toHaveAttribute("aria-checked", "true");
   });
 
   it("with the preference off the menu reads the stored value as before", () => {
     open(false);
     submenu("Line style");
     expect(screen.queryByText(/\(auto\)/)).toBeNull();
-    expect(screen.getByRole("menuitemcheckbox", { name: /^Solid/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: /^Solid/ })).toHaveAttribute("aria-checked", "true");
   });
 
   it("Marker checks the cycled glyph for a series that draws markers", () => {
@@ -130,6 +131,6 @@ describe("PlotContextMenu — drawn style under the auto cycle (P3.3)", () => {
     open(true, { 1: { marker: true, markerShape: "star" } });
     submenu("Marker");
     expect(checkedNames().filter((n) => !/grid|legend/i.test(n ?? ""))).toEqual([expect.stringMatching(/asterisk/)]);
-    expect(screen.queryByText(/\(auto\)/)).toBeNull();
+    expect(screen.getAllByRole("menuitemcheckbox").filter((el) => /circle.*\(auto\)|square.*\(auto\)/.test(el.textContent ?? ""))).toEqual([]);
   });
 });

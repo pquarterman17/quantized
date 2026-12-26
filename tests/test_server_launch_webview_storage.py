@@ -69,10 +69,10 @@ def test_run_desktop_passes_storage_under_config_dir(
     webview = MagicMock()
     webview.start = start
     monkeypatch.setitem(sys.modules, "webview", webview)
-    monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # reuse-if-healthy path
+    monkeypatch.setattr(server_launch, "_bind", lambda *a: MagicMock())  # its own server
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
-    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
-    server_launch._run_desktop("127.0.0.1", 8000)
+    with patch("uvicorn.Server"):
+        server_launch._run_desktop("127.0.0.1", 8000)
     assert calls == [
         {
             "private_mode": False,

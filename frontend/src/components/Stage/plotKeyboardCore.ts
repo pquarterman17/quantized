@@ -7,6 +7,7 @@
 import type uPlot from "uplot";
 
 import type { PlotPayload } from "../../lib/plotdata";
+import { pendingViews } from "../../lib/pendingView";
 import { setScalesPx, viewBounds, type PlotViewBounds, type Readout } from "../../lib/uplotTools";
 
 const ZOOM_STEP = 1.18; // = wheelZoomPlugin's step
@@ -24,6 +25,8 @@ export interface KbCtx {
   cur: { s: number; i: number } | null; // s = data column (1-based)
   pending: PlotViewBounds | null;
   timer: ReturnType<typeof setTimeout> | null;
+  /** This plot's entry in lib/pendingView while a burst runs. */
+  settle?: (drop?: boolean) => void;
 }
 
 type Col = (number | null)[];
@@ -37,12 +40,13 @@ export function stepIndex(x: Col, y: Col, i: number, dir: 1 | -1): number {
 }
 
 /** Commit a half-coalesced zoom/pan to the view history. */
-export function flush(c: KbCtx): void {
+export function flush(c: KbCtx, drop?: boolean): void {
   if (c.timer) clearTimeout(c.timer);
   c.timer = null;
+  if (c.settle) pendingViews.delete(c.settle);
   const u = c.plotRef.current, before = c.pending;
   c.pending = null;
-  if (u && before) c.onViewChange?.(before, viewBounds(u));
+  if (u && before && !drop) c.onViewChange?.(before, viewBounds(u));
 }
 
 /** Drop the cursor + readout and commit any coalesced view change (blur, pointer, Escape, unmount; `commit` false for new data, which must not cut a burst short). */
@@ -85,6 +89,7 @@ function view(c: KbCtx, u: uPlot, apply: () => void): void {
   apply();
   if (c.timer) clearTimeout(c.timer);
   c.timer = setTimeout(flush, COMMIT_MS, c);
+  pendingViews.add((c.settle ??= (drop) => flush(c, drop)));
   if (c.cur) show(c, u, c.cur.s, c.cur.i);
 }
 

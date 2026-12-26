@@ -111,7 +111,7 @@ export async function sendAnalysisResultFigureToReport(
   } catch (e) {
     return refuse(`Add to report failed: ${e instanceof Error ? e.message : "error"}`);
   }
-  toast(`sent to report: ${draft.name}`, "ok");
+  toast(`added to report: ${draft.name}`, "ok");
   const notice = largeSpecNotice(estimateJsonBytes(block.spec));
   if (notice) toast(notice, "info");
   return true;

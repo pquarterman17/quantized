@@ -8,7 +8,7 @@ import { useApp } from "../store/useApp";
 export const sheetGraphCommand: Action = {
   id: "insert-sheet-graph",
   group: "Insert",
-  label: "Graph into sheet…",
+  label: "Insert graph into sheet…",
   description: "A live picture of an open graph or saved figure over a block of cells of the active worksheet.",
   keywords: "embed picture cell sheet thumbnail",
   run: () => {

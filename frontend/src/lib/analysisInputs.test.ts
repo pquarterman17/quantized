@@ -67,7 +67,7 @@ describe("resolveAnalysisInputs — stale and deleted ids fail closed", () => {
     expect(analysisTargetDataset([sheet("b")], "b", item("gone"))).toBeNull();
   });
 
-  it("only the live plot capture follows the active worksheet, without borrowing the stale item's roles", () => {
+  it("only the live graph capture follows the active worksheet, without borrowing the stale item's roles", () => {
     const result = resolveAnalysisInputs({
       datasets: [sheet("b")], activeId: "b", selection: item("gone", { yKeys: [1], rowIds: [0] }),
       followActive: true, policy: ROW_POLICY.selection,
@@ -137,7 +137,7 @@ describe("resolveAnalysisInputs — row policy", () => {
     expect(inputs.data.values.map((row) => row[0])).toEqual([10, 30, 40, 50]);
     expect([inputs.excludedCount, inputs.filteredCount, inputs.totalRows]).toEqual([1, 1, 6]);
     expect(analysisRowPolicyNote(inputs)).toBe(
-      "Excluded and filtered-out rows are left out (1 excluded row, 1 filtered-out row). Selected rows are not used. The plot X range is not applied.",
+      "Excluded and filtered-out rows are left out (1 excluded row, 1 filtered-out row). Selected rows are not used. The graph X range is not applied.",
     );
   });
 
@@ -164,7 +164,7 @@ describe("resolveAnalysisInputs — row policy", () => {
     expect(inputs.rowIds).toEqual([0, 1, 2, 3, 4, 5]);
     expect(analysisInputSummary(inputs)).toBe("Input: a.csv · X: T (s) · Y: v (V), w · 6 of 6 rows");
     expect(analysisRowPolicyNote(inputs)).toBe(
-      "Excluded and filtered-out rows are included (1 excluded row, 1 filtered-out row). Selected rows are not used. The plot X range is not applied.",
+      "Excluded and filtered-out rows are included (1 excluded row, 1 filtered-out row). Selected rows are not used. The graph X range is not applied.",
     );
   });
 

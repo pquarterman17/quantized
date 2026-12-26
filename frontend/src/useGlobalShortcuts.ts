@@ -11,8 +11,9 @@ import { accessMenuBar, MENUBAR_MNEMONICS } from "./lib/menubarAccess";
 import { cancelActiveGesture } from "./lib/gestureCancel";
 import { useEscapeSurface } from "./lib/escapeStack";
 import { isEditingTarget, isForeignControl } from "./lib/editingTarget";
-import { runImportEntry } from "./lib/importEntry";
+import { claimChord } from "./lib/chords";
 import { onLoadFailure, runLazy } from "./lib/runLazy";
+import { buildFileCommands } from "./commands/fileCommands";
 import { handleRepeatKey } from "./lib/repeatKeys";
 import { toolForKey } from "./lib/plotToolKeys";
 import { loadInteractionPrefs } from "./store/prefs";
@@ -38,8 +39,15 @@ function rescale(s: AppState): boolean {
   return true;
 }
 
-/** Origin habits that open a lazy feature (Ctrl+N / Ctrl+J / F2): bodies in lib/originKeys.ts. */
+/** Origin habits that open a lazy feature (Ctrl+J / F2): bodies in lib/originKeys.ts. */
 const originKey = (k: string) => void runLazy("Loading…", () => import("./lib/originKeys")).then((m) => m.originKey(k), onLoadFailure);
+
+/** Open and Import raise a file picker, which a browser only allows in the key press itself: those two run
+ *  now, from the eager File commands; every other chord loads its command (store/chordRun). */
+function runChord(id: string): void {
+  if (id === "import" || id === "open-workspace") buildFileCommands(useApp.getState).find((c) => c.id === id)?.run();
+  else void runLazy("Loading…", () => import("./store/chordRun")).then((m) => m.runChord(id), onLoadFailure);
+}
 
 /** F / Y / P launch through the Analyze command (availability, recents), as the menu and palette do. */
 const analyzeKey = (id: string) => void runLazy("Loading…", () => import("./store/analysisShortcut")).then((m) => m.launchAnalysis(id), onLoadFailure);
@@ -185,6 +193,8 @@ export function useGlobalShortcuts(): void {
           return;
         }
       }
+      const chord = claimChord(e); // lib/chords: F1, Ctrl+O / I / E / D / A / F …
+      if (chord) return runChord(chord);
       if (!(e.metaKey || e.ctrlKey)) return;
       // Ctrl/Cmd+Alt+B: the Inspector's twin of Ctrl+B (the Library). By `code`: Option+B types another letter on a Mac.
       if (e.altKey && !e.shiftKey && e.code === "KeyB") {
@@ -199,10 +209,6 @@ export function useGlobalShortcuts(): void {
         case "k":
           e.preventDefault();
           s.setCmdk(true);
-          break;
-        case "o":
-          e.preventDefault();
-          void runImportEntry(s);
           break;
         case "v":
           // Only claim ⌘/Ctrl+V as "paste a dataset" when the user isn't typing
@@ -246,13 +252,11 @@ export function useGlobalShortcuts(): void {
           break;
         // Origin habits (audit-6 lane O). Typing in a field keeps the native keys.
         // Ctrl+R's reload block is the capture listener below (it must work under
-        // modals too); Ctrl+Shift+R (hard reload) is left alone. Ctrl+N / Ctrl+Q are
-        // reserved by some browsers (listed in the shortcut sheet). Ctrl+Q lives in
+        // modals too); Ctrl+Shift+R (hard reload) is left alone. Ctrl+Q lives in
         // the worksheet.
         case "r":
           if (!e.shiftKey && !isEditingTarget(e.target) && !(e.target as Element).closest?.("[role=grid]")) rescale(s); // not from a worksheet grid (the plot may be hidden)
           break;
-        case "n":
         case "j":
           if (e.shiftKey || isEditingTarget(e.target)) break;
           e.preventDefault();

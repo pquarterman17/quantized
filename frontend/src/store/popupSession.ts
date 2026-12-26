@@ -21,6 +21,10 @@ import type { AppState } from "./useApp";
 export interface PopupSession {
   /** Run one Apply's store writes; the history entries they push fold into the session's one. */
   run: <T>(fn: () => T) => T;
+  /** `run` in two halves, for writes made by an event handler the caller does not call itself
+   *  (`store/liveEditRun.ts`): `begin` before them, `settle` after. */
+  begin: () => void;
+  settle: () => void;
 }
 
 interface Opened {
@@ -33,8 +37,9 @@ interface Opened {
   labels: Set<string>;
 }
 
-/** `fallbackLabel` names the entry when the Applies pushed differently-labelled steps. */
-export function createPopupSession(get: () => AppState, fallbackLabel: string): PopupSession {
+/** `fallbackLabel` names the entry when the Applies pushed differently-labelled steps. `ranges`: the X / Y limits are the
+ *  gesture's to undo; false for one that spans other work (an import), where a zoom made meanwhile is its own step. */
+export function createPopupSession(get: () => AppState, fallbackLabel: string, ranges = true): PopupSession {
   let opened: Opened | null = null;
 
   const settle = (o: Opened) => {
@@ -46,25 +51,34 @@ export function createPopupSession(get: () => AppState, fallbackLabel: string): 
     get().foldHistorySince(o.since, label, o.snapshot);
     o.top = get().history.at(-1)?.seq;
     const nav = navigationView(get());
-    if (JSON.stringify(nav) !== o.nav) markNavUndoable(o.snapshot, nav);
+    if (ranges && JSON.stringify(nav) !== o.nav) markNavUndoable(o.snapshot, nav);
+  };
+
+  const begin = () => {
+    const s = get();
+    const top = s.history.at(-1)?.seq;
+    // Something outside this popup moved the history since the last fold: an
+    // undo pressed while it was open, or an entry another action pushed (a
+    // fit finishing). Folding from the old start would swallow that entry
+    // into this session's step, and one undo would silently revert it too, so
+    // the next Apply starts a new step from here instead.
+    if (opened && top !== opened.top) opened = null;
+    opened ??= { snapshot: snapshotOf(s), since: top, top, nav: JSON.stringify(navigationView(s)), labels: new Set() };
+  };
+  const end = () => {
+    if (opened) settle(opened);
   };
 
   return {
     run: (fn) => {
-      const s = get();
-      const top = s.history.at(-1)?.seq;
-      // Something outside this popup moved the history since the last fold: an
-      // undo pressed while it was open, or an entry another action pushed (a
-      // fit finishing). Folding from the old start would swallow that entry
-      // into this session's step, and one undo would silently revert it too, so
-      // the next Apply starts a new step from here instead.
-      if (opened && top !== opened.top) opened = null;
-      opened ??= { snapshot: snapshotOf(s), since: top, top, nav: JSON.stringify(navigationView(s)), labels: new Set() };
+      begin();
       try {
         return fn();
       } finally {
-        settle(opened);
+        end();
       }
     },
+    begin,
+    settle: end,
   };
 }

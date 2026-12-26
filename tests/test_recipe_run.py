@@ -384,3 +384,17 @@ def test_an_automatic_start_is_guessed_from_each_input_not_reused() -> None:
     })  # fmt: skip
     _, fit = run_recipe(parse_recipe(_recipe(step)), qz.DataStruct.create(x, y)).fits[0]
     assert fit["params"][1] == pytest.approx(8.0, abs=1e-3)
+
+
+def test_an_unconverged_or_out_of_range_fit_is_reported() -> None:
+    """The app's batch flags these steps; headless they read as a clean ok."""
+    x = np.linspace(0.0, 10.0, 41)
+    data = qz.DataStruct.create(x, np.exp(-0.5 * ((x - 30.0) / 8.0) ** 2), labels=["s"])
+    run = run_recipe(parse_recipe(_recipe(FIT)), data)
+    ((_, fit),) = run.fits
+    expected = [n["text"] for n in fit.get("peakRangeNotes", [])]
+    if fit["exitFlag"] == 0:
+        expected.append("did not converge")
+    assert expected  # a peak centred at 30 on data from 0 to 10
+    for text in expected:
+        assert any(text in w and w.startswith("1. Fit Gaussian") for w in run.warnings)

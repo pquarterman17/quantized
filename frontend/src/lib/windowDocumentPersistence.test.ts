@@ -131,7 +131,7 @@ describe("document-backed plot-window persistence", () => {
     expect(restored.map((entry) => entry.document?.id)).toEqual(["figure-w1", "valid"]);
     expect(restored[0].view.plotTitle).toBe("legacy title");
     expect(warnings).toEqual([
-      'plot window "w1" uses unsupported FigureDocument version 3; restored its legacy PlotView projection',
+      'graph window "w1" uses unsupported FigureDocument version 3; restored its legacy PlotView projection',
     ]);
   });
 

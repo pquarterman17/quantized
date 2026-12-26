@@ -34,6 +34,7 @@ import SeriesStyleCard from "./SeriesStyleCard";
 import ShapesCard from "./ShapesCard";
 import StatsCard from "./StatsCard";
 import TitlesCard from "./TitlesCard";
+import { useLiveEditRun } from "../../store/liveEditRun";
 import { useInspectorCardState } from "./useInspectorCardState";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { folderPathLabel } from "../../lib/foldertree";
@@ -66,13 +67,14 @@ export default function Inspector() {
 function InspectorHead() {
   return (
     <div className="qzk-insp-head">
-      <span className="qzk-insp-title">Inspector</span>
+      <span className="qzk-insp-title">Format panel</span>
       <PanelPinButton panel="right" />
     </div>
   );
 }
 
 function InspectorBody() {
+  const live = useLiveEditRun();
   const active = useActiveDataset();
   // "Folder › Subfolder" breadcrumb for the active dataset (GUI_INTERACTION
   // #13 sub-item 2) — the Inspector is the Library's existing selection-
@@ -94,7 +96,7 @@ function InspectorBody() {
   const shapeId = useApp((s) => s.selectedShapeId);
   // The card the selection points at (Plot tab only): it is hoisted, opened
   // and scrolled into view. A legend's controls sit in the Selection section.
-  // Plan item 50: in popup mode a curve or axis has no card of its own to hoist.
+  // In popup mode (lib/objectEditorMode.ts) a curve or axis has no card of its own to hoist.
   const popup = objectEditorIsPopup();
   // A strip icon asks for one section (store/panelLayout.ts): that card is hoisted and opened the same way.
   const requested = usePanelOverlay((o) => (o.panel === "right" ? o.section : null));
@@ -133,12 +135,12 @@ function InspectorBody() {
 
   if (!hasData) {
     return (
-      <aside className="qzk-inspector" aria-label="Inspector">
+      <aside className="qzk-inspector" aria-label="Format panel">
         <InspectorHead />
         <section className="qzk-inspector-empty" aria-label="Nothing to inspect">
           <strong>Nothing to inspect yet</strong>
           <p className="qzk-helptext">
-            Import data or drop files into the Library. Then click a curve, axis or legend on the plot and its
+            Import data or drop files into the Library. Then click a curve, axis or legend on the graph and its
             properties appear here.
           </p>
         </section>
@@ -188,7 +190,7 @@ function InspectorBody() {
   const dataStart = plotTab ? shown.findIndex(([id]) => rank(id) === DATA_RANK) : -1;
 
   return (
-    <aside ref={asideRef} className="qzk-inspector" aria-label="Inspector" data-context={ctx}>
+    <aside ref={asideRef} className="qzk-inspector" aria-label="Format panel" data-context={ctx} {...live}>
       <CardStateContext.Provider value={cardState}>
         <InspectorHead />
         {breadcrumb && (

@@ -64,8 +64,8 @@ const axis: Driver = {
 };
 
 const plotDetails: Driver = {
-  name: "Plot details",
-  dialog: "Plot details",
+  name: "Format curves",
+  dialog: "Format curves",
   async open() {
     const over = document.createElement("div");
     over.getBoundingClientRect = () => rect(100, 100, 500, 400);
@@ -117,6 +117,13 @@ const question = () => screen.queryByRole("group", { name: "Discard your changes
 const isOpen = () => useFigureDialog.getState().open !== null;
 
 describe.each([axis, plotDetails, legend])("$name: Apply, OK and Cancel", (d) => {
+  it("the footer reads Apply on the left, then Cancel and the one primary, OK, last", async () => {
+    await d.open();
+    const footer = document.querySelector(".qz-dialog-footer") as HTMLElement;
+    expect([...footer.children].map((c) => c.textContent || "gap")).toEqual(["Apply", "gap", "Cancel", "OK"]);
+    expect([...document.querySelectorAll(".qz-dialog .qz-btn.qz-primary")].map((b) => b.textContent)).toEqual(["OK"]);
+  });
+
   it("Apply writes the store and keeps the popup open", async () => {
     const was = d.read();
     await d.open();
@@ -205,6 +212,19 @@ describe.each([axis, plotDetails, legend])("$name: Apply, OK and Cancel", (d) =>
     expect(d.read()).toEqual(d.stored("3"));
     expect(st().history).toHaveLength(1);
   });
+});
+
+it("a draft that cannot be written blocks OK and Apply, and both say why", async () => {
+  await axis.open();
+  fireEvent.change(screen.getByRole("textbox", { name: "X axis From" }), { target: { value: "abc" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "X axis To" }), { target: { value: "1" } });
+  for (const name of ["Apply", "OK"]) {
+    expect(button(name)).toHaveAttribute("aria-disabled", "true");
+    expect(button(name)).toHaveAccessibleDescription(/\S/);
+    fireEvent.click(button(name));
+  }
+  expect(isOpen()).toBe(true);
+  expect(st().xLim).toBeNull();
 });
 
 describe("Axis popup: limits in a session undo and redo as one step", () => {

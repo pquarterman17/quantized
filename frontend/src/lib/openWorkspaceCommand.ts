@@ -4,15 +4,20 @@
 // Append-workspace flow, alongside its existing lib/openWorkspaceReplace.ts
 // neighbor (the replace-and-confirm half of the same feature).
 
-import { openFilePicker } from "./openFilePicker";
+import { IMPORT_ACCEPT, openFilePicker } from "./openFilePicker";
 import { hasDesktopShell } from "./desktopBridge";
 import { onLoadFailure, runLazy } from "./runLazy";
 import type { StoreGet } from "./exportActive";
 import { currentViewport } from "./currentViewport";
 import type { LoadedWorkspace } from "./workspace";
 import { beginOp, endOp } from "../store/pendingOps";
-import type { ProjectIdentity } from "../store/project";
+import { maybeUnsaved, type ProjectIdentity } from "../store/project";
+import type { Ticket } from "./saveGuard";
 import { rejectIfImportRunning } from "./importRunningGuard";
+
+/** "<verb> failed: …" in the status line: nothing was opened. */
+const failed = (s: StoreGet, verb: string) => (e: unknown) =>
+  s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
 
 /** Shared Open/Append-workspace flow (the only difference between the
  *  "open-workspace"/"open-workspace-safe"/"append-workspace" File commands
@@ -71,23 +76,22 @@ export function openWorkspaceCommand(
   // A returned promise is chained, so its rejection (fileCommands.ts's
   // lazily loaded replace half, bundle diet slice 17) reports as "<verb>
   // failed: …" exactly like a parse failure.
-  dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity) => void | Promise<void>,
+  dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity, accepted?: Ticket) => void | Promise<void>,
+  /** A replace, not an append: ask about unsaved work before the picker. */
+  replaces?: { skipsLayout?: boolean },
 ): () => void {
-  const label = verb === "open" ? "Opening workspace…" : "Appending workspace…";
-  const viaPicker = () =>
-    openFilePicker((files) => {
-      if (files[0]) openWorkspaceFile(s, verb, dispatch, files[0]);
-    }, ".dwk,.json");
-
-  return () => {
-    // Refuse before either picker or native read starts. Keeping this at the
-    // shared entry point prevents any Open/Append caller from forgetting the
-    // preflight and avoids a second wrapper closure in the eager bundle.
-    if (rejectIfImportRunning()) return;
-    if (!hasDesktopShell()) {
-      viaPicker();
-      return;
-    }
+  const label = verb === "open" ? "Opening project…" : "Appending project…";
+  const pick = (accepted?: Ticket): void => {
+    const then = (ws: LoadedWorkspace, native?: ProjectIdentity) => dispatch(ws, native, accepted);
+    // Open… also takes data files (lib/openPicked); one project file opens directly, as it always has.
+    const openOne = (file: File) => openWorkspaceFile(s, verb, then, file);
+    const viaPicker = () =>
+      openFilePicker((files) => {
+        const data = verb === "open" && (files.length > 1 || isDataFile(files[0]?.name));
+        if (data) void runLazy("Loading…", () => import("./openPicked")).then((m) => m.openPicked(s, files, openOne), onLoadFailure);
+        else if (files[0]) openOne(files[0]);
+      }, verb === "open" ? `.dwk,.json,${IMPORT_ACCEPT}` : ".dwk,.json");
+    if (!hasDesktopShell()) return viaPicker();
     // P1.1: open where the user already works (the same working-path hint
     // lib/importEntry.ts's `chooseAndImport` forwards for datasets). The
     // folder actually opened from is remembered at the ACCEPTED-apply
@@ -96,12 +100,28 @@ export function openWorkspaceCommand(
     // path any more than it records a Recent Projects entry (DEFECT A).
     // The desktop branch (bundle diet slice 34) loads with the working-folder store it reads first.
     void runLazy("Loading working folders…", () => import("./openWorkspaceNative"))
-      .then((module) => module.openNativeWorkspace(s, verb, label, dispatch, viaPicker), onLoadFailure)
-      .catch((e: unknown) =>
-        s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger"),
-      );
+      .then((module) => module.openNativeWorkspace(s, verb, label, then, viaPicker), onLoadFailure)
+      .catch(failed(s, verb));
+  };
+
+  return () => {
+    // Refuse before either picker or native read starts. Keeping this at the
+    // shared entry point prevents any Open/Append caller from forgetting the
+    // preflight and avoids a second wrapper closure in the eager bundle.
+    if (rejectIfImportRunning()) return;
+    // Nothing to lose: the picker opens in the click's own task, as before.
+    if (!replaces || !maybeUnsaved(s())) return pick();
+    // A question that cannot be shown reports like any failed open: nothing is replaced.
+    void import("./saveGuard")
+      .then((guard) => guard.askThenPick(replaces, pick))
+      .catch(failed(s, verb));
   };
 }
+
+/** A name with a known data extension. Anything else (a project, or a name that says nothing) opens as a
+ *  project, as it always has. */
+export const isDataFile = (name: string | undefined): boolean =>
+  IMPORT_ACCEPT.toLowerCase().split(",").includes(/\.[^.]*$/.exec(name?.toLowerCase() ?? "")?.[0] ?? "");
 
 /** Parse one already-chosen workspace file (picked, or dropped on the window) and hand it to `dispatch`.
  *  The parse entry point (and its Worker) loads once a file is chosen (bundle diet slice 30); a chunk that
@@ -112,7 +132,7 @@ export function openWorkspaceFile(
   dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity) => void | Promise<void>,
   file: File,
 ): void {
-  const label = verb === "open" ? "Opening workspace…" : "Appending workspace…";
+  const label = verb === "open" ? "Opening project…" : "Appending project…";
   const viewport = currentViewport();
   const op = beginOp(label); // busy from the pick; openWorkspaceRun takes it over (Cancel) or endOp below
   void import("./openWorkspaceRun")
@@ -120,6 +140,6 @@ export function openWorkspaceFile(
     .then((ws) => ws && dispatch({ ...ws, fileName: file.name }))
     .catch((e: unknown) => {
       endOp(op); // no-op once openWorkspaceRun ended it
-      s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
+      failed(s, verb)(e);
     });
 }

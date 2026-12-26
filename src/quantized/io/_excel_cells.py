@@ -9,10 +9,20 @@ from __future__ import annotations
 import datetime as dt
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Container
 from pathlib import Path
 from typing import IO, Any
 
-__all__ = ["has_formulas", "is_date_column", "times_to_seconds", "uncached_formulas"]
+import numpy as np
+from numpy.typing import NDArray
+
+__all__ = [
+    "has_formulas",
+    "is_date_column",
+    "sparse_columns_note",
+    "times_to_seconds",
+    "uncached_formulas",
+]
 
 
 def _elapsed(value: dt.datetime) -> dt.timedelta | None:
@@ -109,3 +119,17 @@ def uncached_formulas(sheet_xml: IO[bytes]) -> int:
         if tag in ("c", "row"):
             element.clear()
     return count
+
+
+def sparse_columns_note(
+    headers: list[str], data: NDArray[np.float64], used: set[int], text: Container[str]
+) -> list[str]:
+    """Names the columns with numbers in too few rows to be a channel: none is dropped silently."""
+    left_out = [
+        f"'{name}'"
+        for c, name in enumerate(headers)
+        if c not in used and name not in text and np.isfinite(data[:, c]).any()
+    ]
+    if not left_out:
+        return []
+    return [f"Not imported (numbers in 10% of rows or fewer): {', '.join(left_out)}."]

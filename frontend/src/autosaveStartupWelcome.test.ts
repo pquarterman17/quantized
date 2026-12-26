@@ -8,7 +8,8 @@ import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startAutosaveRestore } from "./autosaveStartupRestore";
-import { autosaveHealth, autosaveRestoreSettled, saveAutosave, setAutosaveBackend } from "./lib/autosave";
+import { autosaveHealth, saveAutosave, setAutosaveBackend } from "./lib/autosave";
+import { autosaveRestoreSettled } from "./lib/autosavePins";
 import { memoryBackend } from "./lib/autosaveBackend";
 import { replaceRecovered, resetLateRestore } from "./lib/lateRestore";
 import { markSessionActive } from "./lib/sessionMarker";
@@ -79,7 +80,7 @@ describe("startup with an autosaved session", () => {
     expect(autosaveHealth().restoreError).toBeUndefined();
   });
 
-  it("Reopen last session: restores silently as before", async () => {
+  it("Reopen last project: restores silently as before", async () => {
     localStorage.setItem("qz.workflowPrefs", JSON.stringify({ onStartup: "reopen" }));
     const setStatus = vi.fn();
     stop = startAutosaveRestore(setStatus);
@@ -106,7 +107,7 @@ describe("startup with an autosaved session", () => {
     expect(useHeldRestore.getState().held?.crashed).toBe(true);
   });
 
-  it("no autosave: nothing held, an empty workspace", async () => {
+  it("no autosave: nothing held, an empty project", async () => {
     setAutosaveBackend(memoryBackend([]));
     stop = startAutosaveRestore(vi.fn());
     await settle();

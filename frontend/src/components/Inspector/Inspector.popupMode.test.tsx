@@ -1,12 +1,13 @@
-// Plan item 50 (OG23, E1/E2/E4/E9): with `objectEditorMode` at "popup" the right
+// The fallback of owner decision 5 (mocked here: live controls are the default): with
+// `objectEditorMode` at "popup" the right
 // panel stops offering a second copy of an axis, a curve or the legend. It names
-// the selection and shows one Edit… button; the Axes card keeps its plot-wide
+// the selection and shows one Format… button; the Axes card keeps its plot-wide
 // settings and gains launchers; Titles & labels keeps the plot title; the
 // Series style card is not mounted. The panel-mode twin of every claim here is
 // pinned by the existing Inspector / TitlesCard tests, which mock "panel".
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FigureDialogs from "../overlays/figuredialogs/FigureDialogs";
 import AxisDropZones from "../Stage/AxisDropZones";
@@ -19,6 +20,8 @@ import { useApp } from "../../store/useApp";
 import AxesCard from "./AxesCard";
 import Inspector from "./Inspector";
 import TitlesCard from "./TitlesCard";
+
+vi.mock("../../lib/objectEditorMode", () => ({ OBJECT_EDITOR: "popup", objectEditorIsPopup: () => true }));
 
 const data: DataStruct = {
   time: [1, 2, 3],
@@ -56,9 +59,9 @@ beforeEach(() => {
 const select = (sel: PlotSelection | null) => act(() => usePlotSelection.setState({ sel }));
 const card = (title: string) => document.querySelector<HTMLDetailsElement>(`.qzk-inspector details.qz-card[data-card-id="${title}"]`);
 const selectionSection = () => screen.getByRole("region", { name: "Selection" });
-const edit = () => within(selectionSection()).getByRole("button", { name: "Edit…" });
+const edit = () => within(selectionSection()).getByRole("button", { name: /^Format .*…$/ });
 
-describe("Selection section: name plus Edit…", () => {
+describe("Selection section: name plus Format…", () => {
   const cases: [string, PlotSelection, string, FigureDialog][] = [
     ["a curve", { kind: "series", channel: 1 }, "Curve: Field", { kind: "plotDetails", channel: 1 }],
     ["the X axis", { kind: "axis", axis: "x" }, "X axis", { kind: "axis", axis: "x" }],
@@ -66,7 +69,7 @@ describe("Selection section: name plus Edit…", () => {
     ["the Y2 axis", { kind: "axis", axis: "y2" }, "Y2 (right) axis", { kind: "axis", axis: "y2" }],
     ["the legend", { kind: "legend" }, "Legend", { kind: "legend" }],
   ];
-  it.each(cases)("%s: names it and Edit… opens its popup", (_n, sel, name, dialog) => {
+  it.each(cases)("%s: names it and Format… opens its popup", (_n, sel, name, dialog) => {
     render(<Inspector />);
     select(sel);
     expect(selectionSection()).toHaveTextContent(name);
@@ -99,17 +102,17 @@ describe("Selection section: name plus Edit…", () => {
     expect(document.querySelector(".qzk-inspector details.qz-card")?.getAttribute("data-card-id")).not.toBe("Axes");
   });
 
-  it("an annotation still hoists its own card and has no Edit… (no popup twin)", () => {
+  it("an annotation still hoists its own card and offers its own popup", () => {
     render(<Inspector />);
     act(() => useApp.setState({ selectedAnnotationId: "a1" }));
     expect(document.querySelector(".qzk-inspector details.qz-card")?.getAttribute("data-card-id")).toBe("Annotations");
-    expect(within(selectionSection()).queryByRole("button", { name: "Edit…" })).toBeNull();
+    expect(within(selectionSection()).getByRole("button", { name: "Format text…" })).toBeInTheDocument();
   });
 
-  it("nothing selected: no Edit…, and the hint points at the popup", () => {
+  it("nothing selected: no Format…, and the hint points at the popup", () => {
     render(<Inspector />);
-    expect(within(selectionSection()).queryByRole("button", { name: "Edit…" })).toBeNull();
-    expect(selectionSection()).toHaveTextContent("then Edit…");
+    expect(within(selectionSection()).queryByRole("button", { name: /^Format / })).toBeNull();
+    expect(selectionSection()).toHaveTextContent("then Format…");
   });
 });
 
@@ -181,7 +184,7 @@ describe("Titles & labels card", () => {
 describe("through the real entry points", () => {
   const dialog = () => screen.findByRole("dialog");
 
-  it("keyboard path: pick in the picker, Edit…, the popup takes focus; Apply writes the store", async () => {
+  it("keyboard path: pick in the picker, Format…, the popup takes focus; Apply writes the store", async () => {
     render(
       <>
         <Inspector />
@@ -201,7 +204,7 @@ describe("through the real entry points", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("a curve: Edit… opens Plot details; Apply recolours it, Cancel does not", async () => {
+  it("a curve: Format… opens Format curves; Apply recolours it, Cancel does not", async () => {
     render(
       <>
         <Inspector />
@@ -210,18 +213,18 @@ describe("through the real entry points", () => {
     );
     fireEvent.change(screen.getByLabelText("Select plot object"), { target: { value: "series:1" } });
     fireEvent.click(edit());
-    let dlg = await screen.findByRole("dialog", { name: "Plot details" });
+    let dlg = await screen.findByRole("dialog", { name: "Format curves" });
     fireEvent.click(within(dlg).getByRole("button", { name: "Black" }));
     fireEvent.click(within(dlg).getByRole("button", { name: "Cancel" }));
     expect(st().seriesStyles[1]?.color).toBeUndefined();
     fireEvent.click(edit());
-    dlg = await screen.findByRole("dialog", { name: "Plot details" });
+    dlg = await screen.findByRole("dialog", { name: "Format curves" });
     fireEvent.click(within(dlg).getByRole("button", { name: "Black" }));
     fireEvent.click(within(dlg).getByRole("button", { name: "Apply" }));
     expect(st().seriesStyles[1]?.color).toBeDefined();
   });
 
-  it("the legend: Edit… opens the Legend popup; Apply moves the corner", async () => {
+  it("the legend: Format… opens the Legend popup; Apply moves the corner", async () => {
     useApp.setState({ legendPos: "ne" });
     render(
       <>
@@ -237,7 +240,7 @@ describe("through the real entry points", () => {
     expect(st().legendPos).toBe("sw");
   });
 
-  it("the owner's report: double-clicking an axis leaves ONE editor, the popup; the panel shows its name and Edit…", async () => {
+  it("the owner's report: double-clicking an axis leaves ONE editor, the popup; the panel shows its name and Format…", async () => {
     const rect = (l: number, t: number, r: number, b: number) =>
       ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, x: l, y: t, toJSON: () => "" }) as DOMRect;
     render(

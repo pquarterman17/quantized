@@ -110,7 +110,7 @@ export default function GraphBrowserPanel() {
                 <Button size="sm" disabled={!b.filter.ok} title={b.filter.ok ? undefined : b.filter.why} onClick={b.applyFilter}>Keep only these rows</Button>
               </div>
               <div className="qzk-ds-meta" style={note}>
-                {b.filter.ok ? b.filter.summary : b.filter.why} An ordinary Data Filter: edit or clear it there; Undo restores the rows.
+                {b.filter.ok ? b.filter.summary : b.filter.why} An ordinary filter: edit or clear it there; Undo restores the rows.
               </div>
             </div>
           )}

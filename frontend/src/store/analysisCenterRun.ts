@@ -13,7 +13,7 @@ import { withResolved } from "./pendingEdit";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
-/** Canonical commands for the lazy Analysis Center. This indirection keeps
+/** Canonical commands for the lazy All analyses. This indirection keeps
  * imperative store reads out of React render modules without creating a
  * second command implementation. */
 export function analysisCenterActions(): Action[] {
@@ -37,8 +37,8 @@ export async function launchAnalysisCenterTool(
   sourceId: string | null,
   beforeRun: () => void,
   /** Why the launching surface is gone after the load, or null while it is
-   *  still there. Default: the classic Analysis Center stage view. */
-  closedReason: () => string | null = () => (useApp.getState().stageTab !== "analysis" ? "the Analysis Center was closed while data loaded" : null),
+   *  still there. Default: the classic All analyses stage view. */
+  closedReason: () => string | null = () => (useApp.getState().stageTab !== "analysis" ? "All analyses was closed while data loaded" : null),
   /** Show the tool's plot or map: true switches the classic stage tab; a function (the window layout)
    *  is awaited first, before the tool opens, so the tool's window is the one in front. */
   revealStage: boolean | ((resolved: Dataset) => Promise<void> | void) = true,

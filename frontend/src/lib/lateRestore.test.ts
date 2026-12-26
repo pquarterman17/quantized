@@ -16,7 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "../store/useApp";
 import { useToasts } from "../store/toasts";
-import { autosaveHealth, autosaveRestoreSettled, PENDING_RECOVERY_KEY, setAutosaveBackend } from "./autosave";
+import { autosaveHealth, PENDING_RECOVERY_KEY, setAutosaveBackend } from "./autosave";
+import { autosaveRestoreSettled } from "./autosavePins";
 import { memoryBackend } from "./autosaveBackend";
 import { appendRecovered, discardRecovered, offerLateRestore, reofferLateRestore, replaceRecovered, resetLateRestore } from "./lateRestore";
 import { buildLibraryHierarchy, type LibraryNodeKey } from "./libraryHierarchy";
@@ -45,7 +46,7 @@ const recovered = () =>
     }),
   );
 
-const prompts = () => useToasts.getState().toasts.filter((t) => t.msg.startsWith("Recovered previous session"));
+const prompts = () => useToasts.getState().toasts.filter((t) => t.msg.startsWith("Recovered unsaved work"));
 const lastPrompt = () => prompts().at(-1);
 const pending = () => autosaveHealth().restoreError;
 
@@ -69,7 +70,7 @@ afterEach(() => {
 
 describe("the late-restore prompt", () => {
   it("asks — Append / Replace / Discard — and applies nothing meanwhile", () => {
-    expect(lastPrompt()?.msg).toMatch(/^Recovered previous session \(1 dataset, .*\) — Append, Replace or Discard\?$/);
+    expect(lastPrompt()?.msg).toMatch(/^Recovered unsaved work \(1 dataset, .*\) — Append, Replace or Discard\?$/);
     expect(lastPrompt()?.actions?.map((a) => a.label)).toEqual(["Append", "Replace", "Discard"]);
     expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["mine.dat"]);
     expect(pending()).toMatch(/Append, Replace or Discard/);
@@ -92,13 +93,13 @@ describe("Replace (F1)", () => {
     await act(async () => {
       expect(await replaceRecovered()).toBe(false);
     });
-    expect(askConfirm).toHaveBeenCalledWith("Replace the current workspace?", expect.stringContaining("1 dataset"), "Replace", true);
+    expect(askConfirm).toHaveBeenCalledWith("Replace the current project?", expect.stringContaining("1 dataset"), "Replace", true);
     expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["mine.dat"]);
     expect(useApp.getState().currentProject?.path).toBe("/work/opened.dwk");
     expect(pending()).toMatch(/Append, Replace or Discard/);
   });
 
-  it("once confirmed, restores the WHOLE workspace as an unnamed library and settles", async () => {
+  it("once confirmed, restores the WHOLE project as an unnamed library and settles", async () => {
     await act(async () => {
       expect(await replaceRecovered()).toBe(true);
     });
@@ -172,7 +173,7 @@ describe("Append", () => {
     await act(async () => {
       expect(await appendRecovered()).toBe(false);
     });
-    expect(pending()).toMatch(/^Couldn't append the previous session \(chunk gone\)/);
+    expect(pending()).toMatch(/^Couldn't append your unsaved work \(chunk gone\)/);
     await act(async () => {
       expect(await replaceRecovered()).toBe(true); // still there to answer
     });
@@ -185,7 +186,7 @@ describe("Discard", () => {
     await act(async () => {
       expect(await discardRecovered()).toBe(false);
     });
-    expect(askConfirm).toHaveBeenCalledWith("Discard the previous session?", expect.any(String), "Discard", true);
+    expect(askConfirm).toHaveBeenCalledWith("Discard your unsaved work from last time?", expect.any(String), "Discard", true);
     expect(pending()).toMatch(/Append, Replace or Discard/);
   });
 
@@ -199,8 +200,8 @@ describe("Discard", () => {
   });
 });
 
-describe("a workspace replace while a recovery is pending (F6)", () => {
-  it("keeps it — Remove all never discards the previous session — and says so", () => {
+describe("a project replace while a recovery is pending (F6)", () => {
+  it("keeps it — Remove all never discards the previous project — and says so", () => {
     act(() => useApp.getState().clearAll());
     expect(pending()).toMatch(/Append, Replace or Discard/);
     expect(useToasts.getState().toasts.some((t) => /still kept/.test(t.msg))).toBe(true);

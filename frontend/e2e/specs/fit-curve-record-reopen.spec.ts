@@ -36,13 +36,13 @@ const overlayRows = (page: Page): Promise<string> =>
 
 async function saveAndReopen(page: Page, browser: Browser, datasets: number, shot?: string): Promise<Snap | null> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   const savedPath = await saved.path();
   expect(savedPath, "the .dwk download completed").toBeTruthy();
   const fresh = await (await browser.newContext()).newPage();
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), savedPath!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), savedPath!);
   await waitForDatasetCount(fresh, datasets);
   await expect.poll(async () => (await snap(fresh))?.rows ?? 0, { timeout: 15_000 }).toBeGreaterThan(0);
   // The smoothing is a lazy follow-up of the reopen: give the name, which arrives with it, time to land (a curve

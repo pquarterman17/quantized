@@ -1,21 +1,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { clickMenuItem, findMenuItem } from "../../test/contextMenuNav";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
 import PlotContextMenu from "./PlotContextMenu";
 import type { PlotPayload } from "../../lib/plotdata";
-import { askAnnotationText } from "../../store/annotationTextDialog";
+import { typeNewText } from "../../store/inPlaceNewText";
 import { usePeakFitRange } from "../../store/peakFitRange";
 import { useApp } from "../../store/useApp";
 import type { PlotStageActions } from "./usePlotStageActions";
 
-vi.mock("../../store/annotationTextDialog", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../store/annotationTextDialog")>()),
-  askAnnotationText: vi.fn(),
-}));
+// The text is typed in place at the click (GUI redesign 5.3); the box itself is annotationShapeActions.inPlace.test.tsx.
+vi.mock("../../store/inPlaceNewText", () => ({ typeNewText: vi.fn() }));
 
-const mockAskAnnotationText = vi.mocked(askAnnotationText);
+const mockTypeNewText = vi.mocked(typeNewText);
 
 // A minimal fake uPlot: the plot rect is [100,100]→[500,400] and posToVal /
 // valToPos are identity, so a click at client (300,250) probes localX=200
@@ -79,7 +78,7 @@ const actions: PlotStageActions = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockAskAnnotationText.mockResolvedValue(null);
+  mockTypeNewText.mockResolvedValue({ text: null, more: false });
   useApp.setState({
     seriesStyles: {},
     seriesLabels: {},
@@ -98,11 +97,11 @@ beforeEach(() => {
   });
 });
 
-function open(onClose = vi.fn()) {
+function open(onClose = vi.fn(), x = 300, y = 250) {
   render(
     <PlotContextMenu
-      x={300}
-      y={250}
+      x={x}
+      y={y}
       plotRef={{ current: fakePlot() }}
       payload={payload}
       plotted={[0, 1]}
@@ -120,9 +119,9 @@ describe("PlotContextMenu", () => {
     // The nearest curve at the cursor is display-series 0 → label "A".
     expect(screen.getByText("A")).toBeInTheDocument();
     expect(screen.getByTitle("Series 1")).toBeInTheDocument();
-    // Axis + plot sections are always present.
-    expect(screen.getByText("X axis")).toBeInTheDocument();
-    expect(screen.getByText("Reset zoom (autoscale)")).toBeInTheDocument();
+    // The curve's menu holds no graph command.
+    expect(screen.queryByText("Autoscale")).toBeNull();
+    expect(screen.queryByText("Grid lines")).toBeNull();
   });
 
   it("a colour swatch dispatches setSeriesStyle for the hit-tested channel", () => {
@@ -132,56 +131,48 @@ describe("PlotContextMenu", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("a plot entry dispatches its existing store action", () => {
-    open();
+  it("a graph entry (empty area) dispatches its existing store action", () => {
+    open(vi.fn(), 150, 350); // far from both curves
     // showGrid starts true → the "Grid lines" checkbox is checked; a click unchecks it.
     expect(screen.getByRole("menuitemcheckbox", { name: "Grid lines" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByText("Grid lines"));
     expect(useApp.getState().showGrid).toBe(false);
   });
 
-  it("opens a submenu flyout on hover and dispatches a leaf action", () => {
+  it("opens a submenu flyout and dispatches a leaf action", () => {
     open();
-    fireEvent.click(screen.getByText("Style").closest("button")!); // M7: pickers live under Style
-    fireEvent.click(screen.getByText("Width").closest("button")!);
-    fireEvent.click(screen.getByText("2 pt"));
-    expect(useApp.getState().seriesStyles[0]?.width).toBe(2);
+    clickMenuItem("Dashed ╌╌"); // in "Style"
+    expect(useApp.getState().seriesStyles[0]?.line).toBe("dashed");
   });
 
-  it("GUI_INTERACTION #3 sub-item 4: 'Move later (draw over)' reorders the hit-tested series", () => {
-    // plotted=[0,1]; the hit-tested series is channel 0 (index 0) — moving it
-    // later swaps it with channel 1.
+  it("GUI_INTERACTION #3 sub-item 4: 'Bring to front' reorders the hit-tested series", () => {
+    // plotted=[0,1]; the hit-tested series is channel 0 (underneath).
     open();
-    fireEvent.click(screen.getByText("Draw order").closest("button")!);
-    fireEvent.click(screen.getByText("Move later (draw over)"));
+    clickMenuItem("Bring to front");
     expect(useApp.getState().seriesOrder).toEqual([1, 0]);
   });
 
-  it("'Move earlier (draw under)' is disabled for the first channel in draw order", () => {
+  it("'Send to back' is disabled, with a reason, for the first channel in draw order", () => {
     open();
-    fireEvent.click(screen.getByText("Draw order").closest("button")!);
-    const earlier = screen.getByRole("menuitem", { name: "Move earlier (draw under)" });
-    // Inert either way: native `disabled` today, `aria-disabled` once the menu primitive moves to focusable disabled items.
-    expect(earlier.matches(':disabled, [aria-disabled="true"]')).toBe(true);
-    expect(earlier).toHaveAttribute("title", expect.stringContaining("Already")); // N1: a reason
+    const back = findMenuItem(/^Send to back/);
+    expect(back).toHaveAttribute("aria-disabled", "true");
+    expect(back).toHaveAttribute("title", expect.stringContaining("Already")); // N1: a reason
   });
 });
 
-describe("PlotContextMenu — Peak fitting ▸ Fit this range (audit P2.4)", () => {
+describe("PlotContextMenu — Fit peaks in this range (audit P2.4)", () => {
   const scan = { id: "d1", name: "scan", data: { time: [30, 35, 40, 45, 50], values: [[1], [2], [3], [2], [1]], labels: ["I"], units: [""], metadata: {} } };
   beforeEach(() => {
     usePeakFitRange.setState({ request: null });
     useApp.setState({ datasets: [scan], activeId: "d1", xKey: null, qfitRoi: null, integral: null, selection: null, peakWizardOpen: false });
   });
-  const fitEntry = () => {
-    fireEvent.click(screen.getByText("Peak fitting").closest("button")!);
-    return screen.getByRole("menuitem", { name: "Fit this range" });
-  };
+  // In "Analyze" on the empty area, in "Points" on a curve with a range.
+  const fitEntry = () => findMenuItem("Fit peaks in this range");
 
   it("with no selected range the entry is disabled and says how to make one", () => {
-    open();
+    open(vi.fn(), 150, 350);
     expect(fitEntry()).toHaveAttribute("aria-disabled", "true");
-    expect(fitEntry()).toHaveAttribute("title", expect.stringMatching(/select an x-range first/));
+    expect(fitEntry()).toHaveAttribute("title", expect.stringMatching(/Select an x-range first/));
   });
 
   it("uses an ∫ region only while its dataset and X column are the plotted ones (review #6)", () => {
@@ -194,7 +185,7 @@ describe("PlotContextMenu — Peak fitting ▸ Fit this range (audit P2.4)", () 
     expect(fitEntry()).toBeEnabled();
     unmount();
     useApp.setState({ xKey: 0 }); // another X column: the band no longer means this range
-    open();
+    open(vi.fn(), 150, 350);
     expect(fitEntry()).toHaveAttribute("aria-disabled", "true");
   });
 
@@ -224,15 +215,15 @@ describe("PlotContextMenu — Peak fitting ▸ Fit this range (audit P2.4)", () 
 // toolbar's "Text box" tool already write to).
 describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () => {
   it("creates exactly one annotation at the clicked DATA position, with one undo entry", async () => {
-    mockAskAnnotationText.mockResolvedValue("Tc onset");
-    open();
-    fireEvent.click(screen.getByText("Add text here…"));
+    mockTypeNewText.mockResolvedValue({ text: "Tc onset", more: false });
+    open(vi.fn(), 150, 350);
+    clickMenuItem("Add text here…");
     // fakePlot's rect is [100,100]→[500,400] and posToVal is identity, so a
-    // click at client (300,250) is data (200, 150) — see the module doc.
-    expect(mockAskAnnotationText).toHaveBeenCalledWith("Add text", "");
+    // click at client (150,350), far from both curves, is data (50, 250) — see the module doc.
+    expect(mockTypeNewText).toHaveBeenCalledWith({ x: 150, y: 350 }, "Add text", expect.anything());
     await waitFor(() => expect(useApp.getState().annotations).toHaveLength(1));
     const ann = useApp.getState().annotations[0];
-    expect(ann).toMatchObject({ x: 200, y: 150, text: "Tc onset" });
+    expect(ann).toMatchObject({ x: 50, y: 250, text: "Tc onset" });
     expect(useApp.getState().selectedAnnotationId).toBe(ann.id);
     // ONE undo entry for this one gesture (the setGroupKey precedent) — not
     // a create-then-separate-edit double entry.
@@ -240,21 +231,21 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
     expect(useApp.getState().history[0]?.label).toBe("add annotation");
   });
 
-  it("closes the menu immediately (single-shot) without waiting for the dialog", () => {
-    const onClose = open();
-    fireEvent.click(screen.getByText("Add text here…"));
+  it("closes the menu immediately (single-shot) without waiting for the text", () => {
+    const onClose = open(vi.fn(), 150, 350);
+    clickMenuItem("Add text here…");
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("creates NO annotation and records no undo entry when the dialog is cancelled", async () => {
-    mockAskAnnotationText.mockResolvedValue(null);
-    open();
-    fireEvent.click(screen.getByText("Add text here…"));
-    // askAnnotationText is called SYNCHRONOUSLY inside the click handler —
+  it("creates NO annotation and records no undo entry when the typing is cancelled", async () => {
+    mockTypeNewText.mockResolvedValue({ text: null, more: false });
+    open(vi.fn(), 150, 350);
+    clickMenuItem("Add text here…");
+    // typeNewText is called SYNCHRONOUSLY inside the click handler —
     // no waitFor needed for the call itself (weak-wait ratchet,
     // architecture.test.ts: wait on RESOLVED STATE, not the mock call).
     // Flush the resolved-null `.then()` microtask, then assert on state.
-    expect(mockAskAnnotationText).toHaveBeenCalled();
+    expect(mockTypeNewText).toHaveBeenCalled();
     await act(async () => {
       await Promise.resolve();
     });
@@ -269,19 +260,19 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   // selection under any non-pointer tool), but a CANCELLED dialog must leave
   // the user's active tool untouched.
   it("B1: flips the plot tool to pointer after a successful create", async () => {
-    mockAskAnnotationText.mockResolvedValue("Tc onset");
+    mockTypeNewText.mockResolvedValue({ text: "Tc onset", more: false });
     useApp.setState({ plotTool: "zoom" });
-    open();
-    fireEvent.click(screen.getByText("Add text here…"));
+    open(vi.fn(), 150, 350);
+    clickMenuItem("Add text here…");
     await waitFor(() => expect(useApp.getState().annotations).toHaveLength(1));
     expect(useApp.getState().plotTool).toBe("pointer");
   });
 
-  it("B1: leaves the plot tool unchanged when the dialog is cancelled", async () => {
-    mockAskAnnotationText.mockResolvedValue(null);
+  it("B1: leaves the plot tool unchanged when the typing is cancelled", async () => {
+    mockTypeNewText.mockResolvedValue({ text: null, more: false });
     useApp.setState({ plotTool: "zoom" });
-    open();
-    fireEvent.click(screen.getByText("Add text here…"));
+    open(vi.fn(), 150, 350);
+    clickMenuItem("Add text here…");
     await act(async () => {
       await Promise.resolve();
     });
@@ -293,10 +284,10 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   // Cancel — no annotation, no undo entry, no selection, no tool flip — the
   // same guard AnnotationsCard.tsx already applies (`text.trim()`).
   it("B3: an empty-string 'Done' creates no annotation and no undo entry", async () => {
-    mockAskAnnotationText.mockResolvedValue("");
+    mockTypeNewText.mockResolvedValue({ text: "", more: false });
     useApp.setState({ plotTool: "zoom" });
-    open();
-    fireEvent.click(screen.getByText("Add text here…"));
+    open(vi.fn(), 150, 350);
+    clickMenuItem("Add text here…");
     await act(async () => {
       await Promise.resolve();
     });
@@ -307,10 +298,10 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   });
 
   it("B3: a whitespace-only 'Done' creates no annotation and no undo entry", async () => {
-    mockAskAnnotationText.mockResolvedValue("   ");
+    mockTypeNewText.mockResolvedValue({ text: "   ", more: false });
     useApp.setState({ plotTool: "zoom" });
-    open();
-    fireEvent.click(screen.getByText("Add text here…"));
+    open(vi.fn(), 150, 350);
+    clickMenuItem("Add text here…");
     await act(async () => {
       await Promise.resolve();
     });
@@ -326,12 +317,12 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
   // re-autoscaling plot (store/liveWindowDocument.ts) that re-ranges WHILE
   // the menu is open makes the same pixel map to a different data point.
   it("B2: pins the pixel→data conversion at menu-open time, not item-click time", async () => {
-    mockAskAnnotationText.mockResolvedValue("pinned");
+    mockTypeNewText.mockResolvedValue({ text: "pinned", more: false });
     const { plot, scale } = fakePlotWithMutableScale();
     render(
       <PlotContextMenu
-        x={300}
-        y={250}
+        x={150}
+        y={350}
         plotRef={{ current: plot }}
         payload={payload}
         plotted={[0, 1]}
@@ -343,11 +334,11 @@ describe("PlotContextMenu — 'Add text here…' (UX-R6 manual annotation)", () 
     // The plot re-ranges WHILE the menu sits open (autoscale/live-window) —
     // AFTER the menu built its items, BEFORE the user picks "Add text here…".
     scale.shift = 1000;
-    fireEvent.click(screen.getByText("Add text here…"));
+    clickMenuItem("Add text here…");
     await waitFor(() => expect(useApp.getState().annotations).toHaveLength(1));
     const ann = useApp.getState().annotations[0];
-    // Must land at the ORIGINAL open-time coordinates (200, 150 — same as
-    // the other "Add text here…" tests), NOT the re-ranged (1200, 1150).
-    expect(ann).toMatchObject({ x: 200, y: 150 });
+    // Must land at the ORIGINAL open-time coordinates (50, 250 — same as
+    // the other "Add text here…" tests), NOT the re-ranged (1050, 1250).
+    expect(ann).toMatchObject({ x: 50, y: 250 });
   });
 });

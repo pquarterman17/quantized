@@ -42,7 +42,7 @@ __all__ = [
 
 LOOK_ATTR = "_qz_symbol_look"
 _OPEN_SHAPES = ("plus", "cross", "star")
-_INTERIOR = re.compile(r"(dot|plus|cross|hline|vline|half(left|right|top|bottom))")
+_INTERIOR = re.compile(r"(dot|smalldot|plus|cross|hline|vline|half(left|right|top|bottom))")
 
 
 def valid_interior(v: Any) -> bool:
@@ -132,8 +132,9 @@ def _layers(shape: Any, interior: str | None) -> list[tuple[str, Any]]:
             "halfbottom": [[-reach, 0], [reach, reach]],
         }[interior]
         out.append(("fill", anchored(shape.clip_to_bbox(Bbox(other)))))
-    elif interior == "dot":
-        out.append(("fill", anchored(Path.circle((0.0, 0.0), 0.15))))
+    elif interior in ("dot", "smalldot"):
+        # ``smalldot`` is Origin's dot centre: 8 % of the size, its automatic edge (F-1800)
+        out.append(("fill", anchored(Path.circle((0.0, 0.0), 0.15 if interior == "dot" else 0.04))))
     elif interior in ("plus", "cross", "hline", "vline"):
         angles = {
             "plus": (0, np.pi / 2),

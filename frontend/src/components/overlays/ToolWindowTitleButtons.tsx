@@ -6,7 +6,7 @@
 import type { PointerEvent } from "react";
 
 import PopOutIcon from "./PopOutIcon";
-import { openHelpTopic } from "../../store/help";
+import { helpBeside } from "../../lib/helpBeside";
 import { useCanPopOut } from "../../store/popouts";
 
 const stop = (e: PointerEvent) => e.stopPropagation();
@@ -20,11 +20,11 @@ export function ToolWindowHelpButton({ panelName, topic }: { panelName: string; 
       className="qz-card-help"
       aria-label={`Help for ${panelName}`}
       data-tip="Open related help"
-      data-tip-desc="Show Help already filtered to this panel's related tools."
+      data-tip-desc="What this panel does, beside it."
       onPointerDown={stop}
       onClick={(e) => {
         e.stopPropagation();
-        openHelpTopic(topic);
+        helpBeside(e.currentTarget, topic);
       }}
     >
       {/* Decorative: the accessible name comes from aria-label above. */}
@@ -75,11 +75,11 @@ export default function ToolWindowTitleButtons({
           type="button"
           className="qzk-win-dock"
           aria-label={docked ? `Float ${panelName}` : `Dock ${panelName} in the side panel`}
-          data-tip={docked ? "Float over the plot" : "Dock in the side panel"}
+          data-tip={docked ? "Float over the graph" : "Dock in the side panel"}
           data-tip-desc={
             docked
-              ? "Undock this panel into a movable window; the Inspector comes back. Dragging the title bar does the same."
-              : "Put this panel in the side column, in place of the Inspector, so it never covers the plot."
+              ? "Undock this panel into a movable window; the Format panel comes back. Dragging the title bar does the same."
+              : "Put this panel in the side column, in place of the Format panel, so it never covers the graph."
           }
           onPointerDown={stop}
           onClick={docked ? onFloat : onDock}

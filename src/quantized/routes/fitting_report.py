@@ -9,6 +9,7 @@ Origin's direct weighting, the ``weights`` themselves.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -28,7 +29,9 @@ class FitReportRequest(BaseModel):
     errors: list[float | None]
     covar: list[list[float]] | None = None
     y: list[float]
-    residuals: list[float]
+    # null = not finite (the model is undefined there); only a zero-weight
+    # point may be left out of the statistics for it.
+    residuals: list[float | None]
     n_free: int = Field(ge=0)
     # 1-sigma errors the fit was weighted with; null = unweighted.
     dy: list[float] | None = None
@@ -50,8 +53,9 @@ def report(req: FitReportRequest) -> dict[str, Any]:
     if req.weights is not None and len(req.weights) != len(req.y):
         raise HTTPException(status_code=422, detail="weights and y must have the same length")
     weights = req.weights if req.dy is None else call_calc(weights_from_dy, req.dy, len(req.y))
+    residuals = [math.nan if r is None else r for r in req.residuals]
     out = call_calc(
-        fit_report, req.params, req.errors, req.covar, req.y, req.residuals, req.n_free,
+        fit_report, req.params, req.errors, req.covar, req.y, residuals, req.n_free,
         weights=None if weights is None else list(weights), level=req.level,
     )
     return to_jsonable(out)  # type: ignore[no-any-return]

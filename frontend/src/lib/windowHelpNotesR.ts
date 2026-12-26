@@ -9,8 +9,8 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     id: "refl-workspace",
     window: "reflectivity",
     windowTitle: "Reflectivity",
-    topic: "Workspace",
-    detail: "Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the plots on the right; Undo goes back one step and Reset to before your first fit.",
+    topic: "Project",
+    detail: "Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the graphs on the right; Undo goes back one step and Reset to before your first fit.",
   },
   {
     id: "refl-plots",
@@ -65,12 +65,20 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
       "A magnetic domain is the first stack with its magnetisation scaled and turned as a whole, for the part of the film that is magnetised another way: one size factor from -1 to 1 for every magnetic layer (a negative one reverses it) and one angle from the field (0 along it, 90 across it, -90 to 90), together with the share of the area it covers. Every layer value is tied to the first stack, so the copy follows when you add, remove, move or regroup its layers. The share is bounded to 0 to 0.5, so the two domains cannot trade places, and a freed angle is bounded to 0 to 90 because the mirror image of an angle fits as well. A graded layer cannot be copied.",
   },
   {
+    id: "refl-domain-own",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Own magnetic profile",
+    detail:
+      "A magnetic domain starts as a scaled copy: one factor and one angle for the whole domain. With Own magnetic profile each magnetic layer has its own magnetic SLD and angle in the second domain, with a Fit box, a slider and limits, and a constraint can set them. Thickness, roughness, nuclear SLD and dead layers stay those of the first domain. The values start as the copy had them and are held until you tick them, and values you have set come back if you switch to the copy and return. This form works with one data set. The more values are free, the less the data can fix: fit a few at a time.",
+  },
+  {
     id: "refl-degeneracy",
     window: "reflectivity",
     windowTitle: "Reflectivity",
     topic: "Domain degeneracies",
     detail:
-      "After a fit with two domains the chip lists what the data cannot say. The sign of the angles is not determined, because a stack and its mirror image give the same intensities: bound the angles to one side of zero. At 90 degrees the sign of the moment is not determined either, because a moment and its reverse look the same. A factor of 0 leaves the angle with no effect. With the same size of moment in both domains (a factor of 1 or -1), the share and the two angles cannot all be fitted, because the intensities then depend on the angles only through two averages of cos(angle): fix one angle or let the factor differ from 1; and if the two domains are the same, the share has no effect. The two stacks can trade places only when the factor is 1 or -1: bound the share to one side of 50 %. The share and an angle move together when the spin-flip intensity, share times sin(angle) squared, fixes mostly one combination of them. No error bar is shown for what is not determined, and the other errors were computed with it held at its fitted value; hover a message for the full sentence.",
+      "After a fit with two domains the chip lists what the data cannot say. The sign of the angles is not determined, because a stack and its mirror image give the same intensities: bound the angles to one side of zero. At 90 degrees the sign of the moment is not determined either, because a moment and its reverse look the same. A factor of 0 leaves the angle with no effect. With the same size of moment in both domains (a factor of 1 or -1), the share and the two angles cannot all be fitted, because the intensities then depend on the angles only through two averages of cos(angle): fix one angle or let the factor differ from 1; and if the two domains are the same, the share has no effect. With an own magnetic profile the same holds when every layer has the same size of moment in both domains; a layer with no moment leaves its angle with no effect, and a share of 0 leaves the second domain with none. The two stacks can trade places only when the factor is 1 or -1: bound the share to one side of 50 %. The share and an angle move together when the spin-flip intensity, share times sin(angle) squared, fixes mostly one combination of them. No error bar is shown for what is not determined, and the other errors were computed with it held at its fitted value; hover a message for the full sentence.",
   },
   {
     id: "refl-spin",
@@ -91,7 +99,7 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     window: "reflectivity",
     windowTitle: "Reflectivity",
     topic: "Fit status",
-    detail: "Good or poor says whether the model matches the data; not converged means the optimiser gave up; click the chip for details.",
+    detail: "Good or poor says whether the model matches the data; not converged means the optimiser gave up. Starting values or not fitted: the table does not hold the saved fit's values. Click the chip for details.",
   },
   {
     id: "refl-dream",

@@ -3,7 +3,7 @@
 // Export page / Export map / Page setup all render ParamDialog), Confirm,
 // Preferences, Help, Shortcuts, the annotation-text prompt, recovery, the
 // text-format help, the command palette and the shared tool-window host
-// (Import wizard, Pack Project, SQLite query and every workshop render it).
+// (Import with options, Pack Project, SQLite query and every workshop render it).
 // The store-driven dialogs are in `dialogInventoryStores.a11y.test.tsx`;
 // `dialogInventory.ratchet.test.ts` fails a new dialog that is in neither.
 
@@ -30,6 +30,8 @@ import type { Dataset } from "../../lib/types";
 import { auditDialog } from "../../test/dialogA11y";
 import { parseWorkspace, WORKSPACE_FORMAT } from "../../lib/workspace";
 import { askAnnotationText, useAnnotationTextDialog } from "../../store/annotationTextDialog";
+import { useImportSurfaces } from "../../store/importSurfaces";
+import PastePreviewDialog from "./import/PastePreviewDialog";
 import { askConfirm, cancelPendingConfirm } from "../../store/confirmDialog";
 import { useHelp } from "../../store/help";
 import { cancelPendingParams } from "../../store/paramDialog";
@@ -54,6 +56,11 @@ async function openWith(ui: ReactNode, open: () => void): Promise<HTMLElement> {
   act(open);
   await findDialog();
   return opener;
+}
+
+function PasteHost() {
+  const ask = useImportSurfaces((s) => s.paste);
+  return ask ? <PastePreviewDialog ask={ask} /> : null;
 }
 
 beforeEach(() => {
@@ -127,12 +134,23 @@ describe("dialog basics — the most-used dialogs", () => {
     expect(await auditDialog(dialog, { opener, user })).toEqual([]);
   });
 
+  it("Paste preview", async () => {
+    const user = userEvent.setup();
+    const close = () => useImportSurfaces.setState({ paste: null });
+    const opener = await openWith(<PasteHost />, () =>
+      useImportSurfaces.setState({
+        paste: { rowCount: 12, columns: [{ name: "x", unit: "" }], rows: [["1"]], delimiter: "tab", decimal: "point", header: "none found", notes: [], answer: close },
+      }),
+    );
+    expect(await auditDialog(dialog, { opener, user })).toEqual([]);
+  });
+
   it("Save changes on close", async () => {
     const user = userEvent.setup();
     const asked = create(() => ({ open: false }));
     const answer = () => asked.setState({ open: false });
     function Host() {
-      return asked((s) => s.open) ? <UnsavedCloseDialog name="a.dwk" onChoose={answer} /> : null;
+      return asked((s) => s.open) ? <UnsavedCloseDialog unsaved name="a.dwk" jobs={[]} onChoose={answer} /> : null;
     }
     const opener = await openWith(<Host />, () => asked.setState({ open: true }));
     expect(await auditDialog(dialog, { opener, user })).toEqual([]);

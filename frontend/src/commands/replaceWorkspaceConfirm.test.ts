@@ -1,16 +1,16 @@
-// "Confirm before replacing the workspace" (owner decision 2026-11-25, ON by
-// default): an open over a non-empty workspace asks; Accept replaces, Cancel
+// "Confirm before replacing the project" (owner decision 2026-11-25, ON by
+// default): an open over unsaved work asks Save / Don't save / Cancel (it was a
+// Replace confirm before the project model); Don't save replaces, Cancel
 // keeps everything, an empty workspace never prompts, and the pref turns the
 // prompt off for every open path.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { askConfirm, replaceWorkspace, replaceWorkspaceSafely } = vi.hoisted(() => ({
-  askConfirm: vi.fn<(...a: unknown[]) => Promise<boolean>>(),
+const { replaceWorkspace, replaceWorkspaceSafely } = vi.hoisted(() => ({
   replaceWorkspace: vi.fn(() => true),
   replaceWorkspaceSafely: vi.fn(() => true),
 }));
-vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm }));
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../lib/openWorkspaceReplace", async (orig) => ({
   ...(await orig<typeof import("../lib/openWorkspaceReplace")>()),
   replaceWorkspace,
@@ -22,6 +22,7 @@ import { setWorkflowPrefs } from "../lib/workflowPrefsEdit";
 import type { LoadedWorkspace } from "../lib/workspace";
 import { useApp } from "../store/useApp";
 import { confirmReplaceWorkspace, confirmReplaceWorkspaceSafely } from "./fileCommandsLazy";
+import { answer, openUnsavedCloseDialog as asked } from "../test/saveQuestion";
 
 const ws = {} as LoadedWorkspace;
 const s = useApp.getState;
@@ -30,7 +31,7 @@ const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   localStorage.clear();
-  askConfirm.mockReset().mockResolvedValue(true);
+  asked.mockReset().mockImplementation(() => answer("discard"));
   replaceWorkspace.mockClear();
   replaceWorkspaceSafely.mockClear();
   useApp.setState({ datasets: [] });
@@ -38,42 +39,42 @@ beforeEach(() => {
 afterEach(() => useApp.setState({ datasets: [] }));
 
 describe("replace-workspace confirm", () => {
-  it("is on by default and asks over a non-empty workspace; Accept replaces", async () => {
+  it("is on by default and asks over a non-empty project; Accept replaces", async () => {
     useApp.setState({ datasets: [ds] });
     expect(needsReplaceConfirm(s)).toBe(true);
     await confirmReplaceWorkspace(s, ws);
     await tick();
-    expect(askConfirm).toHaveBeenCalledWith("Replace the current workspace?", expect.any(String), "Replace", true);
+    expect(asked).toHaveBeenCalledWith(expect.objectContaining({ unsaved: true, name: null, message: expect.stringContaining("1 dataset") }));
     expect(replaceWorkspace).toHaveBeenCalledTimes(1);
   });
 
-  it("Cancel keeps the workspace (nothing replaced), for open and open-without-layout", async () => {
-    askConfirm.mockResolvedValue(false);
+  it("Cancel keeps the project (nothing replaced), for open and open-without-layout", async () => {
+    asked.mockImplementation(() => answer("cancel"));
     useApp.setState({ datasets: [ds] });
     await confirmReplaceWorkspace(s, ws);
     await confirmReplaceWorkspaceSafely(s, ws);
     await tick();
-    expect(askConfirm).toHaveBeenCalledTimes(2);
+    expect(asked).toHaveBeenCalledTimes(2);
     expect(replaceWorkspace).not.toHaveBeenCalled();
     expect(replaceWorkspaceSafely).not.toHaveBeenCalled();
   });
 
-  it("an empty workspace gets no prompt and opens straight away", async () => {
+  it("an empty project gets no prompt and opens straight away", async () => {
     expect(needsReplaceConfirm(s)).toBe(false);
     await confirmReplaceWorkspace(s, ws);
     await confirmReplaceWorkspaceSafely(s, ws);
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
     expect(replaceWorkspace).toHaveBeenCalledTimes(1);
     expect(replaceWorkspaceSafely).toHaveBeenCalledTimes(1);
   });
 
-  it("pref off: a non-empty workspace is replaced without asking", async () => {
+  it("pref off: a non-empty project is replaced without asking", async () => {
     setWorkflowPrefs({ confirmReplaceWorkspace: false });
     useApp.setState({ datasets: [ds] });
     expect(needsReplaceConfirm(s)).toBe(false);
     await confirmReplaceWorkspace(s, ws);
     await confirmReplaceWorkspaceSafely(s, ws);
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
     expect(replaceWorkspace).toHaveBeenCalledTimes(1);
     expect(replaceWorkspaceSafely).toHaveBeenCalledTimes(1);
   });

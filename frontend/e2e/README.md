@@ -121,7 +121,7 @@ project list is the three Chromium projects and nothing else, so a plain
 By default they run `XBROWSER_SPECS` in `playwright.config.ts`, the
 dialog / modality / Escape / focus / keyboard journeys: `modal-inert`,
 `workshop-escape-ladder`, `region-tool-escape`, `quick-figure-builder`,
-`library-tiles`, `details-keyboard` and `keyboard-only`. Setting
+`library-tiles`, `details-keyboard`, `keyboard-only` and `shortcuts-help`. Setting
 `QZ_E2E_XBROWSER_FULL=1` as well runs every spec on both engines.
 
 ```bash
@@ -152,6 +152,8 @@ so a Playwright upgrade needs no workflow edit.
 |---|------|-----|
 | a | `import-drop.spec.ts` — drop a synthetic CSV, dataset appears + auto-plots | `@core` |
 | b | `folder-organize.spec.ts` — create/nest/reorder folders via grip-handle drag, 3-zone drop; drag a dataset into a folder | `@core` |
+| c | `mini-bars.spec.ts`, `mini-bars-windows.spec.ts` — the bar beside a selected curve or axis: its settings, that it never covers the object, wheel and drags pass through it, floating / classic / separate windows | `@core` |
+| c | `new-text-inplace.spec.ts` — new text typed at the click | `@core` |
 | c | `curve-restyle.spec.ts` — right-click the plotted curve, change colour + marker via the context menu | `@core` |
 | d | `axis-title-limits.spec.ts` — edit an axis label, set explicit numeric limits | 100% only |
 | e | `graph-builder.spec.ts` — build a graph, Save As a named PlotSpec, reopen it | 100% only |

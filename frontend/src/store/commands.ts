@@ -36,6 +36,9 @@ export interface Action {
    *  "Normalize · peak = 1"): reachable from ⌘K and Help, deliberately left
    *  out of the menus, which already list its parent command. */
   paletteOnly?: boolean;
+  /** Opens a dialog, tool or view that "Reopen last dialog" can bring back
+   *  (lib/lastAction.ts; commands/dialogCommands.ts lists the curated ones). */
+  opensDialog?: boolean;
   /** Destructive commands receive the shared danger treatment in menus. */
   danger?: boolean;
   /** True for a PER-ENTITY command — one published per recent project, per

@@ -9,6 +9,7 @@
 
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { lazyRegion } from "../../lib/lazyRegion";
+import { useLibraryBrowser } from "../../store/libraryBrowser";
 import { useApp } from "../../store/useApp";
 
 export function PendingWorkspace({ className, label, onClose }: { className: string; label: string; onClose: () => void }) {
@@ -19,10 +20,15 @@ export function PendingWorkspace({ className, label, onClose }: { className: str
   return <section className={className} aria-label={label} />;
 }
 
-export const LibraryWorkspace = lazyRegion(
+function PendingLibraryBrowser({ onClose }: { onClose?: () => void }) {
+  const setOpen = useLibraryBrowser((s) => s.setOpen);
+  return <PendingWorkspace className="qzk-library-workspace" label="Library browser" onClose={() => { setOpen(false); onClose?.(); }} />;
+}
+
+export const LibraryWorkspace = lazyRegion<{ onClose?: () => void }>(
   () => import("../Library/LibraryWorkspace"),
-  "Library workspace",
-  ({ onClose }) => <PendingWorkspace className="qzk-library-workspace" label="Library workspace" onClose={onClose} />,
+  "Library browser",
+  ({ onClose }) => <PendingLibraryBrowser onClose={onClose} />,
 );
 
 function PendingQuickFigureBuilder() {

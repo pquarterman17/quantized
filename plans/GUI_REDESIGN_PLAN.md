@@ -9,47 +9,50 @@ recommended defaults unless the owner says otherwise.
 review ran against a stale v0.39 bundle; their findings were cross-checked against the current source where
 they shaped this plan, and each implementation step must confirm the problem on the current build first.
 
-## Status (2026-12-24)
+## Status (2026-12-25)
 
-"Merged" means on `main`. "In review" means an open PR, or a pushed `claude/reviewed-gui-*` branch whose PR is
-not open yet; nothing in it is on `main`. A branch may cover only part of a step.
+"Merged" means on `main`. A pull request may cover only part of a step; what is left is named in its row.
 
 | Step | State |
 |---|---|
 | 1.1 Build honesty | merged (PR #2038); the re-check of the stale-bundle findings is not recorded |
 | 1.2 Menu bugs and enablement | merged (PR #2037) |
-| 1.3 Library bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
-| 1.4 Button bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 1.5 Missing feedback and copy | merged (PR #2038), except a toast on undo and redo and an Undo toast on a workbook delete |
+| 1.3 Library bugs | merged (PR #2044) |
+| 1.4 Button bugs | merged (PR #2043) |
+| 1.5 Missing feedback and copy | merged (PR #2038); the toast on undo and redo came with PR #2077, the Undo toast on a workbook delete with the one delete path (PR #2044) |
 | 1.6 Paste intake | merged (PR #2038) |
-| 1.7 Label pass 1 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
-| 1.8 Toolbar order | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
+| 1.7 Label pass 1 | merged (PR #2067) |
+| 1.8 Toolbar order | merged (PR #2067) |
 | 1.9 Tool-window basics | merged (PR #2038) |
 | 2.1 Menu engine | merged (PR #2037) |
 | 2.2 State rows | merged (PR #2037) |
-| 2.3 Button v2 and ratchets | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 2.4 Dialog footer | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 2.5 Tool frame | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
-| 3.1 Vocabulary pass 2 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
-| 3.2 Menu tree | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
-| 3.3 Context menus | not started as a step; the Library branch has a bulk menu and "Add to current graph" |
-| 3.4 Project model | not started as a step; the labels branch renames the document to "project" and regroups File |
-| 3.5 Delete model | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
-| 3.6 Export | not started as a step; the labels branch has one Export data group |
-| 4.1 Action bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
-| 4.2 Window title bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
-| 4.3 Status bar | in review (branch reviewed, PR pending: `claude/reviewed-gui-action-bar`) |
-| 4.4 Right dock tabs | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
-| 4.5 Results tab | in review (branch reviewed, PR pending: `claude/reviewed-gui-tool-windows`) |
+| 2.3 Button v2 and ratchets | merged (PR #2043) |
+| 2.4 Dialog footer | merged (PR #2043) |
+| 2.5 Tool frame | merged (PR #2057) |
+| 3.1 Vocabulary pass 2 | merged (PR #2067) |
+| 3.2 Menu tree | merged (PR #2067) |
+| 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
+| 3.4 Project model | merged (PR #2094): New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
+| 3.5 Delete model | merged (PR #2044) |
+| 3.6 Export | not started as a step; PR #2067 made one Export data group |
+| 4.1 Action bar | merged (PR #2052) |
+| 4.2 Window title bar | merged (PR #2052) |
+| 4.3 Status bar | merged (PR #2052) |
+| 4.4 Right dock tabs | merged (PR #2057) |
+| 4.5 Results tab | merged (PR #2057) |
 | 4.6 Top bar merge | not started |
-| 5.1 Axis drag and wheel | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
-| 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
-| 5.3 Mini-bars and live Format | not started |
-| 5.4 Undo reaches the view step | not started as a step; the direct-manipulation branch makes an axis gesture one Ctrl+Z step |
-| 5.5 Library | not started as a step; the Library branch adds "Add to current graph" |
-| 6.1 Palette | in review (PR #2039) |
-| 6.2 Curve fit model picker | in review (PR #2039) |
-| 6.3 to 6.7 | not started |
+| 5.1 Axis drag and wheel | merged (PR #2046) |
+| 5.2 Legend and title | merged (PR #2046) |
+| 5.3 Mini-bars and live Format | merged (PR #2091): popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
+| 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
+| 5.5 Library | merged (PRs #2082, #2090): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
+| 6.1 Palette | merged (PR #2039) |
+| 6.2 Curve fit model picker | merged (PR #2039) |
+| 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
+| 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
+| 6.5 Format tab order | not started |
+| 6.6 Shortcuts, Help, Preferences | in this pull request. Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
+| 6.7 Icons | not started |
 
 ## Design decision
 
@@ -658,6 +661,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 - Tools on the same edge become tabs (decision 4). On the tool-windows branch, not yet on `main`.
 - One Delete to a session Trash (decision 3). On the Library branch, not yet on `main`.
+- Ctrl+Z undoes a zoom or pan when that was the last thing done (decision 6). It replaces "Ctrl+Z never undoes a zoom"
+  of the 2026-07-19 undo scopes; the two histories stay separate stacks. On the undo branch, not yet on `main`.
 - Statistics tools open docked beside the plot on a wide screen; Float takes them out. On `main` (PR #2038).
 - Escape closes a docked tool, but never mid-job (it cancels the running job instead). On the tool-windows
   branch, not yet on `main`.
@@ -716,3 +721,43 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 5.3** (reviewed independently before its pull request): figure popups read [Apply] …… [Cancel] [OK]
+  through the shared footer; the Format panel edits the selected object live, one undo step per completed edit
+  (`store/liveEditRun.ts`); a mini-bar beside a selected curve or axis (`Stage/minibar/`), placed off the object; new text
+  is typed at the click. Decided on the way: where no free spot exists the bar goes over the title or the axis numbers, and
+  a graph with no room shows none; More… on an empty text box opens the old dialog, which has the symbol palette.
+  Review: text typed at a click by the graph's edge now keeps its box
+  and More… inside that graph; a browser test holds the plot's own gestures with a bar up (data cursor, double-click,
+  right-click, legend drag onto the bar, click on empty plot). Known limits: on a graph full of curve the bar lies over
+  the X axis numbers, so that part of the axis is not draggable until Escape; a range typed end by end from automatic
+  is two view steps (each end is a completed edit).
+- 2026-12-25 **Step 5.5, the remaining part** (reviewed independently before its pull request). Decisions taken:
+  search results in the column stay the flat table (L0.26); the browser starts closed each launch and an old Tiles or
+  Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
+  "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
+  a folder or workbook row in the table now deletes it, as in the Tree.
+- 2026-12-25 **Step 6.4** (reviewed independently before its pull request): Import with options opens the file picker
+  first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
+  Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
+  can still dock); the card is not modal; Cancel stays in the footer.
+- 2026-12-25 **Step 3.4** (reviewed independently before its pull request): project model. What counts as an
+  edit is written in `store/autosaveTrigger.ts`; unsaved means a named project with edits, or an unnamed one
+  holding anything (`lib/saveGuard.ts`). The Preferences switch "Confirm before replacing the project" still
+  turns the question off for opens, never for New or Close. The autosave and recovery storage is unchanged, so the
+  limits of BUG-051 are as before.
+  Review: the question is shared with the
+  window-close guard (`UnsavedCloseDialog`), a Save still waiting always asks, and the eager bundle fits its
+  budget again. Known limits: bringing back recovered work from the status bar still asks "Replace the current
+  project?"; the restore notice floats over the top of the stage until dismissed; in a browser tab, undoing an
+  Open keeps the opened file's name in the title bar (older than this step).
+- 2026-12-25 **Step 6.3** (reviewed independently before its pull request): status-bar technique chip, "What is this?"
+  row, Recent and suggested (five recent, Set technique), links on disabled commands, start page. Decided: the
+  correction is the existing `technique_override` (guide and suggestions only, no plot defaults); the quick
+  examples moved into Sample data; "file kind" doubts are covered through the technique suggestions.
+- 2026-12-25 **Step 6.6** (reviewed independently before its pull request): F1, Ctrl+O/I/N/E/Shift+E/D/A/F/
+  Shift+F/Shift+C from one table (`lib/chords.ts`) that also generates the sheet rows; searchable shortcut sheet; "?"
+  popovers. Decisions: Ctrl+Shift+E is Export worksheet (the step's "Export data…"), not "Export figure again as PDF";
+  Ctrl+N runs step 3.4's New project (Save / Don't save / Cancel when work is unsaved); Ctrl+A selects datasets only
+  from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
+  Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
+  values" in the popovers.

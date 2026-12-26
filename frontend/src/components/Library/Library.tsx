@@ -12,23 +12,20 @@ import { lazyRegion } from "../../lib/lazyRegion";
 import LibrarySections from "./LibrarySections";
 import LibraryFocusBar from "./LibraryFocusBar";
 import LibraryExplorerControls from "./LibraryExplorerControls";
-import { LIBRARY_NODE_GLYPH } from "./nodeIcons";
-import LibraryViewSelector from "./LibraryViewSelector";
 import { useLibraryHierarchyModel } from "./useLibraryHierarchyRows";
 import { useLibraryFocus } from "./useLibraryFocus";
+import { useLibraryBrowser } from "../../store/libraryBrowser";
 import { libraryResizeKeys, useLibraryResize } from "./useLibraryResize";
 import { LIBRARY_PANEL_WIDTH_MAX, LIBRARY_PANEL_WIDTH_MIN } from "../../store/prefs";
 import { useRevealImported } from "./useRevealImported";
 import { PanelPinButton } from "../Shell/PanelPinButton";
 import { usePanelOverlay } from "../../store/panelLayout";
 import { expandLibraryAncestors } from "../../lib/libraryReveal";
-import { useLibraryViewTransition } from "./useLibraryViewTransition";
 import { useFileDropTarget } from "../../lib/fileDrop";
 import { folderPath } from "../../lib/foldertree";
 import { originSheetGroups, originSheetNumber } from "../../lib/grouping";
 import { runImportEntry } from "../../lib/importEntry";
 import { matchesQuery, parseQuery } from "../../lib/smartfolders";
-import type { LibraryViewMode } from "../../lib/libraryViewPrefs";
 import { libraryNodeCount, type LibraryContentFilter } from "../../lib/libraryExplorer";
 import type { LibraryNode, LibraryNodeKey } from "../../lib/libraryHierarchy";
 import { selectLibraryNode } from "../../lib/librarySelect";
@@ -43,6 +40,7 @@ const MultiSelectBar = lazyRegion(() => import("./MultiSelectBar"), "Library");
 // eager-bundle budget; the pure hierarchy build itself stays eager via
 // useLibraryHierarchyRows since `rows.length` drives inTree/HomeScreen).
 const LibraryTree = lazyRegion(() => import("./LibraryTree"), "Library");
+const LibraryHeadActions = lazyRegion(() => import("./LibraryHeadActions"), "Library");
 const LibraryTrashRow = lazyRegion(() => import("./LibraryTrashRow"), "Library");
 const LibraryDetails = lazyRegion(() => import("./LibraryDetails"), "Library");
 // The resume/start surface exists only for a genuinely empty Library. Keep it
@@ -62,14 +60,7 @@ import { askParams } from "../overlays/ParamDialog";
 import { IconButton } from "../primitives/IconButton";
 
 
-interface LibraryProps {
-  /** App owns this while the wide Tiles workspace is available. Tests and
-   *  embedded harnesses may omit it and retain the original local behavior. */
-  viewMode?: LibraryViewMode;
-  onViewModeChange?: (mode: LibraryViewMode) => void;
-}
-
-export default function Library({ viewMode: controlledViewMode, onViewModeChange }: LibraryProps = {}) {
+export default function Library() {
   const libraryPanelWidth = useApp((s) => s.libraryPanelWidth);
   // A strip Library is hidden and inert, except while a strip icon has dropped it over the plot.
   const strip = useApp((s) => s.leftCollapsed);
@@ -98,10 +89,8 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
   const [query, setQuery] = useState("");
   const [contentFilter, setContentFilter] = useState<LibraryContentFilter>("all");
   const { dragging, props: dropProps } = useFileDropTarget((f) => importFiles(f));
-  const { viewMode, changeViewMode, rememberLibraryFocus } = useLibraryViewTransition({
-    controlledMode: controlledViewMode, onModeChange: onViewModeChange,
-    hierarchy, rows: allRows,
-  });
+  const browsing = useLibraryBrowser((s) => s.open);
+  const setBrowsing = useLibraryBrowser((s) => s.setOpen);
   const libraryFocus = useLibraryFocus(hierarchy, allRows, contentFilter);
   useRevealImported(datasets, activeId, libraryFocus.hierarchy, requestReveal);
 
@@ -182,8 +171,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
   }
 
   const searchActive = query.trim() !== "";
-  // Search uses the project-wide Details surface; otherwise render the
-  // current Tree/Details explorer projection.
+  // Search uses the project-wide flat results table; otherwise the Tree.
   const rows = libraryFocus.rows;
   const browseHierarchy = libraryFocus.hierarchy;
   const inHierarchy = query.trim() === "" && allRows.length > 0;
@@ -199,11 +187,8 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
   } else if (inHierarchy && rows.length === 0) {
     const emptyLabel = contentFilter === "data" ? "data" : contentFilter;
     body = <div className="qzk-library-filter-empty"><span>No {emptyLabel} in this view.</span><button type="button" onClick={() => setContentFilter("all")}>Show all items</button></div>;
-  } else if (inHierarchy && viewMode === "details") {
-    body = <LibraryDetails hierarchy={browseHierarchy} panelRef={panelRef} />;
   } else if (inHierarchy) {
-    // Tiles owns the main workspace; the narrow Library deliberately remains
-    // an Origin-like tree navigator while that workspace is open (L0.15).
+    // The column is the Tree only; the table and tiles are the Library browser.
     body = <LibraryTree rows={rows} onFilterTag={setQuery} panelRef={panelRef} onFocusContainer={libraryFocus.focusOn} />;
   } else if (shown.length > 0) {
     // This branch is unreachable in today's app (PR C: `rows.length === 0`
@@ -240,11 +225,11 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       hierarchy={hierarchy}
       onFilterTag={setQuery}
       onShowInLibrary={showInLibrary}
-      onStageOpen={() => changeViewMode("tree")}
+      onStageOpen={() => setBrowsing(false)}
       focusActive={libraryFocus.focusActive || contentFilter !== "all"}
     />
   );
-  const background = useLibraryBackgroundMenu(newFolder, onImport);
+  const background = useLibraryBackgroundMenu(newFolder, onImport, libraryFocus, { hierarchy: searchActive ? libraryFocus.projectHierarchy : browseHierarchy, query });
   return (
     <aside
       ref={panelRef}
@@ -252,27 +237,24 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       aria-label="Library"
       inert={collapsed || undefined} // a strip (Ctrl+B): nothing in it may take focus
       {...dropProps}
-      onFocusCapture={rememberLibraryFocus}
       onContextMenu={background.onContextMenu}
     >
       {background.node}
       <div className="qzk-lib-head">
         <span className="qzk-lib-title">Library</span>
-        <LibraryViewSelector mode={viewMode} onChange={changeViewMode} />
-        <div style={{ display: "flex", gap: 4 }}>
-          <PanelPinButton panel="left" />
-          <IconButton
-            label="New folder"
-            onClick={newFolder}
-          >
-            {/* UX-004 (the ONLY change this file takes: this command names a
-             *  node kind, so it wears that kind's mark from `nodeIcons.ts`
-             *  instead of a literal ▦ that no longer means "folder"). */}
-            {LIBRARY_NODE_GLYPH.folder}
-          </IconButton>
-          <IconButton label="Import data" description="Import data…" onClick={onImport}>
-            ⊞
-          </IconButton>
+        <button
+          type="button"
+          className="qzk-lib-browse"
+          aria-pressed={browsing}
+          aria-label="Library browser"
+          title="Library browser: compare, sort and filter items in the main area"
+          onClick={() => setBrowsing(!browsing)}
+        >
+          Browse
+        </button>
+        <PanelPinButton panel="left" />
+        <div className="qzk-lib-actions">
+          <LibraryHeadActions onImport={onImport} onNewFolder={newFolder} />
         </div>
       </div>
 
@@ -340,7 +322,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       {allRows.length > 0 && (
         <LibraryExplorerControls
           filter={contentFilter}
-          count={libraryNodeCount(searchActive ? libraryFocus.projectHierarchy : browseHierarchy, !searchActive && viewMode !== "details")}
+          count={libraryNodeCount(searchActive ? libraryFocus.projectHierarchy : browseHierarchy, !searchActive)}
           canExpand={libraryFocus.canExpand}
           canCollapse={libraryFocus.canCollapse}
           searching={searchActive}
@@ -354,8 +336,6 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
         />
       )}
 
-      {selectedIds.length > 1 && <MultiSelectBar />}
-
       {!inHierarchy && sections}
       {body}
       {inHierarchy && sections /* the tree's rows come first: LibrarySections.tsx (re-audit #9) */}
@@ -365,7 +345,11 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
        *  reach here with no active search, since any dataset always yields
        *  at least a root worksheet row. */}
       {query.trim() === "" && allRows.length === 0 && <HomeScreen onImport={onImport} />}
-      {(allRows.length > 0 || trashed) && <LibraryTrashRow />}
+      {/* Pinned: selecting rows never moves the list above (GUI_REDESIGN_PLAN). */}
+      <div className="qzk-lib-foot">
+        {selectedIds.length > 1 && <MultiSelectBar />}
+        {(allRows.length > 0 || trashed) && <LibraryTrashRow />}
+      </div>
       {/* Panel-width drag-resize (plan #13 sub-item 5) — a thin strip at the
        *  right edge; drag streams --lw live, release persists to qz.prefs. */}
       <div

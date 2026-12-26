@@ -11,7 +11,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
-import { runPaletteCommand } from "../utils/palette";
 import { exportFromView } from "../utils/exportView";
 
 interface ErrorSpan {
@@ -53,7 +52,7 @@ const activeDataset = (page: Page) =>
     };
   });
 
-test("Error columns ▸ Computed √Y: a linked error column, live on the plot and in the export", async ({ page }) => {
+test("Error columns ▸ Computed √Y: a linked error column, live on the graph and in the export", async ({ page }) => {
   test.setTimeout(60_000);
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));

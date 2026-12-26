@@ -48,7 +48,7 @@ export default function BatchWindowsEditor({ windows, onChange, seed, roi, disab
           onClick={() => onChange(seed)}>
           From peaks ({seed.length})
         </Button>
-        <Button size="sm" disabled={disabled || !roi} title="The band drawn with the plot's ROI tool."
+        <Button size="sm" disabled={disabled || !roi} title="The band drawn with the graph's ROI tool."
           onClick={() => roi && onChange([...windows, { lo: minOf(roi), hi: maxOf(roi) }])}>
           Add plot ROI
         </Button>

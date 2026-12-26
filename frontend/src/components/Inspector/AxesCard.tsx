@@ -2,9 +2,8 @@
 // tick format. Split out of Inspector.tsx (UX-A) when the Inspector grew its
 // selection-driven layout; the controls are unchanged.
 //
-// Plan item 50 (OG23): in "popup" mode the per-axis controls (scale, limits,
-// tick format, legend corner) are replaced by launchers for the axis popups;
-// the plot-wide ones (grid, axis box, template, show legend) stay.
+// The axis popups open from here too, without selecting an axis first. In
+// "popup" mode (`lib/objectEditorMode.ts`) the per-axis controls are hidden.
 
 import AxisLimits from "./AxisLimits";
 import AxisScaleControls from "./AxisScaleControls";
@@ -27,7 +26,7 @@ function AxisLaunchers() {
   const hasY3 = useApp((s) => s.yAxes.length > 0);
   const open = (axis: AxisId) => () => openFigureDialog({ kind: "axis", axis });
   return (
-    <div className="qzk-sel-row" role="group" aria-label="Axis settings">
+    <div className="qzk-sel-row" role="group" aria-label="Format axes">
       <Button type="button" onClick={open("x")}>
         X axis…
       </Button>
@@ -71,7 +70,8 @@ export default function AxesCard() {
   const setShowAxisBox = useApp((s) => s.setShowAxisBox);
   return (
     <Card title="Axes" defaultOpen={false} helpTopic="axis scale">
-      {popup ? <AxisLaunchers /> : <PageAxisGate><AxisScaleControls /></PageAxisGate>}
+      <AxisLaunchers />
+      {!popup && <PageAxisGate><AxisScaleControls /></PageAxisGate>}
       <label className="qz-check">
         <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} />
         Grid lines

@@ -226,7 +226,7 @@ export function useFigureBuilder() {
   // stays read-only per row; see RefLinePropertiesPanel's doc.
   const refLines: readonly RefLine[] = canonical ? canonicalView?.refLines ?? [] : [];
   const setRefLineValue = (id: string, value: number) =>
-    setCanonicalView({ refLines: patchRefLineList(refLines, id, { value }) });
+    setCanonicalView({ refLines: patchRefLineList(refLines, id, { value, edge: undefined }) });
   const addRefLine = (axis: RefLine["axis"], value: number) =>
     setCanonicalView({ refLines: appendRefLine(refLines, axis, value) });
   const removeRefLine = (id: string) =>
@@ -334,9 +334,9 @@ export function useFigureBuilder() {
     )
   );
   const applyBlockedReason = targetBlocked
-    ? "focus the previewed plot window to apply"
+    ? "focus the previewed graph window to apply"
     : publicationSession?.staleBaseline || liveDrifted
-    ? "the plot changed while previewing — Cancel and reopen Publication Preview to pick up the changes"
+    ? "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes"
     : null;
 
   // Save the current configuration as a named FigureDoc (#12). Live docs

@@ -16,6 +16,11 @@ What the user typed wins. A typography override in the request (``font_size``, `
 and only the marks, lines and notes follow the page. A request
 without ``origin_page`` does not reach this module: ``figure.py`` draws it exactly as before.
 
+One layer of a page of several, drawn on its own (``alone``, F-1650), is not the page: the screen
+shows it filling the window at the app's sizes, so the export does the same. ``f`` is 1 at every
+width (Origin's numbers as the screen draws them), no frame is placed (the figure's own layout
+fills it) and the text keeps its fixed sizes. The whole page keeps the page rule above.
+
 Pure layer: no fastapi / pydantic imports.
 """
 
@@ -27,6 +32,7 @@ from typing import Any
 
 from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_scale as fps
+from quantized.calc.figure_legend_seat import unmeasured
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = ["OriginFigure", "Prepared", "finish_origin", "parse_origin_figure", "prepare"]
@@ -43,6 +49,12 @@ class OriginFigure:
     text: Mapping[str, float]
     #: the layer's frame as fractions of the page: (left, top, right, bottom); None = not decoded
     frame: tuple[float, float, float, float] | None = None
+    #: one layer of a page of several, drawn on its own: ``f`` is 1 and no frame is placed
+    alone: bool = False
+
+    def factor(self, width_in: float) -> float:
+        """``f`` for a figure ``width_in`` wide: the page's, or 1 for a layer drawn alone."""
+        return 1.0 if self.alone else self.scale.factor(width_in)
 
 
 @dataclass(frozen=True)
@@ -66,7 +78,9 @@ def parse_origin_figure(spec: Mapping[str, Any] | None) -> OriginFigure | None:
     if scale is None or spec is None:
         return None
     text = spec.get("text")
-    return OriginFigure(scale, text if isinstance(text, Mapping) else {}, _frame(spec.get("frame")))
+    alone = spec.get("alone") is True
+    frame = None if alone else _frame(spec.get("frame"))  # a layer alone has no place on a page
+    return OriginFigure(scale, text if isinstance(text, Mapping) else {}, frame, alone)
 
 
 def _frame(raw: Any) -> tuple[float, float, float, float] | None:
@@ -87,7 +101,7 @@ def prepare(
     width_in: float,
 ) -> Prepared:
     """The inputs with each Origin size times ``f``, for a figure ``width_in`` wide."""
-    f = og.scale.factor(width_in)
+    f = og.factor(width_in)
     typed = any(k in ov for k in _USER_TEXT)
     scaled, page_ov = (st, {}) if typed else fps.scaled_style(st, og.text, f)
     if "title_size" in ov:
@@ -153,7 +167,13 @@ def _follow_ticks(fig: Any, scale: float) -> None:
 
 def _keep_on_page(fig: Any) -> float:
     """Shrink the tick labels (not below ``_TICK_MIN``) until every title is on the page; the
-    factor they were shrunk by (1 when they were not)."""
+    factor they were shrunk by (1 when they were not). A legend that finds its own room is not
+    counted (``figure_legend_seat.unmeasured``): no number is made smaller for it."""
+    with unmeasured(fig):
+        return _shrunk_ticks(fig)
+
+
+def _shrunk_ticks(fig: Any) -> float:
     renderer = fig.canvas.get_renderer()
     width, height = fig.get_size_inches()
     first = {

@@ -29,7 +29,13 @@ from typing import Any
 
 import numpy as np
 
-from quantized.calc.column_formula import MAX_LEN, _evaluate
+from quantized.calc.column_formula import _FUNCS, MAX_LEN, _evaluate
+from quantized.calc.column_formula_names import (
+    called_names,
+    canonical_calls,
+    excel_line,
+    extra_arguments,
+)
 from quantized.calc.map_ops import MapGrid, replace_grid
 
 __all__ = ["map_formula"]
@@ -68,6 +74,12 @@ def map_formula(
     """The map with each cell set to ``expr(x, y, z)`` (see the module doc)."""
     if not expr.strip():
         raise ValueError("enter a formula, for example z * 2 + x")
+    expr = canonical_calls(expr, tuple(_FUNCS))  # the metadata keeps the app's spelling
+    refused = next(
+        (line for n in called_names(expr) if (line := excel_line(n))), None
+    ) or extra_arguments(expr)
+    if refused:
+        raise ValueError(refused)
     translated = _translate(expr)
     xx, yy = np.meshgrid(g.x, g.y)
     env = {

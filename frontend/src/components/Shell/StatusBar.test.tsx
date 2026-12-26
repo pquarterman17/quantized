@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import StatusBar from "./StatusBar";
+import { CHECKING_DRIVE, noteStatusPath } from "../../lib/statusLine";
 import { HEALTHY } from "../../lib/autosaveGenerations";
 import { autosaveErrorText } from "../../lib/autosaveSizeHint";
 import { useConnection } from "../../lib/lifecycle";
@@ -109,6 +110,19 @@ describe("StatusBar pending-op indicator (P3.4 slice 2)", () => {
     expect(screen.getByLabelText("Status message")).toHaveTextContent("load failed");
   });
 
+  it("the drive note outlasts the fade, and a failure's tooltip carries the whole path", () => {
+    render(<StatusBar />);
+    act(() => useApp.getState().setStatus(CHECKING_DRIVE));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByLabelText("Status message")).toHaveTextContent(CHECKING_DRIVE);
+    const msg = "save failed — read-only file: run.dwk.";
+    noteStatusPath(msg, "//server/share/a/very/long/folder/run.dwk");
+    act(() => useApp.getState().setStatus(msg, "danger"));
+    expect(screen.getByLabelText("Status message")).toHaveAttribute("title", `${msg}\n//server/share/a/very/long/folder/run.dwk`);
+  });
+
   it("the autosave-failing banner keeps precedence — still renders alongside a pending op", () => {
     useAutosaveStatus.setState({ health: { savedAt: null, error: "disk full", count: 0 } });
     render(<StatusBar />);
@@ -139,7 +153,7 @@ describe("StatusBar pending-op indicator (P3.4 slice 2)", () => {
   it("a pending restore reads as itself, never as 'autosave failing' while saves succeed (review R8)", () => {
     useAutosaveStatus.setState({ health: { savedAt: Date.now(), error: null, count: 2, restoreError: "Couldn't restore (x) — retrying" } });
     render(<StatusBar />);
-    expect(screen.getByRole("button", { name: "⚠ previous session not restored" })).toHaveAttribute("title", "Couldn't restore (x) — retrying");
+    expect(screen.getByRole("button", { name: "⚠ unsaved work not restored" })).toHaveAttribute("title", "Couldn't restore (x) — retrying");
     expect(screen.queryByText("⚠ autosave failing")).toBeNull();
   });
 
@@ -147,16 +161,16 @@ describe("StatusBar pending-op indicator (P3.4 slice 2)", () => {
     retryAutosaveRestoreNow.mockClear();
     useAutosaveStatus.setState({ health: { savedAt: null, error: null, count: 0, restoreError: "Couldn't restore (x) — retrying" } });
     render(<StatusBar />);
-    fireEvent.click(screen.getByRole("button", { name: "⚠ previous session not restored" }));
+    fireEvent.click(screen.getByRole("button", { name: "⚠ unsaved work not restored" }));
     expect(retryAutosaveRestoreNow).toHaveBeenCalledTimes(1);
   });
 
-  it("after an Append, the label says the previous session is KEPT — never 'not restored'", () => {
+  it("after an Append, the label says the previous project is KEPT — never 'not restored'", () => {
     useAutosaveStatus.setState({
       health: { savedAt: Date.now(), error: null, count: 2, restoreError: "appended; kept", restoreKept: true },
     });
     render(<StatusBar />);
-    expect(screen.getByRole("button", { name: "⚠ previous session kept — Replace or Discard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "⚠ unsaved work kept — Replace or Discard" })).toBeInTheDocument();
     expect(screen.queryByText(/not restored/)).toBeNull();
   });
 });
@@ -450,7 +464,7 @@ describe("StatusBar dot tone on failure (UX-Q)", () => {
     expect(dot()).toHaveClass("qz-ok");
   });
 
-  it("clears when a dataset is added or a workspace is loaded, even if no new status is written", () => {
+  it("clears when a dataset is added or a project is loaded, even if no new status is written", () => {
     render(<StatusBar />);
     act(() => useApp.getState().setStatus("import failed", "danger"));
     expect(dot()).toHaveClass("qz-danger");
@@ -471,13 +485,13 @@ describe("StatusBar dot tone on failure (UX-Q)", () => {
 });
 
 describe("StatusBar autosave size failure", () => {
-  it("says the workspace is too large and what to do, not just 'failing'", () => {
+  it("says the project is too large and what to do, not just 'failing'", () => {
     const error = autosaveErrorText(new Error("The serialized keys and/or value are too large (size=246425900 bytes, max=133169152 bytes)."), 246_425_900);
     useAutosaveStatus.setState({ health: { ...HEALTHY, error } });
     render(<StatusBar />);
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("autosave failing — workspace too large");
-    expect(alert.getAttribute("title")).toContain("save manually with File ▸ Save workspace");
+    expect(alert).toHaveTextContent("autosave failing — project too large");
+    expect(alert.getAttribute("title")).toContain("save manually with File ▸ Save");
   });
 
   it("keeps the plain label for other failures", () => {

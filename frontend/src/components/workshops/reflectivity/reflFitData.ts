@@ -8,6 +8,7 @@
 // point maps back to a known dataset row. `alignToRows` still walks by value,
 // not by position, so a future backend-side drop cannot shift the overlay.
 
+import { inverseLength } from "../../../lib/inverseLength";
 import type { ReflFitChannel, ReflFitCurve } from "../../../lib/api/reflectivity";
 import { inferErrorBindings } from "../../../lib/errorRoles";
 import type { DataStruct, Dataset, ErrorBinding } from "../../../lib/types";
@@ -280,8 +281,9 @@ export function defaultChannels(ds: Dataset): ChannelBinding[] {
 export function defaultXKind(data: DataStruct): XKind {
   const meta = data.metadata ?? {};
   const unit = String(meta.x_column_unit ?? "").toLowerCase();
-  if (/nm(⁻¹|\^?-1)|1\/nm/.test(unit)) return "qnm";
-  if (/ang|å|a-1|1\/a/.test(unit)) return "q";
+  const per = inverseLength(unit);
+  if (per === "nm" || /nm(⁻¹|\^?-1)|1\/nm/.test(unit)) return "qnm";
+  if (per || /ang|å|a-1|1\/a/.test(unit)) return "q";
   const name = String(meta.x_column_name ?? "").toLowerCase();
   if (/2.?theta|2θ|tth/.test(name) || metadataWavelength(meta) != null) return "twotheta";
   return "q";

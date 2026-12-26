@@ -6,7 +6,7 @@
 
 import { writeFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { classicLayout, restoreLastSession, waitForDatasetCount } from "../utils/harness";
 import { exportRequest, fitWithLayers, intersects, layersJson, panelOf, render, screenLayers, showView, undo, type ExportLayers, type ScreenLayers, type View } from "../utils/viewLayers";
@@ -82,7 +82,7 @@ for (const view of Object.keys(EXPECTED) as View[]) {
   });
 }
 
-test("switching views back and forth, undo and a saved session leave the layers as they were", async ({ page }) => {
+test("switching views back and forth, undo and a saved project leave the layers as they were", async ({ page }) => {
   test.setTimeout(150_000);
   await fitWithLayers(page, "three-channel.csv", AT);
   const before = await layersJson(page);

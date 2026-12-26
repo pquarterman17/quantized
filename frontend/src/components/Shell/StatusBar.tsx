@@ -16,6 +16,7 @@ import { useSelectionStats } from "../../store/selectionStats";
 import { useShownDataset } from "../../store/useShownDataset";
 import { retryAutosaveRestoreNow } from "../../autosaveStartupRestore";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { CHECKING_DRIVE, statusTitle } from "../../lib/statusLine";
 import { useOfflineLabel } from "./useOfflineLabel";
 
 /** Clock time of the last successful autosave, or "" when there isn't one. */
@@ -43,10 +44,13 @@ export default function StatusBar() {
   const graphs = useApp((s) => (s.datasets.length ? s.plotWindows.filter((w) => w.kind === "plot").length : 0));
   const active = useShownDataset(); // the dataset the Stage shows (worksheet tab: worksheetId)
   const health = useAutosaveStatus((s) => s.health);
+  // "saved" only when a project file holds every change; otherwise the autosave is all there is.
+  const saved = useApp((s) => !s.projectDirty && !!(s.currentProject || s.browserFileName));
   const visibleOps = useVisiblePendingOps();
   const selStats = useSelectionStats((s) => s.text);
   useEffect(() => {
-    if (!status || (statusDanger !== null && statusDanger === status)) return;
+    // A wait on a drive can outlast the fade by half a minute: its note stays.
+    if (!status || status === CHECKING_DRIVE || (statusDanger !== null && statusDanger === status)) return;
     // The cleanup cancels this timer whenever a newer status replaces it, so
     // firing means nothing newer arrived.
     const t = setTimeout(setStatus, STATUS_TTL_MS, "");
@@ -62,7 +66,7 @@ export default function StatusBar() {
         {/* The result of most commands lands here: a polite live region,
             mounted while empty, and exempt from a dialog's background inert
             (R12) like the two regions below. */}
-        <span role="status" aria-live="polite" aria-label="Status message" data-live-region="" title={status || undefined}>
+        <span role="status" aria-live="polite" aria-label="Status message" data-live-region="" title={status ? statusTitle(status) : undefined}>
           {status}
         </span>
       </span>
@@ -161,9 +165,9 @@ export default function StatusBar() {
           role="alert"
           data-live-region=""
           style={{ color: "var(--danger, #d33)" }}
-          title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save workspace to save manually.`}
+          title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save to save manually.`}
         >
-          {isAutosaveSizeError(health.error) ? "⚠ autosave failing — workspace too large" : "⚠ autosave failing"}
+          {isAutosaveSizeError(health.error) ? "⚠ autosave failing — project too large" : "⚠ autosave failing"}
         </span>
       ) : health.paused ? (
         // Paused on purpose (another tab holds the slot / opened as a copy):
@@ -183,8 +187,10 @@ export default function StatusBar() {
           title={health.restoreError}
           onClick={() => retryAutosaveRestoreNow() || void runLazy("Loading restore prompt…", () => import("../../lib/lateRestore")).then((m) => m.reofferLateRestore(), onLoadFailure)}
         >
-          {health.restoreKept ? "⚠ previous session kept — Replace or Discard" : "⚠ previous session not restored"}
+          {health.restoreKept ? "⚠ unsaved work kept — Replace or Discard" : "⚠ unsaved work not restored"}
         </button>
+      ) : saved ? (
+        <span style={{ color: "var(--text-faint)" }}>saved</span>
       ) : (
         health.savedAt != null && (
           <span

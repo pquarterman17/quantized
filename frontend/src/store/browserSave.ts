@@ -12,11 +12,14 @@ import {
   defaultSaveName,
   hasSaveHandle,
   noteDownloaded,
+  pickWarning,
   saveAsPicked,
   saveInPlace,
   type BrowserSave,
 } from "../lib/browserFileHandle";
 import { saveBlob } from "../lib/download";
+import { dwkNameFrom } from "../lib/projectSaveName";
+import { askParams } from "./paramDialog";
 import { toast } from "./toasts";
 
 interface Report {
@@ -26,9 +29,12 @@ interface Report {
   clean: () => void;
 }
 
+/** A save that did not happen is read, not glanced at. */
+const SAVE_FAILURE_TTL_MS = 10_000;
+
 function say(io: Report, msg: string, kind: "ok" | "danger"): void {
   io.setStatus(msg);
-  toast(msg, kind);
+  toast(msg, kind, kind === "danger" ? { ttlMs: SAVE_FAILURE_TTL_MS } : undefined);
 }
 
 function report(r: BrowserSave, io: Report): boolean {
@@ -39,8 +45,12 @@ function report(r: BrowserSave, io: Report): boolean {
     say(io, io.saved(r.name) + tail, "ok");
     return true;
   }
+  if (r.kind === "refused") {
+    say(io, `save refused — ${r.reason}`, "danger");
+    return true;
+  }
   if (r.kind === "failed") {
-    say(io, `save failed — ${r.reason}; the previous file was not replaced`, "danger");
+    say(io, `save failed — ${r.reason}${r.picked ? "" : "; the previous file was not replaced"}`, "danger");
     return true;
   }
   return false;
@@ -54,7 +64,9 @@ export async function browserSaveAs(content: string, projectName: string | null,
   if (picking) return true; // a picker is already open: ignore the repeat
   picking = true;
   try {
-    const r = await saveAsPicked(content, projectName, docEpoch);
+    const warning = pickWarning();
+    if (warning) say(io, warning, "danger");
+    const r = await saveAsPicked(content, projectName, docEpoch, (why) => say(io, `save refused — ${why}`, "danger"));
     // A refused picker (the gesture expired while the workspace serialized) must
     // still save: fall through to the download rather than lose the save.
     return r.kind === "failed" && /user activation|gesture/i.test(r.reason) ? false : report(r, io);
@@ -95,9 +107,16 @@ export async function quickSave(
   }
 }
 
-/** The download fallback, named after the opened / saved file; the workspace is then known by that name. */
-export function browserDownload(content: string, projectName: string | null, docEpoch?: number): void {
-  const name = defaultSaveName(projectName);
+/** The download fallback, named after the opened / saved file; the workspace is then known by that name.
+ *  `ask` (a first Save) lets the user name it; false = they cancelled and nothing was written. */
+export async function browserDownload(content: string, projectName: string | null, docEpoch?: number, ask = false): Promise<boolean> {
+  let name = defaultSaveName(projectName);
+  if (ask) {
+    const answer = await askParams("Save project", [{ key: "name", label: "Name", type: "text", default: name }], { confirmLabel: "Save", message: "The file goes to your downloads folder." });
+    if (!answer) return false;
+    name = dwkNameFrom(String(answer.name)) ?? name;
+  }
   saveBlob(new Blob([content], { type: "application/json" }), name);
   noteDownloaded(name, docEpoch);
+  return true;
 }

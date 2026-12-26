@@ -13,6 +13,7 @@ import FolderRow from "./FolderRow";
 import { DATASET_DND, FOLDER_DND, WORKBOOK_DND } from "./dnd";
 import { childFolders } from "../../lib/foldertree";
 import type { Dataset, FolderNode } from "../../lib/types";
+import { allMenuLabels, clickMenuItem, findMenuItem } from "../../test/contextMenuNav";
 import { useApp } from "../../store/useApp";
 
 // GUI_INTERACTION #8: destructive registry actions (Delete folder [+
@@ -176,12 +177,14 @@ describe("FolderRow — folder drop (project-organization plan item 3b)", () => 
   it("shows dropinto for the middle band and drop-above/below for the edge bands", () => {
     const { container } = render(<FolderRow folder={fld("b", null, 1)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "c" } }));
     setRowRect(row);
     fireDrag(row, "dragover", 105, folderTransfer("c")); // top edge
     expect(row).toHaveClass("drop-above");
     fireDrag(row, "dragover", 120, folderTransfer("c")); // middle
     expect(row).toHaveClass("dropinto");
-    fireDrag(row, "dragover", 135, folderTransfer("c")); // bottom edge
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "a" } })); // "c" is already after "b"
+    fireDrag(row, "dragover", 135, folderTransfer("a")); // bottom edge
     expect(row).toHaveClass("drop-below");
   });
 
@@ -247,23 +250,21 @@ describe("FolderRow — folder drop (project-organization plan item 3b)", () => 
   });
 });
 
-describe("FolderRow — drag starts only from the handle (GUI_INTERACTION_PLAN #13 sub-item 1)", () => {
+describe("FolderRow — drag source (GUI_INTERACTION_PLAN #13 sub-item 1)", () => {
   beforeEach(() => {
     useApp.setState({ datasets: [], folders: [fld("a", null, 0)], expandedFolders: [] });
   });
 
-  it("does not arm a drag from the header body — only the grip handle", () => {
+  it("the whole row is the drag handle; the grip is only a mark", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
-    const handle = container.querySelector(".qzk-drag-handle")!;
-    expect(row.getAttribute("draggable")).not.toBe("true");
-    expect(handle.getAttribute("draggable")).toBe("true");
+    const grip = container.querySelector(".qzk-drag-handle")!;
+    expect(row.getAttribute("draggable")).toBe("true");
+    expect(grip.getAttribute("draggable")).toBeNull();
+    expect(grip.getAttribute("aria-hidden")).toBe("true");
 
     const setData = vi.fn();
     fireDragStart(row, { setData });
-    expect(setData).not.toHaveBeenCalled();
-
-    fireDragStart(handle, { setData });
     expect(setData).toHaveBeenCalledWith(FOLDER_DND, "a");
   });
 });
@@ -321,7 +322,7 @@ describe("FolderRow — bulk-ops context menu (project-organization plan item 8)
 
   it("offers the bulk ops; 'Select all' replaces the selection without moving the plot", async () => {
     open(fld("grp", null, 0), 2);
-    expect(screen.getByText("Export folder as consolidated CSV")).toBeInTheDocument();
+    expect(screen.getByText("Export folder as CSV")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Select all in folder (2)"));
     // folderOps resolves through a dynamic import on the click — wait on state.
     await waitFor(() => expect(useApp.getState().selectedIds).toEqual(["d1", "d2"]));
@@ -340,7 +341,7 @@ describe("FolderRow — bulk-ops context menu (project-organization plan item 8)
   it("hides the bulk items on an empty folder", () => {
     useApp.setState({ datasets: [], folders: [fld("empty", null, 0)] });
     open(fld("empty", null, 0), 0);
-    expect(screen.queryByText(/Select all in folder|Delete folder and|consolidated CSV/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Select all in folder|Delete folder and|Export folder as/)).not.toBeInTheDocument();
     // No corrections on the active dataset / no saved templates → gated items absent.
     expect(screen.queryByText(/Apply active corrections/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Run analysis template/)).not.toBeInTheDocument();
@@ -359,7 +360,7 @@ describe("FolderRow — bulk-ops context menu (project-organization plan item 8)
       ]),
     );
     open(fld("grp", null, 0), 2);
-    expect(screen.getByText("Run analysis template on folder…")).toBeInTheDocument();
+    expect(findMenuItem("Run analysis template on folder…")).toBeInTheDocument(); // in "Run on folder"
   });
 });
 
@@ -375,23 +376,24 @@ describe("FolderRow — 'Move to …' menu (GUI_INTERACTION #3 sub-item 4: a men
   it("offers every other folder, excluding itself and its own descendants", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    expect(screen.getByText('Move to "b"')).toBeInTheDocument();
     // Not offered: itself, or its own child (would create a cycle).
-    expect(screen.queryByText('Move to "a"')).not.toBeInTheDocument();
-    expect(screen.queryByText('Move to "child"')).not.toBeInTheDocument();
+    const labels = allMenuLabels();
+    expect(labels).toContain("b");
+    expect(labels).not.toContain("a");
+    expect(labels).not.toContain("child");
   });
 
   it("moves the folder under the chosen target", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    fireEvent.click(screen.getByText('Move to "b"'));
+    clickMenuItem("b");
     expect(useApp.getState().folders.find((f) => f.id === "a")!.parentId).toBe("b");
   });
 
-  it("offers 'Move to top level' only when the folder isn't already at the root", () => {
+  it("offers 'Top level' only when the folder isn't already at the root", () => {
     const { container } = render(<FolderRow folder={fld("child", "a", 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    fireEvent.click(screen.getByText("Move to top level"));
+    clickMenuItem("Top level");
     expect(useApp.getState().folders.find((f) => f.id === "child")!.parentId).toBeNull();
   });
 
@@ -399,7 +401,7 @@ describe("FolderRow — 'Move to …' menu (GUI_INTERACTION #3 sub-item 4: a men
     useApp.setState({ folders: [fld("solo", null, 0)] });
     const { container } = render(<FolderRow folder={fld("solo", null, 0)} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-folder-head")!);
-    expect(screen.queryByText(/^Move to /)).not.toBeInTheDocument();
+    expect(screen.queryByText("Move to")).not.toBeInTheDocument();
   });
 });
 
@@ -437,16 +439,18 @@ describe("FolderRow — drop-candidate resting highlight + floating drop label (
   });
 
   it("floats a zone-specific label near the pointer while a folder drag hovers it", () => {
-    const { container } = render(<FolderRow folder={fld("b", null, 1)} {...baseProps} />);
+    const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "b" } }));
     setRowRect(row);
-    fireDrag(row, "dragover", 105, folderTransfer("a")); // top edge → "above"
-    expect(screen.getByText("Place before b")).toBeInTheDocument();
+    fireDrag(row, "dragover", 105, folderTransfer("b")); // top edge → "above"
+    expect(screen.getByText("Place before a")).toBeInTheDocument();
   });
 
   it("removes the label once the drag leaves the row", () => {
     const { container } = render(<FolderRow folder={fld("b", null, 1)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "a" } }));
     setRowRect(row);
     fireDrag(row, "dragover", 120, folderTransfer("a")); // middle → "into"
     expect(screen.getByText("Move inside b")).toBeInTheDocument();
@@ -457,6 +461,8 @@ describe("FolderRow — drop-candidate resting highlight + floating drop label (
   it("labels a workbook drop as 'Move inside' the target folder", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    useApp.setState({ workbooks: [{ id: "wb1", name: "Book" }] });
+    act(() => useApp.setState({ activeDrag: { kind: "workbook", id: "wb1" } }));
     fireDrag(row, "dragover", 0, workbookTransfer("wb1"));
     expect(screen.getByText("Move inside a")).toBeInTheDocument();
   });

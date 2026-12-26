@@ -126,8 +126,15 @@ export const STATS_TEST_PARAMS: Classify<TestParams> = {
   rowt: S,
 };
 
+/** A recorded Combine scans step (`params.options`): with `sharedScale` each scan has one factor for all its cross sections.
+ *  v0.61.0's replay keeps the key and ignores it (one fit per cross section): other numbers with no warning. Gated at v14. */
+export const COMBINE_OPTIONS: Record<"sharedScale", RecipeClass> = { sharedScale: G };
+/** The recipe features gated at the v14 rung (NEW_SINCE_V061). */
+export const V14_RECIPE_FEATURES: readonly string[] = ["CombineOptions.sharedScale"];
+
 /** Every classification map by type name (the test's ratchet reads this). */
 export const RECIPE_CLASSIFICATIONS: Readonly<Record<string, Readonly<Record<string, RecipeClass>>>> = {
+  CombineOptions: COMBINE_OPTIONS,
   SpectralRecipe: SPECTRAL_RECIPE,
   SpectralChannel: SPECTRAL_CHANNEL,
   SpectralSecondary: SPECTRAL_SECONDARY,
@@ -160,6 +167,7 @@ function checkRecipe(o: Obj, type: string, map: Readonly<Record<string, RecipeCl
 /** Add the gated recipe features `o` holds when it is a spectral signal recipe (found by shape, wherever it nests:
  *  a dataset, a pipeline step or a saved transformation recipe). */
 export function checkSignalRecipe(o: Obj, found: Set<string>): void {
+  if (o.op === "combine" && isObj(o.options) && o.options.sharedScale === true) found.add("CombineOptions.sharedScale");
   if (o.kind === "spectral" && typeof o.operation === "string" && Array.isArray(o.channels)) checkRecipe(o, "SpectralRecipe", SPECTRAL_RECIPE, found);
   if (o.kind === "signal-correction" && typeof o.operation === "string" && Array.isArray(o.channels)) checkRecipe(o, "CorrectionRecipe", CORRECTION_RECIPE, found);
   if (o.kind === "spectral" && isObj(o.secondarySource)) checkRecipe(o.secondarySource, "SpectralSecondary", SPECTRAL_SECONDARY, found); // the second sheet's window

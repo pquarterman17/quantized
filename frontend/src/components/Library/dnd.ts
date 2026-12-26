@@ -25,7 +25,8 @@ export const FOLDER_DND = "application/x-qz-folder";
  *  not its own `folderId` — the workbook is the thing that actually owns
  *  folder placement (lib/libraryHierarchy.ts). Distinct from FOLDER_DND/
  *  DATASET_DND for the same "identify the drag kind from `types` alone
- *  during dragover" reason. */
+ *  during dragover" reason. A multi-selection drag puts a JSON array of
+ *  dataset ids here instead (useRowDrag.tsx). */
 export const WORKBOOK_DND = "application/x-qz-workbook";
 
 /** dataTransfer type for the Curve Fit results table's drag handle (dropped on a graph: the table is added there). */

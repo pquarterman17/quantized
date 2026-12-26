@@ -14,6 +14,7 @@ import type { Dataset } from "../../lib/types";
 import { pressEscape } from "../../test/pressEscape";
 import { useApp } from "../../store/useApp";
 import { useGlobalShortcuts } from "../../useGlobalShortcuts";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -35,6 +36,7 @@ const seed = (count: number): void => {
 const renderedTiles = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("[data-library-tile]")];
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   useApp.setState({
     datasets: [], folders: [], workbooks: [], originFigures: [], editableFigures: [],
     figureDocs: [], pages: [], reports: [], selectedIds: [], librarySelection: null,
@@ -65,7 +67,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
   it("scrolling moves the rendered window", async () => {
     seed(500);
     render(<LibraryWorkspace onClose={vi.fn()} />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
     expect(renderedTiles()[0]?.dataset.libraryTile).toBe("worksheet:d0");
 
     section.scrollTop = 4000; // ~row 20 at the 200px fallback row height
@@ -108,7 +110,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
   it("every rendered window carries exactly ONE tabbable tile (keyboard entry survives scrolling)", () => {
     seed(500);
     render(<LibraryWorkspace onClose={vi.fn()} />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
 
     const tabbableCount = (): number =>
       renderedTiles().filter((tile) => tile.tabIndex === 0).length;
@@ -122,7 +124,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
   it("a shrunken item count under a stale deep scroll still renders tiles (clamped window, never blank)", () => {
     seed(500);
     render(<LibraryWorkspace onClose={vi.fn()} />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
     section.scrollTop = 24000; // near the bottom of 500 items
     fireEvent.scroll(section);
     expect(renderedTiles().length).toBeGreaterThan(0);
@@ -144,7 +146,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
       librarySelection: { kind: "workbook", id: "w1" },
     });
     render(<LibraryWorkspace onClose={vi.fn()} />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
     section.scrollTop = 12000;
     fireEvent.scroll(section);
     await waitFor(() => {
@@ -195,7 +197,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
   it("keyboard survives the focused tile scrolling out of the window (no dead-end on <body>)", async () => {
     seed(500);
     render(<LibraryWorkspace onClose={vi.fn()} />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
     const first = renderedTiles()[0];
     first.focus();
     expect(document.activeElement).toBe(first);
@@ -243,7 +245,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
     seed(500);
     useApp.setState({ selectedIds: ["d5"], activeId: "d5" });
     render(<GlobalHarness />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
     const first = renderedTiles()[0];
     first.focus();
     expect(document.activeElement).toBe(first);
@@ -267,7 +269,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
   it("windowed listitems report their TRUE set size and position to assistive tech", async () => {
     seed(500);
     render(<LibraryWorkspace onClose={vi.fn()} />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
     section.scrollTop = 4000;
     fireEvent.scroll(section);
 
@@ -290,7 +292,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
       librarySelection: { kind: "workbook", id: "w1" },
     });
     render(<LibraryWorkspace onClose={vi.fn()} />);
-    const section = screen.getByLabelText("Library workspace");
+    const section = screen.getByLabelText("Library browser");
     section.scrollTop = 12000;
     fireEvent.scroll(section);
 
@@ -324,7 +326,7 @@ describe("LibraryWorkspace — E-c3 large-Library virtualization", () => {
     useApp.setState({ selectedIds: ["d123"], librarySelection: null, activeId: "d123" });
     render(<LibraryWorkspace onClose={onClose} />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
     expect(onClose).toHaveBeenCalledOnce();
     expect(useApp.getState().revealTarget).toBe("worksheet:d123");
   });

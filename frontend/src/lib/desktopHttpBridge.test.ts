@@ -17,6 +17,7 @@ import {
   pickNativeDirectory,
   pickPackDestination,
   pickRelinkDirectory,
+  DIALOG_FAILED,
   pickSaveDestination,
   probe,
   saveProjectTo,
@@ -96,6 +97,8 @@ describe("request shapes", () => {
     ["path_status", ["/p"], { path: "/p" }],
     ["save_file_dialog", ["w.dwk", "/d"], { suggested_name: "w.dwk", directory: "/d" }],
     ["open_project_file", ["/d"], { directory: "/d" }],
+    ["open_project_file", ["/d", true], { directory: "/d", append: true }],
+    ["open_project_file", ["/d", false, true], { directory: "/d", data: true }],
     ["read_project_file", ["/p"], { path: "/p" }],
     ["probe_source", ["/p"], { path: "/p" }],
     ["grant_source_paths", [["/a", "/b"]], { paths: ["/a", "/b"] }],
@@ -179,7 +182,8 @@ describe.each([
   it("to each class of caller", async () => {
     expect(await openFiles()).toBeNull(); // browser picker
     expect(await openProject()).toBeNull(); // browser picker
-    expect(await pickSaveDestination("w.dwk")).toBeNull(); // browser download
+    // Not "no bridge": that read as a browser tab, downloaded a copy and said "saved".
+    expect(await pickSaveDestination("w.dwk")).toBe(DIALOG_FAILED);
     expect(await saveProjectTo("/p.dwk", "{}", "t")).toBeNull(); // save failed
     expect(await pathState("/p")).toBe("unknown");
     expect(await pickNativeDirectory()).toBeNull();

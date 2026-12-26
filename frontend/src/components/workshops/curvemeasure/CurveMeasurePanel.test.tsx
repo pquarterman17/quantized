@@ -1,4 +1,4 @@
-// Curve measurements: the panel's three modes, units in the readout, refusals
+// Crossings and rise time: the panel's three modes, units in the readout, refusals
 // shown plainly, and the commit (a linked worksheet, one undo step, no
 // duplicate). The backend is mocked; the calc has its own analytic tests.
 
@@ -58,6 +58,15 @@ describe("CurveMeasurePanel", () => {
     expect(screen.getByText("A crosses B, falling")).toBeInTheDocument();
     expect(screen.getByText("X (ms)")).toBeInTheDocument();
     expect(screen.getByText("Y (V)")).toBeInTheDocument();
+  });
+
+  it("says so when curve B's units are not curve A's", async () => {
+    useApp.setState({ datasets: [{ id: "a", name: "scope", data: DATA }, { id: "o", name: "other", data: { ...OTHER, units: ["mV"] } }] });
+    render(<CurveMeasurePanel />);
+    fireEvent.change(screen.getByLabelText("Curve B worksheet"), { target: { value: "o" } });
+    measure();
+    await screen.findByText(/^1 intersection/);
+    expect(screen.getByText(/Y: A in V, B in mV/)).toBeInTheDocument();
   });
 
   it("takes curve B from another worksheet", async () => {

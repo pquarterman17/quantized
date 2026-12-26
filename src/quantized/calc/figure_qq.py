@@ -156,7 +156,7 @@ def draw_qq(
     _legend(ax, o.get("legend") or [])
     rows = o.get("stats") or []
     if rows:
-        lines = qq_stats_lines(res["sample_quantiles"], rows, dist)
+        lines = qq_stats_lines(res["sample_quantiles"], rows, dist, bool(res.get("log")))
         ax.text(
             0.03,
             0.97,

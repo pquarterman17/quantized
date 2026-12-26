@@ -13,7 +13,7 @@
 //
 // Save/reload path: driven through the REAL File menu — "Save workspace
 // (.dwk)…" triggers a real browser download (`saveBlob`, an anchor+Blob
-// click, see store/workspaceIO.ts), and "Open workspace (.dwk)…" opens a
+// click, see store/workspaceIO.ts), and "Open workspace…" opens a
 // real native `<input type="file">` (lib/openFilePicker.ts) — so the file
 // dialogs ARE driveable headlessly via Playwright's `download` and
 // `filechooser` events, no jsdom/store-only fallback needed. This is the
@@ -28,7 +28,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { setAxisTitle } from "../utils/objectPopup";
-import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { classicLayout, gotoApp, untilProjectReplaced, waitForDatasetCount } from "../utils/harness";
 import { clickMenuPath } from "../utils/menu";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
@@ -182,10 +182,10 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
   // ── Save through the window's own title-bar Save button ────────────────
   const saveButton = frame.locator(".qzk-plotwin-save");
   await expect(saveButton).toHaveAttribute("data-state", "dirty"); // unsaved edit before Save
-  await expect(saveButton).toHaveAccessibleName("Save editable figure (unsaved changes)");
+  await expect(saveButton).toHaveAccessibleName("Save figure (unsaved changes)");
   await saveButton.click();
   await expect(saveButton).toHaveAttribute("data-state", "saved");
-  await expect(saveButton).toHaveAccessibleName("Save editable figure");
+  await expect(saveButton).toHaveAccessibleName("Save figure");
   await expect
     .poll(() => editableFigures(page).then((figs) => figs.find((f) => f.id === docId)?.plot.view.yAxisLabel))
     .toBe("Signal (edited)");
@@ -223,7 +223,7 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save workspace as…", { exact: true }).click(),
+    page.getByRole("menuitem", { name: "Save as…" }).click(),
   ]);
   // UX9-I: the suggested name follows the loaded dataset, not a generic "workspace".
   expect(download.suggestedFilename()).toBe("six-channel.dwk");
@@ -232,13 +232,14 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
 
   // ── Reload it through the real "Open workspace" file picker ────────────
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(
-    page,
-    () => page.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(),
-    savedPath!,
+  await untilProjectReplaced(page, () =>
+    chooseFiles(
+      page,
+      () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
+      savedPath!,
+    ),
   );
-  // Replacing a non-empty workspace confirms first (hasWorkspaceContent).
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  // Just saved, so nothing is unsaved: no question before the picker.
 
   await expect.poll(() => page.evaluate(() => (window as unknown as QzWindow).__qz.useApp.getState().datasets.length)).toBe(1);
   await expect.poll(() => editableFigures(page).then((figs) => figs.some((f) => f.id === docId))).toBe(true);

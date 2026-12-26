@@ -1,4 +1,4 @@
-// Wave 53, Stack curves, through the real command: the command opens the popup, OK writes each curve's own Y offset as ONE undo step.
+// Wave 53, Offset curves, through the real command: the command opens the popup, OK writes each curve's own Y offset as ONE undo step.
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -35,10 +35,10 @@ const styles = () => useApp.getState().seriesStyles;
 const open = () => {
   stackCurvesCommand.run();
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Stack curves" });
+  return screen.getByRole("dialog", { name: "Offset curves" });
 };
 
-describe("Stack curves", () => {
+describe("Offset curves", () => {
   it("the command opens the popup; OK stacks the curves as one undo step; the data are untouched", () => {
     useApp.setState({ yKeys: [0, 2, 3] });
     open();
@@ -66,7 +66,7 @@ describe("Stack curves", () => {
   it("a waterfall is in charge: Apply is disabled with the reason", () => {
     useApp.setState({ yKeys: [0, 2], waterfall: 0.2 });
     open();
-    expect((screen.getByRole("button", { name: "OK" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
     expect(screen.getByRole("status").textContent).toMatch(/waterfall is in charge/);
   });
 
@@ -77,7 +77,7 @@ describe("Stack curves", () => {
   });
 });
 
-describe("Stack curves with one measurement", () => {
+describe("Offset curves with one measurement", () => {
   it("names the reason in the dialog and offers no Apply", () => {
     const pnr: Dataset = {
       id: "p", name: "pnr", data: { time: [0, 1], values: [[1, 0.9], [0.5, 0.4]], labels: ["1 T R++", "1 T R--"], units: ["", ""], metadata: {} },
@@ -85,7 +85,7 @@ describe("Stack curves with one measurement", () => {
     useApp.setState({ datasets: [pnr], activeId: "p", yKeys: [0, 1] });
     open();
     expect(screen.getByRole("status").textContent).toMatch(/all cross sections of one measurement/);
-    expect((screen.getByRole("button", { name: "OK" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
   });
   it("steps two fields once each: ++ and -- of a field take the same offset", () => {
     const pnr: Dataset = {

@@ -4,7 +4,10 @@ Pure calc layer. Fits ``y = slope * x + intercept`` to points whose X and Y
 each carry their own standard error (``sigma_x[i]``, ``sigma_y[i]``) and an
 optional per-point error correlation ``rho[i]`` (default 0). The slope is the
 fixed point of York's iteration; intercept and the standard errors follow in
-closed form. Unlike the Deming/orthogonal fit in :mod:`quantized.calc.fit_odr`
+closed form. For some data (errors differing widely between points) that
+iteration cycles between two slopes; the slope is then the minimum of York's
+weighted sum of squares, of which the iteration's fixed points are the
+stationary points. Unlike the Deming/orthogonal fit in :mod:`quantized.calc.fit_odr`
 (one variance ratio taken from the mean errors, jackknife errors) every point
 keeps its own weight.
 
@@ -39,6 +42,46 @@ def _positive_finite(name: str, v: NDArray[np.float64], n: int) -> NDArray[np.fl
     if not bool(np.all(np.isfinite(v))) or bool(np.any(v <= 0)):
         raise ValueError(f"{name} entries must be finite and > 0")
     return v
+
+
+def _minimise_slope(
+    x: NDArray[np.float64],
+    y: NDArray[np.float64],
+    wx: NDArray[np.float64],
+    wy: NDArray[np.float64],
+    r: NDArray[np.float64],
+) -> float:
+    """Slope that minimises York's S directly (used when the iteration cycles).
+
+    S(b) = sum W(b) (y - a(b) - b x)^2 with a(b) = ybar_W - b xbar_W; the
+    iteration's fixed points are its stationary points. Scanned over the line's
+    angle (in units of the data's own slope scale), then bisected on the
+    iteration's residual g(b) - b to the same precision as the iteration.
+    """
+    alpha = np.sqrt(wx * wy)
+    unit = float(np.std(y) / np.std(x)) or 1.0
+
+    def parts(b: float) -> tuple[float, float]:
+        w = wx * wy / (wx + b**2 * wy - 2.0 * b * r * alpha)
+        u = x - float(np.sum(w * x) / np.sum(w))
+        v = y - float(np.sum(w * y) / np.sum(w))
+        beta = w * (u / wy + b * v / wx - (b * u + v) * r / alpha)
+        return float(np.sum(w * (v - b * u) ** 2)), float(np.sum(w * beta * (v - b * u)))
+
+    theta = np.linspace(-math.pi / 2, math.pi / 2, 2003)[1:-1]
+    s = [parts(unit * math.tan(t))[0] for t in theta]
+    i = min(max(int(np.argmin(s)), 1), theta.size - 2)
+    lo, hi = float(theta[i - 1]), float(theta[i + 1])
+    # g(b) - b has the sign of sum(W beta (v - b u)): downhill direction of S.
+    if not (parts(unit * math.tan(lo))[1] > 0 > parts(unit * math.tan(hi))[1]):
+        raise ValueError("York iteration did not converge")
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        if parts(unit * math.tan(mid))[1] > 0:
+            lo = mid
+        else:
+            hi = mid
+    return unit * math.tan(0.5 * (lo + hi))
 
 
 def york_fit(
@@ -102,7 +145,7 @@ def york_fit(
             converged = True
             break
     if not converged or not math.isfinite(b):
-        raise ValueError("York iteration did not converge")
+        b = _minimise_slope(xv, yv, wx, wy, r)
 
     # Recompute the weights at the final slope (steps 3-4, then 9-11).
     w = wx * wy / (wx + b**2 * wy - 2.0 * b * r * alpha)

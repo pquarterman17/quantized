@@ -13,18 +13,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  autosaveHealth,
-  autosaveRestorePending,
-  autosaveRestoreSettled,
-  clearAutosave,
-  listAutosaveGenerations,
-  loadAutosaveGeneration,
-  resetAutosaveStashState,
-  saveAutosave,
-  setAutosaveBackend,
-  stashAutosave,
-} from "./lib/autosave";
+import { autosaveHealth, autosaveRestorePending, clearAutosave, listAutosaveGenerations, loadAutosaveGeneration, resetAutosaveStashState, saveAutosave, setAutosaveBackend, stashAutosave } from "./lib/autosave";
+import { autosaveRestoreSettled } from "./lib/autosavePins";
 import { QUEUE_TIMEOUT_MS, STASH_KEY, STASH_MAX_CHARS } from "./lib/autosaveCore";
 import { localStorageBackend, memoryBackend, type AutosaveBackend } from "./lib/autosaveBackend";
 import type { Generation } from "./lib/autosaveGenerations";
@@ -230,7 +220,7 @@ describe("the stash as a generation", () => {
     expect(await restoredName()).toBe("saved.dat");
   });
 
-  it("Clear autosaved workspace removes the stash too (S1)", async () => {
+  it("Clear autosaved project removes the stash too (S1)", async () => {
     await loadCodec();
     stashAutosave(ws("cleared.dat"), 200);
     expect(await clearAutosave()).toBeNull();
@@ -282,7 +272,7 @@ describe("the stash as a generation", () => {
     localStorage.removeItem("qz.autosave.test-slot");
   });
 
-  it("declines a workspace over the size cap, and then skips serializing (S4)", async () => {
+  it("declines a project over the size cap, and then skips serializing (S4)", async () => {
     await loadCodec();
     const big = ws("x".repeat(STASH_MAX_CHARS + 10));
     expect(stashAutosave(big, 200)).toBe(false);
@@ -382,7 +372,7 @@ describe("the startup-restore guard (review N2)", () => {
     expect((await loadAutosaveGeneration())?.workspace.datasets[0].name).toBe("g200.dat");
   });
 
-  it("an empty-library save keeps the previous session's stash, and drops only this session's (review R1)", async () => {
+  it("an empty-library save keeps the previous project's stash, and drops only this session's (review R1)", async () => {
     await loadCodec();
     stashAutosave(ws("previous-session.dat"), 500);
     autosaveRestorePending("x", 1000);

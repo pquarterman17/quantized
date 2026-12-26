@@ -72,7 +72,7 @@ describe("Show formulas on a sheet that has just appeared", () => {
       run();
     });
     drawn.observe(document.body, { childList: true, subtree: true, characterData: true });
-    pickLayout("Plot | Data side by side");
+    pickLayout("Graph and worksheet side by side");
     await waitFor(() => expect(ran).toBe(true));
     drawn.disconnect();
     expect(s().status).not.toMatch(/isn't ready yet/);

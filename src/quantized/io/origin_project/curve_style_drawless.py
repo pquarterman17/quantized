@@ -56,6 +56,7 @@ _LINE_SYMBOL_KEYS = (
     "markerAlpha",
     "markerEdge",
     "markerFillColor",
+    "markerEdgeWidth",
 )  # what a stick-only plot does not draw
 _DROP_WIDTH_MAX_PT = 8  # the app's own drop-line width range (0.25 to 8 pt)
 

@@ -17,12 +17,16 @@
 import { clampAnnotationSize, MAX_ANNOTATION_SIZE, MIN_ANNOTATION_SIZE } from "../../lib/uplotOverlays";
 import type { ShapeAnchorConversion } from "../../lib/uplotShapes";
 import type { ContextAction } from "../../lib/contextActions";
+import { resolveTemplate } from "../../lib/plotTemplates";
 import type { Annotation } from "../../lib/types";
 import { parseScaleBarInput, scalebarEnd, scalebarGeometry } from "../../lib/annotationMeasure";
 import { isMeasureKind } from "../../lib/shapeMeasureFields";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
 import { askAnnotationText } from "../../store/annotationTextDialog";
+import { openFigureDialog } from "../../store/figureDialogs";
+import { typeNewText, type NewText, type TypeAt } from "../../store/inPlaceNewText";
+import { toast } from "../../store/toasts";
 import { asOneEditStep } from "../../store/undoStep";
 
 /** The corner-handle drag's step size for the object menu's Size +/− entries
@@ -73,8 +77,11 @@ export interface CreateAnnotationFromDialogOptions {
    *  PlotContextMenu's hitTest / useShapeDraw's onDrawCommit args). */
   x: number;
   y: number;
-  /** Dialog header (e.g. "Add text", "Text box"). */
+  /** Dialog header (e.g. "Add text", "Text box"); the name of the box typed in. */
   title: string;
+  /** Where the click was, in client pixels: the text is typed there, in place. Absent (a caller with no place on
+   *  the screen): the dialog asks. */
+  at?: TypeAt;
   /** Seed text for the dialog. Defaults to "" — every current call site
    *  creates fresh, unlike the "Edit text…" entry above. */
   initial?: string;
@@ -98,7 +105,7 @@ export interface CreateAnnotationFromDialogOptions {
   flipToPointer?: boolean;
 }
 
-/** Open the shared annotation-text dialog, then create the annotation from
+/** Ask for the text (typed in place at `at`, else in the shared dialog), then create the annotation from
  *  its DATA position — the ONE place PlotContextMenu's "Add text here…" and
  *  useShapeDraw's "Text box" commit both create a manually-placed
  *  annotation, so the dialog -> guard -> create -> select sequence (and its
@@ -109,11 +116,20 @@ export interface CreateAnnotationFromDialogOptions {
  *  a blank "Done" creates nothing, same as Cancel: no annotation, no undo
  *  entry, no tool flip). */
 export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptions): Promise<string | null> {
-  const { x, y, title, initial = "", frame, size, look, flipToPointer } = opts;
-  return askAnnotationText(title, initial).then(async (v) => {
+  const { x, y, title, at, initial = "", frame, size, look, flipToPointer } = opts;
+  const byDialog = (): Promise<NewText> => askAnnotationText(title, initial).then((text) => ({ text, more: false }));
+  const graph = () => [useApp.getState().focusedWindowId, useApp.getState().activeId].join("|");
+  const on = graph();
+  // More… on an empty box: the dialog, which has the symbol palette.
+  const asked = at ? typeNewText(at, title, { size, more: true }).then((r) => (r.more && !r.text ? byDialog() : r)) : byDialog();
+  return asked.then(async ({ text: v, more }) => {
     const text = v?.trim() ?? "";
     if (!text) return null;
     const s = useApp.getState();
+    if (at && graph() !== on) { // the box is not modal: a point of one graph means nothing on another
+      toast(`“${text}” was not added: another graph came to the front.`, "info");
+      return null;
+    }
     // Plain text / text boxes carry no anchor dot (peak and point labels,
     // created elsewhere, keep it). One batch so create + patch is ONE undo step.
     const id = await s.withHistoryBatch("add annotation", async (token) => {
@@ -123,8 +139,27 @@ export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptio
     });
     s.setSelectedAnnotationId(id);
     if (flipToPointer) s.setPlotTool("pointer");
+    if (more) openFigureDialog({ kind: "note", id });
     return id;
   });
+}
+
+/** A fresh text box's default frame — a faint solid-ish backing so it reads
+ *  as "a box", not a bare label, the instant it lands (MAIN #27's flyout
+ *  discoverability requirement). */
+const DEFAULT_TEXTBOX_FRAME = { opacity: 0.9 };
+
+/** A fresh text box's font size: the active template's axis-title size (its
+ *  tick px + 2, see `uplotOpts.buildOpts`' `titlePx`), not the small
+ *  tick-label default. Screen px; the view->override mappers convert to pt. */
+export const textBoxSizeFor = (template: string): number => resolveTemplate(template).fontSize + 2;
+
+/** The text-box tool's click (useShapeDraw): type the text there, then create it (Bug 4: never an orphaned blank dot after a
+ *  cancel). The tool flip is part of the draw gesture itself (B1's ruling), so `flipToPointer` is omitted. A statistics plot
+ *  sizes the note itself (`pin`, the category slot it stands on). */
+export function placeTextBox(x: number, y: number, at?: TypeAt, pin?: string): void {
+  const own = pin ? { look: { pin } } : { size: textBoxSizeFor(useApp.getState().plotTemplate) };
+  void createAnnotationFromDialog({ x, y, title: "Text box", at, frame: DEFAULT_TEXTBOX_FRAME, ...own });
 }
 
 /** Copy an annotation in place, with its look (anchor dot, frame, size, anchor,
@@ -165,8 +200,7 @@ export const annotationEditActions: ContextAction<AnnotationActionTarget>[] = [
   // the plugin's precomputed `conv` so the label doesn't jump on the toggle.
   {
     id: "annotation.pinToggle",
-    label: (t) =>
-      getAnnotation(t.id)?.anchor === "page" ? "Pin to data (follows zoom)" : "Pin to page (stays on zoom)",
+    label: "Pin to page", // a check: off = pinned to the data, following zoom
     checked: (t) => getAnnotation(t.id)?.anchor === "page",
     hidden: (t) => t.conv == null,
     run: (t) => {
@@ -294,8 +328,7 @@ export const shapeToggleActions: ContextAction<ShapeActionTarget>[] = [
   // BOTH endpoints in place.
   {
     id: "shape.pinToggle",
-    label: (t) =>
-      getShape(t.id)?.anchor === "page" ? "Pin to data (follows zoom)" : "Pin to page (stays on zoom)",
+    label: "Pin to page",
     checked: (t) => getShape(t.id)?.anchor === "page",
     hidden: (t) => t.conv == null || isMeasureKind(getShape(t.id)?.kind ?? ""), // measurements read data units
     run: (t) => {

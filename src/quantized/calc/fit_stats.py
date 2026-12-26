@@ -19,12 +19,16 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import betainc
 from scipy.stats import t as student_t
 
+from .fit_difference import band_jacobian
 from .fit_metrics import information_criteria, negligible_ss
+from .fit_scaling import far_from_zero
 from .moments import excess_kurtosis_g2
 
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
 
 _EPS = float(np.finfo(float).eps)
+#: largest share of a band variance that may be round-off
+_BAND_NOISE = 1e-2
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
 
@@ -216,6 +220,9 @@ def observation_variance_on_grid(
     return np.asarray(np.interp(xg, ux, mean_v), dtype=float)
 
 
+_BAND_LOST = "The band is lost to round-off: X is too far from zero for this model's parameters."
+
+
 def fit_bands(
     x_grid: ArrayLike,
     model_fcn: ModelFn,
@@ -262,16 +269,19 @@ def fit_bands(
                 "ciHi": nan_col, "piLo": nan_col, "piHi": nan_col, "level": level}
 
     y_fit = np.asarray(model_fcn(xg, pp), dtype=float)
-    dp = np.maximum(np.abs(pp) * 1e-7, 1e-10)
-    jac = np.zeros((m, p_count))
-    for j in range(p_count):
-        p_plus = pp.copy()
-        p_plus[j] += dp[j]
-        jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
+    offset = far_from_zero(xg)
+    jac = band_jacobian(
+        lambda p: np.asarray(model_fcn(xg, p), dtype=float), pp, y_fit, offset)
 
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
+    # J cov J' that cancels below its own round-off (a polynomial on offset x:
+    # the powers-of-x covariance cannot hold the band) has no limits, not wrong ones.
+    # All or nothing: a band with holes in it reads as a drawing fault.
+    # The prediction band is judged by its own, larger variance.
+    round_off = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
+    lost = bool(np.any(round_off > _BAND_NOISE * var_ci))
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
-    half_ci = t_crit * np.sqrt(var_ci)
+    half_ci = nan_col if lost else t_crit * np.sqrt(var_ci)
     if mse is None:
         pi_lo, pi_hi = nan_col, nan_col
     else:
@@ -281,7 +291,9 @@ def fit_bands(
         # A point whose observation variance is unknown or invalid has no
         # prediction limit (NaN), never a made-up one.
         obs_ok = np.where(np.isfinite(obs) & (obs >= 0), obs, np.nan) * np.ones(m)
-        half_pi = t_crit * np.sqrt(var_ci + obs_ok)
+        var_pi = var_ci + obs_ok
+        pi_lost = bool(np.any(round_off > _BAND_NOISE * var_pi))
+        half_pi = nan_col if pi_lost else t_crit * np.sqrt(var_pi)
         pi_lo, pi_hi = y_fit - half_pi, y_fit + half_pi
 
     return {
@@ -289,4 +301,5 @@ def fit_bands(
         "ciLo": y_fit - half_ci, "ciHi": y_fit + half_ci,
         "piLo": pi_lo, "piHi": pi_hi,
         "level": level,
+        **({"warnings": [_BAND_LOST]} if lost else {}),
     }

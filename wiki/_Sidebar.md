@@ -15,7 +15,7 @@
 - [[Analysis Tools|Analysis-Tools]]
 - [[Figures & Publication|Figures-and-Publication]]
 - [[Origin Interop|Origin-Interop]]
-- [[Workspaces & Reproducibility|Workspaces-and-Reproducibility]]
+- [[Projects & Reproducibility|Workspaces-and-Reproducibility]]
 - [[DiraCulator]]
 - [[Keyboard Shortcuts|Keyboard-Shortcuts]]
 - [[Tutorials]]

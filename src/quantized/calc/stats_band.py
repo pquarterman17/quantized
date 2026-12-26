@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from quantized.calc._polyfit_stable import fit_polynomial
+from quantized.calc._polyfit_stable import RANK_DEFICIENT, fit_polynomial
 from quantized.calc.stats import _t_inv
 
 __all__ = ["polynomial_confidence_band"]
@@ -90,8 +90,11 @@ def polynomial_confidence_band(
     var_band = mse * leverage
     t_crit = _t_inv(1.0 - alpha / 2.0, df)
     half_width = t_crit * np.sqrt(var_band)
+    if fit.rank_deficient:  # blank rather than too narrow
+        half_width = np.full(xg.size, np.nan)
 
     return {
+        **({"warnings": [RANK_DEFICIENT]} if fit.rank_deficient else {}),
         "x": xg,
         "yFit": y_fit,
         "ciLo": y_fit - half_width,

@@ -2,7 +2,7 @@
 // click; "Delete permanently…" and "Empty Trash…" ask, with the destructive style and Cancel focused. It lists the
 // open project's items only, is kept for this session, and says so.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { purgeForever } from "../../../lib/datasetRemoval";
@@ -11,6 +11,7 @@ import { trashSlices, visibleTrash } from "../../../lib/trashVisible";
 import { TRASH_MAX_AGE_MS, TRASH_MAX_BYTES, TRASH_MAX_BATCHES, trashEntryId, type TrashEntry } from "../../../store/trash";
 import { useApp } from "../../../store/useApp";
 import { askConfirm } from "../../overlays/ConfirmDialog";
+import ContextMenu from "../../overlays/ContextMenu";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button } from "../../primitives";
 import TrashRow from "./TrashRow";
@@ -21,6 +22,7 @@ export default function TrashPanel() {
   const setStatus = useApp((s) => s.setStatus);
   const trash: TrashEntry[] = useMemo(() => visibleTrash(slices), [slices]);
   const now = Date.now();
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const summary = trashSummary(trash, now);
   const days = Math.round(TRASH_MAX_AGE_MS / 86_400_000);
   const maxMiB = Math.round(TRASH_MAX_BYTES / (1024 * 1024));
@@ -46,7 +48,13 @@ export default function TrashPanel() {
           The Trash is empty. Deleted items land here until you close the project.
         </div>
       ) : (
-        <>
+        // Right-click the list's background (a row opens its own menu).
+        <div
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setMenu({ x: e.clientX, y: e.clientY });
+          }}
+        >
           <div className="qzk-ds-meta" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
             <span>{purgePreviewLine(summary, now)}</span>
             <Button size="sm" variant="danger" onClick={() => void emptyTrash()}>
@@ -60,7 +68,10 @@ export default function TrashPanel() {
             <div>Emptied when you close the project. Source files are never touched.</div>
             <div>Keeps the last {TRASH_MAX_BATCHES} deletes, {days} days, {maxMiB} MiB at most.</div>
           </div>
-        </>
+          {menu && (
+            <ContextMenu x={menu.x} y={menu.y} help={{ label: "the Trash", query: "library items" }} onClose={() => setMenu(null)} items={[{ label: "Empty Trash…", danger: true, run: () => void emptyTrash() }]} />
+          )}
+        </div>
       )}
     </ToolWindow>
   );

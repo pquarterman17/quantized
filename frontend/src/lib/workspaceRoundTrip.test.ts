@@ -12,6 +12,7 @@ import type { FigureDoc } from "./figuredoc";
 import { defaultPlotView, type PlotView, type PlotWindow } from "./plotview";
 import type { FrozenPlotBundle } from "./plotsnapshot";
 import type { Dataset, FitSpec } from "./types";
+import { isRange, legendXYOrNull } from "./plotviewDecor";
 import { parseWorkspace, serializeWorkspace } from "./workspace";
 
 const VIEWPORT = { width: 5000, height: 5000 };
@@ -132,18 +133,18 @@ describe("PlotView.exchangeXY (Plot > Exchange X-Y axes) survives a save/reopen"
       z: 1, winState: "normal", view, bg: "theme", linkGroup: null, pinned: false,
     };
     const warnings = roundTrip({ datasets: [ds], plotWindows: [win], focusedWindowId: "w1" }).migrationWarnings;
-    expect(warnings.join()).toMatch(/graph "Graph 1": Exchange X–Y axes was turned off/);
+    expect(warnings.join()).toMatch(/graph "Graph 1": Exchange X and Y axes was turned off/);
   });
 
   it("an editable figure that loses the exchange says so, by its name", () => {
     const doc = createFigureDocument({ id: "f9", name: "Fig A", datasetId: "d1", view: { ...defaultPlotView(), exchangeXY: true, insetMode: true }, groupKey: null, facetKey: null });
     const warnings = roundTrip({ datasets: [ds], editableFigures: [doc] } as never).migrationWarnings;
-    expect(warnings.join()).toMatch(/figure "Fig A": Exchange X–Y axes was turned off/);
+    expect(warnings.join()).toMatch(/figure "Fig A": Exchange X and Y axes was turned off/);
   });
 
   it("a file holding it beside an inset reopens un-exchanged, the inset kept (the pair is refused)", () => {
     const back = save({ ...defaultPlotView(), exchangeXY: true, insetMode: true });
-    expect(lastWarnings.join()).toMatch(/graph "W": Exchange X–Y axes was turned off/); // never silent
+    expect(lastWarnings.join()).toMatch(/graph "W": Exchange X and Y axes was turned off/); // never silent
     expect(back.view.exchangeXY).toBe(false);
     expect(back.document?.plot.view.exchangeXY).toBe(false);
     expect(back.view.insetMode).toBe(true);
@@ -352,5 +353,20 @@ describe("half-open limits survive save/reopen", () => {
   it("a pair with no finite side at all reopens as full auto", () => {
     const view = { ...defaultPlotView(), xLim: [null, null] } as unknown as PlotView;
     expect(roundTrip({ datasets: [ds], plotWindows: [plotWin(view)] }).plotWindows[0].view.xLim).toBeNull();
+  });
+});
+
+// round three, finding 10: v0.61.0 clamps a saved pair to [0, 1], which put a right-aligned above legend off the plot's right
+describe("a legend above its frame in a saved project", () => {
+  const view = { ...everyFieldChanged(), exchangeXY: false, legendFrameXY: [1, -1] as [number, number], legendXY: null };
+  const win = { id: "w1", kind: "plot", datasetId: "d1", title: "W", view } as unknown as Parameters<typeof serializeWorkspace>[0]["plotWindows"];
+  const text = () => serializeWorkspace({ datasets: [ds], plotWindows: [win] } as unknown as Parameters<typeof serializeWorkspace>[0]);
+
+  it("is written as a value an older app refuses, and read back as the pair", () => {
+    const saved = JSON.parse(text()).plotWindows[0].view.legendFrameXY;
+    expect(saved).toEqual([1, -1, 1]);
+    expect(isRange(saved)).toBe(false); // v0.61.0's rule: its legend takes the nearest inside corner
+    expect(legendXYOrNull(saved, true)).toEqual([1, -1]);
+    expect(legendXYOrNull(saved)).toBeNull();
   });
 });

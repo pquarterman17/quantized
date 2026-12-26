@@ -9,8 +9,8 @@ user's home. Three protections close that gap. They live in
 ## 1. API token
 
 Each launch has a random token (`secrets.token_urlsafe(32)`, 256 bits). Every
-`/api` route needs it, and so does the `/api/ws` WebSocket. The only exempt
-paths are:
+`/api` route needs it, and so do the `/api/ws` WebSocket and the generated schema
+pages (`/openapi.json`, `/docs`, `/redoc`). The only exempt paths are:
 
 - `/api/health`, which the launchers and the e2e harness poll before the app
   is open (see "A port that is already taken" below).
@@ -53,7 +53,7 @@ token. A request to `/` with neither the token nor the cookie gets a short
 |---|---|
 | `qz` | The browser tab that qz opens. qz also prints the URL. |
 | `qz --no-browser` | Nothing. Open the printed `[qz] quantized -> …` URL yourself. |
-| `qz --desktop` | The pywebview window loads the launch URL (with `bridge=0` when it reuses a running server). |
+| `qz --desktop` | The pywebview window loads the launch URL of the server its own process started. It never uses a server that is already running. |
 | Tauri shell | The shell generates the token, passes it to the sidecar as `QZ_API_TOKEN`, and navigates to the launch URL. It never adopts a server that is already running, because it cannot know that server's token. |
 | `qz --dev` | See below. |
 
@@ -69,11 +69,12 @@ the address and port the request arrived on. The token itself is not sent.
   own server gives one once it is up).
 - With an explicit `--port` that something else holds, they exit without
   printing the link.
-- `qz --desktop` reuses a running server only with a valid proof, so both must
-  have been launched with the same `QZ_API_TOKEN`. That window has no native
-  bridge: the bridge lives in the serving process. Its URL carries `bridge=0`,
-  which makes the page ignore the shell cookie (the parameter can only turn the
-  bridge off).
+- `qz --desktop` always serves its own window (`desktop_window_process.py`):
+  the native bridge lives in the serving process, so a window on another
+  launch's server would have none. When the default port is taken it starts on
+  a free port and says so in one line; an explicit `--port` that is taken is an
+  error, said before the slow imports. A page still honours `bridge=0` in its
+  URL (the parameter can only turn the bridge off), but no launcher sets it.
 
 `/api/health` is public, so anyone on the machine can ask for a proof. This
 reveals nothing about a random token; a hand-chosen `QZ_API_TOKEN` must be
@@ -243,13 +244,9 @@ bootstrap carrying the key sets the marker (others clear it, except a `bridge=0`
 page, which ignores it), and the bridge routes answer 403 without that cookie.
 The installed app uses no window key: its port and token are its own.
 
-The window key tells cookie stores apart, not windows. A second `qz --desktop`
-that reuses the server (a shared `QZ_API_TOKEN`) uses the same webview storage
-folder, so where the webview shares cookies through it, that window can carry
-the first one's `qz_window_<port>` cookie, and the server would serve it. It
-stays off the bridge because its URL says `bridge=0`, which its own page
-honours; the server does not enforce that. It is the same user running the same
-app.
+The window key tells cookie stores apart, not windows. Two `qz --desktop`
+windows share the webview storage folder but not a server: each has its own
+port, so its own `qz_window_<port>` cookie, recent files and autosave.
 
 The marker is not a secret, is readable by the page (no `HttpOnly`) and grants
 nothing: it only selects which client the page uses. Its value comes from the
@@ -273,9 +270,17 @@ and consent is granted inside the bridge from what the person picked. Only one
 dialog can be open at a time (409 otherwise). If the request goes away, the
 dialog stays on screen and its result is dropped.
 
+**Opening a project grants writing that one file** (`desktop_project_open.py`):
+the file the person picked in the native Open dialog, if it has a `.dwk`/`.json`
+name, is a workspace and was not imported from. `open_project_file` with
+`append` reads it as data and grants nothing; `read_project_file` grants nothing
+for a path the person had not opened or saved here. No save ever writes a file
+imported from, or a name that is not a project file's.
+
 **Write consent alone does not overwrite.** A project is written without a new
-Save dialog only if this process wrote it before and the file still holds what
-the process last read or wrote (SHA-256, `desktop_file_identity.py`).
+Save dialog only if this process wrote it before, or the person opened it and
+this window then took its lock, and the file still holds what the process last
+read or wrote (SHA-256, `desktop_file_identity.py`).
 `project_lock_read` then omits `writable`; otherwise it answers
 `writable: false` with a `reason` (`not saved here`, `changed on disk`), and
 `write_project_file` refuses with the same text. A Save dialog the person just

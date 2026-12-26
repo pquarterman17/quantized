@@ -14,8 +14,10 @@ import type { Dataset } from "./lib/types";
 import { useApp } from "./store/useApp";
 import { pressEscape } from "./test/pressEscape";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
+import { saveLibraryBrowserLayout } from "./lib/libraryViewPrefs";
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   useApp.setState({ toolWindowLayout: {}, plotTool: "pointer", qfitRoi: null, gadgetCursors: null });
 });
 
@@ -53,7 +55,7 @@ describe("the Escape ladder, one rung per key (R7)", () => {
     }
     render(<Harness />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
     expect(screen.getByText("stage")).toBeInTheDocument();
     expect(useApp.getState().plotTool).toBe("zoom");
 

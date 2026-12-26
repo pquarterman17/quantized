@@ -42,7 +42,7 @@ function loadFixtureAsRealDataset(): DataStruct {
 }
 
 describe("label wire fixture (P1.6 review P3(a): label_line + comments backend/frontend parity)", () => {
-  it("the backend's actual parse_import() output validates as a DataStruct through the real workspace pipeline", () => {
+  it("the backend's actual parse_import() output validates as a DataStruct through the real project pipeline", () => {
     expect(() => loadFixtureAsRealDataset()).not.toThrow();
   });
 

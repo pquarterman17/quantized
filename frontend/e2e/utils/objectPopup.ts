@@ -1,7 +1,6 @@
-// Plan item 50 (OG23): an axis, a curve and the legend are edited in their
-// double-click popup, not in the right panel. These helpers reach the popup
+// The full popup of an axis, a curve and the legend. These helpers reach it
 // the way a user does without a pixel hunt: the Axes card's launchers, and the
-// Selection section's Edit… button. Apply commits the popup's draft.
+// Selection section's Format curve… button. Apply commits the popup's draft.
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
@@ -23,14 +22,14 @@ export async function openAxisPopup(page: Page, axis: AxisName): Promise<Locator
   return dialog;
 }
 
-/** Select a curve in the Selection picker, press Edit…, and return its Plot details popup. */
+/** Select a curve in the Selection picker, press Format curve…, and return its Format curves popup. */
 export async function openCurvePopup(page: Page, curveLabel: string | RegExp): Promise<Locator> {
   const selection = page.getByRole("region", { name: "Selection" });
   const picker = selection.getByLabel("Select plot object");
   const option = picker.locator("option").filter({ hasText: curveLabel }).first();
   await picker.selectOption({ value: (await option.getAttribute("value")) ?? "" });
-  await selection.getByRole("button", { name: "Edit…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Plot details" });
+  await selection.getByRole("button", { name: "Format curve…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Format curves" });
   await expect(dialog).toBeVisible();
   return dialog;
 }

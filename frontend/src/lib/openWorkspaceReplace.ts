@@ -19,6 +19,7 @@ import { followProjectHistory } from "../store/projectFollowsHistory";
 import { bindProjectLock } from "../store/projectLockBind";
 import type { ProjectIdentity } from "../store/project";
 import { useRecentProjects } from "../store/recentProjects";
+import { waitingSave } from "../store/saveOnce";
 import { closeRelinkPanel } from "../store/relinkPanel";
 import { notifyMigrationWarnings } from "../store/toasts";
 import { useApp } from "../store/useApp";
@@ -169,7 +170,7 @@ function replaceWorkspaceImpl(s: StoreGet, ws: LoadedWorkspace, native: ProjectI
   // belong to a workspace that is gone. Over real content (or under older
   // steps) the entry stays, the safety net for an accidental replace, and its
   // Undo says so with a Redo toast (store/projectFollowsHistory).
-  if (hasWorkspaceContent(s) || s().history.length > 0) s().recordHistory(skipLayout ? "open workspace without layout" : "open workspace");
+  if (hasWorkspaceContent(s) || s().history.length > 0) s().recordHistory(skipLayout ? "open project without layout" : "open project");
   else if (s().future.length) useApp.setState({ future: [] });
   // C1 (review F4): an open relink panel refers to the OUTGOING project's
   // datasets, and the backend independently revokes its directory grants at
@@ -244,6 +245,7 @@ export function hasWorkspaceContent(s: StoreGet): boolean {
     st.savedPlotSpecs.length > 0 ||
     st.macroSteps.length > 0 ||
     st.savedRois.length > 0 ||
+    [st.projectNotes, st.resultsLog, st.collections, st.plotRecipes, st.quickPlotTemplates, st.savedSampleProfiles, st.savedRecodeMappings, st.projectComment].some((v) => v.length > 0) ||
     // Sol follow-up (PR #152): techniqueViewMemory is serialized in the
     // .dwk, restored per project, and overwritten on load — customized
     // plotting behavior is user-owned project content, not disposable
@@ -258,6 +260,8 @@ export function hasWorkspaceContent(s: StoreGet): boolean {
  *  The one gate for File ▸ Open, Open without layout, Recent projects and the
  *  crash-recovery Replace. */
 export function needsReplaceConfirm(s: StoreGet): boolean {
+  // A Save still waiting is unsaved work whatever the preference says.
+  if (waitingSave(s().docEpoch) !== null) return true;
   return workflowPrefsSlot.load().confirmReplaceWorkspace && hasWorkspaceContent(s);
 }
 
@@ -271,8 +275,10 @@ export function replaceConfirmMessage(n: number, extra = ""): string {
   const subject =
     n > 0
       ? `the ${n} dataset${plural(n)} currently loaded, plus every folder, report and saved figure`
-      : `the current session's folders, workbooks, and saved figures, reports, and pages`;
-  return `Opening this file discards ${subject}.${extra} Save your work first if you need it.`;
+      : `everything in the current project (folders, figures, reports, pages, notes, recipes and other saved items)`;
+  const name = waitingSave(useApp.getState().docEpoch);
+  const pending = name ? ` A second save of ${name} is still waiting for the first: replacing before it is written loses the changes made since.` : "";
+  return `Opening this file discards ${subject}.${extra}${pending} Save your work first if you need it.`;
 }
 
 /** The "Open without layout" confirm's extra sentence. Classic: everything opens in one default window.

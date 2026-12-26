@@ -14,6 +14,7 @@ import { importCore } from "./importDatasetsLazy";
 import { usePendingOps } from "./pendingOps";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
+import { useImportSurfaces } from "./importSurfaces";
 
 vi.mock("../lib/api", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -84,8 +85,8 @@ describe("CIF import path", () => {
     const ids = await useApp.getState().importFiles([new File(["x"], "bad.cif")]);
     expect(ids).toEqual([]);
     expect(useCrystalStructures.getState().presets).toEqual([]);
-    // UX-C: a plain-language danger toast; the backend's text is behind its Details action, not on the status line.
-    expect(toastMsgs().some((m) => m.includes("bad.cif"))).toBe(true);
+    // Plan 6.4: a plain-language row on the import-problems card; the backend's text is behind its Details.
+    expect(useImportSurfaces.getState().problems.map((p) => p.name)).toEqual(["bad.cif"]);
     expect(useApp.getState().status).toContain("Import failed: bad.cif");
     expect(useApp.getState().status).not.toContain("has no unit cell");
   });

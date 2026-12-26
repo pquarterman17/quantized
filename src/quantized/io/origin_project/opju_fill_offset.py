@@ -21,6 +21,7 @@ from collections.abc import MutableMapping, Sequence
 from typing import Any
 
 from quantized.io.origin_project.opju_blocks import rle_expand
+from quantized.io.origin_project.opju_plot_numbers import curve_numbers
 
 __all__ = ["apply_fill_offset", "fill_offset", "link_fill_partners"]
 
@@ -91,10 +92,9 @@ def link_fill_partners(curves: Sequence[MutableMapping[str, Any]], plots: Sequen
     ``(book or sheet, y, sheet)`` of EVERY plot in layer order, the first occurrence of each key
     being the matching curve of ``curves``, which gives the plot's own position and its target's
     identity. A target past the last plot names no partner (the band stays undrawn as before)."""
-    firsts = [i for i, key in enumerate(plots) if key not in set(plots[:i])]
-    for curve, pos in zip(curves, firsts, strict=False):
+    for curve, pos in zip(curves, curve_numbers(plots), strict=False):
         fill = curve.get("fillBetween")
         to = pos + max(int(fill.get("offset") or 0), 1) if isinstance(fill, dict) else len(plots)
-        if isinstance(fill, dict) and to < len(plots):
+        if isinstance(fill, dict) and to < len(plots) and plots[to] is not None:
             book, y, sheet = plots[to]
             fill["partner"] = {"book": sheet or book, "y": y}

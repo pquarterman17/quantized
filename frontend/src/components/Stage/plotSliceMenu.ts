@@ -34,7 +34,7 @@ export function sliceItems(u: uPlot | null, st: AppState, payload: PlotPayload, 
   if (box) {
     items.push({
       label: box.y || box.y2 ? "Use the box as a data filter (X and Y)" : "Use the band as a data filter (X)",
-      title: "Limit the plotted data to this window with an ordinary Data Filter, which the Data Filter window edits",
+      title: "Limit the plotted data to this window with an ordinary filter that Data > Filter can edit",
       run: () => {
         const sliced = planSliceFilter(st, box, payload);
         if (!sliced.plan.ok) return toast(sliced.plan.why, "danger");

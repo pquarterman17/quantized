@@ -15,7 +15,7 @@ const result = (id: string, source: string, output?: string): AnalysisResult => 
 describe("recentAnalysisActions", () => {
   const actions = ["a", "b", "c", "d", "e", "f", "analysis-center"].map((id) => act(id)).concat(act("x", "Plot"));
 
-  it("keeps recency order, caps at five, and drops unknown, non-Analyze and Analysis Center ids", () => {
+  it("keeps recency order, caps at five, and drops unknown, non-Analyze and All analyses ids", () => {
     const recent = ["f", "gone", "x", "analysis-center", "e", "d", "c", "b", "a"];
     expect(recentAnalysisActions(actions, recent).map((a) => a.id)).toEqual(["f", "e", "d", "c", "b"]);
   });

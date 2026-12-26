@@ -12,6 +12,7 @@ import { usePendingOps } from "../store/pendingOps";
 import { useImportBatch } from "../store/importBatch";
 import { useApp } from "../store/useApp";
 
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../lib/openFilePicker", async (orig) => ({
   ...(await orig<typeof import("../lib/openFilePicker")>()),
@@ -32,8 +33,10 @@ function heldFile(): { file: File; release: () => void } {
   return { file: { size: 2048, text: () => gate.then(() => WS) } as unknown as File, release };
 }
 
-function start(id: "open-workspace" | "append-workspace", file: File) {
+async function start(id: "open-workspace" | "append-workspace", file: File) {
   buildFileCommands(useApp.getState).find((c) => c.id === id)!.run();
+  await vi.dynamicImportSettled(); // the save question (answered "Don't save") comes first
+  for (let i = 0; i < 6; i++) await Promise.resolve();
   vi.mocked(openFilePicker).mock.calls.at(-1)![0]([file]);
 }
 
@@ -46,20 +49,20 @@ beforeEach(() => {
 });
 
 describe.each([["open-workspace", "open"], ["append-workspace", "append"]] as const)("%s Cancel", (id, verb) => {
-  it("leaves the workspace unchanged and drops the late parse", async () => {
+  it("leaves the project unchanged and drops the late parse", async () => {
     const { file, release } = heldFile();
-    start(id, file);
+    await start(id, file);
     await vi.waitFor(() => expect(usePendingOps.getState().ops[0]?.cancel).toBeDefined());
     expect(usePendingOps.getState().ops[0].label).toContain("2 kB");
 
     usePendingOps.getState().ops[0].cancel!();
     await vi.waitFor(() => expect(usePendingOps.getState().ops).toHaveLength(0));
-    expect(useApp.getState().status).toBe(`${verb} cancelled — the current workspace is unchanged`);
+    expect(useApp.getState().status).toBe(`${verb} cancelled — the current project is unchanged`);
 
     release(); // the late answer
     await new Promise((r) => setTimeout(r, 20));
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["keep"]);
     expect(askConfirm).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe(`${verb} cancelled — the current workspace is unchanged`);
+    expect(useApp.getState().status).toBe(`${verb} cancelled — the current project is unchanged`);
   });
 });

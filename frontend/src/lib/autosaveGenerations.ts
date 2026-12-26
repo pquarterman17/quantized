@@ -18,6 +18,9 @@ export interface Generation {
   at: number;
   /** `serializeWorkspace` output. */
   text: string;
+  /** This build could not read it (newer release, or damaged): kept, never
+   *  rotated, until the autosave is cleared. */
+  unreadable?: boolean;
 }
 
 // The rotation, age and size rules live in ./autosaveGenerationRules.ts

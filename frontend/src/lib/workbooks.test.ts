@@ -315,13 +315,15 @@ describe("sanitizeWorkbooks", () => {
     it("drops a bundle source with no projectDir", () => {
       const raw = [{ id: "w1", name: "Book1", source: { kind: "bundle", path: "sources/run1.csv" } }];
       const result = sanitizeWorkbooks(raw, new Set());
-      expect(result).toEqual([{ id: "w1", name: "Book1" }]);
+      // Never a usable source; the link is held so a save writes it back.
+      expect(result).toEqual([{ id: "w1", name: "Book1", heldSource: raw[0].source }]);
     });
 
     it("drops a bundle source with an EMPTY projectDir (PR 3 review finding #3)", () => {
       const raw = [{ id: "w1", name: "Book1", source: { kind: "bundle", path: "sources/run1.csv" } }];
       const result = sanitizeWorkbooks(raw, new Set(), "");
-      expect(result).toEqual([{ id: "w1", name: "Book1" }]);
+      // Never a usable source; the link is held so a save writes it back.
+      expect(result).toEqual([{ id: "w1", name: "Book1", heldSource: raw[0].source }]);
     });
 
     it("keeps an ordinary kind:path source unaffected by projectDir", () => {

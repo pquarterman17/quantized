@@ -51,7 +51,7 @@ import { edgeFocusableIndex, nextFocusableIndex, typeaheadIndex } from "../../li
 import { focusedDoc } from "../../lib/focusedDoc";
 import { isElement, ownerDoc, ownerWin } from "../../lib/ownDocument";
 import { FlyoutBox, MenuDoc, PopupBox } from "./ContextMenuBoxes";
-import ContextMenuRow, { bannerReason } from "./ContextMenuRow";
+import ContextMenuRow, { bannerReason, withFixRows } from "./ContextMenuRow";
 import { useSubmenuHover } from "./useSubmenuHover";
 import { appendContextHelp, type ContextMenuHelp } from "./contextMenuHelp";
 import type { ContextMenuItem } from "./contextMenuTypes";
@@ -98,9 +98,9 @@ interface MenuListProps {
 
 /** Renders one item list (root or a submenu). Owns which submenu is currently
  *  hovered/opened. `onClose` closes the WHOLE menu after any leaf action runs. */
-function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, onCollapse, onNavigateRoot, returnTo, label }: MenuListProps) {
-  const hover = useSubmenuHover();
-  const { openSub } = hover;
+function MenuList({ items: given, onClose, autoFocusFirst = false, startAtEnd = false, onCollapse, onNavigateRoot, returnTo, label }: MenuListProps) {
+  const items = withFixRows(given);
+  const hover = useSubmenuHover(), { openSub } = hover;
   const bannerId = useId();
   const reason = bannerReason(items);
   const banner = reason === undefined ? undefined : { reason, id: bannerId };

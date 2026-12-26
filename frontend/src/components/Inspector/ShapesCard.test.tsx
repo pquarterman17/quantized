@@ -79,7 +79,7 @@ describe("ShapesCard — editable x1/y1 → x2/y2", () => {
 
   it("clicking the kind label still toggles selection (unaffected by the new fields)", () => {
     render(<ShapesCard />);
-    fireEvent.click(screen.getByText("rect"));
+    fireEvent.click(screen.getByText("rectangle"));
     expect(useApp.getState().selectedShapeId).toBe("s1");
   });
 
@@ -115,22 +115,22 @@ describe("ShapesCard — editable x1/y1 → x2/y2", () => {
 });
 
 // GUI_INTERACTION #17's parked judgment call, decided 2026-08-13: the bulk
-// "Clear all" pauses for a confirm; the per-shape ✕ stays confirm-free.
-describe("ShapesCard — Clear all confirm", () => {
+// "Delete all shapes" pauses for a confirm; the per-shape ✕ stays confirm-free.
+describe("ShapesCard — Delete all shapes confirm", () => {
   it("does not clear synchronously; clears once the confirm resolves true", async () => {
     vi.mocked(askConfirm).mockResolvedValue(true);
     render(<ShapesCard />);
-    fireEvent.click(screen.getByText("Clear all"));
+    fireEvent.click(screen.getByText("Delete all shapes"));
     expect(useApp.getState().shapes).toHaveLength(1);
     await Promise.resolve();
     expect(useApp.getState().shapes).toHaveLength(0);
-    expect(vi.mocked(askConfirm).mock.calls[0][0]).toBe("Clear all 1 shape?");
+    expect(vi.mocked(askConfirm).mock.calls[0][0]).toBe("Delete all 1 shape?");
   });
 
   it("declining the confirm leaves every shape in place", async () => {
     vi.mocked(askConfirm).mockResolvedValue(false);
     render(<ShapesCard />);
-    fireEvent.click(screen.getByText("Clear all"));
+    fireEvent.click(screen.getByText("Delete all shapes"));
     await Promise.resolve();
     expect(useApp.getState().shapes).toHaveLength(1);
   });
@@ -144,8 +144,8 @@ describe("ShapesCard — Clear all confirm", () => {
       ],
     });
     render(<ShapesCard />);
-    fireEvent.click(screen.getByText("Clear all"));
-    expect(vi.mocked(askConfirm).mock.calls[0][0]).toBe("Clear all 2 shapes?");
+    fireEvent.click(screen.getByText("Delete all shapes"));
+    expect(vi.mocked(askConfirm).mock.calls[0][0]).toBe("Delete all 2 shapes?");
   });
 
   // UX11-C N10: the display is rounded only while the field is idle; exact

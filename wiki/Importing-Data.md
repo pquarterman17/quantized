@@ -12,17 +12,17 @@ drawing it.
 
 | Way | How |
 |---|---|
-| **Import dialog** | **File ▸ Import data…** (Ctrl/Cmd+O), the **Import data…** button on the welcome card, or the Library's import button. All of them are one command. |
+| **Import dialog** | **File ▸ Import data…** (Ctrl/Cmd+I), the **Import data…** button on the welcome card, or the Library's import button. All of them are one command. |
 | **Drag and drop** | Drop one or more files anywhere on the window (not only on the Library). |
-| **Paste** | **Edit ▸ Paste data** (Ctrl/Cmd+V), or **Paste from clipboard** on the empty-project card. Copy a block from Excel or a text editor. |
-| **Several sheets of one book** | **File ▸ Import ▸ Import as sheets of one workbook…** |
-| **Append** | **File ▸ Import ▸ Import & append as one dataset…** joins several files into one dataset. |
-| **Wizard** | **File ▸ Import ▸ Import wizard…** (see below). |
-| **Query a database** | **File ▸ Import ▸ Query SQLite database…** |
-| **Recent** | **File ▸ Recent** reopens a recent file (in a browser, which cannot keep file paths, it reopens the picker instead). |
+| **Paste** | **Edit ▸ Paste** (Ctrl/Cmd+V), or **Paste from clipboard** on the empty-project card. Copy a block from Excel or a text editor. |
+| **Several sheets of one book** | **File ▸ Import ▸ As sheets of one workbook…** |
+| **Append** | **File ▸ Import ▸ Append as one dataset…** joins several files into one dataset. |
+| **With options** | **File ▸ Import ▸ With options…** (see below). |
+| **Query a database** | **File ▸ Import ▸ From SQLite database…** |
+| **Recent** | **File ▸ Open recent** reopens a recent file (in a browser, which cannot keep file paths, it reopens the picker instead). |
 
-Workspaces (`.dwk`) are opened with **File ▸ Open workspace (.dwk)…**, not
-imported; see [[Workspaces and Reproducibility|Workspaces-and-Reproducibility]].
+Projects (`.dwk`) are opened with **File ▸ Open…**, not
+imported; see [[Projects and Reproducibility|Workspaces-and-Reproducibility]].
 
 ## Supported formats
 
@@ -55,7 +55,7 @@ imported; see [[Workspaces and Reproducibility|Workspaces-and-Reproducibility]].
 | Excel | `.xlsx`, `.xlsm`, `.xls` | See below |
 | Delimited text | `.csv`, `.tsv`, `.txt`, `.dat` | The generic fallback for tables |
 | Origin projects | `.opj`, `.opju` | See [[Origin Interop|Origin-Interop]] |
-| Origin graph templates | `.otp`, `.otpu` | **File ▸ Import ▸ Import Origin template (.otp/.otpu)…** applies one to a plot; it holds no data |
+| Origin graph templates | `.otp`, `.otpu` | **File ▸ Import ▸ Origin template…** applies one to a plot; it holds no data |
 | Crystal structures | `.cif` | Not a data series: it is added to the XRD lattice presets |
 
 Plugins can register more parsers; see [[Plugins]]. Origin single-window and
@@ -120,8 +120,8 @@ its own worksheet.
 
 ## Re-import and live graphs
 
-- **Data ▸ Re-import active dataset** re-reads the dataset's source file.
-  Graphs built from it with **Plot ▸ Create ▸ Overlay in one plot** follow.
+- **Data ▸ Worksheet ▸ Re-import from source** re-reads the dataset's source file.
+  Graphs built from it with **Plot ▸ Panels and overlays ▸ Overlay in one graph** follow.
 - A workbook's right-click menu in the Library has **Re-import all** and
   **Re-import available sources**; the first refuses to change anything unless
   every source reads cleanly.
@@ -139,8 +139,8 @@ filters on a book that has not finished loading are refused until it arrives.
 
 With an empty Library, the welcome screen has **Try an example** buttons:
 **Plot a curve**, **Compare groups** and **Inspect a map**. They generate small
-datasets locally and never touch your files. **File ▸ Import ▸ Add demo
-dataset** and **Load sample dataset (bundled)** do the same from the menu.
+datasets locally and never touch your files. **File ▸ Import ▸ Sample data…**
+loads example files from the menu.
 
 ## Troubleshooting a bad import
 

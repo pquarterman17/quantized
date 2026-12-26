@@ -84,7 +84,7 @@ export interface DesktopBridgeApi {
   path_status?: (path: string) => Promise<Record<string, unknown>>;
   save_file_dialog?: (suggestedName?: string, directory?: string) => Promise<Record<string, unknown>>;
   write_project_file?: (path: string, content: string, lockToken?: string, quick?: boolean) => Promise<Record<string, unknown>>;
-  open_project_file?: (directory?: string) => Promise<Record<string, unknown>>;
+  open_project_file?: (directory?: string, append?: boolean, data?: boolean) => Promise<Record<string, unknown>>;
   read_project_file?: (path: string) => Promise<Record<string, unknown>>;
   probe_source?: (path: string) => Promise<Record<string, unknown>>;
   grant_source_paths?: (paths: string[]) => Promise<Record<string, unknown>>;
@@ -180,36 +180,8 @@ export async function pickNativeFiles(directory?: string): Promise<string[] | nu
 
 // -- P1.1 C1/C3: native project open/save ------------------------------
 
-/** Native "open project" dialog plus an in-process read of the chosen file
- *  (quantized/desktop_bridge.py's `open_project_file` — kept off HTTP
- *  entirely, see that module's doc). `null` = no usable bridge (fall back to
- *  the browser `<input>` picker); `CANCELLED` = the user backed out of the
- *  dialog, including a well-formed backend error (no window attached, a
- *  directory instead of a file) — those degrade to "nothing happened" the
- *  same way a picker cancel does, NOT to the browser fallback, matching
- *  `openFiles`' identical error-vs-missing-bridge split. A path chosen but
- *  unreadable (a genuine read failure after a real pick) reports `null`
- *  instead: the browser picker can still open that same file from disk even
- *  when the backend's own read failed, so falling back there is strictly
- *  more useful than leaving the user stuck. */
-export async function openProject(
-  directory?: string,
-): Promise<OpenProjectResult | Cancelled | null> {
-  const bridge = api();
-  if (!bridge?.open_project_file) return null;
-  try {
-    const out = await bridge.open_project_file(directory ?? "");
-    const path = str(out.path);
-    if (path === null) return CANCELLED;
-    const content = str(out.content);
-    if (content === null) return null;
-    return { path, content };
-  } catch {
-    return null;
-  }
-}
-
-// `readProject` (the Recent Projects re-read) and the save half -
+// `openProject` (the native Open dialog: its callers are lazy since bundle diet
+// slice 34), `readProject` (the Recent Projects re-read) and the save half -
 // `pickSaveDestination` / `saveProjectTo` / `saveProjectAs`, their refusal
 // helpers and `LOCK_LOST` - live in lib/desktopSaveBridge.ts: only lazy
 // modules call them (bundle diet slice 15). Re-exported so no importer or

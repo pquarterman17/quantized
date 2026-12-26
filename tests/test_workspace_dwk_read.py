@@ -83,15 +83,15 @@ def test_a_newer_version_is_refused_by_name() -> None:
             parse_workspace(json.dumps(_doc(version=bad)))
 
 
-def test_v13_is_read_and_v14_is_refused() -> None:
-    """v13 (``WORKSPACE_VERSION_POST_050``) is the top rung; v14 is the first refused."""
-    assert max(WORKSPACE_VERSIONS) == 13
-    for v in (10, 11, 12, 13):
+def test_v14_is_read_and_v15_is_refused() -> None:
+    """v14 (``WORKSPACE_VERSION_POST_061``) is the top rung; v15 is the first refused."""
+    assert max(WORKSPACE_VERSIONS) == 14
+    for v in (10, 11, 12, 13, 14):
         assert parse_workspace(json.dumps(_doc(version=v))).version == v
-    with pytest.raises(WorkspaceVersionError, match="version 14, written by a newer Quantized"):
-        parse_workspace(json.dumps(_doc(version=14)))
-    with pytest.raises(WorkspaceVersionError, match="reads versions 1 to 13"):
-        parse_workspace(json.dumps(_doc(version=14)))
+    with pytest.raises(WorkspaceVersionError, match="version 15, written by a newer Quantized"):
+        parse_workspace(json.dumps(_doc(version=15)))
+    with pytest.raises(WorkspaceVersionError, match="reads versions 1 to 14"):
+        parse_workspace(json.dumps(_doc(version=15)))
 
 
 def test_the_version_gate_is_the_apps() -> None:

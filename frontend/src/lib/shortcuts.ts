@@ -13,6 +13,7 @@
 // Entries with NO registry command (mouse gestures, single-key plot tools
 // handled directly in useGlobalShortcuts) are sheet-only by design.
 
+import { CHORDS } from "./chords";
 import { formatShortcut } from "./shortcutFormat";
 
 export interface Shortcut {
@@ -27,15 +28,34 @@ export interface ShortcutGroup {
   items: Shortcut[];
 }
 
+/** What each chord of lib/chords does; a row per key, in the table's order. */
+export const CHORD_TEXT: Readonly<Record<string, string>> = {
+  F1: "Help",
+  o: "Open… (a project, or data files to import)",
+  i: "Import data…",
+  n: "New project (desktop app only: browsers reserve this key)",
+  e: "Export figure…",
+  "+e": "Export data: the worksheet…",
+  d: "Duplicate the selected dataset (in a worksheet: fill down)",
+  a: "Select all in the focused surface: worksheet cells, or the Library's datasets",
+  f: "Find: in the focused worksheet, otherwise in the project",
+  "+f": "Find in project…",
+  "+c": "Copy as… (figure, vector, screen image or data)",
+};
+
+const chordRows: Shortcut[] = Object.keys(CHORDS).map((k) => ({
+  keys: k === "F1" ? k : `⌘ ${k.startsWith("+") ? "⇧ " : ""}${k.slice(-1).toUpperCase()}`,
+  desc: CHORD_TEXT[k],
+}));
+
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "Global",
     items: [
       { keys: "⌘ K", desc: "Open the command palette" },
-      { keys: "⌘ O", desc: "Import data files" },
-      { keys: "⌘ S", desc: "Save workspace (in place once a file is chosen: its project file, or in Chromium the file you picked)" },
-      { keys: "⌘ ⇧ S", desc: "Save workspace as… (always asks where)" },
-      { keys: "⌘ N", desc: "New workbook (desktop window only: browsers reserve ⌘N, so use the palette there)" },
+      ...chordRows,
+      { keys: "⌘ S", desc: "Save project (in place once a file is chosen: its project file, or in Chromium the file you picked)" },
+      { keys: "⌘ ⇧ S", desc: "Save project as… (always asks where). In a browser choose a new name: it empties a file as soon as you pick it; only the desktop app fully protects imported files" },
       { keys: "⌘ J", desc: "Copy the figure to the clipboard" },
       { keys: "F2", desc: "Rename the active dataset" },
       { keys: "⌘ Z", desc: "Undo the last change" },
@@ -50,12 +70,12 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "⌘ [", desc: "Toggle the Library panel" },
       { keys: "⌘ B", desc: "Toggle the Library panel" },
       { keys: "F6", desc: "Window layout: focus the next window; ⇧ F6 the previous one" },
-      { keys: "⌘ ]", desc: "Toggle the Inspector panel" },
-      { keys: "⌘ ⌥ B", desc: "Toggle the Inspector panel" },
+      { keys: "⌘ ]", desc: "Toggle the Format panel" },
+      { keys: "⌘ ⌥ B", desc: "Toggle the Format panel" },
       { keys: "⌘ ⇧ L", desc: "Toggle light / dark theme" },
       { keys: "?", desc: "Show this shortcuts sheet" },
-      { keys: "Delete", desc: "Delete the selection: worksheet cells, a plot object, or the selected dataset(s)" },
-      { keys: "Esc", desc: "Close a dialog / menu / palette / panel dropped over the plot" },
+      { keys: "Delete", desc: "Delete the selection: worksheet cells, a graph object, or the selected dataset(s)" },
+      { keys: "Esc", desc: "Close a dialog / menu / palette / panel dropped over the graph" },
     ],
   },
   {
@@ -65,7 +85,6 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "↑ / ↓", desc: "Previous / next dataset (wraps)" },
       { keys: "⌘ Click", desc: "Add / remove from the selection" },
       { keys: "⇧ Click", desc: "Select a range from the last clicked row" },
-      { keys: "⌘ A", desc: "Select every visible dataset (Tree view)" },
       { keys: "Double-click", desc: "Open (plot) a dataset; on the open dataset's name, rename it (or F2)" },
       { keys: "⌃ Q", desc: "Worksheet: Set Column Values for the focused column (Ctrl only, never ⌘)" },
       { keys: "Right-click", desc: "Row menu (plot · duplicate · merge · remove…)" },
@@ -74,8 +93,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "Plot",
     items: [
-      { keys: "A", desc: "Autoscale / reset the view" },
-      { keys: "⌘ R", desc: "Autoscale / reset the view (Origin's rescale; never reloads the page)" },
+      { keys: "A", desc: "Autoscale" },
+      { keys: "⌘ R", desc: "Autoscale (Origin's rescale; never reloads the page)" },
       { keys: "⌥ ←", desc: "Back to the previous zoom / pan view" },
       { keys: "⌥ →", desc: "Forward to the next zoom / pan view" },
       { keys: "⌥ ↓", desc: "Browse graph: plot the next column on the first curve" },
@@ -88,7 +107,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "M", desc: "Measure tool" },
       { keys: "I", desc: "Integrate tool (area under curve)" },
       { keys: "W", desc: "Peak / FWHM tool" },
-      { keys: "Tab", desc: "Focus the plot: ← → step points, ↑ ↓ switch series" },
+      { keys: "Tab", desc: "Focus the graph: ← → step points, ↑ ↓ switch series" },
       { keys: "+ / −", desc: "Plot focused: zoom about the cursor; ⇧ + arrows pan; Home / 0 reset" },
       { keys: "Drag", desc: "Use the active tool over a region" },
       { keys: "Double-click", desc: "Reset / auto-scale the view" },
@@ -110,9 +129,9 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "⌘ ⇧ N", desc: "New graph window" },
       { keys: "⌘ ⇧ D", desc: "Duplicate window" },
       { keys: "⌘ ⇧ W", desc: "Close window" },
-      { keys: "⌘ ⌥ D", desc: "Window layout: Plot | Data side by side" },
-      { keys: "⌃ Tab", desc: "Focus next window" },
-      { keys: "⌃ ⇧ Tab", desc: "Focus previous window" },
+      { keys: "⌘ ⌥ D", desc: "Window layout: Graph and worksheet side by side" },
+      { keys: "⌃ Tab", desc: "Next window" },
+      { keys: "⌃ ⇧ Tab", desc: "Previous window" },
       { keys: "Click", desc: "Focus a background window" },
       { keys: "← ↑ → ↓", desc: "Move a floating panel whose title bar has focus" },
       { keys: "⇧ ← ↑ → ↓", desc: "Resize a floating panel whose title bar has focus" },

@@ -266,7 +266,11 @@ def _posterior_notes(post: Mapping[str, Any]) -> list[dict[str, Any]]:
         verdict = f"R-hat max = {rmax:.3g} (all at or below {thr:g}): the chains have mixed."
     if conv.get("stopped") in ("deadline", "cancelled"):
         verdict += f" Sampling stopped early ({conv['stopped']}): the intervals are provisional."
-    return [text_block(run), text_block(verdict)]
+    notes = [text_block(run), text_block(verdict)]
+    off = post.get("misfit")  # absent from results saved before it was reported
+    if isinstance(off, Mapping) and isinstance(off.get("message"), str):
+        notes.insert(0, text_block(f"Fit warning: {off['message']}"))
+    return notes
 
 
 # Human labels + display order for the common ANOVA-style row-dict keys.

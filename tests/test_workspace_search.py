@@ -77,13 +77,13 @@ def test_text_covers_names_columns_units_comments_metadata_notes_results_figures
     assert search_workspace_text(d, "needle-in-blob") == ([], 0)
 
 
-def test_scan_reads_v13_and_skips_v14(tmp_path: Path) -> None:
-    _write(tmp_path / "v13.dwk", _doc("2311-B", version=13))
+def test_scan_reads_v14_and_skips_v15(tmp_path: Path) -> None:
     _write(tmp_path / "v14.dwk", _doc("2311-B", version=14))
+    _write(tmp_path / "v15.dwk", _doc("2311-B", version=15))
     res = scan_folder(str(tmp_path), "2311-B")
-    assert [Path(m.path).name for m in res.matches] == ["v13.dwk"]
+    assert [Path(m.path).name for m in res.matches] == ["v14.dwk"]
     reasons = {Path(s.path).name: s.reason for s in res.skipped}
-    assert "newer than this build reads (1-13)" in reasons["v14.dwk"]
+    assert "newer than this build reads (1-14)" in reasons["v15.dwk"]
 
 
 def test_scan_finds_the_right_project_and_lists_every_skip(
@@ -115,7 +115,7 @@ def test_scan_finds_the_right_project_and_lists_every_skip(
     assert [Path(m.path).name for m in res.matches] == ["one.dwk"]
     assert "bad JSON" in reasons["bad.dwk"]
     assert "newer than this build" in reasons["newer.dwk"]
-    assert "not a quantized workspace" in reasons["other.dwk"]
+    assert "not a quantized project" in reasons["other.dwk"]
     assert "limit" in reasons["big.dwk"]
     assert "symbolic link" in reasons["link.dwk"]
     assert "unreadable" in reasons["locked.dwk"]

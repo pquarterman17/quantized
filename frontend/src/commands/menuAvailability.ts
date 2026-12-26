@@ -22,6 +22,7 @@ import { panelCellCount } from "../lib/panelChannelCells";
 import { NEEDS_DATASET } from "../lib/menuReasons";
 import { formulaView, resolveWorksheetTarget } from "../lib/worksheetTarget";
 import type { Action } from "../store/commands";
+import { ownStep } from "../store/viewHistory";
 
 export { NEEDS_DATASET };
 const NEEDS_TWO_SELECTED = "Select 2 or more datasets in the Library first";
@@ -95,6 +96,8 @@ const NEEDS_ACTIVE: readonly string[] = [
   // Insert: a drawing tool or layer needs a plot to draw on
   "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox", "insert-slope", "insert-distance", "insert-angle", "insert-scalebar", "insert-sig-bracket", "insert-inset", "insert-image",
   "insert-table",
+  // Plot menu rows (plotMenuCommands.ts)
+  "tool-pointer", "tool-pan", "tool-zoom", "tool-cursor", "tool-measure", "tool-stats", "tool-integ", "tool-fwhm", "tool-qfit", "tool-select", "tool-lasso", "new-plot-line", "new-plot-scatter", "new-plot-lineSymbol", "new-plot-column", "new-plot-area", "new-plot-doubleY", "insert-title", "insert-refline", "insert-shade", "format-curves",
   // Edit
   "rename-dataset",
   "signal-normalize-peak", "signal-normalize-range", "signal-normalize-zscore", "signal-normalize-area", "signal-normalize-reference",
@@ -114,6 +117,7 @@ const RULES: Record<string, Rule> = {
   "named-ranges": noDatasets,
   "export-animation": noDatasets,
   "save-workspace": emptyProject,
+  "close-project": { off: (s) => emptyProject.off(s) && !s().currentProject && !s().browserFileName, why: NEEDS_DATASET },
   "save-workspace-quick": emptyProject,
   "insert-sheet-graph": {
     off: (s) => !s().activeId || !(s().editableFigures.length > 0 || s().plotWindows.some((w) => w.kind === "plot")),
@@ -153,8 +157,8 @@ const RULES: Record<string, Rule> = {
   "scale-y-log": noActive,
   "scale-y-linear": noActive,
   "remove-all": { off: (s) => s().datasets.length === 0, why: "Nothing to remove" },
-  "view-back": { off: (s) => s().viewHistory.length === 0, why: "No earlier view to go back to" },
-  "view-forward": { off: (s) => s().viewFuture.length === 0, why: "No later view to go forward to" },
+  "view-back": { off: (s) => !ownStep(s()), why: "No earlier view to go back to" },
+  "view-forward": { off: (s) => !ownStep(s(), true), why: "No later view to go forward to" },
 };
 
 /** UX menus audit M1: while a Plots2 or polar-map view is the stage, these act on the HIDDEN XY
@@ -167,6 +171,7 @@ const AUX_OWN_EXPORT: readonly string[] = [
 ];
 /** Second, everything that draws on or restyles the XY canvas: axes, legend, curves, layout, Insert tools. */
 const AUX_XY_ONLY: readonly string[] = [
+  "tool-pointer", "tool-pan", "tool-zoom", "tool-cursor", "tool-measure", "tool-stats", "tool-integ", "tool-fwhm", "tool-qfit", "tool-select", "tool-lasso", "new-plot-line", "new-plot-scatter", "new-plot-lineSymbol", "new-plot-column", "new-plot-area", "new-plot-doubleY", "insert-title", "insert-refline", "insert-shade", "format-curves",
   "autoscale", "smart-autoscale", "axis-dialog", "y-axis-settings", "xLog", "yLog", "xTickFormat", "yTickFormat", "exchange-xy", "link-x-axis",
   "link-y-axis", "scale-x-log", "scale-x-linear", "scale-y-log", "scale-y-linear", "view-back", "view-forward", "grid",
   "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "stack-curves", "layer-contents", "add-curve-from", "copy-format",

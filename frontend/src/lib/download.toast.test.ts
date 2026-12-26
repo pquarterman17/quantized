@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useToasts } from "../store/toasts";
+import { answerNameDialog } from "../test/nameDialog";
 import { useApp } from "../store/useApp";
 import { saveBlob } from "./download";
 
@@ -27,7 +28,8 @@ describe("every download says which file was written", () => {
 
   it("says a project save through the download fallback once", async () => {
     useApp.setState({ datasets: [{ id: "d", name: "d", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }] });
+    answerNameDialog(); // a first Save asks what to call it
     await useApp.getState().saveWorkspace();
-    await expect.poll(messages).toEqual(["saved workspace — 1 dataset"]);
+    await expect.poll(messages).toEqual(["saved project — 1 dataset"]);
   });
 });

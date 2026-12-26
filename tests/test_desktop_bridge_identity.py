@@ -101,7 +101,10 @@ def test_reading_someone_elses_content_does_not_make_it_ours(tmp_path: Path) -> 
     path = _save_as(a, _doc("A"))
     dest.write_text(_doc("B"), encoding="utf-8")
     _open(a, path)
-    assert _writable(a, path) == (False, "not saved here")
+    # A read alone moves nothing: the write is still refused. It takes the lock
+    # bind of a loaded project (desktop_project_open) to accept what was read.
+    assert _quick(a, path, _doc("A2"))["ok"] is False
+    assert json.loads(dest.read_text(encoding="utf-8")) == json.loads(_doc("B"))
 
 
 def test_normal_work_never_asks_twice(tmp_path: Path) -> None:

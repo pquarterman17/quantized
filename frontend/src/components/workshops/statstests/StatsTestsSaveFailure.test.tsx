@@ -42,7 +42,7 @@ describe("Statistical tests save failure", () => {
     fireEvent.change(screen.getByLabelText("Second column"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Run test" }));
     await screen.findByText(/p = 0\.008/);
-    const send = screen.getByRole("button", { name: "Send to report: Table 1" });
+    const send = screen.getByRole("button", { name: "Add to report: Table 1" });
     expect(send).toBeDisabled();
     expect(send).toHaveAttribute("title", expect.stringMatching(/could not be saved to the Library \(library full\)/));
     expect(send.getAttribute("title")).not.toMatch(/deleted or undone/);

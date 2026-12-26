@@ -10,13 +10,14 @@ import { useState } from "react";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { compareModels, type CompareResult } from "../../../lib/api/fitStats";
 import { candidateGuesses, type CustomFitModel } from "../../../lib/fitmodels";
-import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
 import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
+import { useAdvancedFitRows } from "./advancedFitInputs";
 
 /** Picker values of saved custom equation models carry this prefix. */
 export const CUSTOM_PREFIX = "custom:";
@@ -43,6 +44,7 @@ export function useCompareModels(initial: string[], customModels: readonly Custo
   const xKey = useApp((s) => s.xKey);
   const yKeys = useApp((s) => s.yKeys);
   const seriesOrder = useApp((s) => s.seriesOrder);
+  const rows = useAdvancedFitRows(active?.id);
   const [picked, setPicked] = useState<string[]>(() => initial.filter((v) => v && v !== CUSTOM_PREFIX));
 
   // Rides the workbench shell in MANUAL mode: nothing runs on an edit, only the
@@ -50,7 +52,7 @@ export function useCompareModels(initial: string[], customModels: readonly Custo
   // dataset's row / data identity and the plotted channels: a table whose key
   // differs is out of date, and an answer for inputs changed in flight is dropped.
   const customPicked = picked.filter((v) => v.startsWith(CUSTOM_PREFIX)).map((v) => customModels.find((m) => m.name === v.slice(CUSTOM_PREFIX.length)) ?? null);
-  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, picked, customPicked]) : "";
+  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, picked, customPicked, rows.key]) : "";
   const preview = useWorkbenchPreview<CompareResult | null>({
     key,
     auto: false,
@@ -59,10 +61,12 @@ export function useCompareModels(initial: string[], customModels: readonly Custo
     run: async (signal) => {
       if (!active) return null;
       const ds = await resolveDataset(active.id);
-      const d = ds ? selectedFitData(ds, xKey, yKeys, seriesOrder) : null;
-      if (!d) throw new Refusal(fitSelectionRefusal(ds, xKey, yKeys, seriesOrder) ?? "select a dataset to compare models on");
+      const { fit: d, refusal } = ds ? rows.read(ds) : { fit: null, refusal: null };
+      if (!d) throw new Refusal(refusal ?? "select a dataset to compare models on");
       const pairs = dropGapRows(d.x, d.y);
       const models = picked.filter((v) => !v.startsWith(CUSTOM_PREFIX));
+      const badQ = sansQRefusal(ds!, models, d.xKey);
+      if (badQ) throw new Refusal(badQ);
       const equations = customPicked
         .filter((m): m is CustomFitModel => m != null)
         .map((m) => ({ name: m.name, equation: m.equation, ...candidateGuesses(m) }));

@@ -297,7 +297,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
     useApp.getState().markProjectDirty();
     await useApp.getState().saveWorkspaceToFile();
     expect(saveBlob).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toMatch(/save failed.*\/proj\/workspace\.dwk.*unchanged/);
+    expect(useApp.getState().status).toMatch(/save failed.*workspace\.dwk.*unchanged/); // the name, not the path (round four)
     expect(useToasts.getState().toasts.map((t) => t.kind)).toEqual(["danger"]);
     expect(useApp.getState().projectDirty).toBe(true);
     expect(useApp.getState().currentProject).toBeNull();
@@ -346,16 +346,16 @@ describe("saveWorkspaceToFile — desktop shell", () => {
   // browser download, and must name the affected dataset.
   it("refuses to save onto a live dataset's own source path", async () => {
     const write = vi.fn(async () => ({ ok: true, path: "/data/raw.csv" }));
-    setShell({
-      save_file_dialog: async () => ({ path: "/data/raw.csv" }),
-      write_project_file: write,
-    });
+    // The dialog opens again after the refusal; the person then cancels.
+    const dialog = vi.fn().mockResolvedValueOnce({ path: "/data/raw.csv" }).mockResolvedValue({ path: null });
+    setShell({ save_file_dialog: dialog, write_project_file: write });
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data, source: { kind: "path", path: "/data/raw.csv" } }],
     });
 
     await useApp.getState().saveWorkspaceToFile();
 
+    expect(dialog).toHaveBeenCalledTimes(2);
     expect(write).not.toHaveBeenCalled();
     expect(saveBlob).not.toHaveBeenCalled();
     expect(useApp.getState().status).toContain("a.dat");
@@ -400,7 +400,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
     // fell through to a browser download announced with an OK toast.
     const write = vi.fn(async () => ({
       ok: false,
-      error: "refusing to write — that path is a data source of this workspace",
+      error: "refusing to write — that path is a data source of this project",
     }));
     setShell({
       save_file_dialog: async () => ({ path: "/data/sub/../raw.csv" }),
@@ -411,7 +411,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
 
     expect(write).toHaveBeenCalledTimes(1);
     expect(saveBlob).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe("save refused — that path is a data source of this workspace");
+    expect(useApp.getState().status).toBe("save refused — that path is a data source of this project");
     expect(useToasts.getState().toasts.at(-1)).toMatchObject({ kind: "danger" });
     expect(useApp.getState().currentProject).toBeNull();
     expect(useRecentProjects.getState().recentProjects).toHaveLength(0);
@@ -646,7 +646,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
     // first. The atomic temp-file-plus-os.replace write (desktop_bridge.py)
     // is what makes the middle one true, and `runSaveWorkspace`'s own header
     // had promised the message would say it.
-    expect(useApp.getState().status, "what failed").toContain("/proj/workspace.dwk");
+    expect(useApp.getState().status, "what failed").toContain("workspace.dwk");
     expect(useApp.getState().status, "whether data changed").toMatch(/unchanged/i);
     expect(useApp.getState().status, "next action").toMatch(/save as/i);
   });
@@ -690,7 +690,7 @@ describe("saveWorkspace — a write-time declared-source refusal is reported as 
     setShell({
       write_project_file: async () => ({
         ok: false,
-        error: "refusing to write — that path is a data source of this workspace",
+        error: "refusing to write — that path is a data source of this project",
       }),
     });
     openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
@@ -698,7 +698,7 @@ describe("saveWorkspace — a write-time declared-source refusal is reported as 
     await useApp.getState().saveWorkspace();
 
     expect(saveBlob).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe("save refused — that path is a data source of this workspace");
+    expect(useApp.getState().status).toBe("save refused — that path is a data source of this project");
     expect(useToasts.getState().toasts.at(-1)).toMatchObject({ kind: "danger" });
   });
 });
@@ -883,12 +883,9 @@ describe("Save As destination lock — R4 unverifiable CAS refusal", () => {
     // itself being wired to succeed — the destination-lock acquisition
     // refused first.
     expect(useApp.getState().currentProject).toBeNull();
-    // The specific wording chosen distinguishes "someone has it open" from
-    // a generic refusal — proving `result.unverifiable` was actually
-    // checked (before this fix, `classifyLock(null, ...)` would report
-    // "unlocked", which is neither branch of this message and would have
-    // fallen through to the generic "currently locked" wording instead).
-    expect(useApp.getState().status).toMatch(/open for editing in another instance/i);
+    // The wording proves `result.unverifiable` was checked.
+    // Fail closed, but no window is claimed: the lock was never read.
+    expect(useApp.getState().status).toMatch(/could not read the lock file dest\.dwk\.lock/i);
   });
 
   // R1's landed backend contract (main@fc85560): `contended` rides a
@@ -1157,7 +1154,10 @@ describe("Ctrl+S again after the Save dialog did not end in a save", () => {
     return api;
   }
 
-  it("asks again, and saves, once the other window has let go", async () => {
+  // Changed on purpose (round four, item 4): once the holder has gone and the
+  // file is unchanged, Ctrl+S takes the lock and saves; it used to open Save As
+  // with no word why.
+  it("saves in place once the other window has let go", async () => {
     const api = afterOpen("held-by-other-live", async () => ({ ok: true, path }));
     const provider = useProjectLock.getState().provider as ReturnType<typeof freshLockProvider>;
     provider.store.set(path, { instanceId: "other", token: "t", acquiredAt: Date.now(), heartbeatAt: Date.now() });
@@ -1165,11 +1165,12 @@ describe("Ctrl+S again after the Save dialog did not end in a save", () => {
     expect(api.write_project_file).not.toHaveBeenCalled();
     provider.store.delete(path);
     await useApp.getState().saveWorkspace();
-    expect(api.save_file_dialog).toHaveBeenCalledTimes(2);
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(api.write_project_file).toHaveBeenCalledTimes(1);
     expect(useApp.getState().projectDirty).toBe(false);
     expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", needsSaveDialog: false });
     await useApp.getState().saveWorkspace();
-    expect(api.save_file_dialog).toHaveBeenCalledTimes(2);
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
   });
 
   it("asks again after a failed write", async () => {
@@ -1231,7 +1232,9 @@ describe("Ctrl+S when the file is no longer the one this window wrote", () => {
 describe("Ctrl+S after this window's lock was refused", () => {
   const path = "/proj/held.dwk";
 
-  it("goes to the dialog once the holder has gone", async () => {
+  // Changed on purpose (round four, item 4): the file is unchanged and the lock
+  // free, so the save is in place; Save As is for a file that changed.
+  it("takes the lock and saves in place once the holder has gone", async () => {
     const api = { save_file_dialog: vi.fn(async () => ({ path })), write_project_file: vi.fn(async () => ({ ok: true, path })) };
     setShell(api);
     const provider = useProjectLock.getState().provider as ReturnType<typeof freshLockProvider>;
@@ -1241,7 +1244,8 @@ describe("Ctrl+S after this window's lock was refused", () => {
     useApp.getState().addDataset({ id: "n", name: "n", data });
     provider.store.delete(path);
     await useApp.getState().saveWorkspace();
-    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(api.save_file_dialog).not.toHaveBeenCalled();
+    expect(api.write_project_file).toHaveBeenCalledTimes(1);
     expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", needsSaveDialog: false });
   });
 
@@ -1321,6 +1325,7 @@ describe("two Ctrl+S in a row", () => {
     land!();
     await Promise.all([first, second]);
     expect(write).toHaveBeenCalledTimes(1);
-    expect(useApp.getState().status).toBe("save cancelled — another project was opened before big.dwk was written");
+    // Changed on purpose (round four, item 5): the first write landed, and "cancelled before big.dwk was written" said it had not.
+    expect(useApp.getState().status).toBe("the earlier save of big.dwk finished, but the changes made after it were not saved: the project was replaced or cleared first");
   });
 });

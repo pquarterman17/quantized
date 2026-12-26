@@ -30,7 +30,7 @@ describe("useGlobalShortcuts: menu-bar access", () => {
   });
 
   it("every menu has a unique mnemonic", () => {
-    expect(new Set(Object.values(MENUBAR_MNEMONICS)).size).toBe(10);
+    expect(new Set(Object.values(MENUBAR_MNEMONICS)).size).toBe(Object.keys(MENUBAR_MNEMONICS).length);
   });
 
   it("ignores Alt+Shift, Ctrl+Alt (AltGr) and Shift+F10 (the context-menu key)", () => {

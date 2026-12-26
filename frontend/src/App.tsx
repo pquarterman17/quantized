@@ -3,12 +3,12 @@
 // command registry lives in appCommands.ts, the global keymap in
 // useGlobalShortcuts.ts, and the overlay/workshop mounts in AppOverlays.tsx.
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import AppOverlays from "./AppOverlays";
 import Library from "./components/Library/Library";
 import MenuBar from "./components/Shell/MenuBar";
-import StatusBar from "./components/Shell/StatusBar";
+import StatusBar, { StatusPart } from "./components/Shell/StatusBar";
 import TitleBar from "./components/Shell/TitleBar";
 import WorkspaceErrorBoundary from "./components/Shell/WorkspaceErrorBoundary";
 import { usePanelLayout } from "./components/Shell/usePanelLayout";
@@ -24,12 +24,8 @@ import { onDemand } from "./lib/onDemand";
 import { onLoadFailure, runLazy } from "./lib/runLazy";
 import { panelPrefsSlot } from "./lib/panelPrefs";
 import { hasDesktopShell } from "./lib/desktopBridge";
-import {
-  loadLibraryViewMode,
-  saveLibraryViewMode,
-  type LibraryViewMode,
-} from "./lib/libraryViewPrefs";
 import { BACKEND_UNREACHABLE, recordBackendHealth } from "./store/backendHealth";
+import { useLibraryBrowser } from "./store/libraryBrowser";
 import { useProjectLock } from "./store/projectLock";
 import { toast } from "./store/toasts";
 import { usePanelOverlay } from "./store/panelLayout";
@@ -48,7 +44,7 @@ import {
 // while the chunk loads; the cards fill in immediately after first paint.
 const Inspector = lazyRegion(
   () => import("./components/Inspector/Inspector"),
-  "Inspector",
+  "Format panel",
   <aside className="qzk-inspector" />,
 );
 
@@ -80,22 +76,7 @@ export default function App() {
   const setCmdk = useApp((s) => s.setCmdk);
   const quickFigureBuilderDatasetId = useApp((s) => s.quickFigureBuilderDatasetId);
   const workspaceResetKey = useApp((s) => `${s.datasets.length}:${s.focusedWindowId}:${s.activeId ?? "empty"}`);
-  const [libraryViewMode, setLibraryViewMode] = useState<LibraryViewMode>(loadLibraryViewMode);
-  const previousBrowseMode = useRef<Exclude<LibraryViewMode, "tiles">>(
-    libraryViewMode === "details" ? "details" : "tree",
-  );
-
-  const changeLibraryViewMode = (next: LibraryViewMode): void => {
-    if (next !== "tiles") previousBrowseMode.current = next;
-    saveLibraryViewMode(next);
-    setLibraryViewMode(next);
-  };
-
-  const closeLibraryWorkspace = (): void => {
-    // Returning to the plot is also a renderer transition back to the last
-    // compact browse mode; scientific/plot state is untouched.
-    changeLibraryViewMode(previousBrowseMode.current);
-  };
+  const libraryBrowser = useLibraryBrowser((s) => s.open);
 
   useEffect(() => {
     // P3.4 review round (2026-09-14): also cache the identity for
@@ -262,8 +243,8 @@ export default function App() {
   }, []);
 
   // Windows mode takes the stage + Inspector columns, except while a full-
-  // workspace view (Quick Figure Builder, Library tiles) is up.
-  const layoutHost = windowsMode && !quickFigureBuilderDatasetId && libraryViewMode !== "tiles";
+  // workspace view (Quick Figure Builder, Library browser) is up.
+  const layoutHost = windowsMode && !quickFigureBuilderDatasetId && !libraryBrowser;
   const docked = !layoutHost && dock.owner;
   // Owner decision 2026-11-25: a dock too narrow floats; the Library's width
   // is part of that test, so re-check when it collapses or is resized.
@@ -289,21 +270,22 @@ export default function App() {
       <TitleBar />
       {/* The window layout's one toolbar row; the windows' host draws into it (GUI redesign 4.1). */}
       {windowsMode && <div className="qzk-actionbar" id="qz-actionbar">{!layoutHost && <IdleActionBar />}</div>}
+      <StatusPart part="ask" />
       <WorkspaceErrorBoundary resetKey={workspaceResetKey}>
         <main className={mainCls} style={mainStyle}>
-          <Library viewMode={libraryViewMode} onViewModeChange={changeLibraryViewMode} />
-          {leftCollapsed && <PanelStrip side="left" viewMode={libraryViewMode} onViewMode={changeLibraryViewMode} />}
+          <Library />
+          {leftCollapsed && <PanelStrip side="left" />}
           {layoutHost ? (
             <LayoutHost />
           ) : quickFigureBuilderDatasetId ? (
             <QuickFigureBuilderWorkspace />
-          ) : libraryViewMode === "tiles" ? (
-            <LibraryWorkspace onClose={closeLibraryWorkspace} />
+          ) : libraryBrowser ? (
+            <LibraryWorkspace />
           ) : (
             <Stage />
           )}
           {!layoutHost && <Inspector />}
-          {rightCollapsed && inspectorAvailable && <PanelStrip side="right" viewMode={libraryViewMode} onViewMode={changeLibraryViewMode} />}
+          {rightCollapsed && inspectorAvailable && <PanelStrip side="right" />}
           {overlay !== null && <PanelOverlayDismiss />}
           {/* The docked window sits over this slot (overlays/useToolWindowDock.ts). */}
           {docked && <div className="qzk-tooldock-slot" aria-hidden="true" />}

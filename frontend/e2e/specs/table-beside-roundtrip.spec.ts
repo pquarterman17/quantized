@@ -81,11 +81,11 @@ const tableOffFrame = (page: Page): Promise<void> =>
 
 async function saveDwk(page: Page): Promise<string> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   return (await saved.path())!;
 }
 
-test("a results table beside the plot survives autosave, a saved .dwk and a drag onto the plot", async ({ page, browser }) => {
+test("a results table beside the graph survives autosave, a saved .dwk and a drag onto the graph", async ({ page, browser }) => {
   test.setTimeout(90_000); // three app loads and two saves: ~28 s on a loaded box, too near the 30 s default
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dense-scatter.csv"));
@@ -128,7 +128,7 @@ test("a results table beside the plot survives autosave, a saved .dwk and a drag
   await classicLayout(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), dwk);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), dwk);
   await waitForDatasetCount(fresh, 1);
   await expect.poll(async () => (await look(fresh)).room, { timeout: 15_000 }).toBe(before.room);
   await fresh.context().close();

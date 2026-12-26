@@ -41,6 +41,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc import spc_constants as K
+from quantized.calc.spc_rules import beyond_limits
 
 DEFAULT_LAMBDA = 0.2  # provisional, owner to confirm
 DEFAULT_L = 3.0  # provisional, owner to confirm
@@ -73,7 +74,7 @@ def _prepare(
 def _panel(
     name: str, y: np.ndarray, center: float, ucl: np.ndarray, lcl: np.ndarray
 ) -> dict[str, Any]:
-    beyond = [i for i in range(len(y)) if y[i] > ucl[i] or y[i] < lcl[i]]
+    beyond = beyond_limits(y, ucl, lcl)
     return {
         "name": name,
         "values": y.tolist(),
@@ -130,6 +131,44 @@ def ewma_chart(
     }
 
 
+def _input_error(
+    x: np.ndarray, tgt: float, k: float, kk: float, t_src: str, s_src: str
+) -> float:
+    """How far ``target + K`` in binary can be from its decimal (or exact) value."""
+    eps = float(np.finfo(float).eps)
+    err = eps * (abs(tgt) + kk)
+    if t_src != "set":  # the mean also carries the rounding of its summation and of the data
+        err += abs(tgt - math.fsum(x / len(x))) + eps * float(np.abs(x).mean())
+    if s_src != "set":  # MR-bar carries the rounding of the data
+        err += k * eps * float(np.abs(x).mean())
+    return err
+
+
+def _one_sided(
+    x: np.ndarray, tgt: float, kk: float, sign: float, input_error: float
+) -> np.ndarray:
+    """``max(0, sum + sign * (x_i - target) - K)``, step by step.
+
+    A sum that is 0 in exact arithmetic can be left at 1e-15 by binary rounding, which
+    would move the estimated shift start (the point after the last zero). So a bound on
+    the rounding error is carried with the running sum, over the values accumulated
+    since its last zero only (a glitch elsewhere in the column does not enter it), and
+    a sum no larger than that bound is 0.
+    """
+    half = float(np.finfo(float).eps) / 2
+    out = np.zeros(len(x))
+    total = bound = 0.0
+    for i, v in enumerate(x):
+        a = total + sign * float(v)
+        b = a - sign * tgt
+        total = b - kk
+        bound += input_error + half * (abs(float(v)) + abs(a) + abs(b) + abs(total))
+        if total <= bound:
+            total = bound = 0.0
+        out[i] = total
+    return out
+
+
 def cusum_chart(
     values: list[float],
     *,
@@ -146,12 +185,9 @@ def cusum_chart(
     x, tgt, sg, t_src, s_src = _prepare(values, target, sigma)
     kk, hh = k * sg, h * sg
     n = len(x)
-    cp, cm = np.zeros(n), np.zeros(n)
-    p = m = 0.0
-    for i, v in enumerate(x):
-        p = max(0.0, p + v - tgt - kk)
-        m = max(0.0, m + tgt - kk - v)
-        cp[i], cm[i] = p, m
+    input_error = _input_error(x, tgt, k, kk, t_src, s_src)
+    cp = _one_sided(x, tgt, kk, 1.0, input_error)
+    cm = _one_sided(x, tgt, kk, -1.0, input_error)
     zeros = np.zeros(n)
     limit = np.full(n, hh)
     panels = [_panel("CUSUM C+", cp, 0.0, limit, zeros), _panel("CUSUM C-", cm, 0.0, limit, zeros)]

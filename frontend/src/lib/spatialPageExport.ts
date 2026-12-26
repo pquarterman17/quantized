@@ -46,8 +46,10 @@ import {
   secondaryAxisWire,
 } from "./axisspec";
 import { inheritedAxisFormat } from "./axisFormat";
+import { frameLegendWire } from "./legendHandWire";
 import { withMeasuredRows } from "./figureMeasuredRows";
 import { readNoteLook } from "./objectLookRead";
+import { refLineLookWire } from "./refLineLookWire";
 import { regionShadesWire } from "./regionShadeWire";
 import { traceSeriesStyles } from "./exportDefaultTrace";
 import { defaultMarkerSize } from "./markerDensity";
@@ -166,11 +168,11 @@ function panelOverrides(
   return compactOverrides({
     shapes,
     region_shades: panel.regionShades?.length ? regionShadesWire(panel.regionShades) : undefined, // the bands the cell draws (they were missing here)
+    ref_lines: panel.refLines?.length ? panel.refLines.map((r) => ({ axis: r.axis, value: r.value, ...refLineLookWire(r) })) : undefined, // the layer's Origin reference lines
     legend: hasLegend
       ? {
           show: true,
-          loc: panel.legendFrameXY ? "axes" : "upper right",
-          ...(panel.legendFrameXY ? { anchor: panel.legendFrameXY } : {}),
+          ...(panel.legendFrameXY ? frameLegendWire(panel.legendFrameXY) : { loc: "upper right" }),
           ...(panel.legendTitle ? { title: panel.legendTitle } : {}),
         }
       : { show: false },
@@ -315,7 +317,7 @@ function spatialPanelFigure(
         legends,
       ) ?? undefined,
     // a panel's legend sits on a background, so a row over a curve of its own colour stays readable (`legendFace`)
-    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: legendFace(appearance?.legendLook) } } : {}),
+    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: { ...legendFace(appearance?.legendLook), ...(panel.legendColumns ? { columns: panel.legendColumns, by_row: true } : {}) } } } : {}),
     // The bars the cell canvas draws (`spatialPanelFetch`): Origin's
     // asymmetric / X spans and the symmetric `errKeys` whiskers.
     ...(errors.length ? { error_spans: exportErrorSpans(dataset, plotted, errors) } : {}),

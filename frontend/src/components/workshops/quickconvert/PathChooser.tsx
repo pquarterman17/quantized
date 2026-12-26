@@ -1,4 +1,4 @@
-// Quick Convert: a small file / folder chooser over the machine Quantized runs on
+// Convert files: a small file / folder chooser over the machine Quantized runs on
 // (a web page cannot read paths from the OS dialog). Keyboard: Tab / arrows to a
 // row, Enter opens a folder or ticks a file, Esc leaves the chooser (only it).
 

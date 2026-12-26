@@ -37,6 +37,8 @@
 // eager bundle.
 
 // Slice 40: Remove all records its undo toast right after clearAll, so the bodies must be in first.
+import { declineProjectRead } from "../lib/desktopLockBridge";
+import { readFileNames } from "../lib/readFileNames";
 import "../store/moreActionsReady";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { exportActive, type StoreGet } from "../lib/exportActive";
@@ -48,13 +50,11 @@ import type { LoadedWorkspace } from "../lib/workspace";
 import { loadSampleDataset } from "../lib/sampleDataset";
 import {
   hasWorkspaceContent,
-  needsReplaceConfirm,
   recordNativeOpen,
-  replaceConfirmMessage,
   replaceWorkspace,
   replaceWorkspaceSafely,
-  skipLayoutNote,
 } from "../lib/openWorkspaceReplace";
+import { mayReplace, type Ticket } from "../lib/saveGuard";
 import { importPathsAppended } from "../store/importPathsAppended";
 import { useImportBatch } from "../store/importBatch";
 import { runCancellable } from "../store/pendingOpActions";
@@ -107,7 +107,7 @@ export async function runSendToOrigin(
     const { available } = await originComStatusFn();
     if (!available) {
       const msg =
-        "Origin COM unavailable (needs Windows + QZ_ORIGIN_COM=1 + a running Origin) — use Export Origin (.ogs) instead";
+        "Origin COM unavailable (needs Windows + QZ_ORIGIN_COM=1 + a running Origin) — use Export Origin script (.ogs) instead";
       s().setStatus(msg);
       toast(msg, "danger");
       return;
@@ -215,7 +215,7 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
   const subject =
     n > 0
       ? `${n === 1 ? "the dataset" : `all ${n} datasets`}, plus every folder, report, and imported figure`
-      : "every folder, workbook, report, page, and saved figure in this dataset-free session";
+      : "every folder, workbook, report, page, and saved figure in this dataset-free project";
   const ok = await askConfirm(
     "Delete everything?",
     `This deletes ${subject}. The items go to the Trash. Edit ▸ Undo brings them back while this delete is still in the undo history.`,
@@ -282,31 +282,40 @@ export async function runClearAutosave(s: StoreGet): Promise<void> {
   );
   if (!ok) return;
   const failed = await clearAutosave();
-  if (failed === null) return s().setStatus("autosaved workspace cleared (current library unchanged)");
-  s().setStatus(`couldn't clear the autosaved workspace — ${failed}`, "danger");
-  toast(`couldn't clear the autosaved workspace — ${failed}`, "danger");
+  if (failed === null) return s().setStatus("autosaved project cleared (current library unchanged)");
+  s().setStatus(`couldn't clear the autosaved project — ${failed}`, "danger");
+  toast(`couldn't clear the autosaved project — ${failed}`, "danger");
 }
+
+export { closeProject } from "../lib/closeProject";
 
 type Native = Parameters<typeof replaceWorkspace>[2];
 
-/** "Open workspace (.dwk)…" once the file has parsed: replace-and-confirm. */
-export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (!needsReplaceConfirm(s)) return void replaceWorkspace(s, ws, native);
-  void askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(
-    (ok) => ok && replaceWorkspace(s, ws, native),
-  );
+/** "Open…" once the file has parsed: replace, asking first when `accepted` (the
+ *  answer given before the picker) no longer describes the project. A read that
+ *  is not loaded after all is handed back to the bridge. */
+export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
+  let loaded = false;
+  try {
+    loaded = (await mayReplace({ opening: true }, accepted)) && replaceWorkspace(s, ws, native);
+  } finally {
+    if (!loaded) declineProjectRead(native?.path);
+  }
 }
 
 /** "Open without layout…": the same flow through replaceWorkspaceSafely. */
-export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (!needsReplaceConfirm(s)) return void replaceWorkspaceSafely(s, ws, native);
-  const extra = skipLayoutNote(s().layoutMode === "windows");
-  void askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(
-    (ok) => ok && replaceWorkspaceSafely(s, ws, native),
-  );
+export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
+  let loaded = false;
+  try {
+    loaded = (await mayReplace({ opening: true, skipsLayout: true }, accepted)) && replaceWorkspaceSafely(s, ws, native);
+  } finally {
+    if (!loaded) declineProjectRead(native?.path);
+  }
 }
 
 /** "Append workspace (.dwk)…": merge, and record the Recent Projects entry at the merge. */
 export async function appendLoadedWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (await s().appendWorkspace(ws)) recordNativeOpen(native);
+  if (!(await s().appendWorkspace(ws))) return;
+  if (ws.fileName) readFileNames.add(ws.fileName.toLowerCase()); // read as data: never saved over
+  recordNativeOpen(native);
 }

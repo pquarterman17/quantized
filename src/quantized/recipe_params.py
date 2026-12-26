@@ -34,12 +34,32 @@ _STEP_KEYS = {
         "smearing", "weight", "statsVersion", "fitTemplate",
     )),
     "correction": frozenset(("params", "bg")),  # store/correctionsRun.ts
+    # lib/transformResample.ts, transformSigop.ts, transformRun.recordedProvenance.
+    # One not listed would be ignored (a range, a unit), so it refuses the recipe.
+    "resample": frozenset((
+        "op", "mode", "nPoints", "step", "start", "stop", "with", "method", "outOfRange",
+        "sortUnsorted", "acceptedXUnits", "fitRange", "input", "inputIsTarget", "outputs",
+    )),
+    "sigop": frozenset((
+        "op", "method", "channels", "args", "xUnit", "fitRange",
+        "input", "inputIsTarget", "outputs",
+    )),
     # store/computedColumnsRun.ts, computedErrorRun.ts, derivedColumnRun.ts
     "expression": frozenset((
         "name", "expr", "errorOf", "errorSource", "derived", "unit", "unitExpr", "fits",
         "propagate", "sigmaName", "sigmaExpr", "sigmaUnit", "allowUnitMismatch",
     )),
 }
+
+#: Every correction parameter (the wire names of routes/corrections.CorrectionParams).
+_CORRECTION_KEYS = frozenset((
+    "xOff", "yOff", "bgSlope", "bgInt", "bgPoly", "xTrimMin", "xTrimMax", "isNeutron", "isMag",
+    "fieldUnit", "momentUnit", "momentColumns", "sampleMass", "sampleVolume", "smoothEnabled",
+    "smoothWindow", "smoothMethod", "smoothPolyOrder", "normMethod", "normReferenceValue",
+    "normReferenceMin", "normReferenceMax", "detrendOrder", "derivativeMode", "signalChannels",
+    "dropYUncertainty", "bgAnchors", "bgAnchorMethod", "footprintW", "footprintL",
+    "footprintTwoTheta", "xScale", "yScale",
+))  # fmt: skip
 
 _RESAMPLE_METHODS = ("linear", "pchip", "spline", "makima")
 _SIGOP_METHODS = (
@@ -60,13 +80,18 @@ def _whole(v: Any) -> bool:
 
 def step_params_problem(kind: str, raw: Mapping[str, Any]) -> str | None:
     """Why a step's recorded params cannot all be honoured, or ``None``."""
-    known = _STEP_KEYS.get(kind)
+    known = _STEP_KEYS.get(str(raw.get("op")) if kind == "transform" else kind)
     # A worksheet operation (no name/expr) is refused under its own message.
     if known is None or (kind == "expression" and "name" not in raw):
         return None
     unknown = sorted(str(k) for k in raw if k not in known)
     if unknown:
         return f"unsupported parameter(s) {', '.join(unknown)}: this version cannot replay them"
+    if kind == "correction" and isinstance(raw.get("params"), Mapping):
+        unknown = sorted(str(k) for k in raw["params"] if k not in _CORRECTION_KEYS)
+        if unknown:
+            listed = ", ".join(unknown)
+            return f"unsupported correction(s) {listed}: this version cannot replay them"
     if kind != "fit":
         return None
     for key in ("p0", "lower", "upper", "fixed", "constraints", "autoStart"):
