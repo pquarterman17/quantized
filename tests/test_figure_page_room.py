@@ -92,3 +92,25 @@ def test_titles_that_run_into_each_other_take_two_lines() -> None:
 )
 def test_where_a_title_breaks(text: str, want: str) -> None:
     assert two_lines(text) == want
+
+
+def test_no_title_of_a_smaller_page_is_much_larger_than_another() -> None:
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_page_reduce import even_titles, prepare_reduced
+
+    fig = Figure(figsize=(7, 3))
+    left, right = fig.subplots(1, 2)
+    fig.qz_page_axes = ([left, right], [False, False])
+    left.set_ylabel("R2", fontsize=18)
+    right.set_ylabel("RMSE", fontsize=18)
+    prepare_reduced(fig, 0.9)
+    fig.qz_reduced = 0.9
+    right.yaxis.label.set_fontsize(10.8)  # its gutter is narrow
+    even_titles(fig)
+    assert right.yaxis.label.get_fontsize() == pytest.approx(10.8)
+    assert left.yaxis.label.get_fontsize() == pytest.approx(13.5)
+    fig.qz_reduced = 1.0  # a page at full size is not touched
+    left.yaxis.label.set_fontsize(18)
+    even_titles(fig)
+    assert left.yaxis.label.get_fontsize() == 18

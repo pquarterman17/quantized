@@ -36,7 +36,7 @@ from quantized.calc.figure_page_panel_titles import (
     room_for_titles,
     titles_lost,
 )
-from quantized.calc.figure_page_reduce import prepare_reduced
+from quantized.calc.figure_page_reduce import even_titles, prepare_reduced
 from quantized.calc.figure_page_settle import settle_page_figure
 from quantized.calc.figure_page_shared import SHARED_GAP, add_page_legend, share_inner_axes
 from quantized.calc.figure_page_stat import fit_stat_labels
@@ -247,6 +247,7 @@ def _draw(
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
         clear_inset_titles(fig)  # on a page drawn smaller: no inset title on its panel's numbers
+        even_titles(fig)  # there too: no axis title much larger than the others
         settle_legends(fig)  # every seat is checked before the labels are placed
         clear_labels_of_titles(fig)  # a page label off every panel's axis titles
         clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
