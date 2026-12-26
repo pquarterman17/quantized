@@ -32,9 +32,9 @@ export default function Card({
   const reveal = api?.reveal;
   const revealN = reveal && reveal.id === id ? reveal.n : 0;
   useEffect(() => {
-    // The header, not the whole card: a card taller than its scroller would
-    // align its top and push what sits above it (a Selection section) away.
-    if (revealN) ref.current?.querySelector("summary")?.scrollIntoView?.({ block: "nearest" });
+    // The whole card, "nearest": a card that fits is shown entire, one taller
+    // than its scroller shows its header at the top, one in view stays put.
+    if (revealN) ref.current?.scrollIntoView?.({ block: "nearest" });
   }, [revealN]);
   const details = (
     <details
@@ -53,7 +53,8 @@ export default function Card({
           : undefined
       }
     >
-      <summary>
+      {/* The browser already reports the state; said again for tools that read the attribute. */}
+      <summary aria-expanded={api ? open : undefined}>
         {/* The title is its OWN node, never a bare text child of <summary>.
             Every affordance in this header (the count badge, the `?` action,
             whatever comes next) is a sibling inside <summary>, so a bare text

@@ -200,3 +200,6 @@
 .qzk-wl-plots-out { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-dim); font-size: var(--font-size-sm); }
 .qzk-wl-plots-back { border: 1px solid var(--border-soft); background: transparent; color: var(--text-dim); border-radius: var(--radius-sm); padding: 2px 8px; font: inherit; cursor: default; }
 .qzk-wl-plots-back:hover { color: var(--text); border-color: var(--border); }
+/* The window's title bar (or dock tab) already says "Format": the panel keeps only its pin. */
+.qzk-wl-body .qzk-insp-title, .qzk-wl-style-float .qzk-insp-title { display: none; }
+.qzk-wl-body .qzk-insp-head, .qzk-wl-style-float .qzk-insp-head { justify-content: flex-end; }

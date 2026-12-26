@@ -31,18 +31,19 @@ const names = () => useApp.getState().datasets.map((d) => d.id);
 let host: HTMLElement;
 
 beforeEach(() => {
-  document.body.innerHTML = '<div class="qzk-library"><button id="row">row</button></div><button id="plot">plot</button><input id="field" />';
+  document.body.innerHTML = '<div class="qzk-library"><button id="row">row</button></div><div data-work-surface="" tabindex="-1" id="surface"><button id="plot">plot</button></div><input id="field" /><aside class="qzk-inspector"><button id="format">section</button></aside>';
   host = document.body;
   usePlotSelection.setState({ sel: null, onCanvas: false });
   seed();
   renderHook(() => useGlobalShortcuts());
+  document.getElementById("surface")!.focus(); // the user is on the graph
 });
 afterEach(() => {
   (document.activeElement as HTMLElement | null)?.blur();
   host.innerHTML = "";
 });
 
-const press = (key: string, target: Element | Window = window) => fireEvent.keyDown(target, { key });
+const press = (key: string, target: Element = document.activeElement ?? document.body) => fireEvent.keyDown(target, { key });
 
 describe.each(["Delete", "Backspace"])("%s with a plot object selected", (key) => {
   it("deletes the selected note and keeps every dataset", async () => {
@@ -107,9 +108,10 @@ describe("Delete when the plot object is not what the user is looking at", () =>
     expect(useApp.getState().annotations).toHaveLength(1);
   });
 
-  it("another tool with NO selected object: the Library's datasets, as before", async () => {
+  it("another tool with NO selected object: the Library's datasets, from the Library", async () => {
     useApp.setState({ plotTool: "zoom" });
     expect(label()).toBe("Delete 1 dataset");
+    (document.getElementById("row") as HTMLElement).focus();
     press("Delete");
     await vi_waitFor(() => expect(names()).toEqual(["d2"]));
   });
@@ -127,13 +129,40 @@ describe("Delete when the plot object is not what the user is looking at", () =>
   });
 });
 
-it("Delete pressed on a button outside the Library removes nothing; on the page it deletes", async () => {
-  const button = document.getElementById("plot")!;
-  button.focus();
-  press("Delete", button);
-  await new Promise((r) => setTimeout(r, 50));
+// UX-022: datasets go only from the Library; a graph loses only what is selected on it.
+it.each(["#surface", "#plot", "body"])("Delete with focus on %s and nothing selected removes nothing", async (where) => {
+  const el = document.querySelector<HTMLElement>(where)!;
+  (document.activeElement as HTMLElement | null)?.blur();
+  el.focus();
+  press("Delete", el);
+  await vi_waitFor(() => expect(useApp.getState().status).toMatch(/nothing was removed/));
   expect(names()).toEqual(["d1", "d2"]);
-  button.blur();
+});
+
+it("Delete from the page body leaves even a selected note alone", async () => {
+  useApp.setState({ selectedAnnotationId: "a1" });
+  (document.activeElement as HTMLElement | null)?.blur();
   press("Delete", document.body);
-  await vi_waitFor(() => expect(names()).toEqual(["d2"]));
+  await vi_waitFor(() => expect(useApp.getState().status).toMatch(/nothing was removed/));
+  expect(useApp.getState().annotations).toHaveLength(1);
+});
+
+// The Format panel names the selected object ("Selected: Annotation"), in both layouts: Delete there is about that object.
+describe("Delete with focus in the Format panel", () => {
+  it("removes the note it shows as selected, and no dataset", async () => {
+    useApp.setState({ selectedAnnotationId: "a1" });
+    const el = document.getElementById("format")!;
+    el.focus();
+    press("Delete", el);
+    await vi_waitFor(() => expect(useApp.getState().annotations).toHaveLength(0));
+    expect(names()).toEqual(["d1", "d2"]);
+  });
+
+  it("removes nothing when no object is selected", async () => {
+    const el = document.getElementById("format")!;
+    el.focus();
+    press("Delete", el);
+    await vi_waitFor(() => expect(useApp.getState().status).toMatch(/nothing was removed/));
+    expect(names()).toEqual(["d1", "d2"]);
+  });
 });
