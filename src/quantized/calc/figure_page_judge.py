@@ -2,8 +2,9 @@
 another panel or off the page, text too small to read (:func:`judge_page`).
 
 ``figure_page_plan`` asks this of every page it tries and keeps the one with the least wrong.
-Everything is measured on the drawn figure, in points of the WRITTEN page (a page laid out wider
-is drawn smaller by its reduction).
+Everything is measured on the figure as it will be written, in points of the WRITTEN page (a page
+laid out wider is drawn smaller by its reduction). Only what a reader sees counts: texts whose
+boxes overlap and whose letters do not (``figure_text_ink``) are no fault.
 
 Pure layer: no fastapi / pydantic imports.
 """
@@ -18,6 +19,7 @@ import numpy as np
 
 from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_reduction import LEAST_PT, reduction
+from quantized.calc.figure_text_ink import Box, Ink
 
 __all__ = [
     "AxisKey",
@@ -26,11 +28,13 @@ __all__ = [
     "axis_names",
     "judge_page",
     "note_cure",
+    "page_texts",
     "text_sizes",
+    "touching_panels",
 ]
 
-_CLASH_PT = 1.1  # boxes that share less than this read as side by side
 _LEAST_CURE = 0.5
+_SAME_PX = 4.0
 _WEIGHTS = {"lost": 10.0, "blank": 10.0, "clash": 4.0, "off": 4.0, "cut": 2.0, "small": 0.5}
 _NAME = 4.0  # a category name cut short: "Temperate w..." and "Temperate c..." read alike
 _MOST_SMALL = 8.0  # small text counts for less than one name left out
@@ -42,8 +46,8 @@ AxisKey = tuple[int, int, str]  # panel, axes on that panel's frame (0 = its own
 class Faults:
     lost: tuple[AxisKey, ...] = ()  # axes without the title they were given
     blank: tuple[AxisKey, ...] = ()  # axes with fewer than two numbers that had more
-    clash: int = 0  # texts on another text, or on another panel's frame
-    off: int = 0  # texts past the page's edge
+    clash: int = 0  # texts whose letters touch another text, or lie on another panel's frame
+    off: int = 0  # texts cut by the page's edge
     cut: int = 0  # titles shortened
     names: int = 0  # category names shortened
     small: int = 0  # texts under LEAST_PT that are larger on the page at full size
@@ -93,6 +97,29 @@ def _flat(text: Any) -> str:
     return " ".join(str(text).split())
 
 
+def touching_panels(fig: Any) -> tuple[set[frozenset[int]], set[int]]:
+    """What a reader sees of panels too close: the pairs where letters of one lie on letters or on
+    the frame of the other, and the panels with letters cut by the page's edge."""
+    renderer = fig.canvas.get_renderer()
+    texts, ink = page_texts(fig, renderer), Ink(fig)
+    cut = {t.owner for t in texts if ink.off_page(t.art, t.box)}
+    if not texts:
+        return set(), cut
+    boxes = np.array([t.box for t in texts])
+    w, h = _overlap(boxes, boxes)
+    owner = np.array([t.owner for t in texts])
+    near = np.triu((w > 0) & (h > 0) & (owner[:, None] != owner[None, :]), 1)
+    pairs = {
+        frozenset((texts[a].owner, texts[b].owner))
+        for a, b in zip(*np.nonzero(near), strict=True)
+        if ink.touch(texts[a].art, texts[a].box, texts[b].art, texts[b].box)
+    }
+    for f, ax in enumerate(fig.qz_page_axes[0]):
+        frame = _box_of(ax.get_window_extent(renderer))
+        pairs |= {frozenset((t.owner, f)) for t in texts if ink.on(t.art, t.box, frame)}
+    return pairs, cut
+
+
 def axis_has_numbers(axis: Any) -> bool:
     """Whether the axis prints a number inside its range."""
     axis.get_majorticklabels()  # the formatter writes the texts without a draw
@@ -130,21 +157,27 @@ def text_sizes(fig: Any) -> tuple[float, float]:
 def note_cure(fig: Any) -> float:
     """The scale at which the notes and legends of a page just built would clear the texts they
     stand on (1 = they stand on none, or no scale would help)."""
-    texts = _texts(fig, fig.canvas.get_renderer())
+    texts = page_texts(fig, fig.canvas.get_renderer())
     placed = [t.kind in ("note", "legend", "page") for t in texts]
-    return _clashes(texts, _CLASH_PT * fig.dpi / 72.0, placed)[1]
+    return _clashes(Ink(fig), texts, placed)[1]
 
 
 @dataclass
 class _Text:
     owner: int  # the panel whose axes it belongs to, -1 for the page
     kind: str
-    box: tuple[float, float, float, float]
+    box: Box
     text: str
     pt: float
+    art: Any
 
 
-def _texts(fig: Any, renderer: Any) -> list[_Text]:
+def _box_of(b: Any) -> Box:
+    return (float(b.x0), float(b.y0), float(b.x1), float(b.y1))
+
+
+def page_texts(fig: Any, renderer: Any) -> list[_Text]:
+    """Every text of the page with its box."""
     out: list[_Text] = []
 
     def add(owner: int, kind: str, t: Any) -> None:
@@ -152,8 +185,8 @@ def _texts(fig: Any, renderer: Any) -> list[_Text]:
             return
         b = t.get_window_extent(renderer)
         if b.width > 0 and np.isfinite([b.x0, b.y0, b.x1, b.y1]).all():
-            box = (float(b.x0), float(b.y0), float(b.x1), float(b.y1))
-            out.append(_Text(owner, kind, box, str(t.get_text()), float(t.get_fontsize())))
+            box = _box_of(b)
+            out.append(_Text(owner, kind, box, str(t.get_text()), float(t.get_fontsize()), t))
 
     for i, _k, ax in _axes_of(fig):
         for axis in (ax.xaxis, ax.yaxis):
@@ -181,24 +214,26 @@ def _overlap(a: Any, b: Any) -> tuple[Any, Any]:
 
 
 def _clashes(
-    texts: Sequence[_Text], tol: float, one_of: Sequence[bool] | None = None
+    ink: Ink, texts: Sequence[_Text], one_of: Sequence[bool] | None = None
 ) -> tuple[int, float]:
-    """Pairs of texts on each other (``one_of``: only pairs with one of these), and the scale that
-    would part all of those that a scale of at least :data:`_LEAST_CURE` can part (each text shrinks
-    about its own middle)."""
+    """Pairs of texts whose letters touch (``one_of``: only pairs with one of these), and the scale
+    that would part the boxes of all those that a scale of at least :data:`_LEAST_CURE` can part
+    (each text shrinks about its own middle)."""
     if len(texts) < 2:
         return 0, 1.0
     boxes = np.array([t.box for t in texts])
     w, h = _overlap(boxes, boxes)
     n, cure = 0, 1.0
-    for i, j in zip(*np.nonzero(np.triu((w > tol) & (h > tol), 1)), strict=True):
+    for i, j in zip(*np.nonzero(np.triu((w > 0) & (h > 0), 1)), strict=True):
         a, b = texts[i], texts[j]
         if a.kind == b.kind == "legend":
             continue
         if one_of is not None and not (one_of[i] or one_of[j]):
             continue
-        if a.text == b.text and np.abs(boxes[i] - boxes[j]).max() < 3 * tol:
+        if a.text == b.text and np.abs(boxes[i] - boxes[j]).max() < _SAME_PX:
             continue  # one text drawn by two panels on one frame
+        if not ink.touch(a.art, a.box, b.art, b.box):
+            continue
         n += 1
         mid = np.abs(boxes[i][:2] + boxes[i][2:] - boxes[j][:2] - boxes[j][2:]) / 2
         half = (boxes[i][2:] - boxes[i][:2] + boxes[j][2:] - boxes[j][:2]) / 2
@@ -207,25 +242,23 @@ def _clashes(
     return n, cure
 
 
-def _on_frames(fig: Any, texts: Sequence[_Text], renderer: Any, tol: float) -> int:
+def _on_frames(fig: Any, ink: Ink, texts: Sequence[_Text], renderer: Any) -> int:
     """Texts of one panel that lie on the frame of another one beside it."""
     held = getattr(fig, "qz_page_axes", None)
     if not held or not texts:
         return 0
     frames = np.array(
-        [
-            (b.x0, b.y0, b.x1, b.y1)
-            for b in (ax.get_window_extent(renderer) for ax in held[0])
-        ]
+        [(b.x0, b.y0, b.x1, b.y1) for b in (ax.get_window_extent(renderer) for ax in held[0])]
     )
     fw, fh = _overlap(frames, frames)
-    apart = ~((fw > 3 * tol) & (fh > 3 * tol))  # an inset or a layer is no neighbour
+    apart = ~((fw > _SAME_PX) & (fh > _SAME_PX))  # an inset or a layer is no neighbour
     w, h = _overlap(np.array([t.box for t in texts]), frames)
-    on = (w > tol) & (h > tol)
     drawn = np.array([bool(ax.axison) for ax in held[0]])
+    on = (w > 0) & (h > 0) & drawn
     return sum(
-        bool((on[k] & drawn & (apart[t.owner] if t.owner >= 0 else False)).any())
+        any(ink.on(t.art, t.box, tuple(frames[f])) for f in np.flatnonzero(on[k] & apart[t.owner]))
         for k, t in enumerate(texts)
+        if t.owner >= 0
     )
 
 
@@ -251,15 +284,10 @@ def judge_page(fig: Any, names: Mapping[AxisKey, tuple[str, int]]) -> Faults:
             names_cut += sum(t.get_text().rstrip().endswith("…") for t in shown)
             if count >= 2 and len(shown) < 2:
                 blank.append((i, n, which))
-    texts = _texts(fig, renderer)
-    k = reduction(fig)
-    tol = _CLASH_PT / k * fig.dpi / 72.0
-    clash, cure = _clashes(texts, tol)
-    clash += _on_frames(fig, texts, renderer, tol)
-    page_w, page_h = float(fig.bbox.width), float(fig.bbox.height)
-    off = sum(
-        t.box[0] < -tol or t.box[1] < -tol or t.box[2] > page_w + tol or t.box[3] > page_h + tol
-        for t in texts
-    )
+    texts = page_texts(fig, renderer)
+    k, ink = reduction(fig), Ink(fig)
+    clash, cure = _clashes(ink, texts)
+    clash += _on_frames(fig, ink, texts, renderer)
+    off = sum(ink.off_page(t.art, t.box) for t in texts)
     small = sum(t.pt * k < LEAST_PT - 0.05 for t in texts)
     return Faults(tuple(lost), tuple(blank), clash, off, cut, names_cut, small, cure)

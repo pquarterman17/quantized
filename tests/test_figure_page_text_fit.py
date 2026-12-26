@@ -170,9 +170,10 @@ def test_the_reported_page_was_colliding_before_and_is_not_now() -> None:
     assert _problems(seen_fitted) == []
 
 
-def test_a_placed_panel_stays_in_its_place_and_the_page_says_what_ran_off() -> None:
+def test_a_placed_panel_stays_in_its_place_and_its_title_is_not_cut_by_the_edge() -> None:
     """On a crowded page a frame may give a little of itself beside a gap (at most 15 %), never
-    leave the box it was put in; panel (a) has too little room at the page's own edge."""
+    leave the box it was put in. Panel (a) has too little room at the page's own edge, which cut
+    its Y title in half: the text gets smaller and the frame gives."""
     panels, rows = _panels(3, 3, auto=False)
     seen, notes = _render(panels, rows, 3, width_in=3.5, height_in=2.0)
     for p in panels:
@@ -183,7 +184,17 @@ def test_a_placed_panel_stays_in_its_place_and_the_page_says_what_ran_off() -> N
             and np.allclose((b, d), (1 - y - h, h), atol=1e-9)
             for a, b, c, d in seen["pos"]
         )
+    assert not any("run past" in n for n in notes)
+    assert min(b.x0 for i, b in seen["texts"] if i == 0) > -1.0
+
+
+def test_a_placed_panel_at_the_very_edge_says_what_ran_off() -> None:
+    panels, rows = _panels(2, 2, auto=False)
+    edge = fp.PagePanel(**{**panels[0].__dict__, "page_rect": (0.005, 0.06, 0.36, 0.74)})
+    panels[1] = fp.PagePanel(**{**panels[1].__dict__, "y_label": "Loss (W)"})
+    _, notes = _render([edge, panels[1]], rows, 2, width_in=3.5, height_in=2.0)
     assert any("panel (a) run past the page's left edge" in n for n in notes)
+    assert any("1 axis title (y of panel (a)) left out" in n for n in notes)  # not half of it
 
 
 def test_a_placed_collision_names_both_panels() -> None:
@@ -210,7 +221,13 @@ def test_only_the_flagged_panels_are_fitted() -> None:
     seen, _ = _render(mixed, rows, 3)
     a = panels[0].page_rect
     assert a is not None
-    assert any(np.allclose((a[0], 1 - a[1] - a[3], a[2], a[3]), d, atol=1e-9) for d in seen["pos"])
+    # its own box, less what brings its Y title onto the page (at most 15 %)
+    x, y, w, h = a
+    assert any(
+        x - 1e-9 <= p and p + q <= x + w + 1e-9 and q >= 0.85 * w - 1e-9
+        and np.allclose((b, d), (1 - y - h, h), atol=1e-9)
+        for p, b, q, d in seen["pos"]
+    )
 
 
 def _stack(w_in: float) -> tuple[list[fp.PagePanel], float]:

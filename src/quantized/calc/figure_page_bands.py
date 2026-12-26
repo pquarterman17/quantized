@@ -46,6 +46,7 @@ from quantized.calc.figure_page_band_drop import (
 from quantized.calc.figure_page_band_drop import MIN_TITLE_CHARS as MIN_TITLE_CHARS
 from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_layout import rect_inside
+from quantized.calc.figure_page_left_out import title_cut
 from quantized.calc.figure_title_gap import min_labelpad_pt, shrink_y_axis
 
 BAND_FLOOR = 0.65
@@ -393,8 +394,11 @@ def scale_axes(
         elif drop & DROP_LINES:
             flat = " ".join(str(axis.label.get_text()).split("\n"))
             axis.label.set_text(flat if chars is None else ellipsize(flat, chars))
+            title_cut(axis, flat)
         elif chars is not None:
-            axis.label.set_text(ellipsize(axis.label.get_text(), chars))
+            flat = str(axis.label.get_text())
+            axis.label.set_text(ellipsize(flat, chars))
+            title_cut(axis, flat)
 
 
 def measure_page(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], list[Rect]] | None:

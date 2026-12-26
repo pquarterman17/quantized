@@ -175,8 +175,10 @@ def share_titles(fig: Any, axes: Sequence[Any], insets: Sequence[bool] = ()) -> 
         colour = owner.get_color()
         for j in g.drop:
             axes[j].set_ylabel("")
+            if not g.text:
+                axes[j].yaxis._qz_title = g.label  # figure_page_left_out names it
         if g.text:
-            fig.text(
+            shared = fig.text(
                 x / fig.bbox.width,
                 y / fig.bbox.height,
                 g.text,
@@ -187,4 +189,6 @@ def share_titles(fig: Any, axes: Sequence[Any], insets: Sequence[bool] = ()) -> 
                 color=colour,
                 gid="shared_y_title",
             )
+            if g.text != g.label:
+                shared._qz_cut_on = axes[g.owner]
     return len(groups)

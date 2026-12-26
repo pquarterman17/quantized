@@ -25,6 +25,7 @@ from quantized.calc.figure_legend_seat import seat_before_layout, settle_legends
 from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_auto_labels import clear_auto_labels, letters_collide
 from quantized.calc.figure_page_build import _build_page_figure
+from quantized.calc.figure_page_edge_titles import titles_on_page
 from quantized.calc.figure_page_ink import page_ink_rc
 from quantized.calc.figure_page_insets import clear_inset_titles
 from quantized.calc.figure_page_judge import axis_names
@@ -75,6 +76,7 @@ class PageSpec:
     page_legend: bool
     stack: bool
     background: str | None
+    settle: Callable[[Any], None] | None = None  # the last fits before a free page is written
 
 
 @dataclass
@@ -274,4 +276,9 @@ def _draw(
             return finish(build(bands=plan))
 
         fig = fpt.settle_text(fig, ordered, redo, fpb.BAND_FLOOR, fpb.BAND_STEP)
+    if free_placement and spec.settle is not None:  # judged and written as it stands now
+        spec.settle(fig)
+        fpf.settle_long_titles(fig)
+        titles_on_page(fig)
+        fig._qz_settled = True
     page.fig, page.ordered = fig, ordered

@@ -11,18 +11,22 @@ keeps its place. In this order, each step only as far as needed:
 3. a smaller scale still, down to numbers of ``LEAST_PT`` points (small notes stop at that size);
 4. what the page's own rules then leave out: inner numbers first, a title last.
 
-The scale is worked out from one measured drawing, not searched for. A page that keeps all of its
-names and numbers at full size is returned as it is, unless smaller text parts so many
-texts that touch that it is worth its size (``_PRICE``), and a plan is kept only where less is
-wrong on it.
+The scale is worked out from one measured drawing, not searched for. A page on which a reader sees
+nothing wrong at full size is returned as it is. One that keeps all of its names and numbers is made
+smaller only where that parts so many texts that touch that it is worth its size (``_PRICE``), and
+a plan is kept only where less is wrong on it. A page is judged as it will be written, after the
+last fits of ``figure_render.settle_figure``. An error in the plan costs the plan, not the page.
 
 Pure layer: no fastapi / pydantic imports.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import logging
+import math
+from collections.abc import Callable, Sequence
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from quantized.calc.figure_page_band_drop import DROP_TICKS, DROP_TITLE
@@ -45,7 +49,9 @@ if TYPE_CHECKING:
 
 __all__ = ["plan_page"]
 
-_TRIES = 2
+_log = logging.getLogger(__name__)
+_AIRY = 0.9  # of the scale that just brings a title back on the page: pads do not shrink
+_TRIES = 2  # smaller pages drawn, one where the first is no better than the full size
 _NEXT = 0.05  # how much smaller the next try is
 _EASY = (0.6, 0.85)  # where step 1 ends, whatever the page's smallest text
 _PRICE = 30.0  # score a page has to win back for text made smaller, all names and numbers in place
@@ -63,10 +69,11 @@ class _Measured:
         self.rects: list[tuple[float, float, float, float]] = []
         self.shared: frozenset[int] = frozenset()  # panels with the X axis of the one below
         self.easy = self.floor = self.cure = 1.0
+        self.past = False  # a text may pass the page's right edge
+        self.edges = False  # another edge of the page has cut a title
 
     def take(self, fig: Any, ordered: Sequence[PagePanel]) -> bool:
-        """Measure ``fig``; True where the band rule would leave out a number or a title,
-        or the page's right edge would cut one."""
+        """Measure ``fig``; True where the band rule would leave out a number or a title."""
         found = page_bands(fig, ordered, self.w, self.h)
         if found is None:
             return False
@@ -78,15 +85,15 @@ class _Measured:
         self.easy = max(self.floor, min(max(LEAST_PT / least, _EASY[0]), _EASY[1]))
         plan = page_plan(fig, *found)
         wide = self.w * _PX_PER_IN  # a title right of the last frames is cut there
-        past = any(
+        self.past = any(
             r[0] + r[2] + b.right > wide + _CUT_PX
             for r, b in zip(self.rects, self.bands, strict=True)
         )
-        crowded = past
+        crowded = False
         if plan is not None:
             # numbers a panel leaves to the panel below, which has the same X axis, are not lost
             self.shared = frozenset(plan.lost)
-            crowded = crowded or any(
+            crowded = any(
                 (drop & DROP_TICKS and axis_has_numbers(axis))
                 or (drop & DROP_TITLE and str(axis.label.get_text()).strip())
                 for i, (ax, x, y) in enumerate(zip(axes, plan.x_drop, plan.y_drop, strict=True))
@@ -97,10 +104,13 @@ class _Measured:
 
     def judge(self, page: DrawnPage) -> Faults:
         shared = {k for k in page.names if k[0] in self.shared and k[2] == "x"}
+        self.edges = self.edges or float(getattr(page.fig, "qz_title_cure", 1.0)) < 1.0
         return judge_page(page.fig, {k: v for k, v in page.names.items() if k not in shared})
 
     def room(self, start: float) -> Room:
-        return plan_room(self.rects, self.bands, self.easy, self.floor, start, self.w * _PX_PER_IN)
+        high = self.h * _PX_PER_IN if self.edges else None
+        wide = self.w * _PX_PER_IN
+        return plan_room(self.rects, self.bands, self.easy, self.floor, start, wide, high)
 
     def fits_at(self) -> float | None:
         """The least width, in half inches, at which every gap of the page holds its numbers and
@@ -171,9 +181,21 @@ def _worth(faults: Faults) -> bool:
 def plan_page(spec: PageSpec, ordered: Sequence[PagePanel], w: float, h: float) -> DrawnPage:
     """The finished free page for ``ordered`` at ``w`` x ``h`` inches (module docstring)."""
     seen = _Measured(w, h)
-    page = _planned(seen, spec, ordered, w, h)
-    page.fits_at = seen.fits_at if seen.rects else None
+    try:
+        page = _planned(seen, spec, ordered, w, h)
+    except Exception:  # whatever went wrong: the page without its plan is still a page
+        _log.exception("the plan for a crowded page failed; the page is drawn without it")
+        return draw_page(spec, ordered, w, h)
+    page.fits_at = partial(_or_none, seen.fits_at) if seen.rects else None
     return page
+
+
+def _or_none(ask: Callable[[], float | None]) -> float | None:
+    try:
+        return ask()
+    except Exception:  # a note without its way out, not an export without its page
+        _log.exception("the size with room for the whole page could not be worked out")
+        return None
 
 
 def _planned(
@@ -181,16 +203,20 @@ def _planned(
 ) -> DrawnPage:
     page = draw_page(spec, ordered, w, h, stop=seen.take)
     best: tuple[float, DrawnPage] | None = None
-    start, short = max(seen.floor, seen.cure), True
+    full = page
+    start, short, missing = max(seen.floor, seen.cure), True, math.inf
     if page.done:
         faults = seen.judge(page)
         best = (faults.score(), page)
-        short = bool(faults.lost or faults.blank)
+        short = bool(faults.lost or faults.blank or (faults.off and seen.past))
         if not seen.rects or not (short or _worth(faults)):
             return page
+        missing = len(faults.lost) + len(faults.blank)
         plan = getattr(page.fig, "qz_band_plan", None)
         done = plan.scale if plan is not None else 1.0  # its text is this much smaller already
         start = max(seen.floor, faults.cure * (done if faults.cure > done else 1.0))
+        if (back := float(getattr(page.fig, "qz_title_cure", 1.0))) < 1.0:
+            start = max(seen.floor, min(start, _AIRY * back))
     for _ in range(_TRIES):
         room = seen.room(start)
         if best is None and room.scale >= 1.0 and not (room.give or room.wrap):
@@ -201,14 +227,24 @@ def _planned(
         if best is not None and price >= best[0]:
             break  # without a single fault it would still not be the better page
         page = draw_page(spec, seen.placed(ordered, room), w, h, reduce=room.scale, wrap=room.wrap)
+        known = seen.edges
         faults = seen.judge(page)
         score = faults.score() + price
         if best is None or score < best[0]:
             best = (score, page)
+        elif best[1] is full:
+            break
+        if seen.edges and not known:
+            start = room.scale  # first with the frames moved off that edge
+            continue
         if room.scale <= seen.floor + 1e-6:
             break
-        if not (faults.lost or faults.blank or (faults.cure < 1.0 and (short or _worth(faults)))):
+        # smaller still only for what a smaller scale has been seen to bring back, or can part
+        was, missing = missing, len(faults.lost) + len(faults.blank)
+        if not (0 < missing < was or (faults.cure < 1.0 and (short or _worth(faults)))):
             break
         start = max(seen.floor, min(room.scale - _NEXT, room.scale * faults.cure))
+        if start > room.scale - _NEXT / 2:
+            break  # as good as the same page again
     assert best is not None  # the loop draws at least once when nothing is finished yet
     return best[1]

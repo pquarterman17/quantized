@@ -135,17 +135,38 @@ def _gaps(
     return out
 
 
+@dataclass(frozen=True)
+class _Page:
+    """The page's size. With ``high`` its left and bottom edges count too, else the right one."""
+
+    wide: float = math.inf
+    high: float | None = None
+
+
 def _edge(
-    rects: Sequence[Rect], bands: Sequence[Band], blocks: Sequence[Sequence[int]], wide: float
+    rects: Sequence[Rect],
+    bands: Sequence[Band],
+    blocks: Sequence[Sequence[int]],
+    page: _Page,
+    x: bool,
 ) -> list[_Gap]:
-    """The strips right of the frames whose text would pass the page's edge at ``wide``, as gaps
-    before one more block, which stands at that edge."""
-    return [
-        _Gap(k, len(blocks), wide - rects[i][0] - rects[i][2], bands[i].right, 0.0)
-        for k, members in enumerate(blocks)
-        for i in members
-        if bands[i].right > 0 and rects[i][0] + rects[i][2] + bands[i].right > wide
-    ]
+    """The strips beside (``x``) or under the frames whose text would pass the page's edge, as gaps
+    between them and two more blocks: one at the far edge, one at the near edge."""
+    far, near = len(blocks), len(blocks) + 1
+    out: list[_Gap] = []
+    for k, members in enumerate(blocks):
+        for i in members:
+            (left, top, width, height), b = rects[i], bands[i]
+            if x and b.right > 0 and left + width + b.right > page.wide:
+                out.append(_Gap(k, far, page.wide - left - width, b.right, 0.0))
+            if page.high is None:
+                continue
+            if x and b.left > b.left_pad and b.left > left > 0:
+                out.append(_Gap(near, k, left, b.left - b.left_pad, b.left_pad))
+            under = page.high - top - height
+            if not x and b.bottom > b.bottom_pad and b.bottom > under > 0:
+                out.append(_Gap(k, far, under, b.bottom - b.bottom_pad, b.bottom_pad))
+    return out
 
 
 def _holds(outer: Rect, inner: Rect) -> bool:
@@ -215,15 +236,15 @@ def _wrapped(
     return out, frozenset(two)
 
 
-def text_scale(rects: Sequence[Rect], bands: Sequence[Band], wide: float = math.inf) -> float:
-    """The largest scale (at most 1) at which every gap, and the page ``wide`` px across, holds
-    its text, the frames as they are."""
+def text_scale(rects: Sequence[Rect], bands: Sequence[Band], page: _Page = _Page()) -> float:
+    """The largest scale (at most 1) at which every gap, and the ``page``, holds its text, the
+    frames as they are."""
     blocks = _blocks(rects)
     s = _title_scale(rects, bands)
     for x in (True, False):
         for g in [
             *_gaps(rects, bands, blocks, x),
-            *(_edge(rects, bands, blocks, wide) if x else ()),
+            *_edge(rects, bands, blocks, page, x),
         ]:
             s = min(s, max(0.0, g.size - _AIR - g.pad) / g.band)
     return s
@@ -281,7 +302,7 @@ def _given(
     bands: Sequence[Band],
     blocks: Sequence[Sequence[int]],
     s: float,
-    wide: float,
+    page: _Page,
 ) -> tuple[tuple[Rect, ...], float, bool]:
     """The frames after every gap took what it needs at scale ``s``, the largest share given, and
     whether every gap holds its text."""
@@ -292,8 +313,11 @@ def _given(
         at, along = (0, 2) if x else (1, 3)
         starts, sizes = [h[at] for h in hulls], [h[along] for h in hulls]
         gaps = _gaps(rects, bands, blocks, x)
-        if x and (edge := _edge(rects, bands, blocks, wide)):
-            gaps, starts, sizes = [*gaps, *edge], [*starts, wide], [*sizes, 0.0]
+        if edge := _edge(rects, bands, blocks, page, x):
+            end = page.wide if x else page.high or 0.0
+            gaps, starts, sizes = [*gaps, *edge], [*starts, end, 0.0], [*sizes, 0.0, 0.0]
+            if all(g.first < len(blocks) for g in edge):  # nothing at the near edge
+                starts, sizes = starts[:-1], sizes[:-1]
         steps = round(MOST_GIVE / _GIVE_STEP)
         for k in range(steps + 1):
             share = k * _GIVE_STEP
@@ -330,14 +354,17 @@ def plan_room(
     floor: float,
     start: float = 1.0,
     wide: float = math.inf,
+    high: float | None = None,
 ) -> Room:
     """The plan for a page: the largest text scale at or above ``easy`` that needs no change of the
     frames; else the largest one at or above ``floor`` with frames that give at most
     :data:`MOST_GIVE` (two titles in one line that do not clear each other then take two
     lines); else ``floor`` with frames that give as much as they may. ``start`` is the
-    largest scale to consider, ``wide`` the page's width."""
+    largest scale to consider, ``wide`` the page's width. With ``high``, its height, the text also
+    has to stay on the page at the left and at the bottom."""
+    page = _Page(wide, high)
     start = max(start, floor)
-    s = min(start, text_scale(rects, bands, wide))
+    s = min(start, text_scale(rects, bands, page))
     if s >= easy or s >= start:
         return Room(s, tuple(rects), 0.0, True)
     blocks = _blocks(rects)
@@ -349,7 +376,7 @@ def plan_room(
                 if long is None
                 else _wrapped(rects, bands, s, long)
             )
-            moved, give, fits = _given(rects, now, blocks, s, wide)
+            moved, give, fits = _given(rects, now, blocks, s, page)
             if fits:
                 break
         room = Room(s, moved, give, fits and s <= _title_scale(rects, now) + 1e-6, two)

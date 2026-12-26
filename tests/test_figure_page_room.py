@@ -118,11 +118,12 @@ def test_no_title_of_a_smaller_page_is_much_larger_than_another() -> None:
 
 def test_a_right_axis_belongs_to_its_panel_whatever_the_last_digit_of_its_frame() -> None:
     """The frame of a second axis is computed, not copied: compared exactly it was no part of the
-    panel, and its numbers kept a hole (25, 35, 40)."""
+    panel, and its numbers kept a hole (25, 35, 40). Nothing stands where the 30 belongs: it comes
+    back."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
-    from quantized.calc.figure_page_label_guard import even_numbers
+    from quantized.calc.figure_page_even import even_numbers
 
     fig = Figure(figsize=(4, 3))
     FigureCanvasAgg(fig)
@@ -137,4 +138,4 @@ def test_a_right_axis_belongs_to_its_panel_whatever_the_last_digit_of_its_frame(
     twin.yaxis.get_major_ticks()[1].label2.set_visible(False)
     even_numbers(fig)
     shown = [t.label2.get_text() for t in twin.yaxis.get_major_ticks() if t.label2.get_visible()]
-    assert shown == ["25", "40"]
+    assert shown == ["25", "30", "35", "40"]

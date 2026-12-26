@@ -62,7 +62,7 @@ from quantized.calc.figure_page_left_out import left_out_note
 from quantized.calc.figure_page_panel_labels import _LABEL_TEMPLATES, panel_label
 from quantized.calc.figure_page_plan import plan_page
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
-from quantized.calc.figure_render import render_scope, savefig_bytes
+from quantized.calc.figure_render import render_scope, savefig_bytes, settle_figure
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_warnings import adopt_figure_warnings, note_figure_warning
 
@@ -303,6 +303,14 @@ def render_figure_page(
         ordered = sorted(panels, key=lambda p: (p.row, p.col))
     if page_legend and (free_placement or resize_mode != "constrained"):
         raise ValueError("the page legend needs grid placement and the constrained resize mode")
+    face: dict[str, Any] = {"facecolor": background} if background else {}
+
+    def settle(fig: Any) -> None:
+        if background:  # the page's colour behind the panels (their axes keep theirs)
+            fig.patch.set_facecolor(background)
+            ink_page_labels(fig, background)
+        settle_figure(fig, fmt, {"dpi": resolved_dpi, **face})
+
     layer = {id(p): k for k, p in enumerate(panels)}  # later layers paint above
     spec = PageSpec(
         style=st,
@@ -324,6 +332,7 @@ def render_figure_page(
         page_legend=page_legend,
         stack=stack,
         background=background,
+        settle=settle,
     )
     with render_scope():
         page = plan_page(spec, ordered, w, h) if free_placement else draw_page(spec, ordered, w, h)
@@ -338,10 +347,8 @@ def render_figure_page(
                 numbered = [str(i + 1) for i in range(len(cells[0]))]
                 for note in left_out_note(fig, cells[0], numbered, w):
                     note_figure_warning(note)
-            face: dict[str, Any] = {}
-            if background:  # the page's colour behind the panels (their axes keep theirs)
+            if background and not free_placement:
                 fig.patch.set_facecolor(background)
-                face = {"facecolor": background}
                 ink_page_labels(fig, background)
             as_paths = svg_text_as_paths
             return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=as_paths, **face)

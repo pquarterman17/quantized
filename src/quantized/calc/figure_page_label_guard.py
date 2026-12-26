@@ -4,10 +4,10 @@ The band rule (``figure_page_bands``) plans with an estimate of each band, so a 
 still land on the frame of the panel beside it. :func:`guard_page_labels` measures the finished
 page. Numbers that reach a neighbour's frame move closer to their ticks, then only the ones that do
 not fit are left off, then they are set at :data:`SMALL`, and only where fewer than two would stand
-are all of them left off. The numbers that stay are an even step of the ticks, so they read as a
-scale: a gap in the middle (left here or by the crowding rule before) thins the rest to match. An
-axis title the band rule took away is tried again at the number size, on one line and on two. What
-stays left out is named to the user (:func:`title_note`, :func:`number_notes`).
+are all of them left off. A gap this leaves in the middle of a scale is closed where that costs
+nothing (``figure_page_even``). An axis title the band rule took away is tried again at the number
+size, on one line and on two. What stays left out is named to the user (:func:`title_note`,
+:func:`number_notes`).
 
 Pure layer: no fastapi / pydantic imports.
 """
@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.figure_page_even import even_axis
 from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_labels import clear_labels_of_titles
 from quantized.calc.figure_page_left_out import title_shown, title_wanted
@@ -25,12 +26,7 @@ from quantized.calc.figure_reduction import reduction
 from quantized.calc.figure_tick_crowd import is_numbers
 from quantized.calc.figure_title_gap import min_labelpad_pt
 
-__all__ = [
-    "SMALL",
-    "even_numbers",
-    "even_step",
-    "guard_page_labels",
-]
+__all__ = ["SMALL", "guard_page_labels"]
 
 SMALL = 0.85  # the least a crowded axis' numbers are taken to, against their size
 _CLOSE_PT = 1.0  # the pad of numbers moved up to their ticks
@@ -64,47 +60,6 @@ def _numbers(axis: Any) -> list[Any]:
         for label in (tick.label1, tick.label2)
         if label.get_visible() and label.get_text().strip()
     ]
-
-
-def even_step(shown: Sequence[int]) -> list[int]:
-    """The most of the tick positions ``shown`` (ascending) that form an even step from one end of
-    them to the other (the wider of two equally long ones); all of them when they are one
-    already."""
-    if len(shown) < 3:
-        return list(shown)
-    have, low, high = set(shown), shown[0], shown[-1]
-    best: range = range(low, high + 1, high - low)
-    for step in range(1, high - low):
-        for start in range(low, low + step):
-            run = range(start, high + 1, step)
-            wider = (len(run), run[-1] - run[0]) > (len(best), best[-1] - best[0])
-            if wider and have.issuperset(run):
-                best = run
-    return list(best)
-
-
-def _even(axis: Any) -> None:
-    """Thin ``axis``' numbers (each side) to an even step of its ticks."""
-    axis.get_majorticklabels()  # the formatter writes the texts without a draw
-    lo, hi = sorted(axis.get_view_interval())
-    tol = (hi - lo) * 1e-6
-    ticks = sorted(
-        (t for t in axis.get_major_ticks() if lo - tol <= t.get_loc() <= hi + tol),
-        key=lambda t: float(t.get_loc()),
-    )
-    for side in ("label1", "label2"):
-        labels = [getattr(t, side) for t in ticks]
-        shown = [i for i, t in enumerate(labels) if t.get_visible() and t.get_text().strip()]
-        if not is_numbers([labels[i] for i in shown]):
-            continue  # names are never dropped for the look of the step
-        kept = even_step(shown)
-        renderer = axis.figure.canvas.get_renderer()
-        boxes = [labels[i].get_window_extent(renderer) for i in kept]
-        while len(boxes) > 1 and any(a.overlaps(b) for a, b in zip(boxes, boxes[1:], strict=False)):
-            kept, boxes = kept[::2], boxes[::2]  # a short axis: its own numbers need the room
-        for i in shown:
-            if i not in kept:
-                labels[i].set_visible(False)
 
 
 def _on(labels: Sequence[Any], frames: Sequence[Box], renderer: Any) -> list[Any]:
@@ -194,21 +149,6 @@ def _try_title(fig: Any, axis: Any, which: str, frames: Sequence[Box], renderer:
     axis._qz_title = text
 
 
-def even_numbers(fig: Any) -> None:
-    """Even every panel's numbers again as a guarded page is saved: the crowding rule of
-    ``figure_tick_fit``, an inset's own thinning and ticks that only the final size brings can each
-    leave a hole in the middle of a scale."""
-    held = getattr(fig, "qz_page_axes", None)
-    if not held or not hasattr(fig, "qz_guard_numbers"):
-        return
-    panels = [ax for ax in held[0] if ax.axison]  # insets too
-    for ax in fig.axes:
-        if any(same_frame(ax, own) for own in panels):  # the panel and its twins
-            for axis in (ax.xaxis, ax.yaxis):
-                if axis.get_visible():
-                    _even(axis)
-
-
 def guard_page_labels(fig: Any) -> None:
     """Keep every panel's numbers and titles off the frames of the panels beside it."""
     held = getattr(fig, "qz_page_axes", None)
@@ -230,7 +170,7 @@ def guard_page_labels(fig: Any) -> None:
                 frames = _beside(own, others, which)
                 if _fit_numbers(axis, which, frames, renderer):
                     dropped.append((ax, which))
-                _even(axis)
+                even_axis(axis)
                 label = axis.label
                 if label.get_visible() and label.get_text().strip():
                     # a fitted title may stand against a frame: only over 1 px of overlap counts
@@ -294,7 +234,7 @@ def _clear_of_text(
             saved = not reduced and getattr(axis, "_qz_saved", False)
             if _fit_numbers(axis, which, stuck, renderer, keep=not saved):
                 dropped.append((ax, which))
-            _even(axis)
+            even_axis(axis)
     if reduced:
         return
     fig.canvas.draw()  # a title follows the numbers that are left

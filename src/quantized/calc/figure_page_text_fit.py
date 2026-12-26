@@ -28,6 +28,7 @@ import numpy as np
 
 from quantized.calc.figure_page_bands import BandPlan
 from quantized.calc.figure_page_frames import same_frame
+from quantized.calc.figure_page_judge import touching_panels
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
 from quantized.calc.figure_page_left_out import left_out_note
 from quantized.calc.figure_page_panel_labels import panel_label
@@ -373,7 +374,12 @@ def text_issues(
     to cure it, so the sentence says what to change."""
     m = _measure(fig, axes, skip)
     notes: list[str] = []
-    for i, j, direction, _ox, _oy in _collisions(m):
+    close, past = _collisions(m), [_edge_overshoot(m, i) for i in range(len(axes))]
+    # the blank rim of a text's box touches nothing: only what a reader sees is said
+    pairs, cut = touching_panels(fig) if close or np.max(past, initial=0.0) > 0.5 else ((), ())
+    for i, j, direction, _ox, _oy in close:
+        if frozenset((i, j)) not in pairs:
+            continue
         side = "side by side" if direction == "h" else "one above the other"
         notes.append(
             f"The numbers or titles of panel {names[i]} and panel {names[j]} overlap "
@@ -381,8 +387,8 @@ def text_issues(
             "apart, make them smaller, or shorten the axis titles."
         )
     edges = ("left", "bottom", "right", "top")
-    for i, over in enumerate(_edge_overshoot(m, i) for i in range(len(axes))):
-        if skip[i]:
+    for i, over in enumerate(past):
+        if skip[i] or i not in cut:
             continue
         for edge, px in zip(edges, over, strict=True):
             if px > 0.5:

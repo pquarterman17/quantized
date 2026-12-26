@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from quantized.calc.figure_page_frames import same_frame
+from quantized.calc.figure_page_left_out import title_cut
 
 __all__ = ["keep_y_titles_off_frames"]
 
@@ -53,6 +54,7 @@ def keep_y_titles_off_frames(fig: Any) -> None:
         short = _UNIT.sub("", text).strip()
         if short and short != text:
             title.set_text(short)
+            title_cut(ax.yaxis, text)
             if not _crosses(fig, ax, others, renderer):
                 continue
         title.set_visible(False)

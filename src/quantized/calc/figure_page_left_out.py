@@ -1,5 +1,6 @@
 """What a finished page of panels could not show, said in one short line with the way out:
-the axes that lost their title or their numbers, and the width at which both have room.
+the axes that lost their title, a part of it or their numbers, and the width at which all of it
+has room.
 
 Pure layer: no fastapi / pydantic imports.
 """
@@ -11,7 +12,15 @@ from typing import Any
 
 from quantized.calc.figure_page_frames import same_frame
 
-__all__ = ["left_out_note", "numbers_left_out", "title_shown", "title_wanted", "titles_left_out"]
+__all__ = [
+    "left_out_note",
+    "numbers_left_out",
+    "title_cut",
+    "title_out",
+    "title_shown",
+    "title_wanted",
+    "titles_left_out",
+]
 
 Axis = tuple[int, str]  # the panel's place in the list, "x" or "y"
 
@@ -33,6 +42,33 @@ def title_wanted(axis: Any) -> str:
     if not text.strip():
         return str(getattr(axis, "_qz_title", ""))
     return "" if label.get_visible() else text
+
+
+def title_cut(axis: Any, whole: str) -> None:
+    """Remember the ``whole`` title of ``axis``, of which only a part is shown now."""
+    axis._qz_whole_title = getattr(axis, "_qz_whole_title", None) or whole
+
+
+def titles_cut(fig: Any, axes: Sequence[Any]) -> list[Axis]:
+    """Every axis that shows only a part of its title."""
+    out = []
+    for i, ax in enumerate(axes):
+        for own in (ax, *(o for o in fig.axes if o not in axes and same_frame(o, ax))):
+            for which in ("x", "y"):
+                axis = getattr(own, f"{which}axis")
+                whole = " ".join(str(getattr(axis, "_qz_whole_title", "")).split())
+                now = " ".join(str(axis.label.get_text()).split())
+                if whole and now and now != whole and axis.label.get_visible():
+                    out.append((i, which))
+        if any(getattr(t, "_qz_cut_on", None) is ax for t in fig.texts):
+            out.append((i, "y"))  # the one title of a stack (figure_shared_title)
+    return out
+
+
+def title_out(axis: Any) -> None:
+    """Take the title of ``axis`` off the page and remember it."""
+    axis._qz_title = getattr(axis, "_qz_whole_title", None) or axis.label.get_text()
+    axis.label.set_text("")
 
 
 def titles_left_out(fig: Any, axes: Sequence[Any]) -> list[Axis]:
@@ -88,6 +124,7 @@ def left_out_note(
     inset, whose room is a part of its own panel)."""
     axes = axes[: len(names)]
     titles, numbers = titles_left_out(fig, axes), numbers_left_out(fig, axes, given)
+    short = titles_cut(fig, axes)
     parts = []
     if titles:
         many = "s" if len(titles) > 1 else ""
@@ -95,13 +132,17 @@ def left_out_note(
     if numbers:
         many = f"{len(numbers)} axes" if len(numbers) > 1 else "1 axis"
         parts.append(f"the numbers of {many} ({_panels(numbers, names)})")
-    if not parts:
+    said = f"{' and '.join(parts)} left out" if parts else ""
+    if short:
+        many = "s" if len(short) > 1 else ""
+        cut = f"{len(short)} axis title{many} ({_panels(short, names)}) cut short"
+        said = f"{said}, {cut}" if said else cut
+    if not said:
         return []
-    said = " and ".join(parts)
     size = "at this size" if width is None else f"at {width:.3g} in"
     insets = getattr(fig, "qz_page_axes", ((), ()))[1]
-    inset = any(i < len(insets) and insets[i] for i, _ in (*titles, *numbers))
+    inset = any(i < len(insets) and insets[i] for i, _ in (*titles, *short, *numbers))
     fits = fits_at() if fits_at is not None and not inset else None
-    one = len(titles) == 1 and not numbers
+    one = len(titles) + len(short) == 1 and not numbers
     way = f" {'It fits' if one else 'They fit'} at {fits:.3g} in." if fits else ""
-    return [f"{said[0].upper()}{said[1:]} left out {size}.{way or ' A larger page has more room.'}"]
+    return [f"{said[0].upper()}{said[1:]} {size}.{way or ' A larger page has more room.'}"]
