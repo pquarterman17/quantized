@@ -52,12 +52,14 @@ function refuse(s: StoreGet, msg: string): void {
 }
 
 export async function runExportData(s: StoreGet, id: string, scope: WorksheetExportScope = {}): Promise<void> {
-  const preset = EXPORT_DATA_PRESETS[id] ?? EXPORT_DATA_PRESETS["export-data"];
   const st = s();
   const all = st.datasets;
   const selected = all.filter((d) => st.selectedIds.includes(d.id)).map((d) => d.id);
   const active = all.find((d) => d.id === st.activeId);
   const ids = worksheetTargets(s, scope);
+  const named = EXPORT_DATA_PRESETS[id] ?? EXPORT_DATA_PRESETS["export-data"];
+  // "Export data…" with data but nothing active has no worksheet to open on: offer all datasets instead of refusing.
+  const preset: ExportDataPreset = id === "export-data" && !ids.length && all.length ? { what: "all" } : named;
   if (preset.what === "worksheet" && ids.length === 0) return refuse(s, "no worksheet to export");
   if (preset.what === "active" && !active) return refuse(s, "no dataset to export");
   if (all.length === 0) return refuse(s, "no datasets to export");

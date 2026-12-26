@@ -126,6 +126,13 @@ describe("Export data choices", () => {
     useApp.setState({ waterfallOpen: false });
   });
 
+  it("opens on all datasets when nothing is active", async () => {
+    vi.mocked(askParams).mockResolvedValue(null);
+    useApp.setState({ activeId: null });
+    await runExportData(s, "export-data");
+    expect(what().default).toBe("all");
+  });
+
   it("refuses with a reason, asking nothing, when there is nothing to export", async () => {
     useApp.setState({ datasets: [], activeId: null });
     await runExportData(s, "export-data");
