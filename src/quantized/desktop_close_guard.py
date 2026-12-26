@@ -26,7 +26,11 @@ returns. If the send then fails, the page's question (if it has one) still
 names the request before it, and the caller says so with :class:`Unsent`: the
 guard goes back to holding that number (or, with none before it, no number at
 all: no decision is then taken), phase and deadline unchanged, so the "not
-responding" question comes when it would have. :class:`Sends` keeps, for
+responding" question comes when it would have. While no number is held, an
+acknowledgement changes nothing: it cannot be for a request the page can
+answer (a send that hung earlier got through late), and the deadline must keep
+running. If one was taken before the send failed, no deadline is left and the
+user is asked natively at once. :class:`Sends` keeps, for
 each request on its way, the number to go back to.
 
 Pure: no threads, clock or window in here.
@@ -166,6 +170,10 @@ def step(state: State, event: Event) -> tuple[State, Action]:
         # no number. The deadline still runs.
         if event.seq != state.seq:
             return same
+        if event.previous is None and phase is Phase.ACKNOWLEDGED:
+            # Acknowledged for something else and nothing to answer: no
+            # deadline is running, so only the native question is left.
+            return State(Phase.ASKED, None, 0), Action.NOT_RESPONDING
         return State(phase, state.deadline, event.previous or 0), Action.NOTHING
     if isinstance(event, Decision):
         # Only the answer to the newest request sent. An older one must not
@@ -173,7 +181,10 @@ def step(state: State, event: Event) -> tuple[State, Action]:
         return _answer(event.close) if state.seq and event.seq == state.seq else same
     if phase is Phase.ASKED:
         if isinstance(event, Ack):
-            return State(Phase.ACKNOWLEDGED, None, state.seq), Action.NOTHING
+            # Not while no number is held: the deadline must keep running.
+            return (
+                (State(Phase.ACKNOWLEDGED, None, state.seq), Action.NOTHING) if state.seq else same
+            )
         if isinstance(event, CloseRequested):
             if state.deadline is None:
                 return same  # nothing is sent, so the held number stands

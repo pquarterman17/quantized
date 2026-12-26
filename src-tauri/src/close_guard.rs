@@ -19,7 +19,11 @@
 // names the request before it, and the caller says so with `Unsent`: the guard
 // goes back to holding that number (or, with none before it, no number at all:
 // no decision is then taken), phase and deadline unchanged, so the "not
-// responding" question comes when it would have. `Sends` keeps, for each
+// responding" question comes when it would have. While no number is held, an
+// acknowledgement changes nothing: it cannot be for a request the page can
+// answer (a send that hung earlier got through late), and the deadline must
+// keep running. If one was taken before the send failed, no deadline is left
+// and the user is asked natively at once. `Sends` keeps, for each
 // request on its way, the number to go back to.
 
 use std::time::{Duration, Instant};
@@ -137,6 +141,8 @@ pub fn step(state: State, event: Event) -> (State, Action) {
         // Unasked, the page cannot close the app.
         (Armed, _) => same,
 
+        // Not while no number is held: the deadline must keep running.
+        (Asked { seq: 0, .. }, Event::Ack) => same,
         (Asked { intent, seq, .. }, Event::Ack) => (Acknowledged { intent, seq }, Nothing),
         // Only the answer to the newest request sent. An older one must not
         // stand in for it: the user has closed again since.
@@ -179,14 +185,30 @@ pub fn step(state: State, event: Event) -> (State, Action) {
             Acknowledged { intent, seq },
             Event::Unsent {
                 seq: lost,
-                previous,
+                previous: Some(previous),
             },
         ) if seq == lost => (
             Acknowledged {
                 intent,
-                seq: previous.unwrap_or(0),
+                seq: previous,
             },
             Nothing,
+        ),
+        // Acknowledged for something else and nothing to answer: no deadline
+        // is running, so only the native question is left.
+        (
+            Acknowledged { intent, seq },
+            Event::Unsent {
+                seq: lost,
+                previous: None,
+            },
+        ) if seq == lost => (
+            Asked {
+                deadline: None,
+                intent,
+                seq: 0,
+            },
+            NotResponding,
         ),
         // Nothing is sent while the "not responding" question is up, so the
         // held number stands.

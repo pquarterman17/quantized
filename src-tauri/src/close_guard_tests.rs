@@ -431,14 +431,12 @@ fn a_lost_request_with_none_before_it_leaves_no_number_to_answer() {
     // whatever number it names; the deadline and the native question stand.
     let now = Instant::now();
     for state in holding(now) {
-        let nothing = match state {
-            Asked { deadline, .. } => asked_n(deadline, Exit, 0),
-            _ => Acknowledged {
-                intent: Exit,
-                seq: 0,
-            },
+        // Acknowledged: no deadline is running, so the user is asked at once.
+        let (nothing, action) = match state {
+            Asked { deadline, .. } => (asked_n(deadline, Exit, 0), Nothing),
+            _ => (asked_n(None, Exit, 0), NotResponding),
         };
-        assert_eq!(step(state, unsent(HELD, None)), (nothing, Nothing));
+        assert_eq!(step(state, unsent(HELD, None)), (nothing, action));
         assert_eq!(held_seq(nothing), None);
         for close in [true, false] {
             for seq in [Some(HELD), Some(0), None] {
@@ -541,4 +539,34 @@ fn a_lost_send_goes_back_to_a_later_delivered_request_not_past_it() {
     sends.sending(3, Some(2));
     sends.arrived(2);
     assert_eq!(sends.lost(3), unsent(3, Some(2)));
+}
+
+#[test]
+fn an_acknowledgement_while_no_number_is_held_changes_nothing() {
+    // It cannot be for a request the page can answer: the deadline keeps
+    // running and the native question still comes.
+    let due = Instant::now() + ACK_TIMEOUT;
+    for deadline in [Some(due), None] {
+        let nothing = asked_n(deadline, Exit, 0);
+        assert_eq!(step(nothing, Event::Ack), (nothing, Nothing));
+    }
+    assert_eq!(
+        step(asked_n(Some(due), Exit, 0), Event::Tick { now: due }),
+        (asked_n(None, Exit, 0), NotResponding)
+    );
+}
+
+#[test]
+fn a_request_lost_after_a_stray_acknowledgement_asks_the_user_at_once() {
+    let (acked, _) = step(press(Armed, 1, Instant::now()), Event::Ack);
+    let silent = asked_n(None, Exit, 0);
+    assert_eq!(step(acked, unsent(1, None)), (silent, NotResponding));
+    assert_eq!(
+        step(silent, Event::Override { close: true }),
+        (Closing, Proceed(Exit))
+    );
+    assert_eq!(
+        step(silent, Event::Override { close: false }),
+        (Armed, Nothing)
+    );
 }

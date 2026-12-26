@@ -183,7 +183,8 @@ class CloseGuard:
             _log.exception("could not ask the page about closing")
             # The page never got this number: hold the one its question names.
             with self._lock:
-                self._state, _ = rules.step(self._state, self._sends.lost(asked.seq))
+                lost = self._sends.lost(asked.seq)
+            self._handle(lost)
         else:
             with self._lock:
                 self._sends.arrived(asked.seq)

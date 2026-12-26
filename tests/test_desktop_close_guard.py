@@ -220,8 +220,12 @@ def test_an_unsent_notice_for_another_request_changes_nothing(state: State) -> N
 def test_a_lost_request_with_none_before_it_leaves_no_number_to_answer(state: State) -> None:
     """The page was sent nothing it could answer, so no decision is taken,
     whatever number it names; the deadline and the native question stand."""
-    nothing = State(state.phase, state.deadline, 0)
-    assert step(state, Unsent(HELD, None)) == (nothing, Action.NOTHING)
+    if state is ACKED:  # no deadline is running: the user is asked at once
+        nothing = State(Phase.ASKED, None, 0)
+        assert step(state, Unsent(HELD, None)) == (nothing, Action.NOT_RESPONDING)
+    else:
+        nothing = State(state.phase, state.deadline, 0)
+        assert step(state, Unsent(HELD, None)) == (nothing, Action.NOTHING)
     assert held(nothing) is None
     for close in (True, False):
         for seq in (HELD, 0, None):
@@ -724,3 +728,84 @@ def test_a_request_delivered_after_a_lost_one_is_the_one_held() -> None:
     rig.guard.close_decision(True, 3)
     rig.run()
     assert rig.window.destroyed is True
+
+
+# -- an acknowledgement while no number is held ----------------------------------
+
+
+@pytest.mark.parametrize("deadline", [DUE, None])
+def test_an_acknowledgement_while_no_number_is_held_changes_nothing(deadline: float | None) -> None:
+    """It cannot be for a request the page can answer: the deadline keeps
+    running and the native question still comes."""
+    nothing = State(Phase.ASKED, deadline, 0)
+    assert step(nothing, Ack()) == _same(nothing)
+    if deadline is not None:
+        assert step(nothing, Tick(DUE)) == (State(Phase.ASKED, None, 0), Action.NOT_RESPONDING)
+
+
+def test_a_request_lost_after_a_stray_acknowledgement_asks_the_user_at_once() -> None:
+    """Acknowledged, so no deadline is running, and now there is no number the
+    page can answer: only the native question is left."""
+    acked = step(_press(ARMED, 1), Ack())[0]
+    assert acked == State(Phase.ACKNOWLEDGED, None, 1)
+    silent = State(Phase.ASKED, None, 0)
+    assert step(acked, Unsent(1, None)) == (silent, Action.NOT_RESPONDING)
+    assert step(silent, Override(True)) == (CLOSING, Action.PROCEED)
+    assert step(silent, Override(False)) == (ARMED, Action.NOTHING)
+
+
+def test_a_late_send_s_acknowledgement_does_not_hide_a_lost_request() -> None:
+    """Request 1's send hangs past the deadline and the user says "Keep open";
+    request 2's send fails with nothing held before it; then the hung send of 1
+    reaches the page, which acknowledges and answers 1. The shell holds no
+    number: the answer is not taken, and the native question still comes."""
+    rig = Rig()
+    hung, release = threading.Event(), threading.Event()
+    delivered: list[str] = []
+
+    def run_js(script: str) -> None:
+        if "seq:1}" in script:
+            hung.set()
+            assert release.wait(5)
+            delivered.append(script)
+            return
+        raise RuntimeError("eval failed")
+
+    rig.window.run_js = run_js  # type: ignore[method-assign]
+    rig.guard.close_guard(True)
+    rig.window.close()
+    first = threading.Thread(target=rig.queue.pop(0))
+    first.start()
+    assert hung.wait(5)
+    rig.now = DUE
+    rig.timers[0]()
+    rig.run()  # the native question: "Keep open"
+    assert rig.guard._state == ARMED and len(rig.window.confirms) == 1
+    rig.window.close()
+    rig.run()  # request 2 is lost
+    waiting = State(Phase.ASKED, DUE + rules.ACK_TIMEOUT, 0)
+    assert rig.guard._state == waiting
+    release.set()  # the hung send of request 1 gets through
+    first.join(5)
+    assert delivered == [ask_script(1)]
+    rig.guard.close_ack()
+    assert rig.guard._state == waiting
+    rig.guard.close_decision(True, 1)
+    rig.run()
+    assert rig.window.destroyed is False
+    rig.window.answer = True
+    rig.now = DUE + rules.ACK_TIMEOUT
+    rig.timers[-1]()
+    rig.run()
+    assert len(rig.window.confirms) == 2 and rig.window.destroyed is True
+
+
+def test_a_request_lost_after_a_stray_acknowledgement_gets_the_native_question() -> None:
+    rig = Rig()
+    rig.window.answer = True
+    rig.guard.close_guard(True)
+    rig.window.close()  # its send is still on its way
+    rig.guard.close_ack()  # not for it: the page has not got it
+    rig.window.run_js = _boom  # type: ignore[method-assign]
+    rig.run()
+    assert len(rig.window.confirms) == 1 and rig.window.destroyed is True

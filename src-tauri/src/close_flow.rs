@@ -75,12 +75,18 @@ fn feed_request(app: &AppHandle, intent: Intent) -> Action {
 fn sent(app: &AppHandle, seq: u64, ok: bool) {
     let guard = app.state::<CloseGuard>();
     let mut held = guard.held.lock().unwrap_or_else(|e| e.into_inner());
-    if ok {
+    let action = if ok {
         held.sends.arrived(seq);
+        Action::Nothing
     } else {
         let event = held.sends.lost(seq);
-        held.state = step(held.state, event).0;
-    }
+        let (next, action) = step(held.state, event);
+        held.state = next;
+        action
+    };
+    drop(held);
+    // Only ever the native question (nothing the page can answer is left).
+    perform(app, action);
 }
 
 /// Ask to close. True: go ahead now. False: the request is held, and
