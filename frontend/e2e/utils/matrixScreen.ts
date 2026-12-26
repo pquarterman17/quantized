@@ -132,13 +132,17 @@ export const seriesLines = (p: Panel): DrawOp[] => p.ops.filter((o) => o.op === 
 
 /** Wait until `panels` uPlot panels have each drawn `linesPerPanel` series
  *  lines AND two reads 250 ms apart agree — the async `/api/plot/series`
- *  fetch can land a frame after the offline fallback's. */
-export async function settledScreen(page: Page, panels: number, linesPerPanel: number[]): Promise<Screen> {
+ *  fetch can land a frame after the offline fallback's.
+ *
+ *  `withLegend`: the view under test shows a legend that mounts AFTER its panels (a break row's and a facet grid's legend
+ *  and title come in their own lazy chunk), so "settled" also needs the legend on screen. Two equal reads do not say so:
+ *  the panels are still while that chunk loads. */
+export async function settledScreen(page: Page, panels: number, linesPerPanel: number[], withLegend = false): Promise<Screen> {
   let last = "";
   let screen: Screen | null = null;
   await expect.poll(async () => {
     screen = await readScreen(page);
-    const shapeOk = screen.panels.length === panels && screen.panels.every((p, i) => seriesLines(p).length === linesPerPanel[i]);
+    const shapeOk = screen.panels.length === panels && screen.panels.every((p, i) => seriesLines(p).length === linesPerPanel[i]) && (!withLegend || screen.legend !== null);
     const json = JSON.stringify(screen);
     const stable = shapeOk && json === last;
     last = json;
