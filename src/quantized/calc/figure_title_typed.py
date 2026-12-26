@@ -26,6 +26,7 @@ __all__ = [
     "MIN_MATH_PT",
     "MIN_TYPED_PT",
     "PAGE_SHARE",
+    "fewer_lines",
     "fit_typed",
     "letters_of",
     "lift_clear",
@@ -249,6 +250,22 @@ def fit_typed(
     show(*best)  # its own lift, not that of the size tried last
     trial(*best)
     return True
+
+
+def fewer_lines(fig: Figure, lab: Text, clean_at: Callable[[str, float], bool]) -> None:
+    """A page title that touches a neighbour at every size: small, and its last lines left out
+    until it is clear. Left as it is where not even its first line is clear."""
+    text0, size0 = lab.get_text(), float(lab.get_fontsize())
+    size = min(MIN_TYPED_PT, size0)
+    rows = text0.split("\n")
+    if clean_at(text0, size):
+        return
+    while len(rows) > 1:
+        rows.pop()
+        last = rows[-1].rstrip(ELLIPSIS + " ,;:-(")
+        if last and clean_at("\n".join(rows[:-1] + [last + ELLIPSIS]), size):
+            return
+    clean_at(text0, size0)
 
 
 def size_typed_titles(fig: Figure) -> None:

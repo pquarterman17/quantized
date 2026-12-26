@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from matplotlib.axes import Axes
@@ -34,6 +35,7 @@ from matplotlib.text import Text
 
 from quantized.calc.figure_title_score import managed, score, title_artists
 from quantized.calc.figure_title_typed import (
+    fewer_lines,
     fit_typed,
     letters_of,
     lift_clear,
@@ -218,6 +220,15 @@ def _fit_typed(c: _Ctx) -> bool:
     return fit_typed(
         c.fig, c.rend, c.lab, [room], high, measure_at, clean, trial, drop_lines=page, lift=lift
     )
+
+
+def _clean_at(c: _Ctx, text: str, size: float) -> bool:
+    """``text`` at ``size`` pt, lifted over the panel letters, collides with nothing."""
+    c.lab.set_text(text)
+    c.lab.set_fontsize(size)
+    lift_clear(c.fig, c.rend, c.ax, letters_of(c.ax))
+    sc, ok = _trial(c, text, size / c.size0)
+    return ok and sc == 0
 
 
 def _scales(c: _Ctx) -> list[float]:
@@ -417,6 +428,17 @@ def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
     can_room = single_frame(fig, rend)
     # as typed: a title of one line that the fit itself breaks is not one of them
     typed = [ai for ai in range(len(fig.axes)) if "\n" in before[ai, 2][0]]
+    paged = getattr(fig, "qz_panel_page", False)
+    first = [ai for ai in typed if fig.axes[ai].get_visible() and fig.axes[ai].name != "3d"]
+    if paged:  # the tall titles first: the axis titles are then fitted to the frames they leave
+        for ai in first:
+            _fit_one(_context(fig, rend, ai, 2, page, base, can_room))
+        for ai in first:  # its neighbours are fitted now: does it still touch something?
+            c = _context(fig, rend, ai, 2, page, base, can_room)
+            if c.lab.get_text().strip() and score(fig, rend, c.ax, c.lab, page) > 0:
+                fewer_lines(fig, c.lab, partial(_clean_at, c))
+        if first:  # the floor of the axis titles is a share of the frames as they are now
+            base = _dims(fig, rend)
     for ai, ax in enumerate(list(fig.axes)):
         if not ax.get_visible() or ax.name == "3d":
             continue
@@ -426,6 +448,8 @@ def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
                 continue
             if k > 2 and ai in typed:
                 continue  # a panel letter keeps its size and place: the typed title avoids it
+            if k == 2 and paged and ai in first:
+                continue
             if lab.get_text().strip() and lab.get_visible():
                 _fit_one(_context(fig, rend, ai, k, page, base, can_room))
     _alike(fig, rend, page, base, can_room)
