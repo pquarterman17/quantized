@@ -59,6 +59,17 @@ describe("the screen", () => {
     expect(el.style.fontWeight).toBe("700");
     expect(el.style.fontStyle).toBe("italic");
   });
+  it("starts the plot under all the lines of a title that wraps or holds a break", () => {
+    const laid = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(66);
+    const high = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    render(<StatStagePlot draw={box} drawFacets={null} theme="dark" accent="violet" sel={null} right={0} top={10} title={"One\ntwo"} />);
+    const el = screen.getByTestId("stat-plot-title");
+    expect(el.style.height).toBe("70px");
+    expect((el.firstElementChild as HTMLElement).style.whiteSpace).toBe("pre-line");
+    expect((el.nextElementSibling as HTMLElement).style.top).toBe("80px");
+    laid.mockRestore();
+    high.mockRestore();
+  });
   it("draws none for an empty title", () => {
     render(<StatStagePlot draw={box} drawFacets={null} theme="dark" accent="violet" sel={null} right={0} title="" />);
     expect(screen.queryByTestId("stat-plot-title")).toBeNull();

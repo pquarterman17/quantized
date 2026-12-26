@@ -28,11 +28,12 @@ export function put(el: HTMLElement, name: string, value: string | null): void {
 }
 export const flag = (el: HTMLElement, name: string, on: boolean): void => { if (el.hasAttribute(name) !== on) el.toggleAttribute(name, on); };
 
-/** The box of a text element's own letters: a title's element is as wide as the plot. */
+/** The box of a text element's own letters: a title's element is as wide as the plot, and one shortened to its room ends before its text. */
 function inkBox(el: HTMLElement): Box {
   const range = ownerDoc(el).createRange();
   range.selectNodeContents(el);
-  return toBox(range.getBoundingClientRect?.() ?? el.getBoundingClientRect());
+  const own = toBox(el.getBoundingClientRect()), ink = range.getBoundingClientRect ? toBox(range.getBoundingClientRect()) : own;
+  return [ink[0], ink[1], ink[2], el.style.overflow === "hidden" ? Math.min(ink[3], own[3]) : ink[3]];
 }
 
 /** Every text drawn under `root` that a legend must not cover, client px: numbers, factors, axis titles, plot titles and page letters

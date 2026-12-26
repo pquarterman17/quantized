@@ -14,6 +14,7 @@ import { useMemo, type MouseEvent, type PointerEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import { textFontCss, titleBandPx } from "../../lib/textFontCss";
+import { useTitleBand } from "./useTitleBand";
 import type { Annotation, AxisLabelStyle, Shape } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import type { StatDrawData } from "./statRender";
@@ -121,8 +122,11 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
+const stageOf = (text: HTMLElement) => text.parentElement!.parentElement;
+
 export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, facetSource, legendRows, notes, room = 0, onContextMenu, onPointerDown }: Props) {
-  const titleH = title ? Math.max(TITLE_H, titleBandPx(titleFont)) : 0; // a larger title font (typed or an Origin page's) takes its own line, never the plot's
+  const [titleRef, laid] = useTitleBand(title, undefined, stageOf);
+  const titleH = title ? Math.max(TITLE_H, titleBandPx(titleFont), laid && laid + 4) : 0; // a larger font, a long or a broken title takes its own room, never the plot's
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
   const shown = useMemo(() => withLegend(decorate ? decorate(draw) : draw, showLegend), [decorate, draw, showLegend]);
@@ -208,10 +212,10 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
           onDoubleClick={onTitleEdit ? (e) => (e.altKey ? undefined : editPlotTitle(e.currentTarget)) : undefined}
           style={{
             position: "absolute", left: 0, right, top, height: titleH, display: "grid", placeItems: "center", pointerEvents: onTitleEdit ? "auto" : "none",
-            fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)), ...titleLookCss(titleFont),
+            fontSize: 14, color: "var(--text)", textAlign: "center", ...definedOnly(textFontCss(titleFont)), ...titleLookCss(titleFont),
           }}
         >
-          {title}
+          <div ref={titleRef} style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{title}</div>
         </div>
       )}
       {plot}
