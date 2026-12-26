@@ -18,6 +18,7 @@ from starlette.websockets import WebSocketDisconnect
 import quantized.app as app_mod
 from quantized.jobs import JobStore
 from quantized.presence import (
+    DEFAULT_IDLE_HOURS,
     IDLE_HOURS_ENV,
     PAGE_LOAD_S,
     SHORT_GRACE_S,
@@ -28,7 +29,7 @@ from quantized.presence import (
 )
 
 HOUR = 3600.0
-IDLE = 24 * HOUR
+IDLE = DEFAULT_IDLE_HOURS * HOUR
 
 
 class _World:
@@ -97,16 +98,16 @@ def test_close_message_then_drop_stops_after_the_short_grace() -> None:
     assert w.said == ["[qz] stopping: the last tab was closed"]
 
 
-def test_drop_without_message_waits_24_awake_hours() -> None:
+def test_drop_without_message_waits_the_default_awake_time() -> None:
     w = run(lambda w: w.drop(w.open("a")))
     assert w.exits == [pytest.approx(IDLE)]
-    assert w.said == ["[qz] stopping: no tab for 24 hours"]
+    assert w.said == ["[qz] stopping: no tab for 2 hours"]
 
 
 def test_a_client_returning_after_hours_keeps_the_server() -> None:
     def scenario(w: _World) -> None:
         w.drop(w.open("a"))
-        w.at(23 * HOUR, lambda: w.open("a"))  # woke without reloading
+        w.at(IDLE - 60, lambda: w.open("a"))  # woke without reloading
 
     w = run(scenario)
     assert w.exits == []
@@ -342,8 +343,8 @@ def test_serve_reads_messages_and_survives_a_binary_frame() -> None:
 @pytest.mark.parametrize(
     ("value", "hours"),
     [
-        (None, 24), ("", 24), ("2.5", 2.5), ("0", 24),
-        ("-1", 24), ("nan", 24), ("inf", 24), ("x", 24),
+        (None, 2), ("", 2), ("2.5", 2.5), ("0", 2),
+        ("-1", 2), ("nan", 2), ("inf", 2), ("x", 2),
     ],
 )
 def test_idle_hours_from_env(
