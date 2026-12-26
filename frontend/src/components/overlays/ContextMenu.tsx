@@ -352,7 +352,7 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
   );
   const [home] = useState<HTMLElement | null>(() => (returnToContent ? (lastContentFocus() ?? prevFocus) : prevFocus));
 
-  useMenuDismiss(rootRef, doc, home, onClose, owner);
+  useMenuDismiss(rootRef, doc, home, onClose, x, y, owner);
 
   // The Help footer hands focus back to `prevFocus` before Help opens, so
   // closing Help lands on the object the menu was opened from.

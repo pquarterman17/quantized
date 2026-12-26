@@ -50,7 +50,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
-| 6.5 Format tab order | not started |
+| 6.5 Format tab order | in this pull request: one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Left: a selected curve's settings are the Series style card the panel scrolls to, not at the top; in the window layout the curve-only cards still show for a map window; not seen in a real desktop window, Firefox or WebKit |
 | 6.6 Shortcuts, Help, Preferences | merged (PR #2097). Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
 | 6.7 Icons | not started |
 
@@ -773,5 +773,14 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   and one race in an existing recalculation test. Lesson for the next steps: authors and reviewers run the whole unit
   suite (the root rule tests included) and the whole browser suite. PR #2095 freed 6 kB of the startup bundle.
   Left: 3.6 Export, 4.6 top bar (optional), 6.5 Format tab order, 6.7 icons, and UX-022.
+- 2026-12-26 **Step 6.5**: the Format panel's cards keep one order
+  (`lib/inspectorSections.ts`, `INSPECTOR_ORDER`); a selection or a strip icon opens its card and scrolls to it instead
+  of hoisting it. Decided on the way: "Series" is Plot objects, Series style, Point labels and Channels, of which only
+  Plot objects starts open; the map card sits after Axes; the legend's controls moved from the Axes card to a Legend
+  card; Point labels is now left out off the graph and map tabs, like the other plot cards; the inner "Format panel"
+  title is hidden only inside a layout window, the classic column keeps it as its one heading. Review found and
+  fixed two things the whole browser suite caught: the panel's scroll to a card closed the right-click menu the same
+  click had opened (a menu now closes only on a scroll of the region it was opened over), and the now-open Axes card
+  showed a 4.46:1 active button in the light theme.
 - 2026-12-26 **UX-022** (branch `claude/fix-menu-focus`, in review): menus and the command palette return focus
   to where the user was; the Delete key removes datasets only from the Library.

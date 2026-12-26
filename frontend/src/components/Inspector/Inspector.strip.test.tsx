@@ -1,5 +1,5 @@
 // The Inspector's icon strip reaches every section the open Inspector shows,
-// and a strip icon's request hoists and opens that section.
+// and a strip icon's request opens that section.
 
 import { act, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -44,7 +44,7 @@ describe("Inspector strip", () => {
     expect(ids).toContain(DATA_SECTION);
     expect(ids).toContain(SELECTION_SECTION);
     // The brief's list, by name.
-    for (const id of ["Channels", "Plot objects", "Axes", "Titles & labels", "Fit overlays", "Reference lines", "Region shades", "Annotations", "Shapes"]) expect(ids).toContain(id);
+    for (const id of ["Channels", "Plot objects", "Axes", "Titles & labels", "Legend", "Point labels", "Fit overlays", "Reference lines", "Region shades", "Annotations", "Shapes"]) expect(ids).toContain(id);
   });
 
   it("the Data entry stands for cards that really exist below the Data heading", () => {
@@ -62,11 +62,11 @@ describe("Inspector strip", () => {
     expect(inspectorSections("empty", "plot", false)).toEqual([]);
   });
 
-  it("a strip request hoists that section to the top and opens it", () => {
+  it("a strip request opens that section where it is", () => {
     render(<Inspector />);
-    expect(cardIds()[0]).not.toBe("Shapes");
+    const order = cardIds();
     act(() => openPanelOverlay("right", "Shapes"));
-    expect(cardIds()[0]).toBe("Shapes");
+    expect(cardIds()).toEqual(order);
     expect((document.querySelector('[data-card-id="Shapes"]') as HTMLDetailsElement).open).toBe(true);
   });
 

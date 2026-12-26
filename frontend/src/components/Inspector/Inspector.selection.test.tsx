@@ -6,6 +6,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { INSPECTOR_ORDER } from "../../lib/inspectorSections";
 import type { DataStruct } from "../../lib/types";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { INSPECTOR_CARDS_KEY, loadOpenCards, useInspectorCards } from "../../store/inspectorCards";
@@ -52,12 +53,13 @@ const card = (title: string) =>
 const select = (sel: PlotSelection | null) => act(() => usePlotSelection.setState({ sel }));
 
 describe("selection-driven Inspector", () => {
-  it("a selected curve puts its style first, opened at that curve", () => {
+  it("a selected curve opens its style card at that curve, without moving any card", () => {
     render(<Inspector />);
     expect(card("Series style")?.open).toBe(false);
+    const order = cardTitles();
     select({ kind: "series", channel: 1 });
     expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent("Curve: Field");
-    expect(cardTitles()[0]).toBe("Series style");
+    expect(cardTitles()).toEqual(order);
     expect(card("Series style")?.open).toBe(true);
     const row = document.getElementById("series-style-1") as HTMLDetailsElement;
     expect(row.open).toBe(true);
@@ -88,10 +90,11 @@ describe("selection-driven Inspector", () => {
     }
   });
 
-  it("a selected axis puts the Axes card first and offers its full settings", () => {
+  it("a selected axis has one Axes card, first, and offers its full settings", () => {
     render(<Inspector />);
     select({ kind: "axis", axis: "y" });
     expect(cardTitles()[0]).toBe("Axes");
+    expect(cardTitles().filter((t) => t === "Axes")).toHaveLength(1);
     expect(card("Axes")?.open).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Format axis…" }));
     expect(useFigureDialog.getState().open).toEqual({ kind: "axis", axis: "y" });
@@ -138,12 +141,13 @@ describe("selection-driven Inspector", () => {
     expect(useApp.getState().legendPos).toBe("sw");
   });
 
-  it("a selected annotation opens the Annotations card first and drops a plot selection", () => {
+  it("a selected annotation opens the Annotations card where it is and drops a plot selection", () => {
     render(<Inspector />);
+    const order = cardTitles();
     select({ kind: "series", channel: 0 });
     act(() => useApp.setState({ selectedAnnotationId: "a1" }));
     expect(usePlotSelection.getState().sel).toBeNull();
-    expect(cardTitles()[0]).toBe("Annotations");
+    expect(cardTitles()).toEqual(order);
     expect(card("Annotations")?.open).toBe(true);
     expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent("Annotation “peak”");
   });
@@ -171,10 +175,25 @@ describe("selection-driven Inspector", () => {
 });
 
 describe("contextual cards", () => {
-  it("the Plot tab lists the plot cards first, then the data cards under a Data heading", () => {
+  it("the documented card order", () => {
+    expect(INSPECTOR_ORDER).toEqual([
+      "Axes", "2-D map", "Plot objects", "Series style", "Point labels", "Channels", "Titles & labels", "Legend",
+      "Fit overlays", "Reference lines", "Region shades", "Annotations", "Shapes",
+      "Notes", "Error columns", "Corrections", "Channel statistics", "How this was imported", "Metadata",
+      "Origin provenance", "Macro recorder",
+    ]);
+  });
+
+  it("the Plot tab follows that order, with Axes and Plot objects open and a Data heading", () => {
     render(<Inspector />);
     const titles = cardTitles();
-    expect(titles.slice(0, 5)).toEqual(["Channels", "Plot objects", "Axes", "Titles & labels", "Series style"]);
+    // This dataset has no import notes and no Origin provenance.
+    expect(titles).toEqual(INSPECTOR_ORDER.filter((id) => !["2-D map", "How this was imported", "Origin provenance"].includes(id)));
+    expect(titles.filter((t) => card(t!)?.open)).toEqual(["Axes", "Plot objects"]);
+    // Each header reports its state to a screen reader, and Legend's controls are in their card only.
+    for (const t of titles) expect(card(t!)?.querySelector("summary")).toHaveAttribute("aria-expanded", String(card(t!)!.open));
+    expect(within(card("Legend")!).getByRole("combobox", { name: "Legend position" })).toBeInTheDocument();
+    expect(within(card("Axes")!).queryByRole("combobox", { name: "Legend position" })).toBeNull();
     const heading = screen.getByRole("heading", { name: "Data" });
     const notes = card("Notes")!;
     const shapes = card("Shapes")!;

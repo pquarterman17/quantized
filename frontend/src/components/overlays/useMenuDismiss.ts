@@ -4,7 +4,8 @@
 import { useEffect, type RefObject } from "react";
 
 import { settleFocus } from "../../lib/focusReturn";
-import { isElement, ownerWin } from "../../lib/ownDocument";
+import { ownerWin } from "../../lib/ownDocument";
+import { scrollClosesMenu } from "./menuScroll";
 
 export function useMenuDismiss(
   rootRef: RefObject<HTMLDivElement | null>,
@@ -12,6 +13,9 @@ export function useMenuDismiss(
   /** Where focus goes when the keyboard closes the menu. */
   home: HTMLElement | null,
   onClose: () => void,
+  /** The point the menu was asked for: a scroll of what is under it closes the menu. */
+  x: number,
+  y: number,
   owner?: HTMLElement | null,
 ): void {
   useEffect(() => {
@@ -42,10 +46,8 @@ export function useMenuDismiss(
       if (rootRef.current?.contains(doc.activeElement)) settleFocus(home, doc);
       onClose();
     };
-    // The menu's own scrolling (M7) must not close it; any other scroll still does.
-    const onScroll = (e: Event) => {
-      if (!(isElement(e.target) && e.target.closest(".qzk-ctx"))) dismiss();
-    };
+    // The menu's own scrolling (M7) and a scroll of a region it was not opened over do not close it (menuScroll.ts).
+    const onScroll = (e: Event) => void (scrollClosesMenu(e.target, x, y) && dismiss());
     win.addEventListener("scroll", onScroll, true);
     win.addEventListener("resize", dismiss);
     return () => {
@@ -54,5 +56,5 @@ export function useMenuDismiss(
       win.removeEventListener("scroll", onScroll, true);
       win.removeEventListener("resize", dismiss);
     };
-  }, [rootRef, onClose, home, doc, owner]);
+  }, [rootRef, onClose, home, doc, owner, x, y]);
 }
