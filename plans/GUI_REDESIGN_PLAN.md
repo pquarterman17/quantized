@@ -40,7 +40,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 4.3 Status bar | merged (PR #2052) |
 | 4.4 Right dock tabs | merged (PR #2057) |
 | 4.5 Results tab | merged (PR #2057) |
-| 4.6 Top bar merge | not started |
+| 4.6 Top bar merge | in review (branch `claude/redesign-topbar`); left: a look in the desktop window |
 | 5.1 Axis drag and wheel | merged (PR #2046) |
 | 5.2 Legend and title | merged (PR #2046) |
 | 5.3 Mini-bars and live Format | merged (PR #2091): popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
@@ -719,6 +719,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
+- 2026-12-26 **Step 4.6**: title bar and menu bar share one 38 px row; Preferences > Appearance > Separate menu bar
+  restores two. The desktop window keeps its native frame, so the page draws no window controls or drag region.
 - 2026-12-26 **Open decision 8**: Open… shows the picker first and asks Save / Don't save / Cancel only for a picked
   project.
 - 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,

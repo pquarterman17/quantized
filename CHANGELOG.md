@@ -36,6 +36,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- One top bar: the title bar and the menu bar are now a single row, so the plot gets the height back. In a narrow window the search box becomes a button. If you prefer two rows, turn on Preferences > Appearance > Separate menu bar.
 - **The Format panel's cards keep one order**, whatever is selected or loaded: Axes, the plotted series (Plot objects, Series style, Point labels, Channels), Titles & labels, Legend, fit overlays, reference lines, region shades, annotations, shapes, then Data (notes, error columns, corrections, channel statistics and the rest). Selecting something opens its card and scrolls to it instead of moving it to the top. Axes and Plot objects start open; your own open and closed choices are remembered. The legend's on/off and position moved from the Axes card to its own Legend card.
 - In the panel layout the window's "Format" title is no longer repeated inside it.
 - The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.

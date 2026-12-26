@@ -21,6 +21,7 @@ import { numberPrefsSlot } from "../../lib/locale";
 import { plotStylePrefsSlot } from "../../lib/plotStylePrefsSlot";
 import { resetGeneralPrefs, setWorkflowPrefs } from "../../lib/workflowPrefsEdit";
 import type { ResetSpec } from "../../lib/prefsReset";
+import { setSeparateMenu } from "../../lib/panelPrefs";
 import { popoutPrefsSlot } from "../../lib/popoutPlace";
 import { interactionPrefsSlot, plotPerfPrefsSlot, toolbarPrefsSlot } from "../../store/prefs";
 import PrefsAppearancePane from "./PrefsAppearancePane";
@@ -49,8 +50,8 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
   {
     id: "Appearance",
     Pane: PrefsAppearancePane,
-    keywords: ["Theme", "Accent color", "Density", "Reduce motion", "dark", "light", "colour", "animation"],
-    reset: { prefs: ["themeMode", "accent", "density", "reduceMotion"] },
+    keywords: ["Theme", "Accent color", "Density", "Reduce motion", "Separate menu bar", "top bar", "dark", "light", "colour", "animation"],
+    reset: { prefs: ["themeMode", "accent", "density", "reduceMotion"], extra: () => setSeparateMenu(false) },
   },
   {
     id: "Plot",

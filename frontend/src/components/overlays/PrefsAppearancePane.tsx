@@ -1,6 +1,7 @@
 // Preferences ▸ Appearance (split out of PreferencesDialog.tsx, PREFS_AUDIT
 // lane 1). Lazy with the rest of the dialog.
 
+import { panelPrefsSlot, setSeparateMenu } from "../../lib/panelPrefs";
 import { ACCENT_SWATCHES as ACCENTS } from "../../store/accentSwatches";
 import { useApp } from "../../store/useApp";
 import { SegmentedControl } from "../primitives/SegmentedControl";
@@ -12,6 +13,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 export default function PrefsAppearancePane() {
   const p = useApp((s) => s);
   const setPref = useApp((s) => s.setPref);
+  const { separateMenu } = panelPrefsSlot.use();
   return (
     <>
       <PrefRow label="Theme" hint="System follows your OS; the title-bar button and Toggle theme switch between light and dark">
@@ -43,6 +45,9 @@ export default function PrefsAppearancePane() {
           value={cap(p.density)}
           onChange={(v) => setPref("density", v.toLowerCase())}
         />
+      </PrefRow>
+      <PrefRow label="Separate menu bar" hint="menus on their own row under the title bar">
+        <Switch aria-label="Separate menu bar" checked={separateMenu} onChange={setSeparateMenu} />
       </PrefRow>
       <PrefRow label="Reduce motion" hint="disable transitions">
         <Switch aria-label="Reduce motion" checked={p.reduceMotion} onChange={(v) => setPref("reduceMotion", v)} />

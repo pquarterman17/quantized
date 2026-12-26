@@ -55,8 +55,9 @@ describe("the default shell", () => {
   it("the menu bar comes before the title bar's icon buttons in tab order", () => {
     const { container } = render(<App />);
     const menu = container.querySelector(".qzk-menubar")!;
-    const title = container.querySelector(".qzk-titlebar")!;
-    expect(menu.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The merged top bar holds the menu bar inside the title bar (redesign 4.6), so compare with the buttons themselves.
+    const buttons = container.querySelector(".qzk-titlebar .qzk-tbar-right")!;
+    expect(menu.compareDocumentPosition(buttons)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(container.querySelector("[tabindex]:not([tabindex='0']):not([tabindex='-1'])")).toBeNull();
   });
 });

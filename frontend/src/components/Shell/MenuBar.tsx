@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import ContextMenu, { preloadContextMenu, type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
@@ -45,6 +45,8 @@ interface OpenMenu {
 interface MenuBarProps {
   actions: Action[];
   onOpenPalette: () => void;
+  /** The merged top bar's title, between the menus and the search box. */
+  middle?: ReactNode;
 }
 
 /** Would Alt+letter open a menu? Not on macOS (Option composes characters), nor with Ctrl, Meta or AltGr down. */
@@ -67,7 +69,7 @@ function useAltHeld(): boolean {
   return held;
 }
 
-export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
+export default function MenuBar({ actions, onOpenPalette, middle }: MenuBarProps) {
   const [open, setOpen] = useState<OpenMenu | null>(null);
   const [focusedMenu, setFocusedMenu] = useState<string>(MENUS[0]);
   const [buildMenuItems, setBuildMenuItems] = useState<MenuBuilder | null>(null);
@@ -248,7 +250,7 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
         />
       )}
 
-      <span className="qzk-spacer" />
+      {middle ?? <span className="qzk-spacer" />}
       <button
         type="button"
         className="qzk-search"

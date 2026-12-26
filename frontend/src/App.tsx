@@ -254,7 +254,7 @@ export default function App() {
   // (store/panelLayout.ts). `.lo` / `.ro` only mean something while that panel is a strip.
   const inspectorAvailable = !layoutHost && !docked;
   usePanelLayout(inspectorAvailable);
-  const look = panelPrefsSlot.use().look;
+  const { look, separateMenu } = panelPrefsSlot.use();
   const overlay = usePanelOverlay((o) => o.panel);
   // The Classic look is one more stylesheet over the same components; nothing loads for the default look.
   useEffect(() => {
@@ -266,8 +266,14 @@ export default function App() {
   return (
     <div className="qzk-app" data-look={look} {...appRootFocusProps}>
       {/* DOM (tab) order: menus first, then the title bar's icon buttons; CSS pins the visual rows. */}
-      <MenuBar actions={actions} onOpenPalette={() => setCmdk(true)} />
-      <TitleBar />
+      {separateMenu ? (
+        <>
+          <MenuBar actions={actions} onOpenPalette={() => setCmdk(true)} />
+          <TitleBar />
+        </>
+      ) : (
+        <TitleBar menu={(title) => <MenuBar actions={actions} onOpenPalette={() => setCmdk(true)} middle={title} />} />
+      )}
       {/* The window layout's one toolbar row; the windows' host draws into it (GUI redesign 4.1). */}
       {windowsMode && <div className="qzk-actionbar" id="qz-actionbar">{!layoutHost && <IdleActionBar />}</div>}
       <StatusPart part="ask" />

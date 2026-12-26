@@ -1,7 +1,8 @@
-// App title bar: brand · centred document title · panel + theme toggles.
+// App title bar: brand · centred document title · panel + theme toggles. In the
+// merged top bar (`menu`) the menu bar sits in the same row and places the title.
 // Native window owns OS chrome (no traffic-light dots), matching fermiviewer.
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import * as GLYPHS from "../../lib/glyphs";
 import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
@@ -14,7 +15,7 @@ import { IconButton } from "../primitives/IconButton";
 
 const keys = (s: string) => formatShortcut(s, isMacPlatform());
 
-export default function TitleBar() {
+export default function TitleBar({ menu }: { menu?: (title: ReactNode) => ReactNode }) {
   const active = useShownDataset(); // the dataset the Stage shows (worksheet tab: worksheetId)
   const toggleLeft = useApp((s) => s.toggleLeft);
   const theme = useApp((s) => s.theme);
@@ -44,27 +45,33 @@ export default function TitleBar() {
   const ext = name.match(/\.[^.]+$/)?.[0] ?? "";
   const stem = ext ? name.slice(0, -ext.length) : name;
 
+  // UX9-I: the centred title names the PROJECT once it has one; the shown
+  // dataset follows it, dimmed (before, only the dataset was centred).
+  const title = (
+    <div className="qzk-doc">
+      {shownName && (
+        <span className="qzk-project" title={currentProject?.path ?? (projectName ? shownName : "Not saved to a file yet")}>
+          <span className="nm">{shownName}</span>
+          {shownDirty && <span className="qzk-project-dirty" role="img" aria-label="unsaved changes"> •</span>}
+        </span>
+      )}
+      <span className="qzk-shown">
+        {shownName && stem && <span className="ext"> — </span>}
+        {stem}
+        {ext && <span className="ext">{ext}</span>}
+      </span>
+    </div>
+  );
+
   return (
-    <header className="qzk-titlebar">
+    <header className={`qzk-titlebar${menu ? " merged" : ""}`}>
       <div className="qzk-brand">
         <span className="ic" style={{ color: "var(--accent)" }}>
           {GLYPHS.brand}
         </span>
-        <h1 className="nm">Quantized</h1>
+        <h1 className={menu ? "qz-sr-only" : "nm"}>Quantized</h1>
       </div>
-      {/* UX9-I: the centred title names the PROJECT once it has one; the shown
-          dataset follows it, dimmed (before, only the dataset was centred). */}
-      <div className="qzk-doc">
-        {shownName && (
-          <span className="qzk-project" title={currentProject?.path ?? (projectName ? shownName : "Not saved to a file yet")}>
-            {shownName}
-            {shownDirty && <span className="qzk-project-dirty" role="img" aria-label="unsaved changes"> •</span>}
-          </span>
-        )}
-        {shownName && stem && <span className="ext"> — </span>}
-        {stem}
-        {ext && <span className="ext">{ext}</span>}
-      </div>
+      {menu ? menu(title) : title}
       <div className="qzk-tbar-right">
         <IconButton
           label="Calculators"

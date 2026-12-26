@@ -15,15 +15,17 @@ body {
 }
 
 /* ── app grid ── */
-.qzk-app { display: grid; grid-template-rows: 38px 30px 1fr 24px; height: 100%; }
+/* --menu-row is the menu bar's own row; empty when it shares the title bar's (the merged top bar). */
+.qzk-app { --menu-row: 30px; display: grid; grid-template-rows: 38px var(--menu-row) 1fr 24px; height: 100%; }
+.qzk-app:has(> .qzk-titlebar.merged) { --menu-row: ; }
 /* The menu bar precedes the title bar in the DOM (tab order); keep them in reading order on screen. */
 .qzk-app > .qzk-titlebar { grid-row: 1; }
 .qzk-app > .qzk-menubar { grid-row: 2; }
 /* The window layout's Action bar: a fixed 36 px row, there before its chunk is (components/ActionBar). */
-.qzk-app:has(> .qzk-actionbar) { grid-template-rows: 38px 30px 36px 1fr 24px; }
+.qzk-app:has(> .qzk-actionbar) { grid-template-rows: 38px var(--menu-row) 36px 1fr 24px; }
 /* "What is this?" (components/Shell/TechniqueBanner): one more row, only while it asks. */
-.qzk-app:has(> .qzk-techask) { grid-template-rows: 38px 30px auto 1fr 24px; }
-.qzk-app:has(> .qzk-actionbar):has(> .qzk-techask) { grid-template-rows: 38px 30px 36px auto 1fr 24px; }
+.qzk-app:has(> .qzk-techask) { grid-template-rows: 38px var(--menu-row) auto 1fr 24px; }
+.qzk-app:has(> .qzk-actionbar):has(> .qzk-techask) { grid-template-rows: 38px var(--menu-row) 36px auto 1fr 24px; }
 .qzk-techask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: 4px 10px; background: var(--accent-soft); border-bottom: 1px solid var(--border-soft); }
 .qzk-techask-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
 .qzk-actionbar { display: flex; min-width: 0; background: var(--surface-1); border-bottom: 1px solid var(--border-soft); }
@@ -87,6 +89,22 @@ body {
 .qzk-ws-chip { display: flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 7px; color: var(--text-dim); font-size: var(--font-size-sm); padding: 3px 9px; margin: 2px; cursor: default; white-space: nowrap; }
 .qzk-ws-chip:hover { border-color: var(--border); color: var(--text); }
 .qzk-ws-chip .ic { color: var(--accent); }
+
+/* ── merged top bar: mark, menus, title, search, buttons in the one 38 px row ── */
+.qzk-titlebar.merged { display: flex; min-width: 0; gap: var(--pad); }
+.qzk-titlebar.merged > .qzk-brand, .qzk-titlebar.merged > .qzk-tbar-right { flex: none; }
+.qzk-app > .qzk-titlebar.merged > .qzk-menubar { flex: 1; min-width: 0; align-self: stretch; padding: 0; border: 0; background: none; }
+.qzk-titlebar.merged [role="menubar"], .qzk-titlebar.merged .qzk-search { flex: none; }
+.qzk-titlebar.merged .qzk-doc { flex: 1; display: flex; justify-content: center; white-space: pre; padding: 0 var(--pad); }
+.qzk-titlebar.merged .qzk-project { display: flex; min-width: 0; flex: 0 1 auto; }
+.qzk-titlebar.merged .qzk-project > .nm, .qzk-titlebar.merged .qzk-shown { overflow: hidden; text-overflow: ellipsis; }
+/* The dataset gives way before the project name; the unsaved dot never does. */
+.qzk-titlebar.merged .qzk-shown { min-width: 0; flex: 0 100 auto; }
+.qzk-titlebar.merged .qzk-project-dirty { flex: none; }
+/* Below 1000 px the search box is an icon button (its words stay its accessible name). */
+@media (max-width: 999.98px) {
+  .qzk-titlebar.merged .qzk-search > span:not(:first-child) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 /* dropdown */
 .qzk-dropdown { position: absolute; top: 100%; min-width: 220px; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 4px; z-index: 40; }
