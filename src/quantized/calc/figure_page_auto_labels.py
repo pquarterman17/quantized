@@ -27,7 +27,7 @@ import numpy as np
 
 from quantized.calc.figure_legend_spot import free_spot
 
-__all__ = ["clear_auto_labels", "hold_auto_label", "letters_collide"]
+__all__ = ["clear_auto_labels", "hold_auto_label", "hold_best_legends", "letters_collide"]
 
 _GAP_PT = 2.0  # clear space kept around a letter, points
 _PAD_FRAC = (0.03, 0.04)  # the letter's own inset from the frame corner (as ``_place_label``)
@@ -38,6 +38,18 @@ Box = tuple[float, float, float, float]  # x0, y0, x1, y1 in display pixels
 def hold_auto_label(fig: Any, ax: Any, text: Any) -> None:
     """Remember a drawn letter so :func:`clear_auto_labels` can settle it."""
     fig.__dict__.setdefault("_qz_auto_labels", []).append((ax, text))
+
+
+def hold_best_legends(fig: Any, moved: list[Any]) -> None:
+    """The legends that chose their own place stay there on the panels whose letter was ``moved``
+    clear of them. Chosen anew, a legend may take the corner the letter has left, and reach over the
+    letter below."""
+    renderer = fig.canvas.get_renderer()
+    for ax in moved:
+        legend = ax.get_legend()
+        if legend is not None and legend.get_visible() and legend._loc == 0:  # "best"
+            box, area = legend.get_window_extent(renderer), legend.get_bbox_to_anchor()
+            legend.set_loc(((box.x0 - area.x0) / area.width, (box.y0 - area.y0) / area.height))
 
 
 def _box(bb: Any) -> Box:
@@ -182,12 +194,14 @@ def letters_collide(fig: Any) -> bool:
     )
 
 
-def clear_auto_labels(fig: Any) -> None:
+def clear_auto_labels(fig: Any) -> list[Any]:
     """Move every auto panel letter that touches a legend, a tick number, a tick mark, an axis
-    title, another letter or its own panel's curves to the first free place (see the module doc)."""
-    held = fig.__dict__.pop("_qz_auto_labels", None)
+    title, another letter or its own panel's curves to the first free place (see the module doc).
+    The axes whose letter was moved."""
+    held = fig.__dict__.get("_qz_auto_labels")
+    moved: list[Any] = []
     if not held:
-        return
+        return moved
     renderer = fig.canvas.get_renderer()
     gap = _GAP_PT * fig.dpi / 72.0
     obstacles = _obstacles(fig, renderer)
@@ -245,4 +259,6 @@ def clear_auto_labels(fig: Any) -> None:
             text.set_verticalalignment("top")
             text.set_position((float(ax_x), float(ax_y)))
             cur = _box(text.get_window_extent(renderer))
+            moved.append(ax)
         obstacles.append(cur)
+    return moved

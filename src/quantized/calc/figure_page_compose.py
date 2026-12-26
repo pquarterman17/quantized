@@ -23,7 +23,11 @@ from quantized.calc.figure import style_rc
 from quantized.calc.figure_layout_canvas import LayoutCanvas
 from quantized.calc.figure_legend_seat import seat_before_layout, settle_legends, unseated_hidden
 from quantized.calc.figure_note_frame import keep_notes_in_frame
-from quantized.calc.figure_page_auto_labels import clear_auto_labels, letters_collide
+from quantized.calc.figure_page_auto_labels import (
+    clear_auto_labels,
+    hold_best_legends,
+    letters_collide,
+)
 from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_edge_titles import titles_on_page
 from quantized.calc.figure_page_ink import page_ink_rc
@@ -50,7 +54,7 @@ from quantized.calc.figure_warnings import collect_figure_warnings
 if TYPE_CHECKING:
     from quantized.calc.figure_page import PagePanel
 
-__all__ = ["DrawnPage", "PageSpec", "draw_page"]
+__all__ = ["DrawnPage", "PageSpec", "draw_page", "hand_placed"]
 
 
 @dataclass(frozen=True)
@@ -91,6 +95,12 @@ class DrawnPage:
     names: Mapping[Any, tuple[str, int]]  # what every axis was given (figure_page_judge)
     done: bool = True  # False: ``stop`` ended it, the figure is only built
     fits_at: Callable[[], float | None] | None = None  # the width with room for all (plan_page)
+
+
+def hand_placed(origin: bool, panels: Sequence[PagePanel]) -> bool:
+    """Whether the user placed a panel of this free page by hand (``rect_auto`` False): its frames
+    then stay exactly where they are. The frames of an ``origin`` page are Origin's."""
+    return not origin and any(not p.rect_auto for p in panels)
 
 
 def draw_page(
@@ -174,6 +184,7 @@ def _draw(
 
     def build(*, seat: bool = True, **over: Any) -> Any:
         fig = raw_build(**over)
+        fig.qz_by_hand = free_placement and hand_placed(f is not None, ordered)
         if free_placement:
             LayoutCanvas(fig)  # drawn many times to be measured: no need to paint its marks
         if reduce < 1.0:
@@ -269,8 +280,9 @@ def _draw(
             fig = again
         else:
             ordered, raw_build = kept, make_raw(kept)
-    if free_placement and f is None:  # text on text or off the page: smaller, never a move
-        # (an Origin page keeps its text size fixed, owner 2026-12-15: it is only told, below)
+    if free_placement and f is None and reduce == 1.0:
+        # text on text or off the page: smaller, never a move (a reduced page has its size; an
+        # Origin page keeps its text size fixed, owner 2026-12-15: it is only told, below)
 
         def redo(plan: Any) -> Any:
             return finish(build(bands=plan))
@@ -279,6 +291,7 @@ def _draw(
     if free_placement and spec.settle is not None:  # judged and written as it stands now
         spec.settle(fig)
         fpf.settle_long_titles(fig)
+        hold_best_legends(fig, clear_auto_labels(fig))  # the last fit may have moved a legend
         titles_on_page(fig)
         fig._qz_settled = True
     page.fig, page.ordered = fig, ordered

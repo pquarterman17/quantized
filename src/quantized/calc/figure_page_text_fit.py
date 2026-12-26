@@ -33,7 +33,8 @@ from quantized.calc.figure_page_judge import touching_panels
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
 from quantized.calc.figure_page_left_out import left_out_note
 from quantized.calc.figure_page_panel_labels import panel_label
-from quantized.calc.figure_reduction import reduction
+from quantized.calc.figure_page_said import overlap_note, smaller_note
+from quantized.calc.figure_page_shown import shown_on
 
 __all__ = ["fit_auto_rects", "fitted_panels", "page_text_notes", "text_issues"]
 
@@ -284,9 +285,11 @@ def page_text_notes(
     width: float | None = None,
     fits_at: Callable[[], float | None] | None = None,
     given: Mapping[Any, tuple[str, int]] | None = None,
+    placed: bool = False,
 ) -> list[str]:
     """:func:`text_issues` for the finished page, panels named by their letter (or number), after
-    what the page made smaller or left out (:func:`left_out_note`, which takes the last three)."""
+    what the page made smaller or left out (:func:`left_out_note`, which takes the next three).
+    ``placed``: by the user, so the way out is to move the panels."""
     held = getattr(fig, "qz_page_axes", None)
     if not held or len(held[0]) != len(panels):
         return []
@@ -295,9 +298,11 @@ def page_text_notes(
         for i, p in enumerate(panels)
     ]
     names = [n if n else str(i + 1) for i, n in enumerate(names)]
+    shown = shown_on(fig) if placed else None
     return [
-        *_smaller_note(fig),
-        *left_out_note(fig, held[0], names, width, fits_at, given),
+        *smaller_note(fig, shown),
+        *left_out_note(fig, held[0], names, width, fits_at, given, placed),
+        *(overlap_note(shown, names) if shown else ()),
         *_title_note(fig, names, panels),
         *text_issues(fig, held[0], names, _skipped(panels)),
     ]
@@ -347,24 +352,6 @@ def tighten_text(
             return fig
         fig = build(bands=dataclasses.replace(plan, scale=max(floor, round(plan.scale - step, 2))))
     return fig
-
-
-def _smaller_note(fig: Any) -> list[str]:
-    """That the page's text was made smaller to fit it (``figure_page_plan``, the band rule)."""
-    plan = getattr(fig, "qz_band_plan", None)
-    share = plan.scale if plan is not None else 1.0
-    if reduction(fig) < 1.0:  # as its numbers came out: neither rule makes them too small to read
-        share = min(
-            (
-                float(ticks[0].label1.get_fontsize()) * reduction(fig) / was
-                for axis, was in getattr(fig, "qz_full_pt", ())
-                if (ticks := axis.get_major_ticks())
-            ),
-            default=reduction(fig),
-        )
-    if share >= 1.0:
-        return []
-    return [f"The text of this page was made smaller ({round(share * 100)} %) so that it fits."]
 
 
 def text_issues(

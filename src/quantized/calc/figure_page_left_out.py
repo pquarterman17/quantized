@@ -118,10 +118,12 @@ def left_out_note(
     width: float | None = None,
     fits_at: Callable[[], float | None] | None = None,
     given: Mapping[Any, tuple[str, int]] | None = None,
+    placed: bool = False,
 ) -> list[str]:
     """One line for the page, or nothing. ``width``: of the page, in inches; ``fits_at``: the
     width at which all of it has room, None where no width is known to do it (nor is one for an
-    inset, whose room is a part of its own panel)."""
+    inset, whose room is a part of its own panel). ``placed``: the panels are where a user put them,
+    so they can be moved."""
     axes = axes[: len(names)]
     titles, numbers = titles_left_out(fig, axes), numbers_left_out(fig, axes, given)
     short = titles_cut(fig, axes)
@@ -145,4 +147,6 @@ def left_out_note(
     fits = fits_at() if fits_at is not None and not inset else None
     one = len(titles) + len(short) == 1 and not numbers
     way = f" {'It fits' if one else 'They fit'} at {fits:.3g} in." if fits else ""
+    if placed:
+        way = " Move the panels apart or make them smaller to show more."
     return [f"{said[0].upper()}{said[1:]} {size}.{way or ' A larger page has more room.'}"]

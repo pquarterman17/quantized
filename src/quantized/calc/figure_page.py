@@ -56,7 +56,7 @@ from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
 from quantized.calc import figure_page_text_fit as fpt
 from quantized.calc.figure_page_build import _build_page_figure as _build_page_figure  # tests
-from quantized.calc.figure_page_compose import PageSpec, draw_page
+from quantized.calc.figure_page_compose import PageSpec, draw_page, hand_placed
 from quantized.calc.figure_page_ink import ink_page_labels
 from quantized.calc.figure_page_left_out import left_out_note
 from quantized.calc.figure_page_panel_labels import _LABEL_TEMPLATES, panel_label
@@ -340,7 +340,10 @@ def render_figure_page(
         with render_scope(page.rc):
             adopt_figure_warnings(page.warnings)
             if free_placement:  # text still on text or off the page: said, never hidden
-                said = fpt.page_text_notes(fig, placed, label_format, w, page.fits_at, page.names)
+                by_hand = hand_placed(spec.scale is not None, ordered)
+                said = fpt.page_text_notes(
+                    fig, placed, label_format, w, page.fits_at, page.names, by_hand
+                )
                 for note in said:
                     note_figure_warning(note)
             elif mixed and (cells := getattr(fig, "qz_page_axes", None)):

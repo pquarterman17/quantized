@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Any
 
 from quantized.calc.figure_page_band_drop import DROP_TICKS, DROP_TITLE
 from quantized.calc.figure_page_bands import TITLE_LINE_EM, Frame
-from quantized.calc.figure_page_compose import DrawnPage, PageSpec, draw_page
+from quantized.calc.figure_page_compose import DrawnPage, PageSpec, draw_page, hand_placed
 from quantized.calc.figure_page_judge import (
     Faults,
     axis_has_numbers,
@@ -40,8 +40,9 @@ from quantized.calc.figure_page_judge import (
     text_sizes,
 )
 from quantized.calc.figure_page_reduce import two_lines
-from quantized.calc.figure_page_room import Band, Room, plan_room
+from quantized.calc.figure_page_room import MOST_GIVE, Band, Room, plan_room
 from quantized.calc.figure_page_settle import page_bands, page_plan
+from quantized.calc.figure_page_shown import shown_on
 from quantized.calc.figure_reduction import LEAST_PT
 
 if TYPE_CHECKING:
@@ -71,6 +72,7 @@ class _Measured:
         self.easy = self.floor = self.cure = 1.0
         self.past = False  # a text may pass the page's right edge
         self.edges = False  # another edge of the page has cut a title
+        self.crowded = False
 
     def take(self, fig: Any, ordered: Sequence[PagePanel]) -> bool:
         """Measure ``fig``; True where the band rule would leave out a number or a title."""
@@ -100,6 +102,7 @@ class _Measured:
                 for axis, drop in ((ax.xaxis, 0 if i in self.shared else x), (ax.yaxis, y))
             )
         self.cure = note_cure(fig) if crowded else 1.0
+        self.crowded = crowded
         return crowded
 
     def judge(self, page: DrawnPage) -> Faults:
@@ -107,10 +110,10 @@ class _Measured:
         self.edges = self.edges or _title_cure(page) < 1.0
         return judge_page(page.fig, {k: v for k, v in page.names.items() if k not in shared})
 
-    def room(self, start: float) -> Room:
+    def room(self, start: float, give: float = MOST_GIVE) -> Room:
         high = self.h * _PX_PER_IN if self.edges else None
         wide = self.w * _PX_PER_IN
-        return plan_room(self.rects, self.bands, self.easy, self.floor, start, wide, high)
+        return plan_room(self.rects, self.bands, self.easy, self.floor, start, wide, high, give)
 
     def fits_at(self) -> float | None:
         """The least width, in half inches, at which every gap of the page holds its numbers and
@@ -186,12 +189,14 @@ def _worth(faults: Faults) -> bool:
 def plan_page(spec: PageSpec, ordered: Sequence[PagePanel], w: float, h: float) -> DrawnPage:
     """The finished free page for ``ordered`` at ``w`` x ``h`` inches (module docstring)."""
     seen = _Measured(w, h)
+    placed = hand_placed(spec.scale is not None, ordered)
     try:
-        page = _planned(seen, spec, ordered, w, h)
+        page = (_placed if placed else _planned)(seen, spec, ordered, w, h)
     except Exception:  # whatever went wrong: the page without its plan is still a page
         _log.exception("the plan for a crowded page failed; the page is drawn without it")
         return draw_page(spec, ordered, w, h)
-    page.fits_at = partial(_or_none, seen.fits_at) if seen.rects else None
+    if not placed:  # else the way out is to move the panels apart
+        page.fits_at = partial(_or_none, seen.fits_at) if seen.rects else None
     return page
 
 
@@ -201,6 +206,53 @@ def _or_none(ask: Callable[[], float | None]) -> float | None:
     except Exception:  # a note without its way out, not an export without its page
         _log.exception("the size with room for the whole page could not be worked out")
         return None
+
+
+def _placed(
+    seen: _Measured, spec: PageSpec, ordered: Sequence[PagePanel], w: float, h: float
+) -> DrawnPage:
+    """The page of :func:`hand_placed` panels: as it is at full size, or with smaller text in the
+    same frames where that shows more, and all that was there before."""
+
+    def look(fig: Any, od: Sequence[PagePanel]) -> bool:
+        seen.take(fig, od)
+        return False
+
+    full = draw_page(spec, ordered, w, h, stop=look)
+    faults = seen.judge(full)
+    if not seen.rects or not (faults.lost or faults.blank or _worth(faults)):
+        return full
+    before, best = shown_on(full.fig), full
+
+    def hopeless(fig: Any, od: Sequence[PagePanel]) -> bool:  # it would lose what stands now
+        wide, high = fig.get_size_inches()
+        found = page_bands(fig, od, wide, high)
+        plan = page_plan(fig, *found) if found is not None else None
+        named = {(i, axis) for i, axis, _ in before.names}
+        return plan is not None and any(
+            (drop & DROP_TICKS and before.numbers[(i, axis)])
+            or (drop & DROP_TITLE and (i, axis) in named)
+            for axis, drops in (("x0", plan.x_drop), ("y0", plan.y_drop))
+            for i, drop in enumerate(drops)
+        )
+
+    score, start = faults.score(), 1.0 - _NEXT
+    frames = [replace(p, rect_auto=False) for p in full.ordered]  # where the app has put them
+    for _ in range(_TRIES):
+        room = seen.room(start, 0.0)
+        if room.scale >= 1.0 - _NEXT / 2:
+            break
+        page = draw_page(spec, frames, w, h, reduce=room.scale, wrap=room.wrap, stop=hopeless)
+        if not page.done:
+            break
+        faults = seen.judge(page)
+        price = _PRICE * (1.0 - room.scale) if not seen.crowded else 0.0
+        if faults.score() + price < score and shown_on(page.fig).keeps(before):
+            best, score = page, faults.score() + price
+        start = max(seen.floor, room.scale * faults.cure)
+        if start > room.scale - _NEXT / 2 or not (faults.lost or faults.blank or faults.clash):
+            break
+    return best
 
 
 def _planned(

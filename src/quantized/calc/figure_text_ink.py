@@ -87,16 +87,17 @@ class Ink:
     def on(self, text: Any, box: Box, area: Box) -> bool:
         """Whether letters of ``text`` lie in ``area``."""
         apart = box[2] <= area[0] or area[2] <= box[0] or box[3] <= area[1] or area[3] <= box[1]
-        return not apart and self._count(text, box, area) >= _SEEN
+        return not apart and self.within(text, box, area) >= _SEEN
 
     def off_page(self, text: Any, box: Box) -> bool:
         """Whether letters of ``text`` are cut by the page's edge."""
         if box[0] >= 0 and box[1] >= 0 and box[2] <= self._w and box[3] <= self._h:
             return False
         whole = int(self.of(text, box)[2].sum())
-        return whole - self._count(text, box, (0.0, 0.0, self._w, self._h)) >= _SEEN
+        return whole - self.within(text, box, (0.0, 0.0, self._w, self._h)) >= _SEEN
 
-    def _count(self, text: Any, box: Box, area: Box) -> int:
+    def within(self, text: Any, box: Box, area: Box) -> int:
+        """How many pixels of the letters of ``text`` lie in ``area``."""
         left, top, mask = self.of(text, box)
         x0, x1 = (max(0, int(np.ceil(v)) - left) for v in (area[0], area[2]))
         y0, y1 = (max(0, int(np.ceil(self._h - v)) - top) for v in (area[3], area[1]))

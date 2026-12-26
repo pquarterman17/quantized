@@ -53,6 +53,9 @@ def _render(
 
     monkeypatch.setattr(fp, "savefig_bytes", grab)
     rows, cols = max(p.row for p in panels) + 1, max(p.col for p in panels) + 1
+    # an imported page at its own size: the frames a user placed never give any room, and what
+    # such a page does instead is in test_figure_page_placed.py
+    k.setdefault("origin_page", {"ref_width_in": size[0]})
     with collect_figure_warnings() as said:
         data = fp.render_figure_page(
             panels, rows=rows, cols=cols, fmt=fmt, dpi=100, width_in=size[0], height_in=size[1],
@@ -185,11 +188,12 @@ def test_a_right_title_in_the_last_column_stays_on_the_page(
     panels = [
         replace(
             p, series=[*p.series, ("B", np.cos(X) * 50 + 100)], y2_mask=[False, True],
-            y2_label="Magnetic field (mT)", page_rect=(0.13, 0.05 + i * 0.32, 0.82, 0.19),
+            y2_label="Magnetic field (mT)", page_rect=(0.13, 0.05 + i * 0.32, 0.79, 0.19),
         )
         for i, p in enumerate(_panels(3, 1))
     ]
-    fig, _, said = _render(monkeypatch, panels, (3.5, 3.5))
+    fig, _, said = _render(monkeypatch, panels, (3.5, 3.5), origin_page=None)
+    assert reduction(fig) < 1.0  # these frames give nothing: the text alone makes the room
     rend = fig.canvas.get_renderer()
     right = [a.yaxis.label for a in fig.axes if a.get_ylabel() == "Magnetic field (mT)"]
     assert len(right) == 3

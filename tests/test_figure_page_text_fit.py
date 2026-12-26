@@ -170,20 +170,15 @@ def test_the_reported_page_was_colliding_before_and_is_not_now() -> None:
     assert _problems(seen_fitted) == []
 
 
-def test_a_placed_panel_stays_in_its_place_and_its_title_is_not_cut_by_the_edge() -> None:
-    """On a crowded page a frame may give a little of itself beside a gap (at most 15 %), never
-    leave the box it was put in. Panel (a) has too little room at the page's own edge, which cut
-    its Y title in half: the text gets smaller and the frame gives."""
+def test_a_placed_panel_never_moves_and_its_title_is_not_cut_by_the_edge() -> None:
+    """Panel (a) has too little room at the page's own edge, which cut its Y title in half: the
+    text of the page gets smaller, and every frame stays exactly where it was put."""
     panels, rows = _panels(3, 3, auto=False)
-    seen, notes = _render(panels, rows, 3, width_in=3.5, height_in=2.0)
-    for p in panels:
-        assert p.page_rect
-        x, y, w, h = p.page_rect
-        assert any(
-            x - 1e-9 <= a and a + c <= x + w + 1e-9 and c >= 0.85 * w - 1e-9
-            and np.allclose((b, d), (1 - y - h, h), atol=1e-9)
-            for a, b, c, d in seen["pos"]
-        )
+    seen, notes = _render(panels, rows, 3)
+    drawn = [p for p in seen["pos"]]
+    want = [(x, 1 - y - h, w, h) for x, y, w, h in (p.page_rect for p in panels if p.page_rect)]
+    for rect in want:  # every placed frame stands exactly where it was put (twin axes share it)
+        assert any(np.allclose(rect, d, atol=1e-9) for d in drawn)
     assert not any("run past" in n for n in notes)
     assert min(b.x0 for i, b in seen["texts"] if i == 0) > -1.0
 
@@ -221,13 +216,7 @@ def test_only_the_flagged_panels_are_fitted() -> None:
     seen, _ = _render(mixed, rows, 3)
     a = panels[0].page_rect
     assert a is not None
-    # its own box, less what brings its Y title onto the page (at most 15 %)
-    x, y, w, h = a
-    assert any(
-        x - 1e-9 <= p and p + q <= x + w + 1e-9 and q >= 0.85 * w - 1e-9
-        and np.allclose((b, d), (1 - y - h, h), atol=1e-9)
-        for p, b, q, d in seen["pos"]
-    )
+    assert any(np.allclose((a[0], 1 - a[1] - a[3], a[2], a[3]), d, atol=1e-9) for d in seen["pos"])
 
 
 def _stack(w_in: float) -> tuple[list[fp.PagePanel], float]:

@@ -24,6 +24,7 @@ from quantized.calc.figure_text_ink import Box, Ink
 __all__ = [
     "AxisKey",
     "Faults",
+    "PageText",
     "axis_has_numbers",
     "axis_names",
     "judge_page",
@@ -163,38 +164,43 @@ def note_cure(fig: Any) -> float:
 
 
 @dataclass
-class _Text:
+class PageText:
+    """One text of the page, as drawn."""
+
     owner: int  # the panel whose axes it belongs to, -1 for the page
     kind: str
     box: Box
     text: str
     pt: float
     art: Any
+    axis: str = ""  # which of the panel's axes a number or a title belongs to: "x0", "y1" (a twin)
 
 
 def _box_of(b: Any) -> Box:
     return (float(b.x0), float(b.y0), float(b.x1), float(b.y1))
 
 
-def page_texts(fig: Any, renderer: Any) -> list[_Text]:
+def page_texts(fig: Any, renderer: Any) -> list[PageText]:
     """Every text of the page with its box."""
-    out: list[_Text] = []
+    out: list[PageText] = []
 
-    def add(owner: int, kind: str, t: Any) -> None:
+    def add(owner: int, kind: str, t: Any, axis: str = "") -> None:
         if not _shown(t):
             return
         b = t.get_window_extent(renderer)
         if b.width > 0 and np.isfinite([b.x0, b.y0, b.x1, b.y1]).all():
             box = _box_of(b)
-            out.append(_Text(owner, kind, box, str(t.get_text()), float(t.get_fontsize()), t))
+            out.append(
+                PageText(owner, kind, box, str(t.get_text()), float(t.get_fontsize()), t, axis)
+            )
 
-    for i, _k, ax in _axes_of(fig):
-        for axis in (ax.xaxis, ax.yaxis):
+    for i, k, ax in _axes_of(fig):
+        for which, axis in ((f"x{k}", ax.xaxis), (f"y{k}", ax.yaxis)):
             if axis.get_visible():
                 axis.get_tightbbox(renderer)  # places the numbers and the title
                 for t in _numbers(axis):
-                    add(i, "number", t)
-                add(i, "title", axis.label)
+                    add(i, "number", t, which)
+                add(i, "title", axis.label, which)
                 add(i, "number", axis.get_offset_text())
         for t in (*ax.texts, ax.title, ax._left_title, ax._right_title):
             add(i, "note", t)
@@ -214,7 +220,7 @@ def _overlap(a: Any, b: Any) -> tuple[Any, Any]:
 
 
 def _clashes(
-    ink: Ink, texts: Sequence[_Text], one_of: Sequence[bool] | None = None
+    ink: Ink, texts: Sequence[PageText], one_of: Sequence[bool] | None = None
 ) -> tuple[int, float]:
     """Pairs of texts whose letters touch (``one_of``: only pairs with one of these), and the scale
     that would part the boxes of all those that a scale of at least :data:`_LEAST_CURE` can part
@@ -242,7 +248,7 @@ def _clashes(
     return n, cure
 
 
-def _on_frames(fig: Any, ink: Ink, texts: Sequence[_Text], renderer: Any) -> int:
+def _on_frames(fig: Any, ink: Ink, texts: Sequence[PageText], renderer: Any) -> int:
     """Texts of one panel that lie on the frame of another one beside it."""
     held = getattr(fig, "qz_page_axes", None)
     if not held or not texts:

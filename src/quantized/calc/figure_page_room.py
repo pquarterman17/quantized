@@ -303,6 +303,7 @@ def _given(
     blocks: Sequence[Sequence[int]],
     s: float,
     page: _Page,
+    most_give: float,
 ) -> tuple[tuple[Rect, ...], float, bool]:
     """The frames after every gap took what it needs at scale ``s``, the largest share given, and
     whether every gap holds its text."""
@@ -318,7 +319,7 @@ def _given(
             gaps, starts, sizes = [*gaps, *edge], [*starts, end, 0.0], [*sizes, 0.0, 0.0]
             if all(g.first < len(blocks) for g in edge):  # nothing at the near edge
                 starts, sizes = starts[:-1], sizes[:-1]
-        steps = round(MOST_GIVE / _GIVE_STEP)
+        steps = round(most_give / _GIVE_STEP)
         for k in range(steps + 1):
             share = k * _GIVE_STEP
             new_starts, new_sizes, ok = _seated(starts, sizes, gaps, s, share)
@@ -355,10 +356,11 @@ def plan_room(
     start: float = 1.0,
     wide: float = math.inf,
     high: float | None = None,
+    most_give: float = MOST_GIVE,
 ) -> Room:
     """The plan for a page: the largest text scale at or above ``easy`` that needs no change of the
     frames; else the largest one at or above ``floor`` with frames that give at most
-    :data:`MOST_GIVE` (two titles in one line that do not clear each other then take two
+    ``most_give`` (two titles in one line that do not clear each other then take two
     lines); else ``floor`` with frames that give as much as they may. ``start`` is the
     largest scale to consider, ``wide`` the page's width. With ``high``, its height, the text also
     has to stay on the page at the left and at the bottom."""
@@ -376,7 +378,7 @@ def plan_room(
                 if long is None
                 else _wrapped(rects, bands, s, long)
             )
-            moved, give, fits = _given(rects, now, blocks, s, page)
+            moved, give, fits = _given(rects, now, blocks, s, page, most_give)
             if fits:
                 break
         room = Room(s, moved, give, fits and s <= _title_scale(rects, now) + 1e-6, two)

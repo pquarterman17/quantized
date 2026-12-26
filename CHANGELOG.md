@@ -47,8 +47,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots give up a little width or height. Bar charts keep more of their category names whole. A page whose text fits is not changed. (#2108)
+- **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits is not changed. (#2108)
 - What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)
+- Multi-panel figure: where panels you placed lie on each other, a message names them if their text touches or is covered, and the legend of the lower panel is put where the upper one does not hide it. (#@@PR@@)
 - Export: an axis title that ran off the edge of a page of panels is moved, put on two lines or made smaller, so that it is shown whole. A title that had to be cut short is named after the export. (#2108)
 - Export: an axis on a page of panels no longer misses one number in the middle although there was room for it. (#2108)
 - Export: a note beside a panel is no longer moved next to another panel, where it said something false. (#2108)

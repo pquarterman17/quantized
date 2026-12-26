@@ -41,6 +41,11 @@ def _meets(a: Box, b: Box, slack: float = _TOUCH_PX) -> bool:
     )
 
 
+def _holds(a: Box, b: Box) -> bool:
+    """Whether frame ``b`` lies in ``a`` (an inset, or a panel on the same rectangle)."""
+    return bool(a.x0 <= b.x0 + 2 and a.y0 <= b.y0 + 2 and a.x1 >= b.x1 - 2 and a.y1 >= b.y1 - 2)
+
+
 def _beside(own: Box, others: Sequence[Box], which: str) -> list[Box]:
     """The frames an ``which`` axis' text must stay off: for a Y axis those left or right of the
     panel (its end numbers may straddle a panel above or below), for an X axis those above or
@@ -119,11 +124,14 @@ def _other_texts(fig: Any, but: Any, renderer: Any) -> list[Box]:
     ]
 
 
-def _try_title(fig: Any, axis: Any, which: str, frames: Sequence[Box], renderer: Any) -> None:
+def _try_title(
+    fig: Any, axis: Any, which: str, frames: Sequence[Box], renderer: Any, again: bool = False
+) -> None:
     """Put a left-out title back at the number size, on one line or two, where it touches no
-    frame and no text; else leave it out (and remember it)."""
+    frame and no text; else leave it out (and remember it). ``again``: also one that the page shows
+    beside another panel."""
     text = title_wanted(axis)
-    if not text or title_shown(fig, which, text):
+    if not text or (title_shown(fig, which, text) and not again):
         return
     label = axis.label
     ticks = axis.get_ticklabels()
@@ -149,6 +157,22 @@ def _try_title(fig: Any, axis: Any, which: str, frames: Sequence[Box], renderer:
     axis._qz_title = text
 
 
+def _name_for_number(fig: Any, axis: Any, which: str, frames: Sequence[Box], renderer: Any) -> bool:
+    """An axis left with one number says neither its scale nor its name: the title takes the place
+    of the number, where it can stand then. True when it does."""
+    labels = _numbers(axis)
+    if len(labels) > 1 or not title_wanted(axis):
+        return False
+    for label in labels:
+        label.set_visible(False)
+    _try_title(fig, axis, which, frames, renderer, again=True)
+    if axis.label.get_visible() and axis.label.get_text().strip():
+        return True
+    for label in labels:
+        label.set_visible(True)
+    return False
+
+
 def guard_page_labels(fig: Any) -> None:
     """Keep every panel's numbers and titles off the frames of the panels beside it."""
     held = getattr(fig, "qz_page_axes", None)
@@ -162,6 +186,9 @@ def guard_page_labels(fig: Any) -> None:
     for ax, own in zip(panels, boxes, strict=True):
         # a panel over this one (a twin, a panel on the same rectangle) is no neighbour
         others = [b for b in boxes if not _meets(own, b, -2.0)]
+        # but where a user has laid it over one, its title is not put back on that one's plot
+        by_hand = getattr(fig, "qz_by_hand", False)
+        lapped = [b for b in boxes if by_hand and _meets(own, b, -2.0) and not _holds(b, own)]
         twins = [o for o in fig.axes if o is not ax and same_frame(o, ax)]
         for target in (ax, *twins):
             for which, axis in (("x", target.xaxis), ("y", target.yaxis)):
@@ -177,7 +204,9 @@ def guard_page_labels(fig: Any) -> None:
                     if any(_meets(label.get_window_extent(renderer), f, -1.0) for f in frames):
                         axis._qz_title = label.get_text()
                         label.set_text("")
-                _try_title(fig, axis, which, others, renderer)
+                _try_title(fig, axis, which, [*others, *lapped], renderer)
+                if by_hand and _name_for_number(fig, axis, which, [*others, *lapped], renderer):
+                    dropped.append((ax, which))
     _clear_of_text(fig, boxes, panels, dropped, renderer)
     fig.qz_guard_numbers = dropped
 

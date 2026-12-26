@@ -5,8 +5,9 @@ text it covers as ONE point: a place over a reference line's label, an annotatio
 peak label won over any place a curve passes through, and the legend was written over the label
 (text over text, a blocking defect). Here every such label costs :data:`OBSTACLE`, more than any
 plot has points, so the legend sits on one only where every place does. The labels of the axes
-that share the legend's frame (a second Y axis) count too. The screen does the same with
-``OBSTACLE`` (``frontend/src/lib/legendObstacles.ts``). Pure layer.
+that share the legend's frame (a second Y axis) count too, and so does a panel painted over this
+one (panels a user has placed on each other): it would hide the legend. The screen does the same
+with ``OBSTACLE`` (``frontend/src/lib/legendObstacles.ts``). Pure layer.
 """
 
 from __future__ import annotations
@@ -30,14 +31,30 @@ def _same_frame(a: Any, b: Any) -> bool:
     return all(abs(x - y) <= 1e-6 for x, y in zip(pa, pb, strict=True))
 
 
+def _covering(host: Any, renderer: Any) -> list[Bbox]:
+    """The frames of the panels that are painted over the one of ``host``, on a page whose panels
+    a user has placed (``figure_page_compose.hand_placed``)."""
+    fig = host.figure
+    held = getattr(fig, "qz_page_axes", None) if getattr(fig, "qz_by_hand", False) else None
+    return [
+        ax.get_window_extent(renderer)
+        for ax in (held[0] if held else ())
+        if ax.get_zorder() > host.get_zorder()
+        and ax.get_visible()
+        and ax.patch.get_visible()
+        and not _same_frame(ax, host)
+    ]
+
+
 def label_boxes(legend: Legend, renderer: Any) -> list[Bbox]:
     """The boxes (display px) of the labels on the legend's axes and the axes sharing its frame:
     every visible annotation with text, except a peak label not laid out yet (it is placed after
-    the legend, clear of it)."""
+    the legend, clear of it). Then the frames that hide a part of this one."""
     host = getattr(legend, "axes", None)
     if host is None or host.figure is None:
         return []
-    out: list[Bbox] = []
+    own = host.get_window_extent(renderer)
+    out: list[Bbox] = [b for b in _covering(host, renderer) if own.overlaps(b)]
     for ax in host.figure.axes:
         if ax is not host and not (ax.get_visible() and _same_frame(host, ax)):
             continue
