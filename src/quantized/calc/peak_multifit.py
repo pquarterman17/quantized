@@ -19,8 +19,9 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.optimize import minimize
 
+from quantized.calc._data_scale import data_scale, rescale_multi_peak
+from quantized.calc._peak_simplex import simplex as _simplex
 from quantized.calc.peak_ka2 import Ka2Spec, ka2_center
 from quantized.calc.peak_multifit_polish import (
     DEADLINE_S,
@@ -43,15 +44,6 @@ _LN2 = math.log(2.0)
 _EPS = float(np.finfo(float).eps)
 
 ExpandFn = Callable[[NDArray[np.float64]], NDArray[np.float64]]
-# Share of a polished fit's budget the Nelder-Mead seed pass may use; the
-# bounded least-squares polish gets the rest.
-_SIMPLEX_SHARE = 0.4
-
-
-class _OutOfTime(Exception):
-    """Raised inside the simplex objective once its slice of the budget is gone."""
-
-
 def _composite_eval(
     p: NDArray[np.float64], x: NDArray[np.float64], n_peaks: int, n_per_peak: int,
     n_bg: int, model: str, ka2: Ka2Spec | None = None, frame: tuple[float, float] = (0.0, 1.0),
@@ -250,6 +242,9 @@ def fit_multi_peak(
     with ``converged: False`` and no errors. Non-finite (x, y) points are
     dropped before fitting.
 
+    The polished fit runs on ``y`` divided by :func:`~quantized.calc._data_scale.data_scale`,
+    so it does not depend on the unit ``y`` is written in.
+
     ``ka2`` fits every peak as a tied K-alpha1 + K-alpha2 doublet (powder
     XRD); each reported centre, height and area is then the K-alpha1 line's.
 
@@ -286,6 +281,14 @@ def fit_multi_peak(
         sv = None if sv is None else sv[keep]
     if xv.size < 2:
         raise ValueError("need at least two finite (x, y) points to fit")
+    unit = data_scale(yv) if polish else 1.0  # polish=False: MATLAB parity, unscaled
+    if unit != 1.0:
+        return rescale_multi_peak(fit_multi_peak(
+            xv, yv / unit, [{**pk, "height": float(pk["height"]) / unit} for pk in peaks],
+            model=model, bg_degree=bg_degree, constrain=constrain, link_mode=link_mode,
+            max_fev=max_fev, polish=polish, deadline_s=deadline_s, ka2=ka2,
+            sigma=None if sv is None else sv / unit, bg_auto=bg_auto,
+        ), unit)
     t_start = time.monotonic()
     n_peaks = len(peaks)
     if n_peaks < 1:
@@ -406,36 +409,6 @@ def fit_multi_peak(
             "chi2Red": float(np.sum(((yv - y_fit) / sv) ** 2)) / max(xv.size - n_free_full, 1)}),
         **extra,
     }
-
-
-def _simplex(
-    objective: Callable[[NDArray[np.float64]], float], p0: NDArray[np.float64], fev: int,
-    t_end: float | None, deadline_s: float | None,
-) -> tuple[NDArray[np.float64], bool, str]:
-    """Nelder-Mead from ``p0``. With ``t_end`` it may use ``_SIMPLEX_SHARE`` of the time
-    left and returns its best point so far when that runs out (``ok`` False)."""
-    simplex_end = None if t_end is None else time.monotonic() + _SIMPLEX_SHARE * (
-        t_end - time.monotonic())
-    best: list[Any] = [np.asarray(p0, dtype=float), math.inf]
-    if simplex_end is None:
-        obj = objective
-    else:
-        def obj(pf: NDArray[np.float64]) -> float:
-            if time.monotonic() > simplex_end:
-                raise _OutOfTime
-            f = objective(pf)
-            if f < best[1]:
-                best[0], best[1] = np.array(pf, dtype=float), f
-            return f
-    try:
-        res = minimize(
-            obj, p0, method="Nelder-Mead",
-            options={"maxiter": 30000, "maxfev": fev, "xatol": 1e-10, "fatol": 1e-14},
-        )
-        return np.asarray(res.x, dtype=float), bool(res.success), str(res.message)
-    except _OutOfTime:
-        return (np.asarray(best[0], dtype=float), False,
-                f"simplex stopped at its share of the {deadline_s:g} s time limit")
 
 
 def _polish(

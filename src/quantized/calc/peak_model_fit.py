@@ -58,6 +58,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc._bounded_lsq import pinv_covariance, solve_bounded
+from quantized.calc._data_scale import data_scale
 from quantized.calc.fit_peak_range_paths import model_fit_notes
 from quantized.calc.peak_dips import Direction
 from quantized.calc.peak_model import PeakModel, PeakParams, peak_area, peak_fwhm
@@ -156,10 +157,12 @@ def fit_peak_model(
     if n_points <= n_free:
         raise ValueError(f"{n_points} usable points cannot constrain {n_free} free parameters")
     weighted = ef is not None
+    # Solve in units of the data (calc._data_scale); weighted residuals are unitless already.
+    unit = data_scale(yf) if ef is None else 1.0
 
     def residuals(xs: NDArray[np.float64]) -> NDArray[np.float64]:
         r = model.evaluate(xf, params.full(xs)) - yf
-        return np.asarray(r if ef is None else r / ef, dtype=float)
+        return np.asarray(r / unit if ef is None else r / ef, dtype=float)
 
     warnings: list[str] = []
     fit = solve_bounded(residuals, params.x0(), params.x_bounds(), max_nfev=max_nfev,
@@ -182,7 +185,7 @@ def fit_peak_model(
     # Uncertainties only at a converged minimum: a Jacobian taken anywhere else
     # (budget or deadline stop) describes no minimum, so it would mislead.
     jac = fit.jac if fit.status == "converged" else None
-    cov, undetermined = _covariance(jac, params, obj / dof)
+    cov, undetermined = _covariance(jac, params, obj / dof)  # obj and jac: same units
     at_bound = params.at_bound(ext) if fit.jac is not None else [False] * n_free
     no_err = [at_bound[k] or undetermined[k] or cov is None for k in range(n_free)]
     free_pos = {i: k for k, i in enumerate(params.free)}

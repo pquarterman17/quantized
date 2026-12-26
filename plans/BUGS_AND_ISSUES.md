@@ -166,6 +166,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-052 | P3 | Desktop close guard | A close pressed again while the answer "keep open" is still being delivered to the shell is acknowledged and dropped: the window stays open with no question and the close must be pressed once more | — | **Fixed** 2026-12-26: close requests are numbered in the page and both shells, and the shells honour only the answer to the request they hold (`plans/close_guard_sequence_2026-12-26.md`) |
 | UX-022 | P2 | Menu bar | After a menu-bar command, keyboard focus falls to the page, so a following Delete moves the active dataset to the Trash | — | **Fixed** 2026-12-26: menus and the palette return focus; the Delete key acts only in the Library or on a graph / worksheet selection |
 | BUG-053 | P3 | Desktop close | An edit made while the window is closing (the page may take up to about 20 s to stop jobs and store the recovery copy) is closed over without a question | — | **Open** 2026-12-26: owner decision (three options; a "Closing…" overlay is recommended) |
+| BUG-054 | P1 | Peak fits | Multi-peak, model and map peak fits on data in small units return the start values as a converged fit (audit A1) | — | **Fixed** 2026-12-26: the peak callers fit Y in units of its own spread |
 
 ---
 
@@ -10380,3 +10381,12 @@ This is the behaviour before the numbering too, and BUG-052 did not change it.
   jobs stopped and pop-outs closed (it was tried in the BUG-052 branch and taken out for that reason).
 
 - [ ] Owner picks (a), (b) or (c)
+
+## BUG-054 — Multi-peak, model and map peak fits on data in small units return the start values as a converged fit (audit A1)
+
+**Priority:** P1  
+**State:** Fixed 2026-12-26  
+**Found:** 2026-12-26, audit `plans/audit_2026-12-26.md`.
+
+scipy's gradient tolerance is absolute (the BUG-047 family). `calc/_data_scale.py` divides Y by a power of two before the multi-peak polish, the model fit's residuals and the map peak fit; `solve_bounded` is unchanged (reflectivity shares it). Tests: `tests/test_small_units_peak_fits.py`.
+

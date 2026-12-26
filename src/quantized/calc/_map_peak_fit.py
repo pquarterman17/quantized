@@ -27,6 +27,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import least_squares
 
+from quantized.calc._data_scale import data_scale
+
 __all__ = ["MODELS", "fit_cluster", "peak_moments", "peak_surface", "peak_volume"]
 
 MODELS = ("gaussian", "lorentzian")
@@ -101,6 +103,9 @@ def fit_cluster(
     span = z_hi - z_lo
     if not span > 0.0:
         raise ValueError("the fit window is flat")
+    # Fit in units of the window's spread (calc._data_scale); multiplied back below.
+    unit = data_scale(z)
+    z, z_lo, z_hi, span = z / unit, z_lo / unit, z_hi / unit, span / unit
     x_ref, y_ref = float(x.mean()), float(y.mean())
     xs, ys = x - x_ref, y - y_ref
     ext = (float(np.ptp(xs)), float(np.ptp(ys)))
@@ -108,7 +113,7 @@ def fit_cluster(
     q0, lo, hi = [z_lo], [z_lo - span], [z_hi]
     for st in starts:
         cx, cy = st["x"] - x_ref, st["y"] - y_ref
-        q0 += [min(max(st["amp"], 1e-9 * span), 10 * span), cx, cy, st["wx"], st["wy"]]
+        q0 += [min(max(st["amp"] / unit, 1e-9 * span), 10 * span), cx, cy, st["wx"], st["wy"]]
         lo += [0.0, cx - move[0], cy - move[1], wl[0], wl[1]]
         hi += [10 * span, cx + move[0], cy + move[1], 2 * ext[0], 2 * ext[1]]
         if rotate:
@@ -165,6 +170,9 @@ def fit_cluster(
         v_var = float(grad @ cov[np.ix_(idx, idx)] @ grad)
         v_err = math.sqrt(v_var) if v_var >= 0 and np.isfinite(v_var) else float("nan")
         p, err = _canonical(p, err, rotate)
+        p[[0, 6]] *= unit
+        err[[0, 6]] *= unit
+        v_err *= unit
         out.append(
             {
                 "params": p,
@@ -180,7 +188,7 @@ def fit_cluster(
                 "angle_deg": float(math.degrees(p[5])),
                 "angle_deg_err": float(math.degrees(err[5])),
                 "r2": 1.0 - rss / ss_tot if ss_tot > 0 else float("nan"),
-                "rmse": math.sqrt(rss / z.size),
+                "rmse": unit * math.sqrt(rss / z.size),
                 "n_points": int(z.size),
                 "converged": bool(res.success),
             }
