@@ -34,13 +34,13 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
 | 3.4 Project model | merged (PR #2094): New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
 | 3.5 Delete model | merged (PR #2044) |
-| 3.6 Export | in this pull request. Left: Export map stays its own dialog; no Copy menu on the map bar; "again" is kept per graph for the session only |
+| 3.6 Export | merged (PR #2110). Left: Export map stays its own dialog; no Copy menu on the map bar; "again" is kept per graph for the session only |
 | 4.1 Action bar | merged (PR #2052) |
 | 4.2 Window title bar | merged (PR #2052) |
 | 4.3 Status bar | merged (PR #2052) |
 | 4.4 Right dock tabs | merged (PR #2057) |
 | 4.5 Results tab | merged (PR #2057) |
-| 4.6 Top bar merge | not started |
+| 4.6 Top bar merge | being tried (optional). It must fit in 0.8 kB of startup bundle and pass the layout gate at 1088 px, or it is dropped |
 | 5.1 Axis drag and wheel | merged (PR #2046) |
 | 5.2 Legend and title | merged (PR #2046) |
 | 5.3 Mini-bars and live Format | merged (PR #2091): popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
@@ -50,9 +50,9 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
-| 6.5 Format tab order | in this pull request: one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Left: a selected curve's settings are the Series style card the panel scrolls to, not at the top; in the window layout the curve-only cards still show for a map window; not seen in a real desktop window, Firefox or WebKit |
+| 6.5 Format tab order | merged (PR #2105): one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Left: a selected curve's settings are the Series style card the panel scrolls to, not at the top; in the window layout the curve-only cards still show for a map window; not seen in a real desktop window, Firefox or WebKit |
 | 6.6 Shortcuts, Help, Preferences | merged (PR #2097). Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
-| 6.7 Icons | in this pull request. Left: the shape glyph `PlotToolbar.tsx` passes to its toolbar icons; disclosure arrows drawn by CSS `content`; marks inside text strings outside controls (native dropdown options, on-canvas labels, status and badge text). Not seen in Firefox, WebKit or a real desktop window |
+| 6.7 Icons | merged (PR #2113). Left: the shape glyph `PlotToolbar.tsx` passes to its toolbar icons; disclosure arrows drawn by CSS `content`; marks inside text strings outside controls (native dropdown options, on-canvas labels, status and badge text). Not seen in Firefox, WebKit or a real desktop window |
 
 ## Design decision
 
@@ -647,7 +647,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - **No icon library dependency** until the bundle budget is checked.
 - **Classic layout gets no new work** (see decision 4).
 
-## 11. Open owner decisions (seven)
+## 11. Open owner decisions (ten)
 
 1. **Menu bar shape.** Eight menus (Insert into Plot, Tools into Analyze); one home per command (no Maps cross-listing, one Normalize…); the 360 px pixel budget replaced by row caps (root 16, flyout 14). Recommended: yes. Fallback: keep ten menus and apply only the regrouping inside them.
 2. **Project and file shortcuts.** "project" replaces "workspace". Ctrl+O is Open… and accepts data files; Ctrl+I is Import data…; Ctrl+N is New project in the desktop app; Ctrl+F finds in the focused sheet, otherwise in the project. Recommended: yes.
@@ -660,6 +660,17 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 8. **Open… and the save question (new, 2026-12-25).** Decided 2026-12-26 by the owner: ask after picking. The picker
    comes first; Save / Don't save / Cancel is asked only when a project file was picked; data files are imported with no
    question; New, Close, Open recent and a dropped project still ask first.
+
+9. **An edit made while the window is closing (BUG-053, new 2026-12-26).** After Save or Don't save the page can
+   take up to about 20 s to stop jobs and store recovery data; an edit made in that time is closed over without a
+   question. Options: keep as is; block edits with a "Closing…" overlay (recommended); re-check before anything
+   irreversible. Open, waiting for the owner.
+10. **Startup bundle headroom (new 2026-12-26).** After steps 3.6 and 6.7 the eager bundle is 795.7 kB of the
+   796.9 kB budget: 1.2 kB is left. Any further feature that loads at startup needs a second round of trimming
+   (PR #2095 freed 6 kB) or an owner decision on the budget. Open, waiting for the owner.
+11. **Old figure-export names in command search (new 2026-12-26).** Step 3.6 lists one "Export figure…"; "Quick
+   export figure" and "Export PDF/SVG/PNG" are no longer separate rows (typing them finds Export figure…, and the
+   settings-only dialog is under the Export arrow). Shipped as: one name. Say so if the old rows are wanted back.
 
 **Decided by default 2026-12-24, owner may revise** (the recommended defaults the implementation took):
 
@@ -794,3 +805,13 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   (+1.9 kB, 791.4 to 793.3 kB); Close only dismisses, Minus removes a row, Trash deletes an object, "Auto" resets a
   colour; a leading or trailing arrow or plus left the button's name ("Next", "Add layer"); the Details column
   picker is named "Choose columns"; `iconRatchets.test.ts` pins the literal icon characters left in controls.
+- 2026-12-26 **Wave 7 landed:** steps 3.6 (PR #2110), 6.5 (PR #2105) and 6.7 (PR #2113) and UX-022 (PR #2106) are on
+  `main`, each written by one session, reviewed by another, checked again and run through CI. The reviews changed
+  each of them: a right-click menu that closed at once and a contrast failure (6.5); a Delete regression after
+  typing a note (UX-022); Action bar buttons that had moved by up to 13 px, two buttons with one name and names
+  that had lost their verb (6.7). Bugs found on the way and fixed: an axis bar that stayed on top of a curve
+  (PR #2109); a worksheet selected right after Create in Signal processing or "Rerun as new" being undone
+  (PR #2111, with five browser tests that now wait on the right state); a close pressed again during Cancel being
+  dropped in the desktop app (BUG-052, PR #2112: numbered close requests in the page and both shells). Open after
+  this wave: decisions 9 to 11 above; step 4.6 (optional); one browser test recorded as intermittent and
+  unexplained (`layout-fit.spec.ts`, the active-tool HUD).
