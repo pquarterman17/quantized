@@ -34,7 +34,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
 | 3.4 Project model | merged (PR #2094): New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
 | 3.5 Delete model | merged (PR #2044) |
-| 3.6 Export | in review (branch `claude/redesign-export`). Left: Export map stays its own dialog; no Copy menu on the map bar; "again" is kept per graph for the session only |
+| 3.6 Export | in this pull request. Left: Export map stays its own dialog; no Copy menu on the map bar; "again" is kept per graph for the session only |
 | 4.1 Action bar | merged (PR #2052) |
 | 4.2 Window title bar | merged (PR #2052) |
 | 4.3 Status bar | merged (PR #2052) |
