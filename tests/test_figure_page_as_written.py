@@ -182,7 +182,7 @@ def test_a_title_a_little_over_the_edge_moves_just_that_far() -> None:
     fig = _page((0.7, 0.3, 0.25, 0.4))
     title = fig.axes[0].xaxis.label
     title.set_text("Temperature of the sample")
-    title.set_fontsize(14)
+    title.set_fontsize(11)
     fig.canvas.draw()
     over = title.get_window_extent().x1 - fig.bbox.x1
     assert 0 < over < 0.3 * 0.25 * fig.bbox.width
