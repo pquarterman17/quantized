@@ -7,6 +7,7 @@ function ds(meta: Record<string, unknown> = {}, extra: Partial<Dataset> = {}, un
   return {
     id: "d1",
     name: "a.dat",
+    importedAt: "2026-12-25T00:00:00Z",
     data: { time: [1, 2], values: [[1], [2]], labels, units, metadata: { x_column_name: "Field", x_column_unit: "Oe", ...meta } },
     ...extra,
   };
@@ -31,6 +32,9 @@ describe("askCandidates", () => {
   it("never asks once the technique is recorded or answered", () => {
     expect(askCandidates(ds({ technique: "magnetometry.mvsh" }))).toEqual([]);
     expect(askCandidates(ds({ technique_override: "generic" }))).toEqual([]);
+  });
+  it("never asks about a data set the app made: only file and pasted data carry importedAt", () => {
+    expect(askCandidates(ds({}, { importedAt: undefined }))).toEqual([]);
   });
   it("does not ask without evidence, or about previews and derived sheets", () => {
     expect(askCandidates(ds({ x_column_name: "t", x_column_unit: "s" }, {}, ["V"], ["Signal"]))).toEqual([]);

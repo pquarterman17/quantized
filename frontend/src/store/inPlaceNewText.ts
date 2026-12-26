@@ -20,7 +20,7 @@ export interface NewText {
 /** A plain label's font size on the plot, px. */
 const LABEL_PX = 12;
 
-export function typeNewText(at: TypeAt, label: string, opts: { size?: number; more?: boolean } = {}): Promise<NewText> {
+export function typeNewText(at: TypeAt, label: string, opts: { size?: number; more?: boolean; multiline?: boolean } = {}): Promise<NewText> {
   const size = opts.size ?? LABEL_PX;
   const height = Math.round(size * 1.5);
   return new Promise((resolve) => {
@@ -33,6 +33,7 @@ export function typeNewText(at: TypeAt, label: string, opts: { size?: number; mo
       within: at, // the box stands right of the click, which may be at the window's edge
       text: "",
       label,
+      multiline: opts.multiline,
       font: { size, family: getComputedStyle(focusedDoc().documentElement).getPropertyValue("--font-ui") || undefined },
       onCommit: (typed) => void (text = typed.trim() || null),
       onMore: opts.more ? () => void (more = true) : undefined,

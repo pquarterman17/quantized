@@ -125,7 +125,8 @@ can hold its own rows. **Toggle legend** shows or hides it.
 
 Double-click an axis title, the plot title, a legend row, a note, a panel label
 or a text tick label and type where it is drawn. **Enter** (or clicking away)
-commits as one undo step, **Escape** cancels, **Shift+Enter** adds a line, and
+commits as one undo step, **Escape** cancels, **Shift+Enter** starts a new line
+(plot title, note, panel label; also the Format panel's title field), and
 the **More…** button opens the full popup. Labels accept Origin-style markup:
 `cm\+(-3)` superscript, `T\-(c)` subscript, `\g(q)` Greek, `\b(…)` bold,
 `\i(…)` italic, and `$…$` maths. **Help ▸ Text formatting** lists them.

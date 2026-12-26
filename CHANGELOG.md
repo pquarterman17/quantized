@@ -20,7 +20,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
 - In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
 - File > Open project… is now **File > Open…**.
-- **Technique guidance.** The status bar names what the shown dataset is taken to be (XRD, Magnetometry, Reflectivity, Unknown and so on); press it for the tools that fit, the general tools, and to correct it. The correction is saved with the project. When an import does not say what the data is but its columns suggest a technique, a "What is this?" row asks; nothing is guessed for you.
+- **Technique guidance.** The status bar names what the shown dataset is taken to be (XRD, Magnetometry, Reflectivity, Unknown and so on); press it for the tools that fit, the general tools, and to correct it. The correction is saved with the project. When an import does not say what the data is but its columns suggest a technique, a "What is this?" row asks about data you imported or pasted, never about a data set the app made; nothing is guessed for you.
 - **Analyze > Recent and suggested** lists your last five tools, the tools for the data's technique, and Set technique.
 - A menu row, Action bar button or command-search row that cannot act links to the step that fixes it, where one step does (Import data, Select a dataset, Open a graph). With several datasets, Select a dataset takes you to the Library to choose; it does not choose for you.
 - **A simpler start page:** Open, Import data, Sample data and your recent projects. The quick examples are now under Sample data; Paste and Import with options stay in the menus.
@@ -49,7 +49,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits keeps its text size and its panels where they are. (#2108)
 - What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)
-- Multi-panel figure: where panels you placed lie on each other, a message names them if their text touches or is covered, and the legend of the lower panel is put where the upper one does not hide it. (#@@PR@@)
+- Multi-panel figure: where panels you placed lie on each other, a message names them if their text touches or is covered, and the legend of the lower panel is put where the upper one does not hide it. (#2108)
 - Export: an axis title that ran off the edge of a page of panels is moved, put on two lines or made smaller, so that it is shown whole. A title that had to be cut short is named after the export. (#2108)
 - Export: an axis on a page of panels no longer misses one number in the middle although there was room for it. (#2108)
 - Export: a note beside a panel is no longer moved next to another panel, where it said something false. (#2108)
@@ -59,6 +59,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Polar plot export: radius numbers no longer print over each other (only where the numbers themselves touch does one go, and the rest keep an even step from the rim), and the centre number stands beside the centre instead of on the lines. (#2108)
 - A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#2108)
 - The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#2108)
+- **A plot title can have two lines.** While typing it on the graph, Shift+Enter starts a new line and Enter keeps the text; the box grows so a long title is seen whole. The Format panel's title field, the Export figure dialog, Smith and radar charts and the exported figure keep the line breaks. On export no line you typed is dropped: a title too large for the page is made smaller. Only a figure page panel with no room even for small text leaves out the last lines. (#2107)
+- After a fit on a log axis, the count of hidden non-positive points counts your data only, not the fit, background or peak curves. (#2107)
 - Tick labels typed by hand in Origin (for example 0.5 to 2.5 written over the values 0.002 to 0.01) now show on imported graphs, on screen and in exports, over the axis's own ticks, so a zoomed axis keeps its numbers. Where quantized cannot draw them as Origin does, the import's list of what is missing names the axis (.opju projects). (#2103)
 - An exported figure with ticks you typed on a log axis no longer adds numbers on the small ticks between them; it now matches the screen. (#2103)
 - Some imported Origin graphs wrote their axis numbers as percent (such as 100 % and 8000 %) where Origin shows plain numbers (1.0 and 80). An axis is now written in percent only when the file says so, and the right axis no longer copies the left axis' percent. Where an Origin axis has a custom number format that quantized does not draw, the import's list of what is missing now says so. Check any figure you exported from such a graph (#2103).
@@ -88,6 +90,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Long graph titles on screen.** A graph title that wraps, typed or imported, gets the height it needs, so the X axis title below is no longer cut off in a narrow window. It takes at most half of the graph; past that its text gets smaller. A line break in a title is now kept on screen, as in the export. (#2096)
 - **Origin import: legends on pages of panels.** The rows stand in Origin's order, and a legend in the corner of its panel keeps that place. (#2096)
 - **Delete no longer removes data by surprise.** After a menu or command-search command, the keyboard goes back to where you were (the graph, the worksheet or the Library row) instead of to the page. A safety change: the Delete and Backspace keys now remove datasets only while the Library has the keyboard. On a graph, a worksheet or the Format panel they remove only the selected object or cells, and anywhere else they remove nothing and say so. After you type a note on a graph and press Enter, the keyboard is back on that graph, so Delete removes the note you just made. Edit > Delete works as before.
+- Signal processing: if you picked another worksheet just as a new one was being made (Create worksheet, or Rerun as new on a result), the app could jump back to the new one, and your next tool ran on it. Your pick now stays.
 
 ## [0.62.0-rc1] - 2026-12-25
 

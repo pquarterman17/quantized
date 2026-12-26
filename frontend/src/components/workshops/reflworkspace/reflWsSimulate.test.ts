@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reflSimulate, reflSldProfile, reflSplineSld } from "../../../lib/api/reflectivity";
+import { askCandidates } from "../../../lib/techniqueGuidance";
 import { useApp } from "../../../store/useApp";
 import { TEST_PRESETS } from "../reflectivity/reflFit.testkit";
 import { starterModel } from "./reflWsModelOps";
@@ -45,6 +46,10 @@ describe("simulate to the library", () => {
     expect(sim.name).toMatch(/^Reflectivity model/);
     expect([sim.data.time, sim.data.values, sim.data.labels]).toEqual([[0.01, 0.02, 0.03], [[1], [0.5], [0.2]], ["Reflectivity"]]);
     expect(prof.name).toMatch(/^SLD profile/);
+    // the app made both: the curve's technique is known, and neither is ever asked about
+    expect(sim.data.metadata.technique).toBe("reflectometry");
+    expect(prof.data.metadata.technique).toBeUndefined();
+    expect([askCandidates(sim), askCandidates(prof)]).toEqual([[], []]);
     expect([prof.data.time, prof.data.values, prof.data.labels]).toEqual([[-50, 0, 50], [[0], [3e-6], [2e-6]], ["SLD"]]);
   });
 

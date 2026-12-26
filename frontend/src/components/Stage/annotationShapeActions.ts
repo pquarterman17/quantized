@@ -121,7 +121,7 @@ export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptio
   const graph = () => [useApp.getState().focusedWindowId, useApp.getState().activeId].join("|");
   const on = graph();
   // More… on an empty box: the dialog, which has the symbol palette.
-  const asked = at ? typeNewText(at, title, { size, more: true }).then((r) => (r.more && !r.text ? byDialog() : r)) : byDialog();
+  const asked = at ? typeNewText(at, title, { size, more: true, multiline: true }).then((r) => (r.more && !r.text ? byDialog() : r)) : byDialog();
   return asked.then(async ({ text: v, more }) => {
     const text = v?.trim() ?? "";
     if (!text) return null;

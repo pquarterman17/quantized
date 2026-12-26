@@ -102,6 +102,8 @@ export async function runCaptured(page: Page): Promise<FitCapture> {
   page.on("response", onRes);
   await page.getByRole("button", { name: "Run fit", exact: true }).click();
   await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 180_000 });
+  // The screen has the answer before this runner has read its body (onRes is not awaited by anyone): wait for the answer.
+  await expect.poll(() => result, { message: "the engine's answer", timeout: 30_000 }).toBeTruthy();
   page.off("request", onReq);
   page.off("response", onRes);
   const r = result as unknown as NonNullable<typeof result>;

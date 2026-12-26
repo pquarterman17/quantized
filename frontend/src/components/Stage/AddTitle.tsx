@@ -15,6 +15,7 @@ function addPlotTitle(el: HTMLElement): void {
     cover: { left: r.left, top: r.top, width: 0, height: 0 }, // nothing is drawn there yet: paint over nothing
     text: "",
     label: "Plot title",
+    multiline: true,
     align: "center",
     onCommit: (typed) => void runLazy("Saving the title…", () => import("../../store/plotTitleText")).then((m) => m.setPlotTitleSource(typed), onLoadFailure),
   });

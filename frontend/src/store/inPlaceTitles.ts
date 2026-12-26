@@ -55,7 +55,7 @@ export function editPlotTitle(el: HTMLElement): void {
   openInPlaceText({
     box: r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : el.getBoundingClientRect(),
     text,
-    multiline: text.includes("\n"), // a one-line field would drop the break
+    multiline: true,
     label: "Plot title",
     align: "center",
     font: { family: cs?.fontFamily, size: cs ? parseFloat(cs.fontSize) : undefined, weight: cs?.fontWeight, italic: cs?.fontStyle === "italic", color: cs?.color },

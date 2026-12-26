@@ -56,6 +56,8 @@ async function fit(page: Page): Promise<Done> {
   page.on("response", onRes);
   await page.getByRole("button", { name: "Run fit", exact: true }).click();
   await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 150_000 });
+  // The screen has the answer before this runner has read its body (onRes is not awaited by anyone): wait for the answer.
+  await expect.poll(() => result, { message: "the engine's answer", timeout: 30_000 }).not.toBeNull();
   page.off("request", onReq);
   page.off("response", onRes);
   expect(result, "the engine's answer").not.toBeNull();

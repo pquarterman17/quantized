@@ -254,6 +254,7 @@ export default function FigurePageView() {
               {/* Rich-text (GOTO #5): $...$ math renders in the export. */}
               <RichLabelInput
                 live
+                multiline
                 name="Panel title"
                 value={sel.title ?? ""}
                 placeholder="title (from source)"

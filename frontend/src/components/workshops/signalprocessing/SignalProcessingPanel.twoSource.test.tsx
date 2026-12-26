@@ -91,9 +91,12 @@ describe("Signal Processing, cross-worksheet correlation: a row window per sheet
     expect(screen.getByTestId("first-window-status")).toHaveTextContent("First worksheet scan: rows 11 – 20 · 10 of 60 rows read");
     expect(screen.getByTestId("second-window-status")).toHaveTextContent("Second worksheet reference: rows 31 – 50 · 20 of 80 rows read");
     // Create hands the recipe with BOTH windows to the commit.
-    createSignalMock.mockResolvedValue("correlation-output");
+    createSignalMock.mockImplementation(async () => { // as the real command: the output is added, so active
+      useApp.getState().addDataset({ id: "correlation-output", name: "correlation-output", data: SCAN.data });
+      return "correlation-output";
+    });
     fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
-    await waitFor(() => expect(useApp.getState().activeId).toBe("correlation-output"));
+    await waitFor(() => expect(useApp.getState()).toMatchObject({ activeId: "correlation-output", signalProcessingOpen: false }));
     const recipe = createSignalMock.mock.calls[0]![1] as { fitRange: unknown; inputRows: string; secondarySource: { fitRange: unknown } };
     expect(recipe.fitRange).toEqual({ rows: [10, 19] });
     expect(recipe.secondarySource.fitRange).toEqual({ rows: [30, 49] });

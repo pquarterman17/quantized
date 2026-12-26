@@ -14,7 +14,7 @@ import { frameReadyHook as plotFrameReady } from "./plotFrameDraw";
 import { defaultPlotView } from "./plotview";
 import { sanitizePlotView } from "./plotviewRead";
 import { polarLegendWire } from "./polarLegendWire";
-import { laidTitle, textPlan, titleLine, titleSpot } from "./polarText";
+import { headTitle, laidTitle, textPlan, titleLine, titleSpot } from "./polarText";
 import { staticTitleEdit } from "./staticTitleEdit";
 import { styleTopTitle } from "./uplotTitleLook";
 import { buildOpts } from "./uplotOpts";
@@ -155,6 +155,13 @@ describe("title looks on a grid, a stack, a background window and a polar plot",
     expect(small.px).toBeLessThan(20);
     expect(small.band).toBeLessThanOrEqual(60);
     expect(laidTitle(ctx, { title: "" }, 20, 600, 600).band).toBe(0);
+  });
+
+  it("a smith or radar title is one line as before, or its typed lines", () => {
+    const ctx = { font: "", measureText: (t: string) => ({ width: t.length * 7 }) } as unknown as CanvasRenderingContext2D;
+    expect(headTitle(ctx, "One", 14, 600, 600)).toEqual({ lines: ["One"], px: 14, band: 20 });
+    expect(headTitle(ctx, "One\ntwo", 14, 600, 600).lines).toEqual(["One", "two"]);
+    expect(headTitle(ctx, "One\ntwo", 14, 600, 600).band).toBeGreaterThan(30);
   });
 
   it("the polar export carries the plot title's font whether or not the legend is shown", () => {

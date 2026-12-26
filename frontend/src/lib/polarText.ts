@@ -57,6 +57,11 @@ export function laidTitle(ctx: CanvasRenderingContext2D | null, t: PolarText | u
   return { lines, px: at, band: band(n, at) };
 }
 
+/** A canvas title as `smithDraw` / `radarDraw` draw it: one line as it always was, or its typed lines (`laidTitle`). */
+export function headTitle(ctx: CanvasRenderingContext2D, title: string, px: number, W: number, H: number): { lines: string[]; px: number; band: number } {
+  return title.includes("\n") ? laidTitle(ctx, { title }, px, W, H) : { lines: [title], px, band: title ? px + 6 : 0 };
+}
+
 /** The line a plot title takes above the circle, in px (0 = no title): its size and a gap. */
 export function titleLine(t: PolarText | undefined, px: number): number {
   const title = t?.title ?? "";

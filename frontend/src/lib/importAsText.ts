@@ -27,7 +27,7 @@ export async function tryImportAsText(p: ImportProblem): Promise<void> {
     // Skipped (or already answered) while it was being read: add nothing.
     if (!useImportSurfaces.getState().problems.some((x) => x.key === p.key)) return;
     const app = useApp.getState();
-    app.addDataset({ id: nextDatasetId(), name: file.name, data });
+    app.addDataset({ id: nextDatasetId(), name: file.name, data, importedAt: new Date().toISOString() });
     useApp.setState({ worksheetId: null });
     app.pushRecent(file.name, file.size);
     dropImportProblem(file);

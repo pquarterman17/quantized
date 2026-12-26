@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AnalysisResult } from "../../../lib/analysisResult";
@@ -108,6 +108,22 @@ beforeEach(() => {
 });
 
 describe("AnalysisResultPanel", () => {
+  it("forces the late-activate race: a worksheet picked before a rerun finishes stays picked", async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    rerun.mockImplementation(async () => {
+      useApp.getState().addDataset({ ...output, id: "copy" }); // as the real command: added, so active
+      await held;
+      return "copy";
+    });
+    render(<AnalysisResultPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Rerun as new" }));
+    await waitFor(() => expect(useApp.getState().activeId).toBe("copy"));
+    act(() => useApp.getState().setActive("source"));
+    await act(async () => release());
+    expect(useApp.getState().activeId).toBe("source");
+  });
+
   it("opens a durable result with overview, tabular output, and provenance", () => {
     render(<AnalysisResultPanel />);
     expect(screen.getByText("Current")).toBeInTheDocument();

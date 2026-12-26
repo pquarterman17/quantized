@@ -184,6 +184,7 @@ def _draw(
 
     def build(*, seat: bool = True, **over: Any) -> Any:
         fig = raw_build(**over)
+        fig.qz_panel_page = True  # figure_title_typed: a title may take a third of its panel
         fig.qz_by_hand = free_placement and hand_placed(f is not None, ordered)
         if free_placement:
             LayoutCanvas(fig)  # drawn many times to be measured: no need to paint its marks

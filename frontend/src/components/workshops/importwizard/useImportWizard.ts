@@ -394,7 +394,7 @@ export function useImportWizard(): ImportWizardState {
       // nothing, so a column the user never confirmed a target for imports
       // as a plain, unbound channel rather than guessing one.
       const errorRoles = confirmedErrorBindings(errorRows);
-      addDataset({ id, name: file.name, data: coded.data, ...(coded.columnProps ? { columnProps: coded.columnProps } : {}), ...(errorRoles.length ? { errorRoles } : {}) });
+      addDataset({ id, name: file.name, data: coded.data, importedAt: new Date().toISOString(), ...(coded.columnProps ? { columnProps: coded.columnProps } : {}), ...(errorRoles.length ? { errorRoles } : {}) });
       pushRecent(file.name, file.size);
       rememberImport(settings); // Preferences ▸ General (opt-in)
       setStatus(`imported ${file.name} via Import with options${coded.missing ? ` — ${coded.missing} cell${coded.missing === 1 ? "" : "s"} missing by the code` : ""}`);

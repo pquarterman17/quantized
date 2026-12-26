@@ -257,7 +257,10 @@ describe("SignalProcessingPanel", () => {
       errorRoles: [{ channel: 1, target: 0, axis: "y", side: "both" }],
     };
     useApp.setState({ datasets: [dataset, reference] });
-    createSignalMock.mockResolvedValue("correlation-output");
+    createSignalMock.mockImplementation(async () => { // as the real command: the output is added, so active
+      useApp.getState().addDataset({ id: "correlation-output", name: "correlation-output", data: reference.data });
+      return "correlation-output";
+    });
     render(<SignalProcessingPanel />);
     fireEvent.change(screen.getByLabelText("Operation"), { target: { value: "correlation" } });
     fireEvent.click(screen.getByLabelText("One column from each of two worksheets"));
@@ -282,7 +285,7 @@ describe("SignalProcessingPanel", () => {
     expect(screen.getByRole("button", { name: "Save recipe…" })).toBeDisabled();
     expect(screen.getByText(/Bound uncertainties are not propagated/)).toBeInTheDocument();
     fireEvent.click(create);
-    await waitFor(() => expect(useApp.getState().activeId).toBe("correlation-output"));
+    await waitFor(() => expect(useApp.getState()).toMatchObject({ activeId: "correlation-output", signalProcessingOpen: false }));
     expect(createSignalMock).toHaveBeenCalledWith(
       dataset.id,
       expect.objectContaining({ secondarySource: expect.objectContaining({ datasetId: reference.id }) }),

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-__all__ = ["cut_end", "wrap_lines", "wrap_title"]
+__all__ = ["ELLIPSIS", "cut_end", "wrap_lines", "wrap_title"]
 
 ELLIPSIS = "…"
 

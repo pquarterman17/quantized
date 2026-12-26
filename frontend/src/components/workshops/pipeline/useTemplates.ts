@@ -218,7 +218,7 @@ export function useTemplates(): TemplatesState {
               const data = await uploadFile(file, signal);
               signal.throwIfAborted();
               importedId = nextDatasetId();
-              addDataset({ id: importedId, name: file.name, data });
+              addDataset({ id: importedId, name: file.name, data, importedAt: new Date().toISOString() });
               const input = useApp.getState().datasets.find((d) => d.id === importedId);
               if (input) importedInputs.set(importedId, input);
               // Shared core: steps + output extraction + the per-file #36 report.

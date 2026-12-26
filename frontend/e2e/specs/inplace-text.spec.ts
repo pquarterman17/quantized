@@ -6,6 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
+import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import fs from "node:fs";
 import path from "node:path";
@@ -245,4 +246,44 @@ test("a multi-panel Origin page: a page label is typed in place", async ({ page 
   // "Export imported Origin page…" refuses THIS page (its (a) panel is a pie the export cannot draw), so the export is checked on the X-Y plot above.
   await runPaletteCommand(page, "Export imported Origin page…");
   await expect(page.locator(".qzk-toast", { hasText: "export page" })).toBeVisible();
+});
+
+test("the plot title on two lines: Shift+Enter breaks it, the box holds it whole, export and reopen keep it", async ({ page, browser }) => {
+  await openPlot(page);
+  await page.getByRole("button", { name: "Add title" }).click({ force: true });
+  await expect(box(page)).toBeVisible();
+  const first = "Resistance of the cooled sample measured while the field was swept slowly upwards and then down again";
+  await page.keyboard.type(first);
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("second line, 300 K");
+  // the whole text is in sight while it is typed, and the box stays in the window
+  const fit = await box(page).evaluate((el) => ({ sw: el.scrollWidth - el.clientWidth, sh: el.scrollHeight - el.clientHeight, r: el.getBoundingClientRect().toJSON(), w: innerWidth }));
+  expect(fit.sw).toBeLessThanOrEqual(1);
+  expect(fit.sh).toBeLessThanOrEqual(1);
+  expect(fit.r.left).toBeGreaterThanOrEqual(0);
+  expect(fit.r.right).toBeLessThanOrEqual(fit.w);
+  await shot(page, "title-typing");
+  const steps = await state(page, (s) => s.history);
+  await page.keyboard.press("Enter");
+  await expect(box(page)).toBeHidden();
+  const title = page.locator(".qzk-stage .u-title");
+  await expect.poll(() => title.textContent()).toBe(`${first}\nsecond line, 300 K`);
+  expect(await state(page, (s) => s.history)).toBe(steps + 1);
+  await shot(page, "title-screen");
+  await title.dblclick();
+  await expect(box(page)).toHaveValue(`${first}\nsecond line, 300 K`);
+  await shot(page, "title-reopened");
+  await page.keyboard.press("Escape");
+  const out = await exportFromView<{ title: string }>(page, "png");
+  expect(out.body.title).toBe(`${first}\nsecond line, 300 K`);
+  if (shots) fs.writeFileSync(path.join(shots, "title-export.png"), out.bytes);
+  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByText("Save as…", { exact: true }).click()]);
+  const fresh = await (await browser.newContext()).newPage();
+  await gotoApp(fresh);
+  await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), (await download.path())!);
+  await waitForDatasetCount(fresh, 1);
+  await expect.poll(() => fresh.locator(".qzk-stage .u-title").textContent()).toBe(`${first}\nsecond line, 300 K`);
+  await fresh.context().close();
 });
