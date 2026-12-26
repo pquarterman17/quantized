@@ -14,14 +14,16 @@
 // decision names.
 //
 // "Don't save" is an answer about the work as it then was (the document and
-// its dirty revision), and the page has left by the time its decision is sent. If the
+// its dirty revision), and the page has left by the time its decision is sent.
+// If the
 // shell ignored that decision for a newer request, "Save changes?" again about
 // the same work would be a question after the fact. So that answer also
 // answers every request that arrives while such a close is being delivered,
-// and otherwise the first request the page takes up afterwards, once. Whether
-// it does is settled when the request is taken up, with no clock; the work is
-// read at every check, so changed work is always asked about. Cancel (any
-// "keep open") takes the answer back.
+// and otherwise the first request that arrives within HELD_REQUEST_WINDOW_MS
+// of the reply, once. Whether it does is settled when the request is taken up
+// (the clock is read then and not again); the work is read at every check, so
+// changed work is always asked about. Cancel (any "keep open") takes the
+// answer back.
 
 import { toast } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
@@ -35,6 +37,13 @@ export const CLOSE_REQUESTED = "qz:close-requested";
 
 // How long leaving may wait on storage before closing anyway.
 const AUTOSAVE_WAIT_MS = 10_000;
+
+// How long after the reply to a "Don't save" close a request that finds the
+// page idle is still taken as the one the shell was already holding (it was
+// sent before the shell had that close, so it arrives within moments). Later,
+// the press is a new one and is asked about. Compared once, with the time the
+// request arrives; never read again for that request.
+const HELD_REQUEST_WINDOW_MS = 5_000;
 
 type Reply = { ok: boolean; error?: string; supported?: boolean };
 
@@ -100,8 +109,9 @@ export function installCloseGuard(): () => void {
   // The work "Don't save" has answered for the request in hand (by the user at
   // its own question, or carried in when the request was taken up).
   let answered: string | null = null;
-  // The same, kept for the first request taken up from idle. One use.
-  let discarded: string | null = null;
+  // The same, kept for one request taken up from idle. `since`: when the
+  // reply to its close came back; null until then.
+  let discarded: { work: string; since: number | null } | null = null;
 
   const asks = () => needsCloseQuestion() && answered !== work();
 
@@ -123,6 +133,7 @@ export function installCloseGuard(): () => void {
     await decide(true, current ?? newest).catch((e: unknown) =>
       toast(`Could not close the window: ${why(e)}`, "danger"),
     );
+    if (discarded) discarded.since = performance.now();
   }
 
   async function stay(): Promise<void> {
@@ -146,7 +157,7 @@ export function installCloseGuard(): () => void {
     // Work that arrived behind a prompt with no save question was never asked about.
     if (choice === "discard" && !unsaved && asks()) return answer();
     // Only an answer to the save question: "Close anyway" about jobs says nothing of the work.
-    if (choice === "discard" && unsaved) answered = discarded = work();
+    if (choice === "discard" && unsaved) discarded = { work: (answered = work()), since: null };
     if (choice === "discard" || (choice === "save" && (await save()))) return leave();
     await stay();
   }
@@ -181,9 +192,12 @@ export function installCloseGuard(): () => void {
     if (seq <= newest) return refocus?.();
     newest = seq;
     if (current === null) {
-      const carried = discarded;
+      // Decided here, as the request arrives, and carried with it: nothing
+      // the page then waits for can run the clock.
+      const kept = discarded;
       discarded = null;
-      return start(seq, carried);
+      const inTime = kept !== null && kept.since !== null && performance.now() - kept.since <= HELD_REQUEST_WINDOW_MS;
+      return start(seq, inTime ? kept.work : null);
     }
     if (delivering) return void (next = seq);
     current = seq; // the question in hand answers this one too

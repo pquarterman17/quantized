@@ -486,6 +486,7 @@ describe("Don't save and a slow page", () => {
     shell.phase = "armed"; // a window that stayed open all the same
     await settle();
     shell.jobs = gate();
+    now += 4_999; // it arrives inside the window; the jobs query then crosses it
     await pressClose();
     await acked(2);
     later();
@@ -493,6 +494,67 @@ describe("Don't save and a slow page", () => {
     await waitFor(() => expect(shell.phase).toBe("closing"));
     expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
     expect(questions()).toHaveLength(0);
+  });
+
+  /** "Don't save" answered and its reply back, but the window stayed open and the shell is armed. */
+  async function discardedAndStillOpen(): Promise<void> {
+    await pressClose();
+    await press("Don't save");
+    await seen(1);
+    shell.phase = "armed";
+    await settle();
+  }
+
+  it("a request arriving just inside the window closes without a question, once", async () => {
+    await discardedAndStillOpen();
+    now += 4_999;
+    await pressClose();
+    await seen(2);
+    expect(shell.sent[1]).toEqual({ close: true, seq: 2 });
+    expect(questions()).toHaveLength(0);
+    shell.phase = "armed";
+    await settle();
+    await pressClose(); // straight after again, but the answer was used
+    expect((await question()).textContent).toContain("Save changes to a.dwk?");
+    expect(shell.sent).toHaveLength(2);
+  });
+
+  it("a request arriving after the window is asked about the same unchanged work", async () => {
+    await discardedAndStillOpen();
+    now += 5_001;
+    await pressClose();
+    expect((await question()).textContent).toContain("Save changes to a.dwk?");
+    expect(shell.sent).toHaveLength(1);
+    await press("Don't save");
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
+  });
+
+  it("arrived inside the window, then a slow leave across it: still not asked", async () => {
+    await discardedAndStillOpen();
+    autosave.busy = true; // storage is slow: the page is still leaving
+    now += 4_999;
+    await pressClose();
+    await waitFor(() => expect(hidden).toBe(2));
+    later();
+    autosave.busy = false;
+    await waitFor(() => expect(shell.phase).toBe("closing"));
+    expect(shell.seen[1]).toEqual({ close: true, seq: 2, honoured: true });
+    expect(questions()).toHaveLength(0);
+  });
+
+  it("the native Keep open came first, and close is pressed long after: asked", async () => {
+    await pressClose();
+    await question();
+    shell.phase = "armed"; // the page was slow to acknowledge; the user said "Keep open" natively
+    await press("Don't save");
+    await seen(1);
+    expect(shell.seen[0]).toEqual({ close: true, seq: 1, honoured: false });
+    await settle();
+    later();
+    await pressClose();
+    expect((await question()).textContent).toContain("Save changes to a.dwk?");
+    expect(shell.sent).toHaveLength(1);
   });
 
   it("no answer about running jobs: asked about the jobs only, and Close anyway closes", async () => {
