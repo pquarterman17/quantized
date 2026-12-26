@@ -179,7 +179,7 @@ fn ask_page(app: &AppHandle, seq: u64) {
     let _ = window.set_focus();
     // Numbers are given out in order, under the lock, but sent outside it, so
     // they can arrive out of order: the page drops an older one.
-    let ok = window.eval(&ask_script(seq)).is_ok();
+    let ok = window.eval(ask_script(seq)).is_ok();
     sent(app, seq, ok);
     let app = app.clone();
     std::thread::spawn(move || {
