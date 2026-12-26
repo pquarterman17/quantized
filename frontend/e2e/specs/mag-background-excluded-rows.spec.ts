@@ -53,7 +53,7 @@ test("the fit leaves the excluded spike out by default, takes it with the checkb
   await expect(win.getByLabel("Analysis input")).toContainText("99 of 100 rows");
   await expect(win.getByLabel("Analysis input")).toContainText("Excluded and filtered-out rows are left out (1 excluded row, 0 filtered-out rows)");
   await expect(win.getByLabel("Analysis input")).toContainText("fitted on these rows and subtracted from every row");
-  await win.getByRole("button", { name: "Subtract background →" }).click();
+  await win.getByRole("button", { name: "Subtract background" }).click();
   await expect(win.getByText(/fit: slope/)).toBeVisible();
   const text = await win.getByText(/fit: slope/).innerText();
   const slope = Number(/slope ([-\d.e+]+)/.exec(text)![1]);
@@ -70,7 +70,7 @@ test("'Use excluded/filtered rows' fits every row, as before (slope 4.0570e-5)",
   await win.getByRole("checkbox", { name: "Use excluded/filtered rows" }).check();
   await expect(win.getByLabel("Analysis input")).toContainText("100 of 100 rows");
   await expect(win.getByLabel("Analysis input")).toContainText("Every row is fitted and subtracted");
-  await win.getByRole("button", { name: "Subtract background →" }).click();
+  await win.getByRole("button", { name: "Subtract background" }).click();
   const text = await win.getByText(/fit: slope/).innerText();
   expect(Number(/slope ([-\d.e+]+)/.exec(text)![1])).toBeCloseTo(4.05696e-5, 10); // numpy on all 100 rows
   await page.screenshot({ path: OUT ? path.join(OUT, "bg-all-rows.png") : test.info().outputPath("bg-all-rows.png") });

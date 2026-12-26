@@ -202,7 +202,7 @@ test.describe("Library row onto the main plot (UX-010) @core", () => {
     await page.evaluate(() => (window as unknown as { __qz: { useApp: { setState: (s: unknown) => void } } }).__qz.useApp.setState({ polarMode: true }));
     await expect(page.locator(".u-over")).toHaveCount(0);
     await over(page, "dataset-b.csv", page.locator(".qzk-wl-body[data-graph-drop]"));
-    await expect(page.locator(".qzk-stage-drop")).toHaveText("+ Add as curves");
+    await expect(page.locator(".qzk-stage-drop")).toHaveText("Add as curves");
     await page.mouse.up();
     await expect.poll(async () => (await graph(page)).curves).toBeGreaterThanOrEqual(2);
     await expect(page.locator(".qzk-stage-drop")).toHaveCount(0);

@@ -145,7 +145,7 @@ for (const layout of ["classic", "windows"] as const) {
       expect(m.block, "samples bar, table and add control").toBeLessThan(200);
       expect(m.drawn, "no drawn stack beside the table any more").toBe(0);
       expect(Math.abs(m.rowH - 26)).toBeLessThanOrEqual(1);
-      await expect(page.getByRole("button", { name: "+ Add layer" })).toBeInViewport();
+      await expect(page.getByRole("button", { name: "Add layer" })).toBeInViewport();
       // Clicking a row selects its layer in the strip too (the strip's own spec covers the rest).
       const film = page.getByLabel(/^Name of /).nth(1);
       await film.click();

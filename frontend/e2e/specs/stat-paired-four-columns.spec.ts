@@ -27,7 +27,7 @@ async function exportBody(page: Page): Promise<StatplotBody> {
   const [req] = await Promise.all([
     page.waitForRequest((r) => r.url().includes("/api/export/statplot-figure") && r.method() === "POST"),
     (async () => {
-      await page.getByRole("button", { name: "⤓ Export", exact: true }).click();
+      await page.getByRole("button", { name: "Export", exact: true }).click();
       await page.getByRole("dialog", { name: /Export figure/ }).getByRole("button", { name: "Export", exact: true }).click();
     })(),
   ]);
