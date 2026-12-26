@@ -44,14 +44,16 @@
 // ./ContextMenuLazy.tsx, which loads it on demand and is warmed when the menu
 // bar mounts. Lazy panels import it directly.
 
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { edgeFocusableIndex, nextFocusableIndex, typeaheadIndex } from "../../lib/menuKeyboardNav";
 import { focusedDoc } from "../../lib/focusedDoc";
-import { isElement, ownerDoc, ownerWin } from "../../lib/ownDocument";
+import { lastContentFocus, settleFocus } from "../../lib/focusReturn";
+import { ownerDoc } from "../../lib/ownDocument";
 import { FlyoutBox, MenuDoc, PopupBox } from "./ContextMenuBoxes";
 import ContextMenuRow, { bannerReason, withFixRows } from "./ContextMenuRow";
+import { useMenuDismiss } from "./useMenuDismiss";
 import { useSubmenuHover } from "./useSubmenuHover";
 import { appendContextHelp, type ContextMenuHelp } from "./contextMenuHelp";
 import type { ContextMenuItem } from "./contextMenuTypes";
@@ -73,6 +75,9 @@ interface Props {
   startAtEnd?: boolean;
   /** Accessible name of the root `role="menu"` (the menu bar passes "File", "Edit", ...). */
   ariaLabel?: string;
+  /** The menu bar: Escape and a chosen command return focus to what had it before the
+   *  bar was entered, not to the title (`returnFocus`, which Tab still leaves from). */
+  returnToContent?: boolean;
 }
 
 type MenuReturnItem = HTMLElement & { qzMenuReturn?: HTMLElement };
@@ -90,15 +95,17 @@ interface MenuListProps {
    *  item that opened it. Absent at the root (nothing further out). */
   onCollapse?: () => void;
   onNavigateRoot?: (direction: -1 | 1) => void;
-  /** Where focus goes back to if a dialog launched by an item closes. */
+  /** The menu's opener: Tab leaves from here. */
   returnTo?: HTMLElement | null;
+  /** Where focus goes before a chosen command runs, and on Escape. */
+  home?: HTMLElement | null;
   /** Accessible name of this `role="menu"` (N13). */
   label: string;
 }
 
 /** Renders one item list (root or a submenu). Owns which submenu is currently
  *  hovered/opened. `onClose` closes the WHOLE menu after any leaf action runs. */
-function MenuList({ items: given, onClose, autoFocusFirst = false, startAtEnd = false, onCollapse, onNavigateRoot, returnTo, label }: MenuListProps) {
+function MenuList({ items: given, onClose, autoFocusFirst = false, startAtEnd = false, onCollapse, onNavigateRoot, returnTo, home = null, label }: MenuListProps) {
   const items = withFixRows(given);
   const hover = useSubmenuHover(), { openSub } = hover;
   const bannerId = useId();
@@ -258,6 +265,7 @@ function MenuList({ items: given, onClose, autoFocusFirst = false, startAtEnd = 
                   aria-pressed={sw.active}
                   style={{ background: sw.css }}
                   onClick={() => {
+                    settleFocus(home);
                     onClose();
                     sw.run();
                   }}
@@ -293,6 +301,7 @@ function MenuList({ items: given, onClose, autoFocusFirst = false, startAtEnd = 
                     onClose={onClose}
                     onNavigateRoot={onNavigateRoot}
                     returnTo={returnTo}
+                    home={home}
                     autoFocusFirst={openSub.via === "key"}
                     onCollapse={() => {
                       hover.close();
@@ -319,6 +328,8 @@ function MenuList({ items: given, onClose, autoFocusFirst = false, startAtEnd = 
               // module: a leaf imported by two lazy chunks is hoisted into the
               // eager entry.
               (e.currentTarget as MenuReturnItem).qzMenuReturn = returnTo ?? undefined;
+              // Before the command runs: a dialog it opens then restores here too.
+              settleFocus(home);
               onClose();
               it.run();
             }}
@@ -329,7 +340,7 @@ function MenuList({ items: given, onClose, autoFocusFirst = false, startAtEnd = 
   );
 }
 
-export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot, returnFocus, ariaLabel, owner, startAtEnd }: Props) {
+export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot, returnFocus, ariaLabel, owner, startAtEnd, returnToContent }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   // The window the menu opens in: the one focused when it was asked for (the right-click came from there).
   const [doc] = useState(focusedDoc);
@@ -339,43 +350,9 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
   const [prevFocus] = useState<HTMLElement | null>(
     () => returnFocus ?? (doc.activeElement as HTMLElement | null),
   );
+  const [home] = useState<HTMLElement | null>(() => (returnToContent ? (lastContentFocus() ?? prevFocus) : prevFocus));
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      // Flyouts are DOM descendants of the root box, so this single guard
-      // covers the whole (possibly nested) menu tree.
-      const t = e.target as Element;
-      // A flyout portaled out of a scrolling root (M7) is not a DOM descendant of the root box.
-      if (rootRef.current && !rootRef.current.contains(t) && !owner?.contains(t) && !t.closest?.("[data-qz-flyout]")) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      // GUI_INTERACTION #9: an open menu OWNS Escape — stop it here so it
-      // never also reaches a window-level consumer underneath (e.g. the
-      // plot-tool Esc handler reverting the active tool to Pointer as an
-      // unrelated side effect of closing this menu).
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-        // GUI_INTERACTION #8: return focus to whatever opened the menu.
-        prevFocus?.focus?.();
-      }
-    };
-    const win = ownerWin(doc);
-    doc.addEventListener("mousedown", onDown);
-    doc.addEventListener("keydown", onKey);
-    // The menu's own scrolling (M7) must not close it; any other scroll still does.
-    const onScroll = (e: Event) => {
-      if (!(isElement(e.target) && e.target.closest(".qzk-ctx"))) onClose();
-    };
-    win.addEventListener("scroll", onScroll, true);
-    win.addEventListener("resize", onClose);
-    return () => {
-      doc.removeEventListener("mousedown", onDown);
-      doc.removeEventListener("keydown", onKey);
-      win.removeEventListener("scroll", onScroll, true);
-      win.removeEventListener("resize", onClose);
-    };
-  }, [onClose, prevFocus, doc, owner]);
+  useMenuDismiss(rootRef, doc, home, onClose, owner);
 
   // The Help footer hands focus back to `prevFocus` before Help opens, so
   // closing Help lands on the object the menu was opened from.
@@ -389,6 +366,7 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
         onClose={onClose}
         onNavigateRoot={onNavigateRoot}
         returnTo={prevFocus}
+        home={home}
         autoFocusFirst
         startAtEnd={startAtEnd}
       />

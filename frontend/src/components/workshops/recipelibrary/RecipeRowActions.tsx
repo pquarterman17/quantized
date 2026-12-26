@@ -158,36 +158,10 @@ export default function RecipeRowActions({
           x={menu.x}
           y={menu.y}
           items={secondary}
-          onClose={() => {
-            setMenu(null);
-            // Land focus on the trigger ONLY if nothing else claimed it.
-            //
-            // ContextMenu calls onClose BEFORE the item's run(), so an
-            // unconditional focus here runs after the item has already moved
-            // focus and takes it back: picking Rename opened the editor and
-            // then parked the caret on this button, so the user's keystrokes
-            // went nowhere. (The comment this replaces asserted autoFocus won
-            // that race. It does not -- the microtask is queued first and
-            // resolves last.)
-            //
-            // The guard covers every item without per-item flags: Rename hands
-            // focus to the name editor and Delete to the confirm dialog, so
-            // activeElement is not <body> and this no-ops; Duplicate, Export
-            // and Copy leave nothing focused once the menu unmounts, so it
-            // fires. Escape is already handled inside ContextMenu, which
-            // restores the pre-open focus itself -- also not <body>.
-            // preventScroll is load-bearing, not tidiness: ContextMenu also
-            // closes on scroll and resize (its own listeners), so a plain
-            // focus() here scrolls the trigger back into view and fights the
-            // very scroll that closed the menu. ContextMenu grabs focus the
-            // same way on open, for the same reason.
-            queueMicrotask(() => {
-              const doc = menuButtonRef.current?.ownerDocument;
-              if (doc && doc.activeElement === doc.body) {
-                menuButtonRef.current?.focus({ preventScroll: true });
-              }
-            });
-          }}
+          // ContextMenu returns focus here (before a chosen item runs, so Rename's
+          // editor and the delete confirm then take it), and without scrolling.
+          returnFocus={menuButtonRef.current}
+          onClose={() => setMenu(null)}
         />
       )}
     </div>

@@ -27,6 +27,7 @@ import { commandRows, ROW_LIMIT, UNAVAILABLE, RESULTS, type PaletteRow } from ".
 import { suggestedIds } from "../../lib/paletteSuggest";
 import { loadUsage, recordUse, type UsageMap } from "../../lib/paletteUsage";
 import { ownerDoc } from "../../lib/ownDocument";
+import { isMenuChrome, lastContentFocus, settleFocus } from "../../lib/focusReturn";
 import { mergeSearchable } from "../../commands/hookCommandDocs";
 import { PALETTE_LABEL, runAction, useCommands, type Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
@@ -47,9 +48,11 @@ const ALL_ID = "palette.all";
 const isFooter = (id: string) => id === TOGGLE_ID || id === ALL_ID;
 const PAGE = 8;
 
-/** Give focus back to the captured opener, if it is still on screen. */
+/** Give focus back to the captured opener. Opened from the menu bar (its Search
+ *  box or a menu), or with nothing focused: to where the user was before (UX-022). */
 function focusOpener(opener: { readonly current: HTMLElement | null }): void {
-  if (opener.current?.isConnected) opener.current.focus();
+  const el = opener.current;
+  settleFocus(el && el !== el.ownerDocument.body && !isMenuChrome(el) ? el : lastContentFocus());
 }
 
 // The background-`inert` registry every other modal uses (lib/modalInert.ts,
