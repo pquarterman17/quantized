@@ -22,10 +22,10 @@ export function editorFrame(box: InPlaceBox, align: "left" | "center", bounds: I
 }
 
 /** Where the "More…" button (`w` x `h`) stands beside the frame inside `bounds`: right of it, else left, else under it, else over it. */
-export function moreFrame(frame: { left: number; top: number; width: number; height: number }, bounds: InPlaceBox, w = 64): { left: number; top: number } {
+export function moreFrame(frame: { left: number; top: number; width: number; height: number }, bounds: InPlaceBox, w = 64, h = frame.height): { left: number; top: number } {
   const [r, b] = [bounds.left + bounds.width - 4, bounds.top + bounds.height - 4];
   if (frame.left + frame.width + 4 + w <= r) return { left: frame.left + frame.width + 4, top: frame.top };
   if (frame.left - 4 - w >= bounds.left + 4) return { left: frame.left - 4 - w, top: frame.top };
   const left = Math.min(Math.max(bounds.left + 4, frame.left), r - w);
-  return frame.top + frame.height + 4 + frame.height <= b ? { left, top: frame.top + frame.height + 4 } : { left, top: Math.max(bounds.top + 4, frame.top - 4 - frame.height) };
+  return frame.top + frame.height + 4 + h <= b ? { left, top: frame.top + frame.height + 4 } : { left, top: Math.max(bounds.top + 4, frame.top - 4 - h) };
 }

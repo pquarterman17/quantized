@@ -178,3 +178,21 @@ describe("Origin escape toolbar (figures-audit #17)", () => {
     expect(onCommit).toHaveBeenLastCalledWith("M$\\alpha$");
   });
 });
+
+describe("RichLabelInput with line breaks", () => {
+  it("stays a textarea when the last break is deleted", () => {
+    render(<RichLabelInput live multiline value={"a\nb"} name="T" onCommit={() => {}} />);
+    fireEvent.change(getInput(), { target: { value: "ab" } });
+    expect(getInput().tagName).toBe("TEXTAREA");
+    expect(getInput().style.resize).toBe("none");
+  });
+  it("leaves Enter to an input method that is composing", () => {
+    const onCommit = vi.fn();
+    render(<RichLabelInput value="a" name="T" onCommit={onCommit} />);
+    fireEvent.change(getInput(), { target: { value: "ab" } });
+    fireEvent.keyDown(getInput(), { key: "Enter", isComposing: true });
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.keyDown(getInput(), { key: "Enter" });
+    expect(onCommit).toHaveBeenCalledWith("ab");
+  });
+});

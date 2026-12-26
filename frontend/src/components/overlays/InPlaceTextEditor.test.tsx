@@ -29,6 +29,13 @@ describe("InPlaceTextEditor", () => {
     expect(onCommit).toHaveBeenCalledWith("New");
     expect(useInPlaceText.getState().spec).toBeNull();
   });
+  it("an input method's Enter does not commit", () => {
+    const { onCommit, input } = open();
+    fireEvent.change(input, { target: { value: "New" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(useInPlaceText.getState().spec).not.toBeNull();
+  });
   // UX-022: the box is gone when a key closes it. Focus must not fall to <body>, where Delete has nothing to act on
   // (a note typed on the graph is selected, and the next Delete is meant for it).
   it.each(["Enter", "Escape", "Tab"])("%s gives the keyboard back to the graph the box stood on", (key) => {

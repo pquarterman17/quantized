@@ -93,6 +93,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
   };
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation(); // never reaches a global shortcut (Delete, Ctrl+Z, a tool key)
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return; // an input method's Enter picks its candidate
     if (e.key === "Escape") {
       e.preventDefault();
       finishByKey(false);
@@ -146,7 +147,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
     onBlur: () => finish(true),
   };
   // Beside the box, inside the plot's own window: right, else left, else under it.
-  const more = moreFrame(frame, bounds);
+  const more = moreFrame(frame, bounds, 64, base); // the button is one line high, however tall the box
   const cv = spec.cover ?? spec.box;
   const box = (
     <>

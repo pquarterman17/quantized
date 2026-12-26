@@ -39,6 +39,7 @@ from quantized.calc.figure_multi_y_fit import fit_extra_axes
 from quantized.calc.figure_point_label_place import NOTE_BAND_ATTR
 from quantized.calc.figure_scale_bars import place_deferred_bars
 from quantized.calc.figure_title_settle import seat_imported_title
+from quantized.calc.figure_title_typed import size_typed_titles
 from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = [
@@ -97,6 +98,7 @@ def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool 
     # before the layout, which gives up on a legend taller than the page
     placed = bool(ov.get("margins"))
     fit_outside_legends(fig, placed=placed)
+    size_typed_titles(fig)  # a title with typed line breaks, before room is made for it
 
     def lay() -> None:
         _lay_out(fig, ov, default_tight=default_tight)

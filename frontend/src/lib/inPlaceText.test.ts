@@ -37,3 +37,11 @@ describe("editorFrame", () => {
     expect(big.height).toBeLessThanOrEqual(WIN.height - 8);
   });
 });
+
+describe("moreFrame under or over a tall box", () => {
+  it("uses the button's own height, not the box's", () => {
+    const wide = { left: 4, top: 300, width: 990, height: 200 };
+    expect(moreFrame(wide, WIN, 64, 20).top).toBe(504);
+    expect(moreFrame({ ...wide, top: 590 }, WIN, 64, 20).top).toBe(566);
+  });
+});

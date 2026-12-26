@@ -162,7 +162,7 @@ export async function runExportFigureCommand(
     ...pageSizeFields(s().pageSetup ?? seed, seed && !s().pageSetup ? "Origin's own page size: every mark and letter keeps its size on it. Type a width and the height follows" : undefined),
     GREYSCALE_FIELD,
     ...(marksPeaks ? [peakMarkersField()] : []),
-    { key: "title", label: "Title", type: "text", default: s().plotTitle, placeholder: "(none)" },
+    { key: "title", label: "Title", type: "text", default: s().plotTitle, placeholder: "(none)", multiline: s().plotTitle.includes("\n") }, // a one-line box would glue the lines
     {
       key: "x_label",
       label: "X label",

@@ -13,7 +13,7 @@
 // the empty token with the cursor placed inside the braces (unchanged
 // palette-click behaviour, reused as-is).
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { hasMarkup } from "../../lib/richtext";
 import { validateRichText } from "../../lib/richtextValidate";
@@ -115,6 +115,26 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
   // A one-line <input> silently drops a break, so such a text is a textarea.
   const area = multiline || value.includes("\n") || draft.includes("\n");
   const Field = area ? "textarea" : "input";
+  // As high as its text, wrapped lines included, at any width of the panel.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!area || !el) return;
+    const size = (): void => {
+      el.style.height = "auto";
+      if (el.scrollHeight) el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    size();
+    if (typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (el.clientWidth !== width) {
+        width = el.clientWidth;
+        size();
+      }
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [area, draft]);
   const plain = plainOf ? plainOf(draft) : draft;
   const check: { ok: boolean; error?: string } = hasMarkup(plain)
     ? validateRichText(plain)
@@ -128,8 +148,8 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
         <Field
           ref={inputRef}
           className={area ? "qz-input qzk-textarea" : "qz-input"}
-          rows={area ? draft.split("\n").length : undefined}
-          style={{ flex: "1 1 150px", minWidth: 0 }}
+          rows={area ? 1 : undefined}
+          style={{ flex: "1 1 150px", minWidth: 0, ...(area ? { resize: "none" as const, overflow: "hidden" } : {}) }}
           value={draft}
           placeholder={placeholder}
           aria-labelledby={labelledBy}
@@ -143,6 +163,7 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
             if (!live) commit(draft);
           }}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return; // an input method's Enter picks its candidate
             if (e.key === "Enter") {
               if (area && e.shiftKey) return void e.stopPropagation(); // the browser adds the line
               if (area) e.preventDefault();

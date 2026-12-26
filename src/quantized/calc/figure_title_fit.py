@@ -33,6 +33,7 @@ from matplotlib.figure import Figure
 from matplotlib.text import Text
 
 from quantized.calc.figure_title_score import managed, score, title_artists
+from quantized.calc.figure_title_typed import fit_typed
 from quantized.calc.figure_title_wrap import cut_end, wrap_lines, wrap_title
 
 __all__ = ["FLOOR", "MAX_LINES", "MIN_PT", "SCALES", "fit_titles", "single_frame", "wrap_title"]
@@ -167,10 +168,7 @@ def _measure(c: _Ctx, scale: float) -> Any:
     return measure
 
 
-def _wrapped(c: _Ctx, flat: str, n: int, scale: float, typed: list[str]) -> str:
-    if len(typed) > 1:  # the user's own line breaks stay: each line is wrapped by itself
-        m = _measure(c, scale)
-        return "\n".join(wrap_title(line, c.room, m) for line in typed)
+def _wrapped(c: _Ctx, flat: str, n: int, scale: float) -> str:
     if n <= 1:
         return flat
     m = _measure(c, scale)
@@ -178,6 +176,19 @@ def _wrapped(c: _Ctx, flat: str, n: int, scale: float, typed: list[str]) -> str:
     if total <= c.room:
         return flat
     return wrap_lines(flat, n, max(c.room, total / n * 1.02), m)
+
+
+def _fit_typed(c: _Ctx) -> bool:
+    """A plot title with the user's own line breaks (``figure_title_typed``)."""
+
+    def measure_at(size: float) -> Any:
+        return _measure(c, size / c.size0)
+
+    def trial(text: str, size: float) -> bool:
+        sc, ok = _trial(c, text, size / c.size0)
+        return ok and sc == 0
+
+    return fit_typed(c.fig, c.rend, c.lab, c.room, measure_at, trial)
 
 
 def _scales(c: _Ctx) -> list[float]:
@@ -189,12 +200,13 @@ def _scales(c: _Ctx) -> list[float]:
 
 def _fit_one(c: _Ctx) -> bool:
     """Fit ``c.lab``; True when it was changed."""
+    if c.role == "title" and "\n" in c.lab.get_text():
+        return _fit_typed(c)
     if score(c.fig, c.rend, c.ax, c.lab, c.page) == 0:
         return False
     text0, size0 = c.lab.get_text(), c.lab.get_fontsize()
     flat = text0.replace("\n", " ")
     plain = "$" in flat
-    typed = text0.split("\n") if _role(c.ax, c.lab) == "title" else [flat]
     scales = _scales(c)
     tried: set[tuple[float, str]] = set()
     best: tuple[float, float, str] | None = None
@@ -205,7 +217,7 @@ def _fit_one(c: _Ctx) -> bool:
                 break
             if n == 1 and total > 3 * c.room:
                 continue
-            text = _wrapped(c, flat, n, scale, typed)
+            text = _wrapped(c, flat, n, scale)
             if (scale, text) in tried:
                 continue
             tried.add((scale, text))
@@ -374,7 +386,8 @@ def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
         if not ax.get_visible() or ax.name == "3d":
             continue
         for k, lab in enumerate(title_artists(ax)):
-            if ax.name == "polar" and k != 0:  # a polar plot: its caption (the X title) only
+            # a polar plot: its caption (the X title), and a plot title with typed line breaks
+            if ax.name == "polar" and k != 0 and (k == 1 or "\n" not in lab.get_text()):
                 continue
             if lab.get_text().strip() and lab.get_visible():
                 _fit_one(_context(fig, rend, ai, k, page, base, can_room))
