@@ -208,25 +208,61 @@ test.describe("Mini-bars @core", () => {
     expect((await state(page)).xLim).toBeNull();
   });
 
+  const setY = (page: Page, yLim: [number, number] | null) =>
+    page.evaluate((lim) => (window as unknown as { __qz: { useApp: { setState: (s: object) => void } } }).__qz.useApp.setState({ yLim: lim }), yLim);
+
   test("a curve is picked with the axis bar over the middle of the plot (forced)", async ({ page }) => {
-    // An axis bar placed while no curve is drawn sits mid-axis and is kept there, over the plot's middle. After a log switch
-    // the test above gets this by chance, when the bar is placed before the rebuilt plot has its curve.
+    // The bar may lie over the middle of the plot (it is put there by hand): selectCurve looks elsewhere.
     await open(page);
-    const setY = (yLim: [number, number] | null) =>
-      page.evaluate((lim) => (window as unknown as { __qz: { useApp: { setState: (s: object) => void } } }).__qz.useApp.setState({ yLim: lim }), yLim);
-    await setY([60, 80]); // off the data (0 to 20), with labels as wide, so the plot frame stays where it is
     await selectAxis(page, "y");
     await expect(axisBar(page)).not.toHaveAttribute("data-off", "");
-    await setY(null);
-    const overMiddle = () =>
-      page.evaluate(() => {
-        const o = document.querySelector(".qzk-stage .u-over")?.getBoundingClientRect();
-        const el = o && document.elementFromPoint(o.x + o.width / 2, o.y + o.height / 2);
-        const b = document.querySelector(".qzk-obj-bar")?.getBoundingClientRect();
-        return el?.closest(".qzk-obj-bar") ? "bar" : `bar at ${b?.x},${b?.y}; plot ${o?.y} ${o?.height}`;
-      });
-    await expect.poll(overMiddle).toBe("bar");
+    const overMiddle = await page.evaluate(() => {
+      const o = document.querySelector(".qzk-stage .u-over")!.getBoundingClientRect();
+      const bar = document.querySelector<HTMLElement>(".qzk-obj-bar")!;
+      const s = bar.parentElement!.getBoundingClientRect();
+      const [x, y] = [o.left + o.width / 2, o.top + o.height / 2];
+      Object.assign(bar.style, { left: `${x - s.left - bar.offsetWidth / 2}px`, top: `${y - s.top - bar.offsetHeight / 2}px` });
+      return !!document.elementFromPoint(x, y)?.closest(".qzk-obj-bar");
+    });
+    expect(overMiddle).toBe(true);
     await selectCurve(page);
+    await expect(axisBar(page)).toHaveCount(0);
+  });
+
+  test("an axis bar placed while no curve was drawn moves off the curve when it comes back (forced)", async ({ page }) => {
+    await open(page);
+    // Where the curve is drawn, in client pixels, read from its halo while it is selected.
+    await selectCurve(page);
+    const curve = await page.evaluate(() => {
+      const path = document.querySelector<SVGPathElement>(".qzk-selection-curve")!;
+      const o = path.ownerSVGElement!.getBoundingClientRect();
+      const len = path.getTotalLength();
+      return Array.from({ length: Math.floor(len / 2) + 1 }, (_, i) => {
+        const p = path.getPointAtLength(i * 2);
+        return { x: p.x + o.left, y: p.y + o.top };
+      });
+    });
+    expect(curve.length).toBeGreaterThan(50);
+    await page.keyboard.press("Escape");
+    await expect(curveBar(page)).toHaveCount(0);
+    const under = () =>
+      page.evaluate((pts) => {
+        const b = document.querySelector(".qzk-obj-bar")!.getBoundingClientRect();
+        return pts.filter((p) => p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom).length;
+      }, curve);
+
+    await setY(page, [60, 80]); // off the data (0 to 20), with labels as wide, so the plot frame stays where it is
+    await selectAxis(page, "y");
+    await expect(axisBar(page)).not.toHaveAttribute("data-off", "");
+    expect(await under()).toBeGreaterThan(0); // the bar sits where the curve will be drawn
+    await setY(page, null);
+    await expect.poll(under).toBe(0);
+    const strip = await box(page.locator('.qzk-stage [data-qz-axis="y"]'));
+    expect((await box(axisBar(page))).x).toBeGreaterThanOrEqual(strip.x + strip.width);
+
+    const mid = curve[curve.length >> 1]!;
+    await page.mouse.click(mid.x, mid.y);
+    await expect(page.locator(".qzk-selection-halo")).toHaveAttribute("data-selection", /^series:/);
     await expect(axisBar(page)).toHaveCount(0);
   });
 
