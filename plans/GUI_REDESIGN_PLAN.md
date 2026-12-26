@@ -52,7 +52,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | in this pull request: one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Left: a selected curve's settings are the Series style card the panel scrolls to, not at the top; in the window layout the curve-only cards still show for a map window; not seen in a real desktop window, Firefox or WebKit |
 | 6.6 Shortcuts, Help, Preferences | merged (PR #2097). Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
-| 6.7 Icons | reviewed (branch `claude/reviewed-redesign-icons`, report `plans/redesign_briefs/REPORT-redesign-icons.md`). Left: the shape glyph `PlotToolbar.tsx` passes to its toolbar icons; disclosure arrows drawn by CSS `content`; marks inside text strings outside controls (native dropdown options, on-canvas labels, status and badge text). Not seen in Firefox, WebKit or a real desktop window |
+| 6.7 Icons | in this pull request. Left: the shape glyph `PlotToolbar.tsx` passes to its toolbar icons; disclosure arrows drawn by CSS `content`; marks inside text strings outside controls (native dropdown options, on-canvas labels, status and badge text). Not seen in Firefox, WebKit or a real desktop window |
 
 ## Design decision
 
