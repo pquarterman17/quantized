@@ -289,7 +289,6 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         return
     if ticks:  # the real figure is measured (drawn with its data) only for what ticks need
         fit_ticks(fig)
-        even_numbers(fig)  # a guarded page: what is left still reads as a scale
     for op in ops:
         op(fig)
 
@@ -335,6 +334,7 @@ def savefig_bytes(
     """
     add_script_fonts(fig)  # CJK text: a font that has it, before anything is measured
     _fit_text(fig, fmt, kwargs)
+    even_numbers(fig)  # a guarded page: every axis still reads as a scale
     place_beside_tables(fig)  # last: right of what the fits settled (figure_table_beside)
     fit_legends_around_layers(fig)  # and a legend off an inset or image the layout put it on
     see_through_legends(fig)  # every exported legend: one see-through face, opaque frame

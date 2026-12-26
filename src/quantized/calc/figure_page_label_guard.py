@@ -17,6 +17,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.figure_page_labels import clear_labels_of_titles
+from quantized.calc.figure_page_note_clear import move_notes_clear
 from quantized.calc.figure_tick_crowd import is_numbers
 from quantized.calc.figure_title_gap import min_labelpad_pt
 
@@ -83,6 +85,7 @@ def even_step(shown: Sequence[int]) -> list[int]:
 
 def _even(axis: Any) -> None:
     """Thin ``axis``' numbers (each side) to an even step of its ticks."""
+    axis.get_majorticklabels()  # the formatter writes the texts without a draw
     lo, hi = sorted(axis.get_view_interval())
     tol = (hi - lo) * 1e-6
     ticks = sorted(
@@ -94,7 +97,11 @@ def _even(axis: Any) -> None:
         shown = [i for i, t in enumerate(labels) if t.get_visible() and t.get_text().strip()]
         if not is_numbers([labels[i] for i in shown]):
             continue  # names are never dropped for the look of the step
-        kept = set(even_step(shown))
+        kept = even_step(shown)
+        renderer = axis.figure.canvas.get_renderer()
+        boxes = [labels[i].get_window_extent(renderer) for i in kept]
+        while len(boxes) > 1 and any(a.overlaps(b) for a, b in zip(boxes, boxes[1:], strict=False)):
+            kept, boxes = kept[::2], boxes[::2]  # a short axis: its own numbers need the room
         for i in shown:
             if i not in kept:
                 labels[i].set_visible(False)
@@ -109,8 +116,11 @@ def _on(labels: Sequence[Any], frames: Sequence[Box], renderer: Any) -> list[Any
     return out
 
 
-def _fit_numbers(axis: Any, which: str, frames: Sequence[Box], renderer: Any) -> bool:
-    """Get ``axis``' numbers off ``frames``; True when all of them had to be left off."""
+def _fit_numbers(
+    axis: Any, which: str, frames: Sequence[Box], renderer: Any, keep: bool = False
+) -> bool:
+    """Get ``axis``' numbers off ``frames``; True when all of them had to be left off. With
+    ``keep`` they are never all left off: where fewer than two would stand, nothing changes."""
     labels = _numbers(axis)
     if not _on(labels, frames, renderer):
         return False
@@ -125,6 +135,8 @@ def _fit_numbers(axis: Any, which: str, frames: Sequence[Box], renderer: Any) ->
                 label.set_visible(False)
             return False
     axis.set_tick_params(which="major", pad=pad, labelsize=size)
+    if keep:
+        return False
     axis.set_tick_params(which="major", **{"labelbottom" if which == "x" else "labelleft": False})
     return True
 
@@ -202,12 +214,13 @@ def _try_title(fig: Any, axis: Any, which: str, frames: Sequence[Box], renderer:
 
 
 def even_numbers(fig: Any) -> None:
-    """Even every panel's numbers again on a guarded page: the crowding rule at save time
-    (``figure_tick_fit``) runs after the guard and can leave a hole in the middle of a scale."""
+    """Even every panel's numbers again as a guarded page is saved: the crowding rule of
+    ``figure_tick_fit``, an inset's own thinning and ticks that only the final size brings can each
+    leave a hole in the middle of a scale."""
     held = getattr(fig, "qz_page_axes", None)
     if not held or not hasattr(fig, "qz_guard_numbers"):
         return
-    panels = [ax for ax, inset in zip(*held, strict=True) if not inset and ax.axison]
+    panels = [ax for ax in held[0] if ax.axison]  # insets too
     for ax in fig.axes:
         if any(ax.bbox.bounds == own.bbox.bounds for own in panels):  # the panel and its twins
             for axis in (ax.xaxis, ax.yaxis):
@@ -244,7 +257,75 @@ def guard_page_labels(fig: Any) -> None:
                         axis._qz_title = label.get_text()
                         label.set_text("")
                 _try_title(fig, axis, which, others, renderer)
+    _clear_of_text(fig, boxes, panels, dropped, renderer)
     fig.qz_guard_numbers = dropped
+
+
+def _clear_of_text(
+    fig: Any,
+    frames: Sequence[Box],
+    panels: Sequence[Any],
+    dropped: list[tuple[Any, str]],
+    renderer: Any,
+) -> None:
+    """On a page where the band rule saved numbers by shrinking a title (``_qz_saved``), numbers
+    stand where none stood before: a page note on a number or title moves where it can, else the
+    numbers under it give (all of them only on a saved axis) and a title under it, or under
+    another panel's number, is left out. Names are never dropped, and a page where nothing was
+    saved keeps its notes as they were."""
+    axes = [
+        (ax, which, axis)
+        for ax in fig.qz_page_axes[0]  # insets too
+        if ax.axison
+        for target in fig.axes
+        if target.bbox.bounds == ax.bbox.bounds
+        for which, axis in (("x", target.xaxis), ("y", target.yaxis))
+        if axis.get_visible()
+    ]
+
+    def shown(label: Any) -> bool:
+        return bool(label.get_visible() and label.get_text().strip())
+
+    if not any(getattr(axis, "_qz_saved", False) for _, _, axis in axes):
+        return
+    fig.canvas.draw()
+    clear_labels_of_titles(fig, again=True)  # again: titles and numbers have moved
+
+    def numbers_of(axis: Any) -> list[Any]:
+        labels = _numbers(axis)
+        return labels if labels and is_numbers(labels) else []
+
+    texts = [
+        t.get_window_extent(renderer)
+        for _, _, axis in axes
+        for t in (*numbers_of(axis), axis.label)
+        if shown(t)
+    ]
+    stuck = move_notes_clear(fig, texts, frames, renderer) if texts else []
+    for ax, which, axis in axes:
+        if stuck and numbers_of(axis):
+            saved = getattr(axis, "_qz_saved", False)  # else they were always there: keep some
+            if _fit_numbers(axis, which, stuck, renderer, keep=not saved):
+                dropped.append((ax, which))
+            _even(axis)
+    fig.canvas.draw()  # a title follows the numbers that are left
+    for ax, which, axis in axes:
+        label = axis.label
+        if not shown(label):
+            continue
+        box = label.get_window_extent(renderer).padded(-2.0 * _TOUCH_PX)
+        near = [
+            t.get_window_extent(renderer)
+            for _, _, other in axes
+            if other is not axis
+            for t in numbers_of(other)
+        ]
+        lying = [b.padded(-3.0) for b in stuck]  # a title gives to a note that is really on it
+        if any(_meets(box, b) for b in (*near, *lying)):
+            axis._qz_title = label.get_text()
+            label.set_text("")
+            others = [b for p, b in zip(panels, frames, strict=True) if p is not ax]
+            _try_title(fig, axis, which, others, renderer)
 
 
 def number_notes(fig: Any, axes: Sequence[Any], names: Sequence[str]) -> list[str]:

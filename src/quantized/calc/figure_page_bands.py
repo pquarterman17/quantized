@@ -385,6 +385,8 @@ def scale_axes(
             ax.tick_params(axis=which, pad=min(pads, 3.5 * s))  # stand no further out than before
         if drop & DROP_TICKS:
             ax.tick_params(axis=which, **{"labelbottom" if which == "x" else "labelleft": False})
+        if not drop & DROP_TICKS and (drop & DROP_TITLE or size_fit < 1.0):
+            axis._qz_saved = True  # numbers that dropping the ticks first would have lost
         if drop & DROP_TITLE:
             axis._qz_title = axis.label.get_text()  # figure_page_label_guard
             axis.label.set_text("")

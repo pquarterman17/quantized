@@ -131,12 +131,13 @@ def draw_page_labels(
         fig.__dict__.setdefault("_qz_page_labels", []).append(held)
 
 
-def clear_labels_of_titles(fig: Any) -> None:
+def clear_labels_of_titles(fig: Any, *, again: bool = False) -> None:
     """After every panel of an Origin page is drawn (and the shared titles settled): a label that
     touches the axis title of ANY panel, not only its own frame's edge, stands over its own frame
     (``clear_page_label``'s ``avoid``). The titles' boxes are the real measured text boxes, in page
-    fractions with a top-left origin; the screen measures the same boxes in pixels."""
-    labels = fig.__dict__.pop("_qz_page_labels", None)
+    fractions with a top-left origin; the screen measures the same boxes in pixels. ``again``
+    (the page guard, after numbers have moved): a label never moves onto another label."""
+    labels = fig.__dict__.get("_qz_page_labels")  # kept: the page guard asks again
     if not labels:
         return
     renderer = fig.canvas.get_renderer()
@@ -161,10 +162,19 @@ def clear_labels_of_titles(fig: Any) -> None:
     late: list[Any] = []
     for t, rect, w, h, band, gap in labels:
         x, y_up = t.get_position()
+        here = (x, 1.0 - y_up, w, h)
+        others = [_frac(o, fig, renderer) for o in fig.texts if o is not t and o.get_visible()]
+        others = [o for o in others if not boxes_meet(here, o)]  # not to be newly landed on
         x2, y2 = clear_page_label(rect, x, 1.0 - y_up, w, h, band, gap, boxes)
         x2, y2 = clear_of_numbers(
             x2, y2, w, h, gap, numbers, boxes
         )  # then clear of every panel's numbers
+        if any(boxes_meet((x2, y2, w, h), n) for n in numbers):  # no clear place beside them:
+            x3, y3 = clear_page_label(rect, x2, y2, w, h, band, gap, [*boxes, *numbers])
+            if not any(boxes_meet((x3, y3, w, h), n) for n in (*numbers, *others)):
+                x2, y2 = x3, y3  # over its own frame, as for a label on a title
+        if again and any(boxes_meet((x2, y2, w, h), o) for o in others):
+            x2, y2 = x, 1.0 - y_up  # it stays rather than land on a label it was clear of
         if (x2, y2) != (x, 1.0 - y_up):
             t.set_position((x2, 1.0 - y2))
         if x2 < 0.0 or y2 < 0.0 or x2 + w > 1.0 or y2 + h > 1.0:
@@ -192,6 +202,18 @@ def _back_on_page(fig: Any, late: Sequence[Any], renderer: Any) -> None:
         at = t.get_position()
         t.set_position((at[0] + (x - box[0]) / page[2], at[1] + (y - box[1]) / page[3]))
         taken.append((x, y, x + size[0], y + size[1]))
+
+
+def _frac(artist: Any, fig: Any, renderer: Any) -> tuple[float, float, float, float]:
+    """``artist``'s box in page fractions, (left, top, width, height)."""
+    x0, y0, x1, y1 = _px(artist, renderer)
+    w, h = float(fig.bbox.width), float(fig.bbox.height)
+    return x0 / w, 1.0 - y1 / h, (x1 - x0) / w, (y1 - y0) / h
+
+
+def boxes_meet(a: Sequence[float], b: Sequence[float]) -> bool:
+    """Whether two (left, top, width, height) boxes overlap."""
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
 
 
 def _px(artist: Any, renderer: Any) -> Box:

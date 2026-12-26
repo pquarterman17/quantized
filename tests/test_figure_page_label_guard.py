@@ -125,3 +125,81 @@ def test_a_hole_left_by_the_crowding_rule_is_evened_at_save_time() -> None:
     ax.yaxis.get_major_ticks()[1].label1.set_visible(False)  # what fit_ticks does to "3"
     even_numbers(fig)
     assert _shown(fig) == ["0", "6", "12", "18"]
+
+
+@pytest.mark.parametrize("words", ["note", "n " * 40])
+def test_no_number_is_left_under_a_note_of_the_page(words: str) -> None:
+    """A short note moves clear; one too big to get out keeps its place and the numbers give."""
+    fig = _page(60.0)
+    ax = fig.qz_page_axes[0][1]
+    ax.yaxis._qz_saved = True  # what scale_axes marks: numbers a smaller title made room for
+    fig.canvas.draw()
+    number = ax.yaxis.get_major_ticks()[2].label1.get_window_extent()
+    x, y = (number.x0 + number.x1) / 2 / 400, (number.y0 + number.y1) / 2 / 200
+    size = 8 if words == "note" else 14
+    note = fig.text(x, y, words if words == "note" else "M" * 8, fontsize=size, va="center")
+    guard_page_labels(fig)
+    fig.canvas.draw()
+    box = note.get_window_extent()
+    lo, hi = sorted(ax.get_ylim())
+    under = [
+        t.label1.get_text()
+        for t in ax.yaxis.get_major_ticks()
+        if lo <= t.get_loc() <= hi
+        and t.label1.get_visible()
+        and t.label1.get_window_extent().overlaps(box)
+    ]
+    assert under == []
+
+
+def test_an_annotation_of_the_graph_moves_off_a_saved_number() -> None:
+    """A note set by an offset from a data point moves by its offset."""
+    fig = _page(60.0)
+    ax = fig.qz_page_axes[0][1]
+    ax.yaxis._qz_saved = True
+    fig.canvas.draw()
+    number = ax.yaxis.get_major_ticks()[2].label1.get_window_extent()
+    at = ax.transAxes.inverted().transform((number.x1, number.y0 + number.height / 2))
+    note = ax.annotate(
+        "note",
+        xy=tuple(at),
+        xycoords="axes fraction",
+        xytext=(-4, 0),
+        textcoords="offset points",
+        va="center",
+        fontsize=8,
+    )
+    guard_page_labels(fig)
+    fig.canvas.draw()
+    assert note.xyann != (-4, 0)
+    assert not note.get_window_extent().overlaps(number)
+
+
+def test_a_page_label_with_no_place_beside_the_numbers_stands_over_its_frame(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from quantized.calc import figure_page_labels as labels
+
+    # no clear place beside the numbers: the search gives the label back where it was
+    monkeypatch.setattr(labels, "clear_of_numbers", lambda x, y, *_: (x, y))
+    fig = _page(60.0)
+    ax = fig.axes[0]
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    ticks = [t.label1 for t in ax.xaxis.get_major_ticks()]
+    number = ticks[len(ticks) // 2].get_window_extent(renderer)
+    x, y_up = (number.x0 - 2) / 400, number.y1 / 200
+    wide = fig.text(x, y_up, "M" * 14 + "\nM", fontsize=8, va="top", ha="left")
+    box = wide.get_window_extent(renderer)
+    w, h = box.width / 400, box.height / 200
+    rect = tuple(ax.get_position().bounds)
+    frame = (rect[0], 1.0 - rect[1] - rect[3], rect[2], rect[3])
+    fig._qz_page_labels = [(wide, frame, w, h, 0.05, 0.01)]
+    labels.clear_labels_of_titles(fig)
+    moved = wide.get_window_extent(renderer)
+    for tick in ticks:
+        if tick.get_visible() and tick.get_text():
+            b = tick.get_window_extent(renderer)
+            assert not labels.boxes_meet(
+                (moved.x0, moved.y0, moved.width, moved.height), (b.x0, b.y0, b.width, b.height)
+            )
