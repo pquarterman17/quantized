@@ -132,6 +132,8 @@ often the page ran its leave path (jobs stopped, page-hide fired).
 | 21 | req 1 sent, not yet acknowledged; **req 2 cannot be sent**; then the acknowledgement of 1 | holds 1, acknowledged; the deadline was the first one's | question names 1 | honoured |
 | 22 | req 1 delivered; req 2 and req 3 both on their way, both fail, in either order | holds 1 | question names 1 | honoured |
 | 23 | req 1 cannot be sent, nothing held before | holds no number; takes no decision | nothing | native question at the deadline: unchanged from `main` |
+| 23a | as 23, and an acknowledgement arrives (a send that hung before a native "Keep open" gets through late; the page asks about that older request) | ignores the acknowledgement and the answer; deadline keeps running | question about a request the shell no longer holds | native question at the deadline; it used to become "acknowledged, no number" and could not be closed |
+| 23b | a request is acknowledged by such a stray acknowledgement while its own send is still on its way, and the send then fails, nothing held before | no deadline is left: native question at once | - | "Close anyway" closes; "Keep open" re-arms |
 | 24 | req 2 reaches P before req 1 (sent from two threads) | holds 2 | asks for 2; acknowledges and drops 1 | one question; answer names 2, honoured |
 
 ### Why the "Don't save" rule is right in every row
@@ -196,6 +198,17 @@ say, and the native question comes at the deadline. `main`, which takes any deci
 took that decision instead (and with it dropped the second press). It needs a failed send and a decision in the
 same instant, and it ends with the user being asked, so it was left on the safe side.
 
+Acknowledgements carry no number: one only says the page is alive. That is enough while the shell holds a number.
+Either the page has that request, or it is on its way (as on `main`), or its send fails and the shell goes back to a
+request the page has, or to none. Holding none is the one state where "alive" says nothing about a request the page
+can answer, so there the acknowledgement is ignored (row 23a), and a lost send that finds the guard already
+acknowledged asks natively at once (row 23b). In row 23a the page's question about the older request stays on
+screen and its answer is ignored, as in the "Keep open" case above.
+
+After a "Don't save" whose `close` the shell ignored, the next request may be asked about a running job only.
+That prompt can stay up for any length of time, and "Close anyway" on it then closes without asking about the
+save again, as long as the project is unchanged: the work is read again at that click, and nothing else is.
+
 Also as before: a `close_decision` request that never gets any reply (no error either) leaves the page waiting,
 acknowledging further requests and showing nothing. `postJSON` has no timeout; not changed here.
 
@@ -217,6 +230,11 @@ left the window open with jobs stopped and pop-outs closed. Logged as an open ow
 - `a_lost_request_with_none_before_it_leaves_no_number_to_answer`,
   `a_request_lost_after_a_lost_first_one_also_leaves_no_number`: row 23; no decision is taken, the native
   question and its override still work
+- `an_acknowledgement_while_no_number_is_held_changes_nothing`,
+  `a_request_lost_after_a_stray_acknowledgement_asks_the_user_at_once`: rows 23a, 23b; in the wiring,
+  `a_late_send_s_acknowledgement_does_not_hide_a_lost_request` (a `run_js` that hangs past the native "Keep
+  open", a second request lost, the hung send delivered, acknowledged and answered: not taken, native question at
+  the deadline) and `a_request_lost_after_a_stray_acknowledgement_gets_the_native_question`
 - `sends_name_the_request_to_go_back_to`, `sends_lost_in_either_order_go_back_past_each_other`,
   `a_lost_send_goes_back_to_a_later_delivered_request_not_past_it`: the ledger (row 22)
 - wiring: each request's script has the next number; numbers survive disarm (row 16); both orders through
@@ -243,12 +261,14 @@ query. Rows 2, 3 (answered both Cancel and Don't save), 4, 5, 6, 7 and 8 (with t
 (after Don't save and after Save: one `close`, no question, one leave), 10, 11, 12, 13, 19, 24, repeated
 numbers, and another document at the same revision. "Don't save and a slow page" has `performance.now` stubbed.
 Row 9b: a request arriving 4,999 ms after the reply closes without a question, once; one arriving 5,001 ms
-after is asked "Save changes?" with the work unchanged, and so is one long after the native "Keep open". Row 9d,
+after is asked "Save changes?" with the work unchanged, and so is one long after the native "Keep open"; with
+the reply held for 6 s, the 5 s still count from the reply (not from the answer, nor from the send). Row 9d,
 the clock jumping a minute after the request arrived: a held jobs query (remembered request, and idle request
 that arrived in time), a held leave (both), a jobs query with no answer (asked about the job only; "Close
 anyway" closes), a request joining the one in hand, and changed work still asked.
 `closeGuard.jobs.test.ts`: "Close anyway" about a job is not an answer about the work; row 9c, with the next
-press after and during the keep-open's delivery and the work unchanged.
+press after and during the keep-open's delivery and the work unchanged; the same when the job question cannot
+be shown (the page says so and stays open): that takes "Don't save" back too.
 `closeGuard.test.ts`: the earlier cases, with numbered requests.
 
 **Browser, `frontend/e2e/specs/desktop-shell.spec.ts`**: `e2e/utils/fakeShell.ts` holds the request it sent and
@@ -263,18 +283,19 @@ number of the request its Cancel answers.
 Run in this container (2026-12-26):
 - `ruff check src tests tools`, `mypy src`: clean
 - `pytest` on `tests/test_desktop_*.py`, `test_shell_channel_protocol.py`, `test_openapi_snapshot.py`,
-  `test_repo_integrity.py`: 827 passed, 8 skipped, 8 failed. The 8 are in `test_desktop_bridge.py`,
+  `test_repo_integrity.py`: 832 passed, 8 skipped, 8 failed. The 8 are in `test_desktop_bridge.py`,
   `test_desktop_bridge_path_shapes.py` and `test_desktop_project_open.py` and fail identically on `main` (the same
   list, compared; the container runs as root: project-file naming and permissions, not touched here).
-  `tests/test_desktop_close_guard.py` alone: 86 passed
+  `tests/test_desktop_close_guard.py` alone: 91 passed
 - every sequence of up to 5 events through the real `CloseGuard` wiring, the reviewer's enumerator extended with
   a press whose send fails and decisions naming the lost number: 2,000,718 sequences, 0 with a violation
   (1,508,597 of them without a failed send, 0). Checked in each: the window is destroyed only by `close` for the
   held, delivered number or by "Close anyway"; no press is dropped; a stale, absent, never-sent or never-delivered
-  number changes nothing; the end state can still close; phase and deadline equal `main`'s machine step by step
+  number changes nothing; the end state can still close; phase and deadline equal `main`'s machine step by step;
+  an acknowledgement while no number is held (2,474 of them) changes nothing, and that state always has its timer
 - Rust: the whole Tauri crate, built offline in a scratch copy of `src-tauri` with a stub `src/quantized/web`
   folder and the protocol fixture beside it (the stub is not committed). `cargo test --offline close_guard`:
-  29 passed (28 in the pure module and one notice-parsing test); `cargo test --offline shell_channel`: 16 passed.
+  31 passed (30 in the pure module and one notice-parsing test); `cargo test --offline shell_channel`: 16 passed.
   `rustfmt --check` on the changed files
 - frontend: `tsc -b --force`, `eslint` on the changed files, `vitest run` with the top-level test files, `src/lib` and
   `src/test` as filters (1511 files and 18769 tests passed, 2 files and 2 tests skipped), `npm run build` (eager 793.9 kB, budget 796.9 kB, not changed)
@@ -287,7 +308,8 @@ Run in this container (2026-12-26):
   the answer; the idle use not used up; `seq <= newest` loosened to `===`; a remembered or an idle request not
   inheriting; the work not compared; the document left out of the work; the re-ask inside `leave()` put back; the
   arrival check removed; the clock read again after the jobs query, and at the end of leaving; "Close anyway"
-  counted as "Don't save"; in Python, a lost number kept when none was before it and a decision naming 0 taken;
+  counted as "Don't save"; the window started at the answer, or at the send; a failure to ask keeping either
+  half of the answer; in Python, a lost number kept when none was before it and a decision naming 0 taken;
   in Rust, `Unsent` not giving the number back and the ledger not relinking
 
 Not run:
