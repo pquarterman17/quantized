@@ -5,6 +5,7 @@ import type { MoreLegend } from "./moreLegends";
 import { originLegendBoxes } from "./originLegendBoxes";
 import { originLegendOrder } from "./originLegendOrder";
 import type { OriginFigure } from "./originFigureTypes";
+import { plotTitlePx } from "./originStatText";
 
 /** Fraction of `v` along [lo, hi], in log10 space on a log axis (the same
  *  model the backend used to decode the position — see annotation_marks.py).
@@ -32,6 +33,9 @@ export function originLegendPos(
   return `${fy >= 0.5 ? "n" : "s"}${fx >= 0.5 ? "e" : "w"}` as "ne" | "nw" | "se" | "sw";
 }
 
+/** The decoder's own margin (`opju_text_marks._MARGIN`), as a fraction of the frame. */
+const EDGE = 0.02;
+
 /** Origin's decoded legend-box TOP-LEFT as a fraction of the plot FRAME
  *  (decode #52) — the faithful FRAME-anchored placement Origin actually draws,
  *  which corner-snap (`originLegendPos`) loses. Returns `[fx, fy]` with fx
@@ -43,7 +47,9 @@ export function originLegendPos(
  *  bottom while the stored fraction (and our convention) measures DOWN from the
  *  top. Returns null when no position decoded, the range is degenerate, OR the
  *  box top-left lands OUTSIDE the frame ([0, 1]²): an out-of-frame decode is
- *  left to the corner-snap `legendPos` fallback rather than clamp-guessed. */
+ *  left to the corner-snap `legendPos` fallback rather than clamp-guessed. A
+ *  corner within `EDGE` of the frame's left or top edge stands on that edge
+ *  (F-1615: 42PO's legend, stored a rounding outside the corner). */
 export function originLegendFrameXY(
   fig: Parameters<typeof originLegendPos>[0],
 ): [number, number] | null {
@@ -53,8 +59,8 @@ export function originLegendFrameXY(
   const fyUp = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
   if (!Number.isFinite(fx) || !Number.isFinite(fyUp)) return null;
   const fy = 1 - fyUp; // 0 = top (box top-left, matches the stored fraction)
-  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null; // out of frame → corner-snap
-  return [fx, fy];
+  if (fx < -EDGE || fx > 1 || fy < -EDGE || fy > 1) return null; // out of frame → corner-snap
+  return [Math.max(0, fx), Math.max(0, fy)];
 }
 
 /** The legend state `applyOriginFigure` pins for a figure (decode #52): the
@@ -66,11 +72,13 @@ export function originLegendFrameXY(
  *  `set({...})` in place of the bare `legendPos` conditional — one call site
  *  per apply branch, so the coupled legend fields never drift apart. */
 export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes" | "legend_order" | "legend_above" | "legend_columns">,
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "text_pt" | "show_legend" | "legend_boxes" | "legend_order" | "legend_above" | "legend_columns">,
   curveChannels?: Record<number, number>,
 ): {
-  /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
-  plotTitle?: string;
+  /** The decoded plot title (F-141), "" when the file proves none: always present, like the fields below. */
+  plotTitle: string;
+  /** The title's size, only where the file states one (the apply starts from the default view: `originApplyReset`). */
+  titleFont?: { size: number };
   showLegend: boolean;
   legendPos?: "ne" | "nw" | "se" | "sw";
   legendTitle: string | null;
@@ -80,12 +88,14 @@ export function originLegendState(
   legendLook: LegendLook | undefined;
   moreLegends: MoreLegend[] | undefined;
 } {
+  const size = plotTitlePx(fig);
   const pos = originLegendPos(fig);
   const boxes = originLegendBoxes(fig, curveChannels, originLegendFrameXY);
   const rows = originLegendOrder(fig, curveChannels); // the text's own row order (F-872)
   const columns = fig.legend_columns && Math.min(fig.legend_columns, 6); // entries of one line of Origin's text
   return {
-    ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
+    plotTitle: fig.plot_title ?? "",
+    ...(size ? { titleFont: { size } } : {}),
     showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
     ...(pos ? { legendPos: pos } : {}),
     legendTitle: fig.legend_title ? fig.legend_title : null,

@@ -38,6 +38,7 @@ from quantized.calc.figure_legend_seat import lay_with_legends
 from quantized.calc.figure_multi_y_fit import fit_extra_axes
 from quantized.calc.figure_point_label_place import NOTE_BAND_ATTR
 from quantized.calc.figure_scale_bars import place_deferred_bars
+from quantized.calc.figure_title_settle import seat_imported_title
 from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = [
@@ -136,6 +137,7 @@ def _arm_settle(fig: Any, ov: Mapping[str, Any], *, default_tight: bool) -> None
             or box.y1 > page.y1 + slack
         ):
             _lay_out(fig, ov, default_tight=default_tight)
+            seat_imported_title(fig, ov)  # that solve can push a wrapped title off the top
 
     setattr(fig, SETTLE_ATTR, settle)
 

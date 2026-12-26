@@ -187,6 +187,13 @@ def test_an_edge_thickness_or_an_open_symbol_does_not_stop_the_split() -> None:
     assert out["color"] == "#FF0000" and out["markerEdge"] == "#0000FF"
 
 
+def test_a_group_member_with_an_edge_thickness_keeps_its_own_line_colour() -> None:
+    """F-1674: 129 bars of three graphs, wide pink lines with black end marks, were drawn black."""
+    for role in (0x10, 0x11, MEMBER):
+        out = style_fields(record(symbol_color=0, line_color=0x01C1C1FD, term=30, role=role))
+        assert out["color"] == "#FDC1C1" and out["markerEdge"] == "#000000"
+
+
 # ------------------------------------------------------------------ the tool
 
 

@@ -32,7 +32,7 @@ export const REFERENCE_STICK: Classify<ReferenceStick> = {
 export const OVERRIDE_STICK: Classify<NonNullable<OvList<"ref_lines">["stick"]>> = {
   intensity: V, baseline: V, height: V, color: V, visible: V, show_label: V,
 };
-export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, point: S, pin: S, columns: S, width: S, title: V }; // point, pin, columns, width: SAFE-DROP, see below
+export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, point: S, pin: S, columns: S, width: S, size: S, title: V }; // point, pin, columns, width, size: SAFE-DROP, see below
 export const OVERRIDE_TICKS: Classify<NonNullable<FigureOverrides["ticks"]>> = { dir: V, len: V, minor: V };
 export const OVERRIDE_SPINES: Classify<NonNullable<FigureOverrides["spines"]>> = { top: V, right: V };
 /** `margins` and `page_pad` share one shape (asserted below). */
@@ -48,7 +48,7 @@ export const FIGURE_OVERRIDES: Classify<FigureOverrides> = {
   // export time, never persisted by sanitizeFigureOverrides.
   // `waterfall_fill` is wire-only too: built at export time from the gated `PlotView.waterfallFill` (lib/waterfallFill.ts).
   layers: K, exchange_xy: K, overlays: K, point_labels: K, waterfall_fill: K, frame: K, fit_labels: K, // `fit_labels`: wire-only, built at export time from Curve Fit's session-only annotation links; `frame`: wire-only, built at export time from `PlotView.plotFrame` (safe-drop)
-  
+  title_imported: K, // wire-only: set at export time from the page the window names (lib/importedTitle.ts)
 };
 
 // The export-request element is a subset of Annotation: a new key must be one. The note's own look rides in ONE nested key, `look`
@@ -66,7 +66,7 @@ export const OVERRIDE_ANNOTATION_OK: _OverrideAnnotationIsAnnotation = true;
 // point, `anchor` = the box's top left corner): SAFE-DROP, classified by hand against `git show v0.61.0:` figureOverridesParse.ts (neither key), figure_overrides.py and
 // PolarLegendSpec (`axes` is known, extra keys are ignored): that release draws a saved report figure with the box hung by its
 // top left at the anchor, where it stood, and drops both on a re-save; the figure never fails to render. Not gated, so no new rung.
-// `.columns` and `.width` (the box's layout on screen, beside `pin`): the same, dropped by that release, which lays the box out itself.
+// `.columns`, `.width` and `.size` (the box's layout on screen, beside `pin`): the same, dropped by that release, which lays the box out itself.
 
 // NEW VALUE: `legendXY` of four or five numbers, a legend placed by hand (`PlotView`, a plot recipe, a Graph Builder block, a graph format;
 // lib/legendHand.ts): SAFE-DROP against v0.61.0, whose reader takes a pair only: it shows the legend at its corner, never at a

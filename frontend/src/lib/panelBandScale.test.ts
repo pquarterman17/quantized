@@ -93,7 +93,7 @@ describe("the real fig_CCCVerror page at 2200 x 1400", () => {
     const zero = frames.map(() => 0);
     const fits = (s: number): boolean => {
       const out = scaledOuts(frames, s, zero, zero, c.k);
-      const r = rectsAt(c)(out)!;
+      const r = rectsAt(c)(out, s)!;
       for (const i of tiled) {
         for (const j of tiled) {
           if (i === j) continue;

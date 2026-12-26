@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Recheck results made with earlier versions
+
+- **Some Origin graphs drew the wrong columns.** In an `.opju` project whose workbook windows were all deleted, curves could be drawn from other columns than Origin plots. Where two layers on one frame have different X ranges, the upper layer's curves could be drawn against the lower layer's X column, and an export could draw some curves of an overlay against a wrong X. Import such a project again and recheck values read from these graphs. (#2101)
+
 ### Added
 
 - **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
@@ -39,10 +43,29 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Tick labels typed by hand in Origin (for example 0.5 to 2.5 written over the values 0.002 to 0.01) now show on imported graphs, on screen and in exports. Where quantized cannot draw them as Origin does, the import's list of what is missing names the axis (.opju projects). (#@@PR@@)
 - An exported figure with ticks you typed on a log axis no longer adds numbers on the small ticks between them; it now matches the screen. (#@@PR@@)
 - Some imported Origin graphs wrote their axis numbers as percent (such as 100 % and 8000 %) where Origin shows plain numbers (1.0 and 80). An axis is now written in percent only when the file says so, and the right axis no longer copies the left axis' percent. Check any figure you exported from such a graph (#@@PR@@).
+- **Origin graphs: curves that were missing are drawn (#2101).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.
+- **Origin graphs: what is not drawn is named (#2101).** A message names each layer that could not be read, has more Y axes than the view can show, or holds only text labels, and each color map that could not be read. A color map on a page of panels no longer stops the other panels from opening; its panel says how to open it.
+- Origin graphs: tiny symbols that only carry text labels are no longer drawn as dots. (#2101)
+- Origin graphs: a single point that has its own symbol on a line is drawn. On other plots such a point keeps the look of its curve, and the import report says so. (#2101)
+- Opening a large Origin graph keeps the "Opening page" sign until its own curves are drawn; for a few seconds the previous graph's curve stood in the new axes. (#2101)
+- Origin graphs: grouped bars drawn with wide lines have their own color, not the black of their end marks. (#2101)
+- Origin graphs: error bars that pass through open symbols are drawn; they were listed as left out. (#2101)
+- Origin graphs: on a page with a second X axis on the top or a second Y axis on the right, the lines, notes and shades of the upper layer stand where Origin draws them. (#2101)
+- Figure export: error bars no longer fade out on a curve that shares its graph with curves of many more points. (#2101)
+- Origin graphs: opening a graph again from the row of another of its layers asks before your row exclusions, formulas or corrections on its shared sheet are discarded. (#2101)
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
+- **A legend you resize shows every name whole.** Long names were cut with "..." after two lines; they now take as many lines as they need, and the box stops at the size its names need. Made narrower, it gets higher. (#2099)
+- **A resized legend is exported as you see it:** same place, same width and height beside the plot, names broken over lines. On a small page, where the text is larger beside the plot, the box may be larger, or get other columns, smaller text or a place nearby, so that as many names as possible stay on the page. (#2099)
 - In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
 - **Equation system solver:** fewer false "dependent" warnings for systems whose equations or unknowns differ greatly in size (for example `1e-9*(a+b) = 3e-9` with `1e6*(a-b) = 1e6`). Rounding and tangent or double roots can still decide the verdict: a tangent or product root of a badly scaled system may go unwarned (for example `1e-9*x^2 + 1e-9*y^2 = 2e-9` with `1e6*x + 1e6*y = 2e6`), as may a dependent system whose solve did not converge.
+- **Origin import: one graph after another.** Opening a graph no longer keeps the title, legend corner or number format of the graph that was open before it. Opening the same graph again brings back its own title in place of one you typed (Undo returns yours) and keeps what only you can have added: inset graphs, pictures, tables, notes, fonts of the axis titles and the legend, marks of a statistics plot. A graph that holds such things is never replaced from the Library by another one, also after the project was saved and opened again: the other graph gets its own window. Restore still replaces it, and a message then says what was taken off. (#2096)
+- **Statistics plots: captions above the graph.** A caption that an imported Origin graph types above a statistics plot was in the export but off the screen. The plot now leaves room for it. (#2096)
+- **Origin import: see-through symbols.** A faint, transparent symbol from Origin no longer gets a solid dark outline, so light grey points stay light. (#2096)
+- **Origin import: legend text.** A legend with a heading, a line under the entries (such as "P = 1 kN") or a two-line caption now shows the text typed in Origin instead of column names. A line that Origin draws under the entries appears above them. (#2096)
+- **Origin import: graph titles.** The title Origin shows above a graph in an `.opju` project now opens as the plot title, at its size beside the tick numbers. On a page of panels each panel has its own title above it, on screen and in the export: the page makes room, and a title that is too long is wrapped, made smaller or shortened (point at it to read it whole). A panel with no room for its title shows none. The export names the panels whose title was left off or shortened. A title that prints the name of a curve stays in the list of texts not shown. (#2096)
+- **Long graph titles on screen.** A graph title that wraps, typed or imported, gets the height it needs, so the X axis title below is no longer cut off in a narrow window. It takes at most half of the graph; past that its text gets smaller. A line break in a title is now kept on screen, as in the export. (#2096)
+- **Origin import: legends on pages of panels.** The rows stand in Origin's order, and a legend in the corner of its panel keeps that place. (#2096)
 
 ## [0.62.0-rc1] - 2026-12-25
 

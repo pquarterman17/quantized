@@ -42,4 +42,26 @@ describe("resizeLegendRect", () => {
       left: 50, top: 40, width: 350, height: 260,
     });
   });
+
+  // names that take 12000 px of area: the narrower the box, the more lines
+  const rows = (width: number) => Math.ceil(12000 / width);
+
+  it("stops at the longest word, and grows with the lines its names then take", () => {
+    expect(resizeLegendRect(start, "e", -999, 0, bounds, 110, rows)).toEqual({ left: 50, top: 40, width: 110, height: 110 });
+    expect(resizeLegendRect(start, "s", 0, -999, bounds, 110, rows)).toEqual({ left: 50, top: 40, width: 160, height: 75 });
+  });
+
+  it("lets a side edge take the height of a box as high as its rows with them, and leaves free height alone", () => {
+    const tight = { ...start, width: 120, height: 100 };
+    expect(resizeLegendRect(tight, "e", 80, 0, bounds, 110, rows)).toMatchObject({ width: 200, height: 60 });
+    expect(resizeLegendRect({ ...tight, height: 180 }, "e", 80, 0, bounds, 110, rows)).toMatchObject({ width: 200, height: 180 });
+  });
+
+  it("stays on the stage: up from its bottom edge, and no narrower than its names have room for", () => {
+    const low = { left: 50, top: 220, width: 160, height: 75 };
+    expect(resizeLegendRect(low, "e", -40, 0, bounds, 96, rows)).toEqual({ left: 50, top: 200, width: 120, height: 100 });
+    const out = resizeLegendRect(start, "e", -999, 0, bounds, 96, (w) => rows(w) * 3);
+    expect(out.height).toBeLessThanOrEqual(bounds.height);
+    expect(rows(out.width) * 3).toBeLessThanOrEqual(bounds.height);
+  });
 });

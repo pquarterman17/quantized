@@ -9,6 +9,7 @@
 import { queueToolRestore } from "./toolRestore";
 import { bookDefaultHiddenChannels, defaultErrKeys } from "../lib/errorbars";
 import { migrateGroupsToFolders } from "../lib/foldertreeMigrate";
+import { forgetPagesShown } from "../lib/originSamePage";
 import { sanitizeVisibleDetailsColumns } from "../lib/libraryDetailsColumnsSanitize";
 import { hydrateView } from "../lib/plotview";
 import { takeUnlistedFitRecords } from "../lib/unlistedFitRecords";
@@ -229,6 +230,7 @@ export function createWorkspaceHydrationRun(set: SliceSet, get: SliceGet): Works
           status: `loaded project — ${datasets.length} dataset${datasets.length === 1 ? "" : "s"}${migrationNotice}`,
         };
       });
+      forgetPagesShown(); // the session's notes on the old windows' Origin pages: the file's windows name their own
       // The load above counted as a change; "unchanged since restored" starts here.
       set((s) => ({ restoredRevision: s.dirtyRevision }));
       adoptFitModels(ws, set, get);

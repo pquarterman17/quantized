@@ -57,7 +57,7 @@ import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
 import { onPageRoom, reserveAbove } from "../../lib/legendAboveRoom";
-import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS } from "./spatialFrameFit";
+import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS, placeAgain } from "./spatialFrameFit";
 import { DROP_TITLE, panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { panelSeriesStyles } from "./spatialPanelStyles";
 import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
@@ -67,9 +67,8 @@ import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazy
 import type { MultiPanelStageParams, MultiPanelStageState, PageTextTarget, SpatialLegendPortal, SpatialStatPortal } from "./useMultiPanelStageTypes";
 import { newPageTextLayer, publishPageFrames } from "./pageTextHost";
 import { linkPanelZoom } from "./spatialLinkSync";
-import { decideSharedTitles, drawSharedTitles } from "./spatialSharedTitles";
-import { pageInkColor } from "../../lib/pageInk";
-import { resolvePlotBg } from "../../lib/uplotOpts";
+import { decideSharedTitles } from "./spatialSharedTitles";
+import { drawPageTexts } from "./spatialPageTexts";
 import type { SharedTitle } from "../../lib/panelSharedTitle";
 import { mountUPlot } from "../../lib/mountUPlot";
 import { observeResize } from "../../lib/ownDocument";
@@ -238,13 +237,13 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const sharedDrop = new Set<number>();
       const rects: PixelRect[] = [], yTitles: string[] = [];
       // A frame is the PLOT area, axes outside it; the page text layer follows the frames (lib/pageLabels).
-      const place = (width: number, height: number) => {
-        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan);
+      const place = (width: number, height: number, turn = 0) => {
+        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan, fontSize);
         if (frames && textLayer) {
           publishPageFrames(setPageText, textLayer, frames, plan);
-          const ink = pageInkColor(pageSetup?.background) ?? resolvePlotBg(bg).inkDimColor;
-          drawSharedTitles(textLayer, shared, frames, byPanel().map((u) => (u ? plotOutsets(u).l : 0)), baseInfo.map((b) => b?.yTitlePx ?? 14), ink);
+          drawPageTexts(textLayer, { panels, frames, plots: byPanel(), divs, shared, info: baseInfo, plan, bg, background: pageSetup?.background, width, fontSize });
         }
+        if (frames) placeAgain(panels, byPanel, turn, () => place(width, height, turn + 1));
         return !!frames;
       };
       let plan: BandPlan | null = null;
@@ -310,11 +309,11 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         linkPanelZoom(byPanel(), panels); // a zoom of a linked panel moves its group
         place(width, height);
       };
-      build(null, w, h); onPageRoom(host, () => place(host.clientWidth || w, host.clientHeight || h));
+      build(null, w, h); onPageRoom(host, () => place(host.clientWidth || w, host.clientHeight || h), panels.some((p) => p.title));
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
       const baseOut = byPanel().map((u) => (u ? plotOutsets(u) : STAT_OUTSETS));
       const replan = (width: number, height: number) =>
-        framedBandPlanFor(width, height, panels, panelFit, pageSetup, baseOut, baseInfo, suppressed);
+        framedBandPlanFor(width, height, panels, panelFit, pageSetup, baseOut, baseInfo, suppressed, fontSize);
       const first = replan(w, h);
       // a group is made only where the band plan kept every title it would take over (a dropped title had no room in the gap)
       shared = decideSharedTitles(panels, rects, baseInfo, yTitles).filter((t) => t.drop.every((j) => !((first?.yDrop[j] ?? 0) & DROP_TITLE)));

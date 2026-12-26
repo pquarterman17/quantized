@@ -315,6 +315,8 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         omissions.append("line_fill_not_drawn")
     if fig.get("off_page"):
         omissions.append("off_page_layer")  # lies wholly outside its page: not drawn as a panel
+    if fig.get("layers_not_read"):  # another layer of the page (opju_unread_layers)
+        omissions.append("layers_not_read")
     if fig.get("curve_sheet_notes"):
         # The per-curve detail is the figure's own `curve_sheet_notes`; the
         # frontend words it against the books that were actually imported.
@@ -341,6 +343,7 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         "box_whisker_rule_differs",  # opju_stat_box_settings: a box range / style the stage lacks
         "box_quantile_not_read",  # opju_stat_box_settings: linear quartiles, Origin's rule unread
         "legend_unmatched",  # opju_plot_numbers: captions not read, curves keep column names
+        "point_looks_not_drawn",  # opju_special_points: a point with a symbol of its own
         "ref_lines_not_drawn",  # opju_ref_lines: a formula line, a filled band, an unread table
     ):
         if fig.get(note):  # drawn with quantized's own bins / box marks (`opju_stat_plots`)

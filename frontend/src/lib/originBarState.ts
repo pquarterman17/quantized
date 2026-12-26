@@ -11,7 +11,7 @@ import type { Dataset, OriginCurve, OriginFigure } from "./types";
 type ChartState = { statMode?: true; statPicks?: StatPicks; statShowGroupN?: false };
 
 /** Both charts draw ONE row per bar (a category's own value, never a sample), so "n=1" over every bar says nothing: the counts
- *  start off (the stage's switch still shows them). `ORIGIN_FIGURE_MODE_RESET` turns them back on for the next page. */
+ *  start off (the stage's switch still shows them). The next page starts from a new plot's view (`store/originApplyReset.ts`), counts on. */
 const ONE_ROW_BARS = { statShowGroupN: false } as const;
 
 /** The Stat Stage bar chart of `figure.bar_categories` on the dataset `originCategoryJoin.categoryChartData`

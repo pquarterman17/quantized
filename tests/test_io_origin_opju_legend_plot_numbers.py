@@ -180,7 +180,9 @@ def test_realdata_a_layer_that_plots_a_column_twice_keeps_one_caption_per_curve(
     checked = 0
     for fig, plots in zip(figs, seen, strict=True):
         labels, curves = fig.get("legend_labels") or [], fig.get("curves") or []
-        if len(set(plots)) == len(plots) or not labels or fig.get("curve_sheet_omitted"):
+        # a key is (book, Y, sheet), plus the X where a column is plotted against two (F-1664)
+        repeated = len({p[:3] for p in plots}) < len(plots)
+        if not repeated or not labels or fig.get("curve_sheet_omitted"):
             continue
         assert len(labels) == len(curves), (fig["name"], fig["layer"])
         numbers = [int(n) for text in labels for n in re.findall(r"%\((\d+)", text)]

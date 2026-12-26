@@ -72,12 +72,12 @@ describe("a single layer", () => {
   });
 });
 
-describe("a double-Y window on one frame", () => {
+describe("a double-Y window on one frame", () => { // layer 2 has its own range: on layer 1's it would be the same axis (originSharedAxes)
   it("keeps the shown x title of the layer that shows it, and blanks the right title both objects hide", () => {
     useApp.setState({
       originFigures: [
         layer("L1", 1, "B", { x_title: "Time (hour)", y_title: "Load(MW)" }),
-        layer("L2", 2, "C", { ...HID, y2_title_hidden: true }),
+        layer("L2", 2, "C", { ...HID, y_to: 40, y2_title_hidden: true }),
       ],
     });
     useApp.getState().applyOriginFigure("L1");
@@ -87,16 +87,16 @@ describe("a double-Y window on one frame", () => {
   });
 
   it("blanks the shared x title only when both layers hide it; a layer that does not prove it keeps auto", () => {
-    useApp.setState({ originFigures: [layer("L1", 1, "B", { x_title_hidden: true }), layer("L2", 2, "C", { x_title_hidden: true })] });
+    useApp.setState({ originFigures: [layer("L1", 1, "B", { x_title_hidden: true }), layer("L2", 2, "C", { x_title_hidden: true, y_to: 40 })] });
     useApp.getState().applyOriginFigure("L1");
     expect(useApp.getState().xAxisLabel).toBe(BLANK_TITLE);
-    useApp.setState({ originFigures: [layer("L1", 1, "B", { x_title_hidden: true }), layer("L2", 2, "C", {})] });
+    useApp.setState({ originFigures: [layer("L1", 1, "B", { x_title_hidden: true }), layer("L2", 2, "C", { y_to: 40 })] });
     useApp.getState().applyOriginFigure("L1");
     expect(useApp.getState().xAxisLabel).toBe("");
   });
 
   it("a right title only one object hides is auto, never blank", () => {
-    useApp.setState({ originFigures: [layer("L1", 1, "B", {}), layer("L2", 2, "C", { y2_title_hidden: true })] });
+    useApp.setState({ originFigures: [layer("L1", 1, "B", {}), layer("L2", 2, "C", { y_to: 40, y2_title_hidden: true })] });
     useApp.getState().applyOriginFigure("L1");
     expect(useApp.getState().y2AxisLabel).toBe("");
   });

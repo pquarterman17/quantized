@@ -10,7 +10,8 @@ Two parts, both pure layer.
   of a polar plot that comes within :data:`CLEAR_PT` of the circle (matplotlib's own number of the
   outermost ring stands across it) becomes a text inside its ring (the annotation tagged
   :data:`RIM_GID`), and one that sits across its ring is moved inward along its ray until it clears
-  it. The result is kept as operations (``fig._qz_ops``) the real figure replays. A plot whose
+  it. Beside a legend that made the circle smaller, a number this one then runs into is left out.
+  The result is kept as operations (``fig._qz_ops``) the real figure replays. A plot whose
   numbers are clear is not touched.
 """
 
@@ -26,7 +27,9 @@ from matplotlib.ticker import FuncFormatter
 
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["CLEAR_PT", "RIM_GID", "fit_ring_numbers", "paper_halo", "ring_number_place"]
+__all__ = [
+    "CLEAR_PT", "RIM_GID", "fit_ring_numbers", "paper_halo", "ring_number_place", "run_together",
+]
 
 RIM_GID = "qz-rim-number"
 CLEAR_PT = 1.5
@@ -113,6 +116,13 @@ def _hits_other(ax: Any, note: Any, rend: Any) -> bool:
     return any(bb.overlaps(o.get_window_extent(rend)) for o in others if o.get_text().strip())
 
 
+def run_together(a: Any, b: Any) -> bool:
+    """Do the numbers in the boxes ``a`` and ``b``, which leave room for a tail under the line,
+    share more than a third of their height?"""
+    high = min(a.y1, b.y1) - max(a.y0, b.y0)
+    return bool(min(a.x1, b.x1) > max(a.x0, b.x0) and high > 0.33 * min(a.height, b.height))
+
+
 def _corners(bb: Any, cx: float, cy: float) -> float:
     """The farthest corner of ``bb`` from the centre (px)."""
     return max(math.hypot(x - cx, y - cy) for x in (bb.x0, bb.x1) for y in (bb.y0, bb.y1))
@@ -196,4 +206,12 @@ def fit_ring_numbers(fig: Figure) -> int:
             if after != before:
                 ops.append(_off_op(ai, ti, after))
                 changed += 1
+            if getattr(ax.get_legend(), "_qz_gave", False):
+                # a circle that got smaller for its legend: the ring next to this one, whose
+                # number has no room any more, stays unnumbered
+                here = t.get_window_extent(rend)
+                for tk in _tick_numbers(ax):
+                    if run_together(here, tk.label1.get_window_extent(rend)):
+                        ops.append(_blank_op(ai, float(tk.get_loc())))
+                        changed += 1
     return changed
