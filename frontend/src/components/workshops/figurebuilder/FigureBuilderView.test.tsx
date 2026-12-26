@@ -182,7 +182,7 @@ describe("Publication Preview role cues", () => {
     expect(screen.getByRole("region", { name: /Export figure.*Device figure.*modified/ })).toBeInTheDocument();
     expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent("Apply updates this figure");
     expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent(
-      "Cancel closes the preview and discards the unpublished changes after you confirm",
+      "Cancel asks whether to keep or discard the unpublished changes",
     );
     expect(screen.getByRole("button", { name: "Apply to plot" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
@@ -281,9 +281,10 @@ describe("Publication Preview role cues", () => {
     expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent(
       "Apply creates and saves an editable figure",
     );
-    // The button is "Close" (not dirty), so the note must not promise a Cancel.
-    expect(screen.getByRole("note", { name: "Export figure behavior" })).not.toHaveTextContent("Cancel");
-    expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent("Close closes the preview");
+    // The footer has no Close button (always Cancel), so the note names Cancel, and promises no question when nothing changed.
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).not.toHaveTextContent("Close");
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent("Cancel closes this window; there is nothing to discard");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create Editable Figure" })).toBeEnabled();
   });
 
