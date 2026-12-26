@@ -83,13 +83,17 @@ export function withLiveTickHints(spec: FigureSpec, drawn: LiveTickSteps | null 
   const auto = (step: number | null | undefined, scale: string | undefined, fmt: { mode?: string } | undefined, value: number | undefined) =>
     step == null && (scale ?? "linear") === "linear" && !DATE_MODES.has(fmt?.mode ?? "auto") && value !== undefined;
   const out: FigureSpec = { ...spec };
+  // Typed ticks lie between the automatic ones and say nothing about their increment.
+  const own = (value: number | undefined, at: LiveTickSteps["xAt"], fmt: FigureSpec["x_fmt"]) =>
+    fmt?.custom?.origin ? drawnIncrement(at?.filter((v) => !fmt.custom!.at.includes(v!))) : value;
+  const [dx, dy, dy2] = [own(drawn.x, drawn.xAt, spec.x_fmt), own(drawn.y, drawn.yAt, spec.y_fmt), own(drawn.y2, drawn.y2At, spec.y2_fmt)];
   const mode = spec.x_fmt?.mode ?? "auto";
   const dated = DATE_MODES.has(mode) || (mode === "auto" && (xFlagTime(spec.dataset.metadata)?.kind === "date" || spec.x_time?.kind === "date"));
   const labelChars = Math.max(0, ...(drawn.xLabels ?? []).map((v) => v?.replace(/^[\d-]{10} (?=\d\d:)/, "").length ?? 0)); // as `xTickSpace` counts it
   if (dated && labelChars) out.x_fmt = { mode: "auto", digits: 2, ...spec.x_fmt, labelChars };
-  if (!catX && auto(spec.x_step, spec.x_scale, spec.x_fmt, drawn.x)) out.x_step_hint = drawn.x;
-  if (auto(spec.y_step, spec.y_scale, spec.y_fmt, drawn.y)) out.y_step_hint = drawn.y;
-  if (spec.y2_keys?.length && auto(spec.y2_step, spec.y2_scale, spec.y2_fmt, drawn.y2)) out.y2_step_hint = drawn.y2;
+  if (!catX && auto(spec.x_step, spec.x_scale, spec.x_fmt, dx)) out.x_step_hint = dx;
+  if (auto(spec.y_step, spec.y_scale, spec.y_fmt, dy)) out.y_step_hint = dy;
+  if (spec.y2_keys?.length && auto(spec.y2_step, spec.y2_scale, spec.y2_fmt, dy2)) out.y2_step_hint = dy2;
   // A date, clock or probability axis picks its ticks from its length: send the positions drawn.
   const meta = spec.dataset.metadata, labels = spec.dataset.labels;
   const timeCols = (keys: (number | string)[]) => keys.length > 0 && keys.every((k) => typeof k === "number" && flagKind(meta, labels, k) !== null);

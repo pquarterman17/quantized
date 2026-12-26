@@ -145,3 +145,27 @@ describe("only the focused window's own exports carry hints (review N1)", () => 
     expect(hints(buildStageFigureSpec(state as unknown as typeof st, ds, "a", opts))).toEqual([null, null, null, null]);
   });
 });
+
+describe("the step hint of an axis with typed ticks", () => {
+  it("is the automatic increment, not the gap to a typed value", () => {
+    const at = [0, 0.2, 0.26, 0.4, 0.6, 0.8, 0.93, 1];
+    const spec = { dataset: { time: [], values: [], labels: [], units: [], metadata: {} }, y_keys: [0], y_fmt: { mode: "auto", digits: 2, custom: { at: [0, 0.26, 0.93, 1], origin: true } } } as unknown as Parameters<typeof withLiveTickHints>[0];
+    expect(withLiveTickHints(spec, { windowId: "w", y: 0.06, yAt: at }).y_step_hint).toBe(0.2);
+  });
+});
+
+describe("the increment of an axis with typed ticks in an export", () => {
+  const typed = { mode: "auto" as const, digits: 2, custom: { at: [10], labels: ["10"], origin: true } };
+  const view = { ...defaultPlotView(), xKey: null, yKeys: [0], xStep: 813, yStep: 1, yLim: [0, 1] as [number, number] };
+  const dataset = { id: "d", name: "d", data: { time: [1, 2], values: [[1], [2]], labels: ["y"], units: [""], metadata: {} } };
+  const steps = (over: object) => {
+    useApp.setState({ ...view, ...over, datasets: [dataset], activeId: "d" } as never);
+    const out = buildStageFigureSpec(useApp.getState as never, dataset as never, "a", { fmt: "png" } as never, { noTickHints: true });
+    return [out?.x_step ?? null, out?.y_step ?? null];
+  };
+
+  it("is none on an automatic linear range, and unchanged everywhere else", () => {
+    expect(steps({ xFmt: typed, yFmt: typed })).toEqual([null, 1]);
+    expect(steps({ xFmt: { mode: "auto", digits: 2 } })).toEqual([813, 1]);
+  });
+});
