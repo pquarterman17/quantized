@@ -53,16 +53,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     },
     "-",
     "export-figure",
-    {
-      flyout: "Export data",
-      items: [
-        { id: "export-csv", as: "XRD CSV" },
-        { id: "export-hdf5", as: "HDF5" },
-        { id: "export-worksheet", as: "Worksheet…" },
-        { id: "export-consolidated", as: "Consolidated CSV" },
-        { id: "waterfall-export", as: "Waterfall data…" },
-      ],
-    },
+    { id: "export-data", as: "Export data…" },
     {
       flyout: "Export",
       items: [

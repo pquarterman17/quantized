@@ -174,8 +174,9 @@ export async function runExportOrigin(s: StoreGet, exportOriginFn: typeof export
 export async function runExportConsolidated(
   s: StoreGet,
   exportConsolidatedFn: typeof exportConsolidated,
+  ids?: readonly string[],
 ): Promise<void> {
-  const all = s().datasets;
+  const all = ids ? s().datasets.filter((d) => ids.includes(d.id)) : s().datasets;
   if (all.length === 0) {
     s().setStatus("no datasets to consolidate");
     return;

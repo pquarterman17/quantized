@@ -26,6 +26,8 @@ export interface ParamField {
   disabledIf?: { key: string; is: readonly (number | string | boolean)[] };
   /** A live sample line under the fields: called with the dialog's current values on every change. */
   preview?: (values: ParamValues) => string;
+  /** The words before that line (default "Sample:"); "" prints the line alone. */
+  previewPrefix?: string;
   /** Shown only while the field `key` holds one of `is`; hidden, the field keeps its value (and still comes back from the dialog). */
   showIf?: { key: string; is: readonly (number | string | boolean)[] };
   /** A select's option labels as the dialog's CURRENT answers make them (over `optionLabels`): the Export dialog's Style row

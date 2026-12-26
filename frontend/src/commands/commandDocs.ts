@@ -69,8 +69,9 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   "clear-autosave": { description: "Delete the recovery snapshot while leaving the currently open project unchanged." },
   about: { description: "Show the version, build commit and date, server details and licence.", keywords: "about version and build info stale licence license changelog documentation" },
   "remove-all": { description: "Deletes everything from this project (datasets go to the Trash); Edit ▸ Undo brings it back while it is still in the undo history." },
-  "export-csv": { description: "Export the active dataset as a diffraction-friendly CSV file." },
-  "export-hdf5": { description: "Export the active dataset and available raw/corrected forms to HDF5." },
+  "export-data": { description: "Write data to a file: the worksheet, datasets, the graph's curves or a waterfall stack, with the format and options that apply.", keywords: "export data save CSV TSV Excel xlsx HDF5 XRD consolidated worksheet curves waterfall" },
+  "export-csv": { description: "Export data, opened on the active dataset as a diffraction-friendly CSV file." },
+  "export-hdf5": { description: "Export data, opened on the active dataset (raw and corrected values) as HDF5." },
   "figure-builder": {
     description: "Preview or export the focused figure at publication size; Apply updates that figure without changing its data.",
     keywords: "figure builder live preview publication font fonts size typography text",
@@ -97,8 +98,8 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "opj opju origin project workbook books export",
   },
   "send-to-origin": { description: "Send selected datasets directly to a running copy of Origin on supported Windows systems." },
-  "export-worksheet": { description: "Save worksheets as CSV, TSV or Excel with Long Name and Units rows.", keywords: "Export worksheet CSV TSV Excel" },
-  "export-consolidated": { description: "Combine every loaded dataset into one consolidated CSV export." },
+  "export-worksheet": { description: "Save worksheets as CSV, TSV, Excel or PDF with Long Name and Units rows.", keywords: "Export worksheet CSV TSV Excel" },
+  "export-consolidated": { description: "Export data, opened on all datasets as one consolidated CSV file." },
   preferences: { description: "Configure application appearance, behavior, and persistent user preferences." },
   "export-page": {
     description: "Export an imported multi-panel page using its original spatial page coordinates (true page size, spatial layout).",

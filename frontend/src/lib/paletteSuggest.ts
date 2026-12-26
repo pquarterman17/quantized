@@ -12,7 +12,7 @@ export type PaletteFocus = "graph" | "worksheet" | "map" | "nothing";
 const BY_FOCUS: Readonly<Record<PaletteFocus, readonly string[]>> = {
   nothing: ["import", "load-sample", "sample-gallery", "open-workspace", "new-workbook", "paste-data", "help"],
   graph: ["curvefit", "peaks", "export-figure", "copy-figure", "autoscale", "baseline", "error-bars"],
-  worksheet: ["add-column", "set-column-values", "sort-worksheet", "data-filter", "graph-builder", "export-worksheet"],
+  worksheet: ["add-column", "set-column-values", "sort-worksheet", "data-filter", "graph-builder", "export-data"],
   map: ["map-ops", "map-analysis", "map-grid", "roi-cuts", "export-figure", "copy-figure"],
 };
 

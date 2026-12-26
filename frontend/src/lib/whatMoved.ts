@@ -21,6 +21,11 @@ export interface MenuRow {
 export const REPLACED_BY: Readonly<Record<string, readonly string[]>> = {
   demo: ["sample-gallery"],
   "load-sample": ["sample-gallery"],
+  "export-csv": ["export-data"],
+  "export-hdf5": ["export-data"],
+  "export-worksheet": ["export-data"],
+  "export-consolidated": ["export-data"],
+  "waterfall-export": ["export-data"],
   "export-figure-quick": ["export-figure"],
   "figure-builder": ["export-figure"],
   "export-pdf": ["export-figure"],
