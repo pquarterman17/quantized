@@ -44,6 +44,7 @@ from quantized.calc.figure_page_band_drop import (
     GLYPH_EM as GLYPH_EM,  # re-exported: the glyph estimate is part of the rule
 )
 from quantized.calc.figure_page_band_drop import MIN_TITLE_CHARS as MIN_TITLE_CHARS
+from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_layout import rect_inside
 from quantized.calc.figure_title_gap import min_labelpad_pt, shrink_y_axis
 
@@ -328,8 +329,7 @@ def ellipsize(text: str, chars: int) -> str:
 
 def _twin_axes(ax: Any) -> list[Any]:
     """The axes drawn over ``ax`` in its very same box (a second, third ... Y axis)."""
-    box = ax.get_position().bounds
-    return [o for o in ax.figure.axes if o is not ax and o.get_position().bounds == box]
+    return [o for o in ax.figure.axes if o is not ax and same_frame(o, ax)]
 
 
 def scale_axes(

@@ -27,6 +27,7 @@ from typing import Any, NamedTuple
 import numpy as np
 
 from quantized.calc.figure_page_bands import BandPlan
+from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
 from quantized.calc.figure_page_left_out import left_out_note
 from quantized.calc.figure_page_panel_labels import panel_label
@@ -66,8 +67,7 @@ def panel_texts(fig: Any, axes: Sequence[Any]) -> list[list[_Text]]:
     renderer = fig.canvas.get_renderer()
     out: list[list[_Text]] = []
     for ax in axes:
-        box = ax.get_position().bounds
-        group = [o for o in fig.axes if o is ax or o.get_position().bounds == box]
+        group = [o for o in fig.axes if same_frame(o, ax)]
         texts: list[_Text] = []
         for a in group:
             texts += _axis_texts(a.xaxis, a.get_xlim(), "x", renderer)
@@ -461,8 +461,7 @@ def hide_touching_ticks(fig: Any) -> None:
         else:
             own.setdefault(current, []).append(o)
     for k, ax in enumerate(held[0]):
-        box = ax.get_position().bounds
-        twins = [o for o in own.get(ax, []) if o.get_position().bounds == box]
+        twins = [o for o in own.get(ax, []) if same_frame(o, ax)]
         for a in (ax, *twins):  # another panel on the same rectangle is no twin of this one
             for axis, lim in ((a.xaxis, a.get_xlim()), (a.yaxis, a.get_ylim())):
                 if not axis.get_visible():

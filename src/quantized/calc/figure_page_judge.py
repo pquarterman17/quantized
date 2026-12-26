@@ -16,6 +16,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_reduction import LEAST_PT, reduction
 
 __all__ = [
@@ -67,8 +68,7 @@ def _axes_of(fig: Any) -> list[tuple[int, int, Any]]:
     own = list(held[0]) if held else []
     out = []
     for i, ax in enumerate(own):
-        box = ax.get_position().bounds
-        twins = [o for o in fig.axes if o not in own and o.get_position().bounds == box]
+        twins = [o for o in fig.axes if o not in own and same_frame(o, ax)]
         out += [(i, k, a) for k, a in enumerate((ax, *twins)) if a.axison and a.get_visible()]
     return out
 

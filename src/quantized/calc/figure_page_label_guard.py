@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_labels import clear_labels_of_titles
 from quantized.calc.figure_page_left_out import title_shown, title_wanted
 from quantized.calc.figure_page_note_clear import move_notes_clear
@@ -202,7 +203,7 @@ def even_numbers(fig: Any) -> None:
         return
     panels = [ax for ax in held[0] if ax.axison]  # insets too
     for ax in fig.axes:
-        if any(ax.bbox.bounds == own.bbox.bounds for own in panels):  # the panel and its twins
+        if any(same_frame(ax, own) for own in panels):  # the panel and its twins
             for axis in (ax.xaxis, ax.yaxis):
                 if axis.get_visible():
                     _even(axis)
@@ -221,7 +222,7 @@ def guard_page_labels(fig: Any) -> None:
     for ax, own in zip(panels, boxes, strict=True):
         # a panel over this one (a twin, a panel on the same rectangle) is no neighbour
         others = [b for b in boxes if not _meets(own, b, -2.0)]
-        twins = [o for o in fig.axes if o is not ax and o.bbox.bounds == ax.bbox.bounds]
+        twins = [o for o in fig.axes if o is not ax and same_frame(o, ax)]
         for target in (ax, *twins):
             for which, axis in (("x", target.xaxis), ("y", target.yaxis)):
                 if not axis.get_visible():
@@ -259,7 +260,7 @@ def _clear_of_text(
         for ax in fig.qz_page_axes[0]  # insets too
         if ax.axison
         for target in fig.axes
-        if target.bbox.bounds == ax.bbox.bounds
+        if same_frame(target, ax)
         for which, axis in (("x", target.xaxis), ("y", target.yaxis))
         if axis.get_visible()
     ]

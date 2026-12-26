@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_reduction import reduction
 
 __all__ = ["clear_inset_titles"]
@@ -33,7 +34,7 @@ def clear_inset_titles(fig: Any) -> None:
     for ax, inset in zip(*held, strict=True):
         if not inset:
             continue
-        others = [o for o in fig.axes if o.bbox.bounds != ax.bbox.bounds]
+        others = [o for o in fig.axes if not same_frame(o, ax)]
         taken = [
             t.get_window_extent(renderer)
             for o in others

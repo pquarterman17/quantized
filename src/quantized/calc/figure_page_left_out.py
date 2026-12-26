@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
+from quantized.calc.figure_page_frames import same_frame
+
 __all__ = ["left_out_note", "numbers_left_out", "title_shown", "title_wanted", "titles_left_out"]
 
 Axis = tuple[int, str]  # the panel's place in the list, "x" or "y"
@@ -37,7 +39,7 @@ def titles_left_out(fig: Any, axes: Sequence[Any]) -> list[Axis]:
     """Every axis whose title stands nowhere on the finished page."""
     out = []
     for i, ax in enumerate(axes):
-        twins = [o for o in fig.axes if o not in axes and o.bbox.bounds == ax.bbox.bounds]
+        twins = [o for o in fig.axes if o not in axes and same_frame(o, ax)]
         for own in (ax, *twins):
             for which in ("x", "y"):
                 text = title_wanted(getattr(own, f"{which}axis"))

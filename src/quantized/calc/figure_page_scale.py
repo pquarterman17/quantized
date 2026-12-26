@@ -49,6 +49,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from quantized.calc.figure_origin_text import TICK_RATIO, fixed_pt, tick_of
+from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_shapes import ARROW_HEAD_PT
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_symbols import OUTER
@@ -368,8 +369,7 @@ def apply_ticks(fig: Any, ax: Any, text: Mapping[str, float] | None, base: float
     left, right = tick_y_pt(text)
     ax.tick_params(axis="x", which="both", labelsize=base)
     ax.tick_params(axis="y", which="both", labelsize=fixed_pt(base, left or tick, tick))
-    box = ax.get_position().bounds
     for other in fig.axes:
-        if other is not ax and other.get_position().bounds == box:
+        if other is not ax and same_frame(other, ax):
             other.tick_params(axis="x", which="both", labelsize=base)
             other.tick_params(axis="y", which="both", labelsize=fixed_pt(base, right or tick, tick))
