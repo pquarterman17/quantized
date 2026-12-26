@@ -12,7 +12,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **Export figure again as PDF** (or whatever you used last): File menu, the Export button's arrow or the command search repeats the last export of that graph, with the graph as it is now, without any dialog.
+- **Export figure again as PDF** (or whatever you used last): File menu, the Export button's arrow or the command search repeats the last export of that graph, with the graph as it is now, without any dialog. After an export from the Export figure window it reuses the format, style and resolution, and puts the legend where it is on screen.
 - The graph's curves can be saved as a CSV or TSV file exactly as plotted (Export data…), and the worksheet toolbar's Copy and Export buttons have menus.
 - **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
 - **New text is typed on the graph itself.** Add text here, the text box tool and a double-click on a map open a box where you clicked: Enter or a click elsewhere keeps the text, Escape or an empty box adds nothing, and More… opens its font, colour and frame.

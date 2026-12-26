@@ -32,6 +32,7 @@ import { nextDatasetId } from "../store/useApp";
 import { onLoadFailure, runLazy } from "../lib/runLazy";
 import { lastFigureExport } from "../lib/exportAgain";
 import { openAnimationExport } from "../store/animationExportOpen";
+import { toast } from "../store/toasts";
 export { onLoadFailure, runLazy };
 
 /** The Plot menu's figure export and preview entries: their opener (lib/exportFigureView.ts)
@@ -285,7 +286,12 @@ export function buildFileCommands(s: StoreGet): Action[] {
       labelFn: () => { const last = lastFigureExport(s()); return last ? `Export figure again as ${last.fmt.toUpperCase()}` : "Export figure again"; },
       disabled: () => !lastFigureExport(s()),
       disabledReason: "Export this graph's figure once first",
-      run: () => { const last = lastFigureExport(s()); if (last) void runLazy("Exporting figure…", async () => last.run()); },
+      // The repeated export reports its own outcome; one that throws instead is said here, as an export failure.
+      run: () => void Promise.resolve().then(() => lastFigureExport(s())?.run()).catch((e: unknown) => {
+        const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
+        s().setStatus(msg, "danger");
+        toast(msg, "danger");
+      }),
     },
     {
       // Owner decision 2026-11-25: Export animation lives under File > Export beside the other

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { forgetFigureExports, lastFigureExport, rememberFigureExport } from "../lib/exportAgain";
 import { useApp } from "../store/useApp";
+import { useToasts } from "../store/toasts";
 import { buildFileCommands } from "./fileCommands";
 
 const data = { time: [1, 2], values: [[10], [20]], labels: ["I"], units: ["cps"], metadata: {} };
@@ -32,5 +33,21 @@ describe("Export figure again", () => {
     useApp.setState({ activeId: "b" });
     expect(off()).toBe(true);
     expect(lastFigureExport(useApp.getState())).toBeNull();
+  });
+
+  it("a repeat that fails says so as an export failure, and leaves no unhandled rejection", async () => {
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      useToasts.setState({ toasts: [] });
+      rememberFigureExport(useApp.getState(), { fmt: "pdf", run: () => Promise.reject(new Error("server said no")) });
+      command().run();
+      await vi.waitFor(() => expect(useToasts.getState().toasts.map((t) => t.msg)).toEqual(["export failed: server said no"]));
+      await new Promise((done) => setTimeout(done, 0)); // a rejection nobody handled is reported on the next turn
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(useApp.getState().status).toBe("export failed: server said no");
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
   });
 });
