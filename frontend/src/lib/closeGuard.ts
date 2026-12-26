@@ -29,6 +29,7 @@ import { useApp, type AppState } from "../store/useApp";
 import { autosaveBusy } from "../useWorkspaceAutosave";
 import { postJSON } from "./api/http";
 import { jobsLine, runningJobs, stopJobs } from "./closeJobs";
+import { createClosingOverlay } from "./closingOverlay";
 import { hasDesktopShell } from "./desktopBridge";
 import { workflowPrefsSlot } from "./workflowPrefs";
 
@@ -113,6 +114,8 @@ export function installCloseGuard(): () => void {
   let discarded: { work: string; since: number | null } | null = null;
 
   const asks = () => needsCloseQuestion() && answered !== work();
+  // Up while leaving, so that no edit is closed over (BUG-053).
+  const closing = createClosingOverlay();
 
   /** What closing a browser tab does, then let the shell close. The `pagehide`
    *  event is that tab close: it writes any pending autosave (and keeps it, so
@@ -124,15 +127,24 @@ export function installCloseGuard(): () => void {
    *  after the user chose "Keep open", when the shell ignores the decision, and
    *  the project must then still be writable. */
   async function leave(): Promise<void> {
-    // Ends what the question said closing stops; the shell kills the server.
-    await stopJobs();
-    window.dispatchEvent(new Event("pagehide"));
-    for (let waited = 0; autosaveBusy() && waited < AUTOSAVE_WAIT_MS; waited += 50) await pause(50);
-    delivering = true;
-    await decide(true, current ?? newest).catch((e: unknown) =>
-      toast(`Could not close the window: ${why(e)}`, "danger"),
-    );
-    if (discarded) discarded.since = performance.now();
+    closing.raise("Stopping jobs…");
+    // Down again however this ends: the shell may not take the close (a newer
+    // request, "Keep open") and does not say so.
+    try {
+      // Ends what the question said closing stops; the shell kills the server.
+      await stopJobs();
+      window.dispatchEvent(new Event("pagehide"));
+      if (autosaveBusy()) closing.say("Saving recovery data…");
+      for (let waited = 0; autosaveBusy() && waited < AUTOSAVE_WAIT_MS; waited += 50) await pause(50);
+      closing.say("Closing the window…");
+      delivering = true;
+      await decide(true, current ?? newest).catch((e: unknown) =>
+        toast(`Could not close the window: ${why(e)}`, "danger"),
+      );
+      if (discarded) discarded.since = performance.now();
+    } finally {
+      closing.lower();
+    }
   }
 
   async function stay(): Promise<void> {
@@ -210,6 +222,7 @@ export function installCloseGuard(): () => void {
   return () => {
     live = false;
     next = null;
+    closing.dispose();
     window.removeEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (the shell dispatches the close request to the main window)
     void armed.then(() => arm(false)).catch(() => undefined);
   };

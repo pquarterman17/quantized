@@ -9,6 +9,7 @@
 //   toasts / badges     1600
 //   tooltips            2000
 //   context menus       2100
+//   closing cover       2200  (styles/platform.css `.qz-closing`: the desktop window on its way out)
 //
 // A modal is the only interactive surface while it is open (the rest of the
 // page goes `inert`), so it must paint above every non-modal window; and what

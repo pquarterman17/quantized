@@ -25,6 +25,10 @@
   z-index: var(--z-modal);
 }
 
+/* The desktop window on its way out (lib/closingOverlay.ts): over toasts and
+   menus. !important: modalInert stamps its own z-index on open backdrops. */
+.qz-closing { z-index: 2200 !important; }
+
 /* ── centered glass dialog panel ── */
 .qz-dialog {
   position: absolute;
