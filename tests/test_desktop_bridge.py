@@ -862,6 +862,116 @@ def test_only_the_picked_project_is_read_as_opened(tmp_path: Path) -> None:
     assert "content" not in api.open_picked_project(os.path.realpath(str(other)))
 
 
+@pytest.mark.parametrize("answer", ["cancelled", "failed", "data file"])
+def test_a_later_open_dialog_drops_the_pending_pick(tmp_path: Path, answer: str) -> None:
+    picked = _csv(tmp_path, "picked.dwk")
+    picked.write_text(_workspace_json(), encoding="utf-8")
+    window = FakeWindow([str(picked)])
+    api = DesktopApi()
+    api.attach(window)
+    resolved = os.path.realpath(str(picked))
+    assert api.open_project_file(data=True)["project_path"] == resolved
+    window.result = {
+        "cancelled": None,
+        "failed": RuntimeError("no display"),
+        "data file": [str(_csv(tmp_path))],
+    }[answer]
+    api.open_project_file(data=True)
+    assert "content" not in api.open_picked_project(resolved)
+    assert not is_consented(resolved)
+
+
+def test_a_forgotten_pick_cannot_be_read(tmp_path: Path) -> None:
+    picked = _csv(tmp_path, "picked.dwk")
+    picked.write_text(_workspace_json(), encoding="utf-8")
+    api = DesktopApi()
+    api.attach(FakeWindow([str(picked)]))
+    resolved = os.path.realpath(str(picked))
+    api.open_project_file(data=True)
+    assert api.forget_picked_project() == {"ok": True}
+    assert "content" not in api.open_picked_project(resolved)
+    assert "content" not in api.read_project_file(resolved)
+    assert not is_consented(resolved)
+    assert not is_write_consented(resolved)
+
+
+def _grants() -> tuple[Any, ...]:
+    from quantized import desktop_consent as consent
+    from quantized import desktop_project_open as project_open
+
+    return (
+        dict(consent._granted),
+        dict(consent._write_granted),
+        set(consent._declared_sources),
+        set(project_open._opened),
+    )
+
+
+def test_a_picked_project_is_granted_when_read_not_when_picked(tmp_path: Path) -> None:
+    source = _csv(tmp_path, "run1.csv")
+    a = tmp_path / "a.dwk"
+    a.write_text(_workspace_json_declaring(str(source)), encoding="utf-8")
+    b = tmp_path / "b.dwk"
+    b.write_text(_workspace_json("b"), encoding="utf-8")
+    path_a, path_b = os.path.realpath(str(a)), os.path.realpath(str(b))
+
+    def open_a() -> tuple[DesktopApi, FakeWindow]:
+        clear_consent()
+        window = FakeWindow([str(a)])
+        api = DesktopApi()
+        api.attach(window)
+        api.open_project_file()
+        assert is_declared_source(os.path.realpath(str(source)))
+        assert is_write_consented(path_a)
+        window.result = [str(b)]
+        return api, window
+
+    api, _ = open_a()
+    plain = api.open_project_file()
+    after_plain = _grants()
+
+    api, _ = open_a()
+    before = _grants()
+    assert api.open_project_file(data=True) == {"path": None, "project_path": path_b}
+    assert _grants() == before
+    assert is_declared_source(os.path.realpath(str(source)))
+    refused = api.write_project_file(path_b, _workspace_json("new"))
+    assert refused["error"] == "path not consented for writing"
+    assert is_write_consented(path_a)
+
+    assert api.open_picked_project(path_b) == plain
+    assert _grants() == after_plain
+
+
+def test_a_picked_project_replaced_by_a_link_is_not_followed(tmp_path: Path) -> None:
+    picked = _csv(tmp_path, "picked.dwk")
+    other = _csv(tmp_path, "other.dwk")
+    api = DesktopApi()
+    api.attach(FakeWindow([str(picked)]))
+    resolved = os.path.realpath(str(picked))
+    api.open_project_file(data=True)
+    picked.unlink()
+    try:
+        picked.symlink_to(other)
+    except OSError:
+        pytest.skip("no symlinks here")
+    assert "content" not in api.open_picked_project(resolved)
+    assert not is_consented(os.path.realpath(str(other)))
+
+
+def test_append_with_data_reads_the_project_as_data(tmp_path: Path) -> None:
+    project = _csv(tmp_path, "other.dwk")
+    project.write_text(_workspace_json(), encoding="utf-8")
+    api = DesktopApi()
+    api.attach(FakeWindow([str(project)]))
+    resolved = os.path.realpath(str(project))
+    out = api.open_project_file(append=True, data=True)
+    assert out == {"path": resolved, "content": _workspace_json()}
+    assert not is_write_consented(resolved)
+    assert api.save_file_dialog("other.dwk")["path"] is None  # imported from
+    assert "content" not in api.open_picked_project(resolved)
+
+
 def test_open_file_types_offer_projects_and_every_data_extension() -> None:
     projects_and_data = OPEN_FILE_TYPES[0]
     assert "*.dwk;*.json;" in projects_and_data

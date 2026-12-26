@@ -262,8 +262,9 @@ stricter than the general guard. Every route is POST, because all loopback
 ports are same-site and a no-CORS GET from another port would carry the cookie
 and no Origin.
 
-**The consent rule: no route accepts a path and grants it; a route may only
-ask for a dialog.** A dialog route takes only dialog options (start directory,
+**The consent rule: a route may only ask for a dialog; no route accepts a path
+and grants it, except `open_picked_project` for the project the Open dialog just
+answered with (below).** A dialog route takes only dialog options (start directory,
 suggested name, multiple). The shell shows the dialog (the Tauri shell over the
 private pipe, `qz --desktop` through its window, in process),
 and consent is granted inside the bridge from what the person picked. Only one
@@ -273,9 +274,13 @@ dialog stays on screen and its result is dropped.
 **Opening a project grants writing that one file** (`desktop_project_open.py`):
 the file the person picked in the native Open dialog, if it has a `.dwk`/`.json`
 name, is a workspace and was not imported from. `open_project_file` with
-`append` reads it as data and grants nothing. With `data` (Open…) a picked project
-is returned unread; `open_picked_project` then reads and grants it, only for the
-path that dialog answered with and only once. `read_project_file` grants nothing
+`append` reads it as data and grants no write. With `data` (Open…) and no
+`append`, a picked project is returned unread with nothing granted;
+`open_picked_project` then grants and reads it, only for the path that dialog
+answered with and only once. The invariant: **only the latest, not yet declined
+pick can be read that way.** A later `open_project_file` drops the pending pick,
+and so does `forget_picked_project` (no arguments), which the page calls when the
+person answers Cancel or the save did not happen. `read_project_file` grants nothing
 for a path the person had not opened or saved here. No save ever writes a file
 imported from, or a name that is not a project file's.
 
