@@ -27,8 +27,8 @@ open", and in the "before" order the shell had already used the old "keep open" 
   `eval` is refused or there is no main window), the page never got that number, and its question, if it has one,
   still names the request before it. The shell goes back to holding that request: `Unsent {seq, previous}`, phase
   and deadline unchanged, so the "not responding" question comes exactly when it would have. With no request
-  before it, the lost number stays held; nobody can name it, and the deadline brings the native question, as on
-  `main`. Numbers are given out in order but can arrive out of order (pywebview sends each from its own thread):
+  before it, the shell holds no number (0): no decision is taken, whatever it names, and the deadline brings the
+  native question, as on `main`. Numbers are given out in order but can arrive out of order (pywebview sends each from its own thread):
   the page acknowledges and drops a number older than the newest it has seen.
 - **The page echoes.** `close_decision {close, seq}` names the request being answered.
 - **The shell honours one number.** A decision counts only if `seq` equals the number it holds. Older (the user
@@ -43,11 +43,14 @@ open", and in the "before" order the shell had already used the old "keep open" 
   document (`docEpoch`) at its dirty revision. It also answers
   - every request that arrives while the resulting `close` is being delivered (the shell held a newer request,
     or took one just then), and
-  - otherwise the first request the page takes up afterwards, once (the newer request reached the page only
-    after the reply).
+  - otherwise the first request that finds the page idle, once, and only if it **arrives within 5 s of the
+    reply** to that `close` (`HELD_REQUEST_WINDOW_MS`: the newer request reached the page only after the reply;
+    it was sent before the shell had the `close`, so it is moments behind). Later, the press is a new one and is
+    asked about.
 
   Whether it does is settled **when the request is taken up**, synchronously, and carried with the request; a
-  request that joins the one in hand shares it. No clock is read. The work is compared at every check, so changed
+  request that joins the one in hand shares it. The clock is read once, at that moment, for the idle case only,
+  and never again for that request. The work is compared at every check, so changed
   work is always asked about. Cancel, Keep open, a failed Save or a failure to ask takes the answer back for
   good. "Close anyway" about a running job is not such an answer.
 - **Leaving is what it was.** `leave()` stops the jobs, fires the page-hide path, waits for storage and sends
@@ -81,9 +84,19 @@ answering the oldest request" was rejected: it is the old behaviour that let a s
   languages. The number is taken before the send because the page can answer before the send returns
   (pywebview's `run_js` blocks until the page has run the script). Which number to go back to is kept by a small
   pure ledger beside the machine (`Sends`): sends overlap, and two can fail in either order.
-- **"Don't save" carries over by a rule with no clock** (above). A first version let it stand for 5 s after the
-  decision was delivered and read the clock late, after the jobs query and again after leaving; on a slow machine
-  the answer ran out on the way and the user was asked again with jobs stopped and the page-hide fired.
+- **"Don't save" carries over by a rule settled at arrival** (above). A first version let it stand for 5 s after
+  the decision was delivered and read the clock late, after the jobs query and again after leaving; on a slow
+  machine the answer ran out on the way and the user was asked again with jobs stopped and the page-hide fired. A
+  second version had no bound at all for the idle case: a close pressed an hour after a "Don't save" that did not
+  close the window went ahead unasked. Too permissive; the bound is back, read once.
+- **Why a bound read at arrival is not the wall-clock dependence `docs/testing.md` warns about.** That warning
+  is about a test (or a rule) whose outcome depends on how fast a loaded machine gets through the code. Here the
+  two instants compared
+  are both events from outside the page's own work: the reply to `close` coming back, and the next request
+  arriving. Nothing the page does in between or afterwards (jobs query, stopping jobs, storage) is inside the
+  interval, so a slow page cannot change the outcome; a blocked page delays both readings together. What the
+  bound measures is the shell's delay in delivering a request it had already sent, and exceeding it fails closed:
+  the user is asked, and the answer is honoured. The tests stub `performance.now` and wait on state.
 
 ## Interleavings
 
@@ -102,9 +115,9 @@ often the page ran its leave path (jobs stopped, page-hide fired).
 | 8 | as 7, but req 2 reaches P only after the reply | holds 2 | idle; first request after, same work: `close 2`, no question | closes; leaves: 2 |
 | 9 | as 7 or 8, but the work changed after Don't save | holds 2 | asks about the new work | answer honoured |
 | 9a | Don't save or Save, page leaving, the work is edited (with or without a second press) | holds the newest | not asked: `close` for the newest | closes, as before the numbering (BUG-053, open) |
-| 9b | Don't save, but the window stayed (`close 1` not delivered, or the native "Keep open" of row 17 came first); close pressed again, any time later, same work | holds 2 | first request after: `close 2`, no question | closes if delivered; the press after that is asked |
+| 9b | Don't save, but the window stayed (`close 1` not delivered, or the native "Keep open" of row 17 came first); close pressed again, same work | holds 2 | within 5 s of the reply: as row 8, once. Later: asks "Save changes?" | answer honoured |
 | 9c | as 7, but request 2 finds a job running: asked about the job only; Keep open | armed | answer taken back | the next press asks "Save changes?" about the same work |
-| 9d | as 7 or 8, and the jobs query or the leave for request 2 takes any time | holds 2 | same as 7 / 8: settled when 2 was taken up | closes, no question |
+| 9d | as 7 or 8 (request 2 arrived in time), and the jobs query or the leave for request 2 takes any time | holds 2 | same as 7 / 8: settled when 2 was taken up | closes, no question |
 | 10 | req 1, Cancel, `keep 1` fails to deliver, req 2 during it | holds 2 (or 1 then 2) | toast; remembered request asked | answer honoured |
 | 11 | req 2 remembered, guard disposed | disarmed by the dispose | nothing opens, nothing more sent | next close goes ahead unasked, as for any disarmed page |
 | 12 | several requests during one delivery | holds the newest | one more question; answer names the newest | honoured |
@@ -118,13 +131,13 @@ often the page ran its leave path (jobs stopped, page-hide fired).
 | 20 | req 1 acknowledged, question up; **req 2 cannot be sent** | holds 1 again, waiting for an acknowledgement until 3 s after the second press | its question names 1 | the answer is honoured; with none in 3 s, the native question, as on `main` |
 | 21 | req 1 sent, not yet acknowledged; **req 2 cannot be sent**; then the acknowledgement of 1 | holds 1, acknowledged; the deadline was the first one's | question names 1 | honoured |
 | 22 | req 1 delivered; req 2 and req 3 both on their way, both fail, in either order | holds 1 | question names 1 | honoured |
-| 23 | req 1 cannot be sent, nothing held before | holds 1 (nobody can name it) | nothing | native question at the deadline: unchanged from `main` |
+| 23 | req 1 cannot be sent, nothing held before | holds no number; takes no decision | nothing | native question at the deadline: unchanged from `main` |
 | 24 | req 2 reaches P before req 1 (sent from two threads) | holds 2 | asks for 2; acknowledges and drops 1 | one question; answer names 2, honoured |
 
 ### Why the "Don't save" rule is right in every row
 
 The page keeps two things: `answered`, the work "Don't save" has answered for the request in hand, and
-`discarded`, the same kept for one request taken up from idle. `asks()` is "there is unsaved work, and it is not
+`discarded`, the same kept for one request taken up from idle, with the time the reply to its `close` came back. `asks()` is "there is unsaved work, and it is not
 the work `answered` names", with the work read at that moment.
 
 - Rows 1-5, 10-13: no "Don't save" was given, both are empty, and the page asks as on `main`. Any keep-open
@@ -133,14 +146,14 @@ the work `answered` names", with the work read at that moment.
 - Row 6: the request in hand has the user's own answer; a request that joins it shares `answered`.
 - Row 7: request 2 was remembered during the delivery of `close 1`. It is started with `answered` from the
   request that just ended, before anything is awaited. The work is unchanged, so no question; `close 2`.
-- Row 8: nothing was remembered. Request 2 arrives with the page idle and takes `discarded`, which is emptied in
-  the same step. Same as row 7 from there.
+- Row 8: nothing was remembered. Request 2 arrives with the page idle, moments after the reply, and takes
+  `discarded`, which is emptied in the same step. Same as row 7 from there.
 - Row 9: `answered` names the old work; the comparison fails at the check, so the question is asked. The same
   if the change comes while request 2 is waiting for the jobs query (tested), or if another document was opened.
-- Row 9b: the first request from idle is answered by the earlier "Don't save" once, however much later. There
-  is no time limit, by choice: the user did answer for exactly this work, and never took it back. What bounds it
-  is use: one request, the same work, no Cancel in between. The request after it finds `discarded` empty and asks.
-- Row 9d: the decision was made when the request was taken up, so a 5 s jobs query, 10 s of stopping jobs and
+- Row 9b: the window stayed, so the next press is a new one. Inside 5 s of the reply the page cannot tell it
+  from row 8 and treats it the same, once. After that it finds `discarded` too old, empties it, and asks; so does
+  every request after the one use.
+- Row 9d: the decision was made when the request arrived, so a 5 s jobs query, 10 s of stopping jobs and
   10 s of storage change nothing (tested with a clock that jumps a minute).
 - A chain (the shell held 3 when `close 2` arrived): if 3 arrives during the delivery of `close 2` it is
   remembered and inherits `answered`, as in row 7; if it arrives after the reply and row 8 already used
@@ -150,8 +163,9 @@ the work `answered` names", with the work read at that moment.
 
 1. **No close with unsaved work without the user's answer.** The shell closes only on `close n` for the request
    it holds; the page sends `close` only after Save succeeded, after Don't save, or with nothing to ask. Rows
-   6-8 and 9b carry one Don't save to a newer request about the *same* work (same document, same revision);
-   rows 9 and 9c show that changed work, and the same work after a keep-open, are asked again.
+   6-8 carry one Don't save to a newer request about the *same* work (same document, same revision) that
+   arrives during the delivery or within 5 s of the reply; rows 9, 9b and 9c show that changed work, the same
+   work later, and the same work after a keep-open, are asked again.
 2. **At most one question.** A question starts only from idle or when the previous answer has fully ended.
 3. **No press dropped, no question whose answer is ignored.** Rows 2-5, 12, 24: every press is covered by the
    question on screen or gets the next one, and that question's answer names the number the shell holds. Rows
@@ -172,8 +186,9 @@ is armed again and holds nothing. A page that then wakes up still shows its ques
 answer; on "Don't save" the page has stopped its jobs and written its autosave while the window stays. This is
 the behaviour before the change (the comment on `leave()` describes it, and it is why the project lock is not
 released there). Numbers cannot fix it: the page is not told the request was withdrawn. It needs a message from
-the shell to the page on that override; not done here, to keep the timeout path exactly as it was. After it, the
-next close of the same unchanged work closes without a second question (row 9b).
+the shell to the page on that override; not done here, to keep the timeout path exactly as it was. A close
+pressed within 5 s of that ignored "Don't save", with the work unchanged, closes without a second question;
+later, or after any change, it asks (row 9b).
 
 In rows 20 and 21, a decision for request 1 that reaches the shell while request 2 is still being sent is ignored
 (the shell holds 2 at that moment); when the send then fails the shell holds 1 again, the page has nothing more to
@@ -197,8 +212,11 @@ left the window open with jobs stopped and pop-outs closed. Logged as an open ow
 - `a_duplicate_decision_answers_nothing_twice`: row 14
 - `the_acknowledgement_keeps_the_number...`: a repeat in the wait takes a new number and keeps the deadline
 - `no_number_is_taken_while_the_not_responding_question_is_up`: row 18
-- `a_request_that_was_not_sent_gives_the_number_back`, `an_unsent_notice_for_another_request_or_with_nothing_before_changes_nothing`,
+- `a_request_that_was_not_sent_gives_the_number_back`, `an_unsent_notice_for_another_request_changes_nothing`,
   `the_timeout_of_a_lost_repeat_is_the_one_it_had`: `Unsent` from every state; phase and deadline kept
+- `a_lost_request_with_none_before_it_leaves_no_number_to_answer`,
+  `a_request_lost_after_a_lost_first_one_also_leaves_no_number`: row 23; no decision is taken, the native
+  question and its override still work
 - `sends_name_the_request_to_go_back_to`, `sends_lost_in_either_order_go_back_past_each_other`,
   `a_lost_send_goes_back_to_a_later_delivered_request_not_past_it`: the ledger (row 22)
 - wiring: each request's script has the next number; numbers survive disarm (row 16); both orders through
@@ -222,11 +240,13 @@ parsing as unnumbered. `close_flow.rs` (numbering and the ledger under the lock,
 **Page, `frontend/src/lib/closeGuard.sequence.test.ts`**: a model of the shell's guard takes the decisions; each
 decision's arrival at the shell and its reply to the page are held on deferreds, and so is the answer to the jobs
 query. Rows 2, 3 (answered both Cancel and Don't save), 4, 5, 6, 7 and 8 (with the number of leaves), 9, 9a
-(after Don't save and after Save: one `close`, no question, one leave), 9b ("covers one further request about
-the same work, not a second"), 10, 11, 12, 13, 19, 24, repeated numbers, and another document at the same
-revision. "Don't save and a slow page" is row 9d with `performance.now` stubbed and jumping a minute: a held
-jobs query (remembered request, and request from idle), a held leave, a jobs query with no answer (asked about
-the job only; "Close anyway" closes), a request joining the one in hand, and changed work still asked.
+(after Don't save and after Save: one `close`, no question, one leave), 10, 11, 12, 13, 19, 24, repeated
+numbers, and another document at the same revision. "Don't save and a slow page" has `performance.now` stubbed.
+Row 9b: a request arriving 4,999 ms after the reply closes without a question, once; one arriving 5,001 ms
+after is asked "Save changes?" with the work unchanged, and so is one long after the native "Keep open". Row 9d,
+the clock jumping a minute after the request arrived: a held jobs query (remembered request, and idle request
+that arrived in time), a held leave (both), a jobs query with no answer (asked about the job only; "Close
+anyway" closes), a request joining the one in hand, and changed work still asked.
 `closeGuard.jobs.test.ts`: "Close anyway" about a job is not an answer about the work; row 9c, with the next
 press after and during the keep-open's delivery and the work unchanged.
 `closeGuard.test.ts`: the earlier cases, with numbered requests.
@@ -243,13 +263,18 @@ number of the request its Cancel answers.
 Run in this container (2026-12-26):
 - `ruff check src tests tools`, `mypy src`: clean
 - `pytest` on `tests/test_desktop_*.py`, `test_shell_channel_protocol.py`, `test_openapi_snapshot.py`,
-  `test_repo_integrity.py`: 823 passed, 8 skipped, 8 failed. The 8 are in `test_desktop_bridge.py`,
+  `test_repo_integrity.py`: 827 passed, 8 skipped, 8 failed. The 8 are in `test_desktop_bridge.py`,
   `test_desktop_bridge_path_shapes.py` and `test_desktop_project_open.py` and fail identically on `main` (the same
   list, compared; the container runs as root: project-file naming and permissions, not touched here).
-  `tests/test_desktop_close_guard.py` alone: 82 passed
+  `tests/test_desktop_close_guard.py` alone: 86 passed
+- every sequence of up to 5 events through the real `CloseGuard` wiring, the reviewer's enumerator extended with
+  a press whose send fails and decisions naming the lost number: 2,000,718 sequences, 0 with a violation
+  (1,508,597 of them without a failed send, 0). Checked in each: the window is destroyed only by `close` for the
+  held, delivered number or by "Close anyway"; no press is dropped; a stale, absent, never-sent or never-delivered
+  number changes nothing; the end state can still close; phase and deadline equal `main`'s machine step by step
 - Rust: the whole Tauri crate, built offline in a scratch copy of `src-tauri` with a stub `src/quantized/web`
   folder and the protocol fixture beside it (the stub is not committed). `cargo test --offline close_guard`:
-  27 passed (26 in the pure module and one notice-parsing test); `cargo test --offline shell_channel`: 16 passed.
+  29 passed (28 in the pure module and one notice-parsing test); `cargo test --offline shell_channel`: 16 passed.
   `rustfmt --check` on the changed files
 - frontend: `tsc -b --force`, `eslint` on the changed files, `vitest run` with the top-level test files, `src/lib` and
   `src/test` as filters (1511 files and 18769 tests passed, 2 files and 2 tests skipped), `npm run build` (eager 793.9 kB, budget 796.9 kB, not changed)
@@ -260,9 +285,10 @@ Run in this container (2026-12-26):
   the second question never appears
 - mutations, each in a scratch copy with the tests named above failing: keep-open not clearing either half of
   the answer; the idle use not used up; `seq <= newest` loosened to `===`; a remembered or an idle request not
-  inheriting; the work not compared; the document left out of the work; the re-ask inside `leave()` put back; a
-  clock read late; "Close anyway" counted as "Don't save"; in Rust, `Unsent` not giving the number back and the
-  ledger not relinking
+  inheriting; the work not compared; the document left out of the work; the re-ask inside `leave()` put back; the
+  arrival check removed; the clock read again after the jobs query, and at the end of leaving; "Close anyway"
+  counted as "Don't save"; in Python, a lost number kept when none was before it and a decision naming 0 taken;
+  in Rust, `Unsent` not giving the number back and the ledger not relinking
 
 Not run:
 - The real shells: no pywebview or Tauri window was driven. `close_flow.rs` is compiled, not exercised.

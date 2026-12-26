@@ -10306,24 +10306,29 @@ body without one). Protocol, every interleaving and what each test proves: `plan
   Python and Rust, the pywebview wiring, the page against a model of the shell, and the browser
 - [x] The page asks one question at a time; a request seen while a decision is being delivered is asked next, once
 - [x] A request whose send to the page fails gives its number back (both shells): the shell goes on holding the request
-  the page's question names, and the "not responding" question still comes when it would have
-- [x] After "Don't save", one further close about the same unchanged work is not asked again (it is the close that
-  answer allowed, where the shell held a newer request than the one answered). Decided when the request is taken up, with
-  no clock; changed work, another document, and anything after Cancel or Keep open are asked about
+  the page's question names (with none before it, no number: a decision is then never taken), and the "not responding"
+  question still comes when it would have
+- [x] Straight after "Don't save", one further close about the same unchanged work is not asked again (it is the close
+  that answer allowed, where the shell held a newer request than the one answered): a request that arrives while that
+  close is being delivered, or the first one that arrives within 5 s of its reply. Decided once, when the request
+  arrives; nothing the page then waits for reads the clock again. Later, and for changed work, another document, or
+  anything after Cancel or Keep open, the page asks
 - [x] Forced browser case committed (`desktop-shell.spec.ts`, "closing again while Cancel is still on its way back"):
   the reply to "keep open" is held with `page.route`, close is pressed again, and the second question's answer names
   the second request and is honoured. With `main`'s guard the second question never appears
 - [x] The browser tests' fake shell (`e2e/utils/fakeShell.ts`) holds a request and marks each decision honoured or not
 
 **Run 2026-12-26, in the build container:**
-- Python: `tests/test_desktop_close_guard.py`, 82 passed (pure machine, the ledger of sends, the pywebview wiring with
-  forced threads and a failing `run_js`). `tests/test_desktop_*.py` with the OpenAPI snapshot, repo-integrity and
-  shell-channel protocol tests: 823 passed, 8 failed, 8 skipped; the same 8 fail on `main` here (the container runs as
+- Python: `tests/test_desktop_close_guard.py`, 86 passed (pure machine, the ledger of sends, the pywebview wiring with
+  forced threads and a failing `run_js`). Every sequence of up to 5 events driven through the real wiring, with a
+  failed send in the alphabet: 2,000,718 sequences, no violation, and phase and deadline equal to `main`'s machine in
+  each. `tests/test_desktop_*.py` with the OpenAPI snapshot, repo-integrity and
+  shell-channel protocol tests: 827 passed, 8 failed, 8 skipped; the same 8 fail on `main` here (the container runs as
   root; project-file naming and permissions, not touched). `ruff check src tests tools` and `mypy src` clean
 - Rust: the whole Tauri crate built offline in a scratch copy with a stub `src/quantized/web` folder (not committed).
-  `cargo test --offline close_guard`: 27 passed (26 in the pure module, 1 notice-parsing test);
+  `cargo test --offline close_guard`: 29 passed (28 in the pure module, 1 notice-parsing test);
   `cargo test --offline shell_channel`: 16 passed. `close_flow.rs` (the wiring) compiles there; no test drives it
-- Page: `closeGuard.sequence.test.ts`, `closeGuard.jobs.test.ts`, `closeGuard.test.ts`: 61 passed
+- Page: `closeGuard.sequence.test.ts`, `closeGuard.jobs.test.ts`, `closeGuard.test.ts`: 65 passed
 - Browser (Chromium, 100 %): `desktop-shell.spec.ts`, `project-model-desktop.spec.ts`, `project-model.spec.ts`:
   11 passed, the forced case among them
 - Not run: a real pywebview or Tauri window; the 125 % and 200 % browser projects; the whole backend suite

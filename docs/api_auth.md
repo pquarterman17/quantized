@@ -325,7 +325,8 @@ Close requests are numbered. The shell's `qz:close-requested` event carries
 the newest number it sent: an older one, one it never sent, or a notice without
 a number is ignored, and the request stays held. A request whose send to the
 page failed does not count as sent: the guard goes back to holding the request
-before it. The route refuses a body without `seq` (422) and tells the shell
+before it, or no request number at all when there was none (no decision is
+then taken). The route refuses a body without `seq` (422) and tells the shell
 nothing. `close_ack` is not numbered.
 
 The one script each shell runs in the page dispatches that DOM event. It is
