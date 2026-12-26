@@ -205,7 +205,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     // the reference every Origin size is scaled by: the whole page ("Export page"), or the frames' box ("Export figure")
     const originRef = originPageRef(windowedPanels, layout ? pagePanels : null);
     const smallest = originRef ? smallestTextPt(windowedPanels) : null;
-    if (smallest != null && smallest < SMALL_TEXT_PT) toast(`${what}: the smallest text comes out at ${smallest.toFixed(1)} pt, hard to read below ${SMALL_TEXT_PT} pt; choose a larger size`, "info");
+    if (smallest != null && smallest < SMALL_TEXT_PT) toast(`${what}: the smallest text comes out at ${smallest.toFixed(1)} pt or less, hard to read below ${SMALL_TEXT_PT} pt; choose a larger size`, "info");
     const pageSetup = chosen && live.pageSetup ? { ...live.pageSetup, width: chosen.w, height: chosen.h, unit: "in" as const, aspectDerived: true } : null;
     const build = (greyExcluded?: ExcludedRowsGhoster): FigurePageSpec | null =>
       missing
@@ -276,5 +276,5 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
 function sizeHint(panels: readonly SpatialPanel[], size: { width: number }): string {
   const small = originPageRef(panels, null) && size.width > 0 ? smallestTextPt(panels) : null;
   const base = "Origin's own page size; marks and lines keep their size relative to the page at any size, text keeps a fixed size. Change the width or the height alone and the other follows";
-  return small != null && small < SMALL_TEXT_PT ? `${base}. The smallest text is ${small.toFixed(1)} pt here` : base;
+  return small != null && small < SMALL_TEXT_PT ? `${base}. The smallest text is ${small.toFixed(1)} pt or less here` : base;
 }
