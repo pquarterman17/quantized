@@ -80,7 +80,7 @@ test.describe("compare saved fits that name values of other data sets", () => {
   test("a superlattice with a fitted repeat", async ({ page }) => {
     await open(page, "xrr-superlattice.refl", false);
     await page.getByRole("button", { name: "Remove Nickel" }).click();
-    await page.getByRole("button", { name: /^\+ Add layer/ }).click();
+    await page.getByRole("button", { name: /^Add layer/ }).click();
     await page.getByRole("menuitem", { name: "Superlattice" }).click();
     await page.getByRole("button", { name: "Insert", exact: true }).click();
     await expect(page.getByRole("button", { name: "Repeated 20 times, edit the count" })).toBeVisible();

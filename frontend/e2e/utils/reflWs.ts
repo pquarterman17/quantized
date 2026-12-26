@@ -138,7 +138,7 @@ export async function chooseIn(page: Page, cell: string, option: string | RegExp
 /** Add a layer after Nickel and give it a name and numbers (the neutron oxide of the layer-check data); ends with it selected. */
 export async function addOxideAfterNickel(page: Page, name: string, thickness: number, sld: number, roughness: number): Promise<void> {
   await page.getByTestId("ws-strip-layer").filter({ hasText: "Nickel" }).first().click();
-  await page.getByRole("button", { name: /^\+ Add layer/ }).click();
+  await page.getByRole("button", { name: /^Add layer/ }).click();
   await page.getByRole("menuitem", { name: "Layer", exact: true }).click();
   const box = page.getByLabel("Name of New layer", { exact: true });
   await box.fill(name);
