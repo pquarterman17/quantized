@@ -16,6 +16,7 @@ from scipy.special import betainc
 
 from quantized.calc._constant import exact_mean, is_constant
 from quantized.calc._polyfit_stable import RANK_DEFICIENT, fit_polynomial
+from quantized.calc.fit_metrics import negligible_ss
 from quantized.calc.moments import excess_kurtosis_g2
 from quantized.calc.stats_effect_sizes import anova_effect_sizes
 
@@ -28,6 +29,7 @@ __all__ = [
 ]
 
 _EPS = float(np.finfo(float).eps)
+_TINY = float(np.finfo(float).tiny)  # guards a division by a true zero, nothing else
 
 
 def _t_cdf(t: NDArray[np.float64], nu: float) -> NDArray[np.float64]:
@@ -198,22 +200,27 @@ def lin_regress(
     ss_res = float(np.sum(residuals**2))
     ss_tot = float(np.sum((yv - np.mean(yv)) ** 2))
     ss_reg = ss_tot - ss_res
-    r2 = 1.0 - ss_res / max(ss_tot, _EPS)
-    # Constant y -> ss_tot = 0; MATLAB yields NaN for adjusted R^2 (0/0), Python
-    # float division would raise ZeroDivisionError, so guard explicitly.
+    # Sums of squares that are only round-off of y (calc.fit_metrics): an absolute
+    # floor here read all data in small units as constant.
+    round_off = negligible_ss(yv)
+    flat = ss_tot <= round_off  # constant y: R^2 and F are undefined
+    r2 = float("nan") if flat else 1.0 - ss_res / ss_tot
+    # Constant y -> ss_tot = 0; MATLAB yields NaN for adjusted R^2 (0/0) too.
     _adj_denom = ss_tot / (n - 1)
-    r2_adj = 1.0 - (ss_res / df) / _adj_denom if _adj_denom != 0.0 else float("nan")
+    r2_adj = float("nan") if flat else 1.0 - (ss_res / df) / _adj_denom
     mse = ss_res / df
     rmse = math.sqrt(mse)
-    f_stat = (ss_reg / order) / max(mse, _EPS)
-    f_pvalue = _f_sf(f_stat, order, df)
+    # An exact fit leaves only round-off in mse; floor it there so F stays finite.
+    f_stat = float("nan") if flat else (ss_reg / order) / max(mse, round_off / df, _TINY)
+    f_pvalue = float("nan") if flat else _f_sf(f_stat, order, df)
 
     se = np.sqrt(np.maximum(mse * fit.variances(), 0.0))
     if fit.rank_deficient:  # the terms are not separately determined: no errors,
         se = np.full(k, np.nan)  # and no F test, whose dof count the lost terms
         f_stat = f_pvalue = float("nan")
-    t_stats = coeffs / np.maximum(se, _EPS)
-    p_values = _t_p2(t_stats, df)
+    with np.errstate(over="ignore"):  # se = 0 (exact fit): t is huge or inf, p is 0
+        t_stats = coeffs / np.maximum(se, _TINY)
+        p_values = _t_p2(t_stats, df)
 
     return {
         **({"warnings": [RANK_DEFICIENT]} if fit.rank_deficient else {}),
