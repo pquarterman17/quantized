@@ -51,6 +51,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **A generic table that only mentions "SIMS" (in a comment or a sample name) now imports as an ordinary table.** It used to be rearranged as a depth profile. A file is read as SIMS only when it is laid out like one.
 - **A tab- or space-separated file with decimal commas and no header line now imports the numbers written in it.** It used to split at the commas, so `0,5` became 0 and 5. Where a comma could mean thousands or decimals, the import is refused and points to Import with options…. Check data imported from such files with earlier versions.
 - **Small exports of pages with several panels keep their axis titles and numbers.** Where the panels stand too close for their text, all text of the page is made smaller by one factor, down to about 5 pt, instead of axis titles or whole rows of numbers being dropped; if that is not enough, the plots of an Origin page give up a little width or height. Panels you placed yourself stay exactly where they are. Bar charts keep more of their category names whole. A page whose text fits keeps its text size and its panels where they are. (#2108)
 - What a small page still has to leave out is said after the export, with the size that has room for it, for example "They fit at 7 in." (#2108)

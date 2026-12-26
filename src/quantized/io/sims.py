@@ -32,61 +32,14 @@ from quantized.io._sims_header import (
     _two_row_header,
     _unit_suffix,
 )
-from quantized.io.base import read_head, read_text
+from quantized.io._sims_sniff import is_sims_file, is_sims_sheet
+from quantized.io.base import read_text
 from quantized.sims_depths import OWN_DEPTHS_KEY
 
 __all__ = ["import_sims", "is_sims_file", "is_sims_sheet"]
 
 _COMMENT_CHARS = "#%"
 _EXCEL_EXTS = {".xlsx", ".xls", ".xlsm", ".xlsb", ".ods"}
-
-# SIMS exports share .csv/.tsv/.xlsx with generic tables, so detect them by a
-# vendor banner ("SIMS", "Evans Analytical", "Drawn Curves") or, failing that,
-# the structural fingerprint of a depth axis carrying concentration units.
-_SIMS_WORD_RE = re.compile(r"\bsims\b", re.IGNORECASE)
-_SIMS_PHRASE_MARKERS = ("evans analytical", "drawn curves", "secondary ion")
-
-
-def _sims_signals(text: str) -> bool:
-    if _SIMS_WORD_RE.search(text):
-        return True
-    low = text.lower()
-    if any(m in low for m in _SIMS_PHRASE_MARKERS):
-        return True
-    return "depth" in low and ("atoms/cc" in low or "atoms/cm" in low)
-
-
-def _excel_preview_text(path: Path, max_rows: int = 8, sheet: int = 0) -> str:
-    """First few rows of ``sheet`` (default 0) flattened to a string (for content sniffing).
-    Read through ``io/excel.read_sheet`` (owned handle, part and cell caps),
-    stopping after ``max_rows`` so the sniffer stays cheap on a big sheet."""
-    with heavy_imports("quantized.io.excel"):
-        from quantized.io.excel import read_sheet
-
-    _, grid = read_sheet(Path(path), sheet, max_rows=max_rows)
-    return " ".join(str(v) for row in grid for v in row if v is not None)
-
-
-def is_sims_file(path: Path) -> bool:
-    """Content sniffer for ambiguous .csv/.tsv/.xlsx: True for a SIMS depth profile."""
-    p = Path(path)
-    try:
-        if p.suffix.lower() in _EXCEL_EXTS:
-            text = _excel_preview_text(p)
-        else:
-            text = read_head(p, 4096)
-    except Exception:  # noqa: BLE001 — a sniffer must never raise; unreadable -> not SIMS
-        return False
-    return _sims_signals(text)
-
-
-def is_sims_sheet(path: Path, sheet: int) -> bool:
-    """``is_sims_file`` for one worksheet of a workbook (``io/excel_sheets.py``)."""
-    try:
-        return _sims_signals(_excel_preview_text(Path(path), sheet=sheet))
-    except Exception:  # noqa: BLE001 — a sniffer must never raise; unreadable -> not SIMS
-        return False
-
 
 def _read_raw_lines(text: str) -> list[str]:
     out: list[str] = []

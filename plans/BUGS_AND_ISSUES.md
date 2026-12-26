@@ -10388,3 +10388,11 @@ This is the behaviour before the numbering too, and BUG-052 did not change it.
 **Found:** 2026-12-26, audit 2026-12-26.
 
 The comma won the delimiter vote over tab/space. Fixed in `io/_delimiter_vote.py` (`_blank_over_comma`). Test: `tests/test_io_decimal_comma_headerless.py`.
+
+## BUG-055 — the word SIMS sends a generic CSV to the SIMS parser (audit B2)
+
+**Priority:** P1  
+**State:** Fixed  
+**Found:** 2026-12-26, audit 2026-12-26.
+
+The sniffer matched a word anywhere in the first 4 KB. It now needs a depth, sputter-time or cycle first column plus concentration units, or a vendor marker plus species columns (`io/_sims_sniff.py`). Test: `tests/test_io_sims_sniffer.py`.
