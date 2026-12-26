@@ -34,6 +34,7 @@ function AppLibraryHarness() {
 }
 
 const scrolled: string[] = [];
+const frames: number[] = [];
 beforeAll(async () => {
   await import("./LibraryTree");
   await import("./LibraryDetails");
@@ -41,7 +42,11 @@ beforeAll(async () => {
 beforeEach(() => {
   // The focus restore retries for five animation frames; jsdom mounts lazy chunks
   // later than that at 16 ms a frame, so slow the frame down for the retries to span the mount.
-  vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => window.setTimeout(() => cb(performance.now()), 150) as unknown as number);
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    const id = window.setTimeout(() => cb(performance.now()), 150) as unknown as number;
+    frames.push(id);
+    return id;
+  });
   scrolled.length = 0;
   localStorage.removeItem(LIBRARY_VIEW_PREFS_KEY);
   useLibraryBrowser.setState({ open: false });
@@ -55,6 +60,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  frames.splice(0).forEach((id) => window.clearTimeout(id)); // a slowed frame may outlast the test file
   vi.restoreAllMocks(); delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView; });
 
 describe("a collapsed page row is found by layer 1's key", () => {
