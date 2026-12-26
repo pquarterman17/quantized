@@ -347,23 +347,61 @@ describe("a close pressed again while a close is going ahead", () => {
     expect(shell.sent).toHaveLength(1);
   });
 
+  it("asks again about the same work once Don't save has stood long enough", async () => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1_000);
+    try {
+      await pressClose();
+      await press("Don't save");
+      await seen(1);
+      shell.phase = "armed"; // a window that stayed open all the same
+      await settle();
+      clock.mockReturnValue(1_000 + 4_999);
+      await pressClose();
+      await seen(2); // just after: the same answer
+      expect(questions()).toHaveLength(0);
+      shell.phase = "armed";
+      await settle();
+      clock.mockReturnValue(1_000 + 4_999 + 5_000);
+      await pressClose();
+      await question(); // later: asked again
+      expect(shell.sent).toHaveLength(2);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("asks again after Cancel, even about the same work", async () => {
     await pressClose();
     await press("Don't save");
-    await seen(1); // (a window that then stayed open: the model lets it be pressed again)
-    shell.phase = "armed";
-    await settle();
-    await pressClose();
-    await seen(2); // the same work: not asked twice
-    shell.phase = "armed";
+    await seen(1);
+    shell.phase = "armed"; // a window that stayed open all the same
     useApp.getState().markProjectDirty();
     await settle();
     await pressClose();
     await press("Cancel");
-    await seen(3);
+    await seen(2);
     await settle();
     await pressClose();
-    await question(); // Cancel took the earlier answer back
+    await question();
+  });
+
+  it.each(["Don't save", "Save"])("work changed while leaving after %s is asked about, not closed", async (how) => {
+    useApp.setState({ saveWorkspace: async () => void useApp.getState().markProjectClean() });
+    await pressClose();
+    await question();
+    autosave.busy = true; // the page is still leaving
+    await press(how);
+    await waitFor(() => expect(hidden).toBe(1));
+    act(() => useApp.getState().markProjectDirty()); // an edit nobody was asked about
+    await pressClose();
+    await acked(2);
+    autosave.busy = false;
+    await question();
+    expect(shell.sent).toHaveLength(0);
+    expect(shell.phase).toBe("held");
+    await press("Cancel");
+    await seen(1);
+    expect(shell.seen).toEqual([{ close: false, seq: 2, honoured: true }]);
   });
 });
 

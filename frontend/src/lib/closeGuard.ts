@@ -26,6 +26,11 @@ export const CLOSE_REQUESTED = "qz:close-requested";
 // How long leaving may wait on storage before closing anyway.
 const AUTOSAVE_WAIT_MS = 10_000;
 
+// How long "Don't save" still answers a further request about the same work
+// once its decision has been delivered. Long enough for a request the shell
+// sent before it had that decision to reach the page; after it, ask again.
+const DISCARD_STANDS_MS = 5_000;
+
 type Reply = { ok: boolean; error?: string; supported?: boolean };
 
 async function ok(reply: Promise<Reply>): Promise<void> {
@@ -84,9 +89,14 @@ export function installCloseGuard(): () => void {
   // The work the user last said "Don't save" to. A later request about the
   // same work is not asked again: it is the close that answer already allowed
   // (the shell ignored that decision for a request the page had not seen yet).
-  let discarded: number | null = null;
+  // `until`: null while that close is still on its way.
+  let discarded: { revision: number; until: number | null } | null = null;
 
-  const asks = () => needsCloseQuestion() && discarded !== useApp.getState().dirtyRevision;
+  const stands = () =>
+    discarded !== null &&
+    discarded.revision === useApp.getState().dirtyRevision &&
+    (discarded.until === null || performance.now() < discarded.until);
+  const asks = () => needsCloseQuestion() && !stands();
 
   /** What closing a browser tab does, then let the shell close. The `pagehide`
    *  event is that tab close: it writes any pending autosave (and keeps it, so
@@ -102,10 +112,13 @@ export function installCloseGuard(): () => void {
     await stopJobs();
     window.dispatchEvent(new Event("pagehide"));
     for (let waited = 0; autosaveBusy() && waited < AUTOSAVE_WAIT_MS; waited += 50) await pause(50);
+    // Work changed while leaving was never asked about: ask, do not close.
+    if (asks()) return answer();
     delivering = true;
     await decide(true, current ?? newest).catch((e: unknown) =>
       toast(`Could not close the window: ${why(e)}`, "danger"),
     );
+    if (discarded) discarded.until = performance.now() + DISCARD_STANDS_MS;
   }
 
   async function stay(): Promise<void> {
@@ -129,7 +142,7 @@ export function installCloseGuard(): () => void {
     // Work that arrived behind a prompt with no save question was never asked about.
     if (choice === "discard" && !unsaved && asks()) return answer();
     // Only an answer to the save question: "Close anyway" about jobs says nothing of the work.
-    if (choice === "discard" && unsaved) discarded = useApp.getState().dirtyRevision;
+    if (choice === "discard" && unsaved) discarded = { revision: useApp.getState().dirtyRevision, until: null };
     if (choice === "discard" || (choice === "save" && (await save()))) return leave();
     await stay();
   }

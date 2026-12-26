@@ -21,8 +21,9 @@ open", and in the "before" order the shell had already used the old "keep open" 
 ## Protocol after
 
 - **The shell numbers requests.** Every request it sends to the page carries `detail.seq`, an integer that only
-  grows (never reused, also across disarm and re-arm). A number is taken exactly when a request is sent. While
-  the native question is up nothing is sent, so no number is taken.
+  grows (never reused, also across disarm and re-arm; numbers may be skipped). The number the shell holds
+  changes exactly when a request is sent. While the native question is up nothing is sent, so the held number
+  stands.
 - **The page echoes.** `close_decision {close, seq}` names the request being answered.
 - **The shell honours one number.** A decision counts only if `seq` equals the newest number sent. Older (the
   user closed again since), never sent, or absent: ignored; the window stays and the request stays held.
@@ -32,7 +33,11 @@ open", and in the "before" order the shell had already used the old "keep open" 
   - A newer request that arrives *while a decision is being delivered* is remembered and answered next, once,
     after the delivery ends (whether it succeeded or failed), with the work read again.
   - After "Don't save" to the save question, a further request about the same work (same dirty revision) is
-    closed without a second question. Cancel, a failed Save, or any change to the work ends that.
+    closed without a second question, while that close is on its way and for 5 s after its decision was
+    delivered (`DISCARD_STANDS_MS`). Cancel, a failed Save, any change to the work, or those 5 s ending: the
+    next request is asked again. "Close anyway" about a running job is not such an answer.
+  - If the work changed while the page was leaving (after the answer, before the decision is sent), the page
+    asks about it and does not close.
   - An event without a valid number is not acknowledged and not answered.
 - **Unchanged:** `close_ack` (not numbered: it only says the page is alive), the 3 s deadline (a repeat in the
   wait does not postpone it), the native question and its override, disarm on dispose, `PageGone`.
@@ -76,6 +81,8 @@ S = shell, P = page. `req n` = S sends request n. `keep n` / `close n` = P's dec
 | 9 | as 8, but the work changed after Don't save | holds 2 | asks about the new work | answer honoured |
 | 10 | req 1, Cancel, `keep 1` fails to deliver, req 2 during it | holds 2 (or 1 then 2) | toast; remembered request asked | answer honoured |
 | 11 | req 2 remembered, guard disposed | disarmed by the dispose | nothing opens, nothing more sent | next close goes ahead unasked, as for any disarmed page |
+| 9a | Don't save or Save, page leaving, the work is edited (with or without a second press) | holds the newest | asks about the edit; sends no `close` | answer honoured |
+| 9b | Don't save taken as in 8, but the window stayed and close is pressed more than 5 s later | holds it | asks again | answer honoured |
 | 12 | several requests during one delivery | holds the newest | one more question; answer names the newest | honoured |
 | 13 | second question, but the work was saved meanwhile | holds 2 | no question; `close 2` | closes |
 | 14 | duplicate `keep 1` / `close 1` after it was taken | armed, or holding 2 | - | ignored both ways |
@@ -89,7 +96,8 @@ S = shell, P = page. `req n` = S sends request n. `keep n` / `close n` = P's dec
 
 1. **No close with unsaved work without the user's answer.** The shell closes only on `close n` for the request
    it holds; the page sends `close` only after Save succeeded, after Don't save, or with nothing to ask. Rows
-   6-8 carry one Don't save to a newer request about the *same* work; row 9 shows changed work is asked again.
+   6-8 carry one Don't save to a newer request about the *same* work, for at most 5 s after it was delivered;
+   rows 9, 9a and 9b show that changed work, and the same work later, are asked again.
 2. **At most one question.** A question starts only from idle or when the previous answer has fully ended.
 3. **No press dropped, no question whose answer is ignored.** Rows 2-5, 12: every press is covered by the
    question on screen or gets the next one, and that question's answer names the number the shell holds.
@@ -105,7 +113,15 @@ is armed again and holds nothing. A page that then wakes up still shows its ques
 answer; on "Don't save" the page has stopped its jobs and written its autosave while the window stays. This is
 the behaviour before the change (the comment on `leave()` describes it, and it is why the project lock is not
 released there). Numbers cannot fix it: the page is not told the request was withdrawn. It needs a message from
-the shell to the page on that override; not done here, to keep the timeout path exactly as it was.
+the shell to the page on that override; not done here, to keep the timeout path exactly as it was. In that
+case a close pressed within 5 s of the ignored "Don't save", with the work unchanged, closes without a second
+question; later, or after any change, it asks.
+
+Also as before: a `close_decision` request that never gets any reply (no error either) leaves the page waiting,
+acknowledging further requests and showing nothing. `postJSON` has no timeout; not changed here.
+
+In row 9a the page has already stopped its jobs and written its autosave when it asks again; Cancel there
+leaves the window open in that state. Asking was chosen over closing on work nobody was asked about.
 
 ## What each test proves
 
@@ -129,8 +145,9 @@ junk `seq` lines, and a notice without `seq` parsing as unnumbered.
 
 **Page, `frontend/src/lib/closeGuard.sequence.test.ts`**: a model of the shell's guard takes the decisions; each
 decision's arrival at the shell and its reply to the page are held on deferreds. Rows 2, 3 (answered both
-Cancel and Don't save), 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, repeated numbers, and "Cancel takes back an earlier
-Don't save". Run against the guard as it was before the change, 14 of these 16 fail.
+Cancel and Don't save), 4, 5, 6, 7, 8, 9, 9a (after Don't save and after Save), 9b (the clock is a stubbed
+`performance.now`), 10, 11, 12, 13, 19, repeated numbers, and "Cancel takes back an earlier Don't save". Run
+against the guard as it was before the change, 14 of the first 16 written fail.
 `closeGuard.jobs.test.ts`: "Close anyway" about a job is not an answer about the work.
 `closeGuard.test.ts`: the earlier cases, with numbered requests.
 

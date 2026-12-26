@@ -10323,7 +10323,8 @@ request, and the page's second question would then be one the shell ignores.
 and both guards ignore a decision that does not name the newest request sent (older, never sent, or no number:
 the route refuses a body without one). The page lets the question in hand cover a newer request until its
 decision is on the way, then remembers a later one and answers it after the delivery, reading the work again.
-After "Don't save", a further request about the same work closes without a second question. The acknowledgement,
+After "Don't save", a further request about the same work within 5 s closes without a second question; work
+changed while the page was leaving is asked about. The acknowledgement,
 the 3 s timeout and the "not responding" question are unchanged. Interleavings, tests and what was not run:
 `plans/close_guard_sequence_2026-12-26.md`.
 
