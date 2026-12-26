@@ -14,6 +14,7 @@ import functools
 from collections.abc import Callable
 from typing import Any
 
+from quantized.calc.figure_halo_holes import set_holes
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["add_halo", "halo_run"]
@@ -60,14 +61,17 @@ def _halo_class() -> type:
                 colour, effects = t.get_color(), t.get_path_effects()
                 t.set_color(self._paper)
                 t.set_path_effects([self._effect])
+                # what the halo must not hide is cut out of it: each is drawn once, by its owner
+                restore = None
+                if self._keep is not None:
+                    restore = set_holes(t, self._keep(renderer), renderer)
                 try:
                     t.draw(renderer)
                 finally:
                     t.set_color(colour)
                     t.set_path_effects(effects)
-            if self._keep is not None:
-                for artist in self._keep(renderer):  # what the halo must not hide: drawn again
-                    artist.draw(renderer)
+                    if restore is not None:
+                        restore()
 
     return _Halo
 
@@ -84,7 +88,7 @@ def add_halo(
     """Add a halo artist to ``ax`` drawing every text ``targets(renderer)`` returns just before
     the texts themselves (``zorder`` is the texts' own). ``axis``: the axis whose tick labels they
     are, laid out first. ``keep(renderer)``: artists (tick marks and numbers) the halo must not
-    hide, drawn again over it."""
+    hide; it is clipped round them."""
     halo = _halo_class()(targets, paper, width_pt, axis, keep)
     halo.set_zorder(zorder - _BELOW)
     ax.add_artist(halo)

@@ -1006,7 +1006,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(xCat && "rotate" in xCat && xCat.rotate ? { rotate: xCat.rotate } : {}),
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
-      label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)
+      label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), ...{ _qzWhole: xDrawn ? "" : xLabel }, // a hidden title gives its band to the plot (null keeps the panels' blank band)
       ...(xValues ? { values: hasY2 && !xCat ? turnEndIn(xValues) : xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
       ...scaleFilter(xScale),
@@ -1016,7 +1016,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     {
       ...axis,
       size: turned ? xAxisSize : yAxisSize,
-      label: yDrawn ? "" : clipAxisTitle(yLabelText),
+      label: yDrawn ? "" : clipAxisTitle(yLabelText), ...{ _qzWhole: yDrawn ? "" : yLabelText },
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
       ...scaleFilter(yScale),
@@ -1037,7 +1037,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       scale: "y2",
       side: 1,
       size: turned ? xAxisSize : yAxisSize,
-      label: y2Drawn ? "" : clipAxisTitle(y2LabelText),
+      label: y2Drawn ? "" : clipAxisTitle(y2LabelText), ...{ _qzWhole: y2Drawn ? "" : y2LabelText },
       grid: { show: false },
       ...(y2Values ? { values: y2Values } : {}),
       ...(y2Splits ? { splits: y2Splits } : {}),

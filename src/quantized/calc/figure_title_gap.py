@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-__all__ = ["GAP_EM", "MIN_GAP_PX", "min_labelpad_pt"]
+__all__ = ["GAP_EM", "MIN_GAP_PX", "min_labelpad_pt", "shrink_y_axis"]
 
 GAP_EM = 0.25  # of the title's size
 MIN_GAP_PX = 3.0  # the canvas' floor
@@ -25,3 +25,22 @@ def min_labelpad_pt(axis: Any) -> float:
     """The least ``labelpad`` (points) ``axis``' title may be given, at its present size."""
     size = float(axis.label.get_fontsize())
     return max(MIN_GAP_PX * _PT_PER_PX, GAP_EM * size)
+
+
+def shrink_y_axis(ax: Any, s: float) -> None:
+    """The tick numbers, tick marks and title of ``ax``'s Y axis at ``s`` times their size, as
+    :func:`figure_page_bands.scale_axes` shrinks the first Y axis:
+    both take the panel's text size."""
+    axis = ax.yaxis
+    ticks = axis.get_ticklabels()
+    size = float(ticks[0].get_fontsize()) if ticks else 8.0
+    lines = axis.get_majorticklines()
+    ax.tick_params(
+        axis="y",
+        labelsize=size * s,
+        length=lines[0].get_markersize() * s if lines else 3.0,
+        pad=3.5 * s,
+    )
+    axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
+    axis.offsetText.set_fontsize(size * s)  # the x10^4 multiplier is a tick number too
+    axis.labelpad = max(float(axis.labelpad) * s, min_labelpad_pt(axis))

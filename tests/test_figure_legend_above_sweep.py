@@ -149,7 +149,7 @@ def test_a_page_that_is_measured_small_is_not_measured_again_for_a_legend(
 ) -> None:
     """A free page's band rule reads its panels before any legend is seated: placing the texts for
     a legend moved a number by a quarter pixel, and the page's text came out a step smaller."""
-    from quantized.calc import figure_page_bands as bands
+    from quantized.calc import figure_page_settle as bands
 
     order: list[str] = []
     measure, place = bands.measure_page, seat.place_texts

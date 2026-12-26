@@ -41,7 +41,7 @@ def _page(
             resize_mode="none",
         )
         if clear:
-            fp.clear_auto_labels(fig)
+            al.clear_auto_labels(fig)
         fig.canvas.draw()
     return fig
 
@@ -122,7 +122,7 @@ def test_a_letter_that_touches_nothing_is_not_moved() -> None:
         if any(al._hits(box, o, gap) for o in al._obstacles(fig, renderer)):
             continue
         before = text.get_position()
-        fp.clear_auto_labels(fig)
+        al.clear_auto_labels(fig)
         assert text.get_position() == before
         unmoved += 1
     assert unmoved > 0

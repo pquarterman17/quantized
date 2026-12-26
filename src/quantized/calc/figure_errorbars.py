@@ -235,7 +235,8 @@ def _draw_band(ax: Any, quads: Sequence[tuple[float, ...]], color: Any) -> None:
         alpha=_BAND_ALPHA, zorder=_BAND_Z,
     )
     setattr(band, BAND_ATTR, True)
-    ax.add_patch(band)
+    ax.add_artist(band)  # add_patch walks the path a segment at a time to find these limits
+    ax.update_datalim(verts)
 
 
 def apply_error_bars(

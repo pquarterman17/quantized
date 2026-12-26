@@ -38,6 +38,10 @@ export const DROP_TICKS = 1;
 export const DROP_TITLE = 2;
 /** A WRAPPED title shrinks to ONE line (ellipsized to its panel) before it is dropped: it takes the band of one line. */
 export const DROP_LINES = 4;
+/** The steps a crowded title shrinks by, and the gap between its ticks and tick numbers once it does (px). */
+const FIT_STEP = 0.15;
+const TIGHT_GAP = 3;
+const NO_TITLE_TIGHT = 0.99; // the fit of a crowded X axis without a title: close numbers, nothing to shrink
 
 /** How a band shrinks with the text: bands carry slack the text does not need, so they shrink faster than the
  *  text (`s ** k`, k > 1). uPlot's default bands are generous (k = 1.75: a 12 px tick band is 54 px for text that needs about 30); a matplotlib band is the text plus its
@@ -92,6 +96,9 @@ export interface BandFrame {
    *  8 px minimums), not as a share of the measured total. A page without them (the export's) keeps the share rule. */
   xRaw?: AxisRaw;
   yRaw?: AxisRaw;
+  /** The tick numbers' font, px, when there is no raw axis: the smallest a crowded title is taken to. */
+  xTickPx?: number;
+  yTickPx?: number;
   /** This panel's own band exponent (`bandRatio(s, bandK)`) when it is not the screen's `SCREEN_K`: a statistics panel's canvas margins hold text with no
    *  slack, so they shrink as the text does (k = 1), and its layout (`spatialFrameFit.statOutsets`) uses the same number. */
   bandK?: number;
@@ -106,6 +113,9 @@ export interface BandPlan {
   /** Per panel, what its x axis (bottom) and y axis (left) drop: `DROP_TICKS` and/or `DROP_TITLE`. */
   xDrop: number[];
   yDrop: number[];
+  /** Per panel, the size of a crowded title against the page's scale (1 = not crowded); absent = none is. */
+  xFit?: number[];
+  yFit?: number[];
   /** Panels whose X numbers have no room and whose X range is the panel below's: drawn as sharing its axis. */
   lost?: number[];
   /** Per panel, the most characters (ellipsis included) its x / y title may keep; null = the whole title. */
@@ -123,35 +133,54 @@ const overlap = (a0: number, a1: number, b0: number, b1: number): number => Math
  *  part takes no room. The top padding does not scale. */
 /** The band `scaledAxis` gives an axis at scale `s` under `drop`: its tick band (never under the room its own tick numbers take, for a bottom axis) plus its
  *  title band (never under 8 px). `extra` is the px the lines past a wrapped title's first take. One formula for the drawing and the plan. */
-export function axisBandPx(a: AxisRaw, s: number, drop: number, k: number, horizontal: boolean, extra: number): number {
+export function axisBandPx(a: AxisRaw, s: number, drop: number, k: number, horizontal: boolean, extra: number, fit = 1): number {
   const r = bandRatio(s, k);
   const fs = (v: number): number => Math.max(6, Math.round(v * s));
+  const title = fit < 1 ? Math.max(6, Math.round(fs(a.labelFont) * fit)) : fs(a.labelFont);
   let size = drop & DROP_TICKS ? 4 : Math.max(8, Math.round(a.size * r));
-  if (horizontal && !(drop & DROP_TICKS)) size = Math.max(size, Math.ceil((a.tick === null ? UPLOT_TICK : Math.round(a.tick * s)) + Math.round(a.gap * s) + fs(a.font) + titleClear(fs(a.labelFont))));
+  if (horizontal && !(drop & DROP_TICKS)) {
+    const tight = fit < 1 || !!(drop & DROP_TITLE); // crowded: the numbers move up to their ticks
+    const gap = Math.round(a.gap * s);
+    const need = Math.ceil((a.tick === null ? UPLOT_TICK : Math.round(a.tick * s)) + (tight ? Math.min(gap, TIGHT_GAP) : gap) + fs(a.font) + titleClear(title));
+    size = tight ? need : Math.max(size, need);
+  }
   const oneLine = !!(drop & DROP_LINES) && !(drop & DROP_TITLE);
-  const title = drop & DROP_TITLE ? 0 : Math.max(8, Math.round(oneLine ? Math.max(0, a.labelSize - extra) * r : titleBand(a.labelSize, extra, s, r)));
-  return size + title;
+  if (drop & DROP_TITLE) return size;
+  if (fit < 1) return size + (a.labelSize ? Math.ceil(title * TITLE_LINE_EM + (oneLine ? 0 : extra * s * fit)) : 0);
+  return size + Math.max(8, Math.round(oneLine ? Math.max(0, a.labelSize - extra) * r : titleBand(a.labelSize, extra, s, r)));
 }
 
 /** The measured band `total` (at scale 1) as it is at `s`: the measurement times how `axisBandPx` takes the axis from scale 1 to `s`, so a band whose raw
  *  numbers do not add up to the measurement (a test double, an axis with padding of its own) is still exact at scale 1. */
-function exactBand(total: number, a: AxisRaw, s: number, drop: number, k: number, horizontal: boolean, extra: number): number {
-  const one = axisBandPx(a, 1, 0, k, horizontal, extra);
-  return one > 0 ? (total * axisBandPx(a, s, drop, k, horizontal, extra)) / one : total;
+function exactBand(total: number, a: AxisRaw, s: number, drop: number, k: number, horizontal: boolean, extra: number, fit: number): number {
+  if (s >= 1 && !drop && fit >= 1) return total;
+  const drawn = a.size + a.labelSize; // at scale 1 the band is as built: the tick-number floor is `scaledAxis`'s, for a shrunk page
+  return drawn > 0 ? (total * axisBandPx(a, s, drop, k, horizontal, extra, fit)) / drawn : total;
 }
 
-export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: readonly number[], yDrop: readonly number[], k: number): Outsets4[] {
+export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: readonly number[], yDrop: readonly number[], k: number, xFit: readonly number[] = [], yFit: readonly number[] = [], exact = false): Outsets4[] {
   return frames.map((f, i) => {
     const r = bandRatio(s, f.bandK ?? k);
-    const part = (total: number, tick: number, drop: number, extra: number): number =>
+    const part = (total: number, tick: number, drop: number, extra: number, fit: number): number =>
       (drop & DROP_TICKS ? 0 : total * tick * r) +
-      (drop & DROP_TITLE ? 0 : drop & DROP_LINES ? Math.max(0, total * (1 - tick) - extra) * r : titleBand(total * (1 - tick), extra, s, r));
-    const yr = f.yRaw?.size === MEASURED ? { ...f.yRaw, size: Math.max(0, f.out.l - f.yRaw.labelSize) } : f.yRaw;
+      (drop & DROP_TITLE ? 0 : fit * (drop & DROP_LINES ? Math.max(0, total * (1 - tick) - extra) * r : titleBand(total * (1 - tick), extra, s, r)));
+    const band = (total: number, raw: AxisRaw | undefined, tick: number, drop: number, horizontal: boolean, extra: number, fit: number): number =>
+      raw ? exactBand(total, raw, s, drop, k, horizontal, extra, fit) : part(total, tick, drop, extra, fit);
+    // `exact`: a MEASURED band under a shrunk title as `scaledAxis` DRAWS it (numbers at their drawn font, tick, gap, title); the ratio estimate runs short
+    const measured = (total: number, a: AxisRaw, drop: number, extra: number, fit: number): number => {
+      if (!exact || fit >= 1 || drop & DROP_TITLE) return exactBand(total, { ...a, size: Math.max(0, total - a.labelSize) }, s, drop, k, false, extra, fit);
+      const raw = { ...a, size: Math.max(0, total - a.labelSize) };
+      const text = Math.max(0, raw.size - (a.tick ?? UPLOT_TICK) - a.gap);
+      const tick = a.tick === null ? UPLOT_TICK : Math.round(a.tick * s);
+      const numbers = drop & DROP_TICKS ? 4 : Math.ceil((text * Math.max(6, Math.round(a.font * s))) / a.font + tick + Math.round(a.gap * s));
+      return numbers + axisBandPx(raw, s, drop, k, false, extra, fit) - (drop & DROP_TICKS ? 4 : Math.max(8, Math.round(raw.size * r)));
+    };
+    const yExtra = extraLinesPx(f.yLines, f.yTitlePx);
     return {
-      l: yr ? exactBand(f.out.l, yr, s, yDrop[i] ?? 0, k, false, extraLinesPx(f.yLines, f.yTitlePx)) : part(f.out.l, f.yTick, yDrop[i] ?? 0, extraLinesPx(f.yLines, f.yTitlePx)),
+      l: f.yRaw?.size === MEASURED ? measured(f.out.l, f.yRaw, yDrop[i] ?? 0, yExtra, yFit[i] ?? 1) : band(f.out.l, f.yRaw, f.yTick, yDrop[i] ?? 0, false, yExtra, yFit[i] ?? 1),
       t: f.out.t,
       r: f.out.r * r,
-      b: f.xRaw && f.out.b > 0 ? exactBand(f.out.b, f.xRaw, s, xDrop[i] ?? 0, k, true, extraLinesPx(f.xLines, f.xTitlePx)) : part(f.out.b, f.xTick, xDrop[i] ?? 0, extraLinesPx(f.xLines, f.xTitlePx)),
+      b: band(f.out.b, f.out.b > 0 ? f.xRaw : undefined, f.xTick, xDrop[i] ?? 0, true, extraLinesPx(f.xLines, f.xTitlePx), xFit[i] ?? 1),
     };
   });
 }
@@ -165,14 +194,14 @@ interface Fit {
   out: Outsets4[];
 }
 
-function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDrop: number[], yDrop: number[], k: number): Fit | null {
-  const out = scaledOuts(frames, s, xDrop, yDrop, k);
+function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDrop: number[], yDrop: number[], k: number, xFit: number[], yFit: number[], exact = false): Fit | null {
+  const out = scaledOuts(frames, s, xDrop, yDrop, k, xFit, yFit, exact);
   const rects = rectsAt(out, s);
   if (!rects) return null;
   const tiled = frames.map((_, i) => i).filter((i) => !frames[i].inset);
   const bands: Fit["bands"] = [];
   const titles: Fit["titles"] = [];
-  const len = (i: number, axis: "x" | "y") => ((axis === "x" ? xDrop : yDrop)[i] & DROP_TITLE ? 0 : (axis === "x" ? frames[i].xTitleLen : frames[i].yTitleLen) * s);
+  const len = (i: number, axis: "x" | "y") => ((axis === "x" ? xDrop : yDrop)[i] & DROP_TITLE ? 0 : (axis === "x" ? frames[i].xTitleLen * xFit[i] : frames[i].yTitleLen * yFit[i]) * s);
   for (const i of tiled) {
     const a = rects[i];
     const ar = a.left + a.width;
@@ -202,47 +231,82 @@ function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDr
   return { bands, titles, rects, out };
 }
 
-/** The plan for a page, or null when every gap holds its bands and every title fits its space. `clip` is whether a
- *  title that outgrows its own panel is shortened (uPlot clips a title at its canvas; matplotlib does not). */
+/** The plan for a page, or null when every gap holds its bands and every title fits its space. `clip`: shorten a title that outgrows its own panel. */
+/** The smallest a crowded title is taken to, against the page's scale: its tick numbers' size (a statistics panel draws its own titles: 1). */
+function titleFloor(f: BandFrame, x: boolean): number {
+  const title = x ? f.xTitlePx : f.yTitlePx;
+  const tick = (x ? (f.xTickPx ?? f.xRaw?.font) : (f.yTickPx ?? f.yRaw?.font)) ?? BAND_FLOOR * title;
+  return f.bandK !== undefined || !title ? 1 : round2(Math.min(1, tick / title));
+}
+
 export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k: number = SCREEN_K, clip = true): BandPlan | null {
   const n = frames.length;
   const none = () => new Array<number>(n).fill(0);
   let xDrop = none();
   let yDrop = none();
+  const xFit = new Array<number>(n).fill(1);
+  const yFit = new Array<number>(n).fill(1);
   let scale = 1;
-  let fit = evaluate(frames, rectsAt, 1, xDrop, yDrop, k);
+  let fit = evaluate(frames, rectsAt, 1, xDrop, yDrop, k, xFit, yFit);
   if (!fit) return null;
   // 1. the largest scale at which every pair fits in the layout AT THAT scale
   while ((fit.bands.length || fit.titles.length) && scale > BAND_FLOOR + 1e-9) {
     scale = Math.max(BAND_FLOOR, round2(scale - BAND_STEP));
-    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k)!;
+    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k, xFit, yFit)!;
   }
-  // 2. the floor still fails: drop from the floor's own layout, tick labels before titles
-  for (let pass = 0; pass < 8 && (fit.bands.length || fit.titles.length); pass++) {
+  // 2. the floor still fails: drop from the floor's own layout. A number that belongs to an axis is the last to go: the title shrinks (never
+  //    under the numbers' size), then loses a wrapped title's extra lines, then goes; only numbers that do not fit on their own go, and the
+  //    title is then tried again without them
+  for (let pass = 0; pass < 40 && (fit.bands.length || fit.titles.length); pass++) {
+    const before = [xDrop, yDrop, xFit, yFit].join("|");
     const nx = xDrop.slice();
     const ny = yDrop.slice();
+    const seen = new Set<string>();
     for (const b of fit.bands) {
-      const d = b.axis === "x" ? nx : ny;
-      const lines = (b.axis === "x" ? frames[b.i].xLines : frames[b.i].yLines) > 1;
-      // tick labels first, then a wrapped title's extra lines, then the title
-      d[b.i] |= !(d[b.i] & DROP_TICKS) ? DROP_TICKS : lines && !(d[b.i] & DROP_LINES) ? DROP_LINES : DROP_TITLE;
+      const x = b.axis === "x";
+      if (seen.has(b.axis + b.i)) continue;
+      seen.add(b.axis + b.i);
+      const f = frames[b.i];
+      const d = x ? nx : ny;
+      const size = x ? xFit : yFit;
+      const titled = (x ? f.xTitleLen : f.yTitleLen) > 0 && !(d[b.i] & DROP_TITLE);
+      const floor = titleFloor(f, x);
+      if (titled && size[b.i] > floor) size[b.i] = Math.max(floor, round2(size[b.i] - FIT_STEP));
+      else if (titled && (x ? f.xLines : f.yLines) > 1 && !(d[b.i] & DROP_LINES)) d[b.i] |= DROP_LINES;
+      else if (titled || d[b.i] & DROP_TICKS) d[b.i] |= DROP_TITLE;
+      else if (k === SCREEN_K && x && size[b.i] >= 1) size[b.i] = NO_TITLE_TIGHT; // screen, no title: the numbers move up to their ticks first
+      else {
+        d[b.i] = DROP_TICKS;
+        size[b.i] = 1;
+      }
     }
     for (const t of fit.titles) (t.axis === "x" ? nx : ny)[t.i] |= DROP_TITLE;
-    if (nx.join() === xDrop.join() && ny.join() === yDrop.join()) break;
     xDrop = nx;
     yDrop = ny;
-    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k)!;
+    if ([xDrop, yDrop, xFit, yFit].join("|") === before) break;
+    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k, xFit, yFit)!;
   }
-  // on screen a curve keeps its scale: where both were dropped, or the numbers alone, give up the title instead when the numbers then fit
-  if (k === SCREEN_K) frames.forEach((_f, i) => {
-    if (!(yDrop[i] & DROP_TICKS)) return;
-    const tried = yDrop.slice();
-    tried[i] = DROP_TITLE;
-    const next = evaluate(frames, rectsAt, scale, xDrop, tried, k)!;
-    if (next.bands.some((b) => b.axis === "y" && b.i === i)) return;
-    yDrop = tried;
+  // the screen's frames move as bands are dropped, so numbers dropped early may fit now: try each again, without its title
+  if (k === SCREEN_K) for (const axis of ["x", "y"] as const) frames.forEach((_f, i) => {
+    const drops = axis === "x" ? xDrop : yDrop;
+    if (!(drops[i] & DROP_TICKS)) return;
+    const titled = (axis === "x" ? frames[i].xTitleLen : frames[i].yTitleLen) > 0;
+    const tried = drops.slice();
+    tried[i] = titled || axis === "y" ? DROP_TITLE : 0; // a y axis with no title still reserves its band
+    const fits = axis === "x" && !titled ? xFit.map((v, j) => (j === i ? NO_TITLE_TIGHT : v)) : xFit;
+    const next = evaluate(frames, rectsAt, scale, axis === "x" ? tried : xDrop, axis === "y" ? tried : yDrop, k, fits, yFit)!;
+    if (next.bands.some((b) => b.axis === axis && b.i === i)) return;
+    if (axis === "x") xFit[i] = fits[i];
+    if (axis === "x") xDrop = tried;
+    else yDrop = tried;
     fit = next;
   });
+  // a title kept smaller must fit beside the numbers as they are drawn, else it goes
+  if (k === SCREEN_K) for (const b of evaluate(frames, rectsAt, scale, xDrop, yDrop, k, xFit, yFit, true)!.bands) {
+    if (b.axis !== "y" || yFit[b.i] >= 1 || yDrop[b.i] & DROP_TITLE || frames[b.i].yRaw?.size !== MEASURED) continue;
+    yDrop[b.i] |= DROP_TITLE;
+    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k, xFit, yFit)!;
+  }
   // 3. a title longer than its own panel: shortened, or dropped when too little would remain
   const xChars: (number | null)[] = new Array(n).fill(null);
   const yChars: (number | null)[] = new Array(n).fill(null);
@@ -267,13 +331,14 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
         const length = axis === "x" ? f.xTitleLen : f.yTitleLen;
         const px = axis === "x" ? f.xTitlePx : f.yTitlePx;
         const drop = (axis === "x" ? xDrop : yDrop)[i];
+        const size = scale * (axis === "x" ? xFit : yFit)[i];
         if (length <= 0 || drop & (DROP_TITLE | DROP_LINES)) return;
         // the panel's canvas along the title, less a little air at both ends: a MEASURED title is exact, so it keeps none (the 6 px was the
         // estimate's slack, and it cut a title that was 0.5 px inside its frame)
         const air = (axis === "x" ? f.xEm : f.yEm) ? 0 : 6;
         const avail = (axis === "x" ? r.width + o.l + o.r : r.height + o.t + o.b) - air;
-        if (length * scale <= avail) return;
-        const chars = Math.floor(avail / (((axis === "x" ? f.xEm : f.yEm) ?? GLYPH_EM) * px * scale));
+        if (length * size <= avail) return;
+        const chars = Math.floor(avail / (((axis === "x" ? f.xEm : f.yEm) ?? GLYPH_EM) * px * size));
         if (chars < MIN_TITLE_CHARS) (axis === "x" ? xDrop : yDrop)[i] |= DROP_TITLE;
         else (axis === "x" ? xChars : yChars)[i] = chars;
       };
@@ -281,12 +346,15 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
       fits("y");
     });
   }
-  const changed = scale < 1 || xDrop.some((v) => v) || yDrop.some((v) => v) || xChars.some((v) => v !== null) || yChars.some((v) => v !== null);
-  return changed ? { scale, xDrop, yDrop, xChars, yChars } : null;
+  xDrop.forEach((d, i) => d & DROP_TITLE && (xFit[i] = 1));
+  yDrop.forEach((d, i) => d & DROP_TITLE && (yFit[i] = 1));
+  const resized = { ...(xFit.some((v) => v < 1) ? { xFit } : {}), ...(yFit.some((v) => v < 1) ? { yFit } : {}) };
+  const changed = scale < 1 || xDrop.some((v) => v) || yDrop.some((v) => v) || xChars.some((v) => v !== null) || yChars.some((v) => v !== null) || "xFit" in resized || "yFit" in resized;
+  return changed ? { scale, xDrop, yDrop, xChars, yChars, ...resized } : null;
 }
 
 export function samePlan(a: BandPlan | null, b: BandPlan | null): boolean {
-  const key = (p: BandPlan) => [p.scale, p.xDrop.join(), p.yDrop.join(), p.xChars.join(), p.yChars.join(), p.lost?.join()].join("|");
+  const key = (p: BandPlan) => [p.scale, p.xDrop.join(), p.yDrop.join(), p.xChars.join(), p.yChars.join(), p.lost?.join(), p.xFit?.join(), p.yFit?.join()].join("|");
   return a === b || (!!a && !!b && key(a) === key(b));
 }
 
@@ -371,6 +439,7 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   chars: number | null = null,
   k: number = SCREEN_K,
   horizontal = false,
+  fit = 1,
 ): A {
   const r = bandRatio(s, k);
   const size = typeof axis.size === "number" ? axis.size : null;
@@ -390,9 +459,19 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const labelFont = scaleFont(axis.labelFont, s);
   if (labelFont) out.labelFont = labelFont;
   if (axis.ticks) out.ticks = { ...axis.ticks, size: Math.round((axis.ticks.size ?? UPLOT_TICK) * s) };
+  const tight = fit < 1 || !!(drop & DROP_TITLE); // crowded: a smaller title or none, and the numbers close to their ticks
+  if (tight && horizontal) out.gap = Math.min(out.gap, TIGHT_GAP);
+  if (fit < 1 && !(drop & DROP_TITLE)) {
+    const small = Math.max(6, Math.round((px(labelFont) ?? 14) * fit));
+    out.labelFont = String(labelFont ?? "12px sans-serif").replace(/[\d.]+px/, `${small}px`);
+    if (axis.labelSize) out.labelSize = Math.ceil(small * TITLE_LINE_EM + (oneLine ? 0 : extra * s * fit));
+  }
   if (measured && !(drop & DROP_TICKS)) out.size = measuredBand(font ?? "12px sans-serif", out.ticks?.size ?? UPLOT_TICK, out.gap);
   // a bottom or top band keeps the room its own tick numbers take (tick, gap, text height) and `titleClear` px of the title under them: the band shrinks by a ratio, the text by another
-  if (horizontal && out.size !== undefined && !(drop & DROP_TICKS)) out.size = Math.max(out.size as number, Math.ceil((out.ticks?.size ?? UPLOT_TICK) + (out.gap ?? 0) + (px(out.font) ?? 12) + titleClear(px(out.labelFont) ?? 14)));
+  if (horizontal && out.size !== undefined && !(drop & DROP_TICKS)) {
+    const need = Math.ceil((out.ticks?.size ?? UPLOT_TICK) + (out.gap ?? 0) + (px(out.font) ?? 12) + titleClear(px(out.labelFont) ?? 14));
+    out.size = tight ? need : Math.max(out.size as number, need);
+  }
   if (drop & DROP_TICKS) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
   const lines = out as { _qzLines?: string[]; _qzFull?: string };
   if (drop & DROP_TITLE) {
@@ -411,10 +490,10 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
 export function scalePanelAxes<O extends { axes?: unknown[] }>(
   opts: O,
   s: number,
-  x: { drop: number; chars: number | null },
-  y: { drop: number; chars: number | null },
+  x: { drop: number; chars: number | null; fit?: number },
+  y: { drop: number; chars: number | null; fit?: number },
 ): O {
-  if (!opts.axes || (s >= 1 && !x.drop && !y.drop && x.chars === null && y.chars === null)) return opts;
-  opts.axes = opts.axes.map((a, i) => scaledAxis(a as Parameters<typeof scaledAxis>[0], s, i === 0 ? x.drop : y.drop, i === 0 ? x.chars : y.chars, undefined, i === 0));
+  if (!opts.axes || (s >= 1 && !x.drop && !y.drop && x.chars === null && y.chars === null && (x.fit ?? 1) >= 1 && (y.fit ?? 1) >= 1)) return opts;
+  opts.axes = opts.axes.map((a, i) => scaledAxis(a as Parameters<typeof scaledAxis>[0], s, i === 0 ? x.drop : y.drop, i === 0 ? x.chars : y.chars, undefined, i === 0, (i === 0 ? x.fit : y.fit) ?? 1));
   return opts;
 }
