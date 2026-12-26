@@ -163,9 +163,9 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Fixed** 2026-12-25: an early guard cancels the default and hands the file to the handler |
 | BUG-050 | P3 | Curve fit models | Known limits left by the fit-model audit: bounded exponential fits can stop short and report converged, Approach to Saturation is often marked not converged at the right answer, a 4-parameter logistic without an upper plateau has no interval, and a piecewise segment with fewer than two X values is not found | — | **Open** 2026-12-25: measured, not fixed |
 | BUG-051 | P3 | Project round trip and recovery | Known limits left by the project round-trip audit: a fourth waiting recovery session ends protection of one of the first three without a message, a few damaged list entries are still dropped silently, and an unresolved source link is written back even into a different folder | — | **Open** 2026-12-25: known, not fixed |
-| BUG-052 | P3 | Desktop close guard | A close pressed again while the answer "keep open" is still being delivered to the shell is acknowledged and dropped: the window stays open with no question and the close must be pressed once more | — | **Open** 2026-12-26: needs numbered requests in the page and both shells |
+| BUG-052 | P3 | Desktop close guard | A close pressed again while the answer "keep open" is still being delivered to the shell is acknowledged and dropped: the window stays open with no question and the close must be pressed once more | — | **Fixed** 2026-12-26: close requests are numbered in the page and both shells, and the shells honour only the answer to the request they hold (`plans/close_guard_sequence_2026-12-26.md`) |
 | UX-022 | P2 | Menu bar | After a menu-bar command, keyboard focus falls to the page, so a following Delete moves the active dataset to the Trash | — | **Fixed** 2026-12-26: menus and the palette return focus; the Delete key acts only in the Library or on a graph / worksheet selection |
-| BUG-052 | P2 | Desktop close | A close pressed again just after Cancel on the "Save changes?" question was acknowledged and dropped: no question appeared and the window stayed open until close was pressed once more; `desktop-shell.spec.ts` "Cancel, then Save" failed intermittently because of it | — | **Fixed** 2026-12-26: close requests are numbered, the shells honour only the answer to the newest one, and the page asks about a request that arrived during a delivery once the delivery is done |
+| BUG-053 | P3 | Desktop close | An edit made while the window is closing (the page may take up to about 20 s to stop jobs and store the recovery copy) is closed over without a question | — | **Open** 2026-12-26: owner decision (three options; a "Closing…" overlay is recommended) |
 
 ---
 
@@ -10281,30 +10281,56 @@ own drag.
 ## BUG-052 — a close pressed again while "keep open" is being delivered is dropped
 
 **Priority:** P3 — annoying, no data loss: the close must be pressed once more  
-**State:** Open  
+**State:** Fixed 2026-12-26 (branch `claude/fix-close-guard-sequence`)  
 **Found:** 2026-12-26, forcing the intermittent failure of `frontend/e2e/specs/desktop-shell.spec.ts:144`.
 
-**What happens.** In the desktop app, pressing the window's close button again straight after answering Cancel to "Save
-changes?" can do nothing: the request is acknowledged and dropped, so the window stays open with no question.
+**What happened.** In the desktop app, pressing the window's close button again straight after answering Cancel to
+"Save changes?" could do nothing: the request was acknowledged and dropped, so the window stayed open with no question.
 
-**Cause.** The page's busy flag (`frontend/src/lib/closeGuard.ts`) is cleared only when the shell's reply to
-`close_decision(false)` arrives, but the shell is armed again as soon as it has processed the decision. The flag
-outlives the re-arm.
+**Cause.** The page's busy flag (`frontend/src/lib/closeGuard.ts`) was cleared only when the shell's reply to
+`close_decision(false)` arrived, but the shell is armed again as soon as it has processed the decision. The flag
+outlived the re-arm.
 
-**Why the simple page-side fix is unsafe.** The page cannot tell whether the shell saw the second request before or
+**Why the simple page-side fix was unsafe.** The page cannot tell whether the shell saw the second request before or
 after it processed "keep open", and in the first order the shell has already used that decision as the answer to the new
 request and re-armed. A page that asks again then shows a question whose answer the shell ignores, so "Don't save" (or a
 successful Save) stops the running jobs and fires the page-hide path while the window stays open.
 
-**Proper fix.** Number the close requests: the shell puts the number in its request, the page echoes it in its decision,
-and both shell state machines (`src/quantized/desktop_close_guard.py` and `src-tauri/src/close_guard.rs`) ignore a
-decision older than the request they hold.
+**Fix.** Close requests are numbered: the shell puts the number in its request (`detail.seq`), the page echoes it in
+`close_decision`, and both shell state machines (`src/quantized/desktop_close_guard.py`, `src-tauri/src/close_guard.rs`)
+honour only a decision that names the request they hold (older, never sent, or no number: ignored; the route refuses a
+body without one). Protocol, every interleaving and what each test proves: `plans/close_guard_sequence_2026-12-26.md`.
 
-- [ ] Number the requests and decisions in both shells and the page
-- [ ] Test both orders (the second request before, and after, the shell processes "keep open")
+- [x] Number the requests and decisions in both shells and the page
+- [x] Test both orders (the second request before, and after, the shell processes "keep open"): pure machines in
+  Python and Rust, the pywebview wiring, the page against a model of the shell, and the browser
+- [x] The page asks one question at a time; a request seen while a decision is being delivered is asked next, once
+- [x] A request whose send to the page fails gives its number back (both shells): the shell goes on holding the request
+  the page's question names, and the "not responding" question still comes when it would have
+- [x] After "Don't save", one further close about the same unchanged work is not asked again (it is the close that
+  answer allowed, where the shell held a newer request than the one answered). Decided when the request is taken up, with
+  no clock; changed work, another document, and anything after Cancel or Keep open are asked about
+- [x] Forced browser case committed (`desktop-shell.spec.ts`, "closing again while Cancel is still on its way back"):
+  the reply to "keep open" is held with `page.route`, close is pressed again, and the second question's answer names
+  the second request and is honoured. With `main`'s guard the second question never appears
+- [x] The browser tests' fake shell (`e2e/utils/fakeShell.ts`) holds a request and marks each decision honoured or not
 
-**Test effect.** `desktop-shell.spec.ts:144` fails intermittently because of this. Forced: hold the `close_decision`
-reply 1.5 s and it fails 3 of 3.
+**Run 2026-12-26, in the build container:**
+- Python: `tests/test_desktop_close_guard.py`, 82 passed (pure machine, the ledger of sends, the pywebview wiring with
+  forced threads and a failing `run_js`). `tests/test_desktop_*.py` with the OpenAPI snapshot, repo-integrity and
+  shell-channel protocol tests: 823 passed, 8 failed, 8 skipped; the same 8 fail on `main` here (the container runs as
+  root; project-file naming and permissions, not touched). `ruff check src tests tools` and `mypy src` clean
+- Rust: the whole Tauri crate built offline in a scratch copy with a stub `src/quantized/web` folder (not committed).
+  `cargo test --offline close_guard`: 27 passed (26 in the pure module, 1 notice-parsing test);
+  `cargo test --offline shell_channel`: 16 passed. `close_flow.rs` (the wiring) compiles there; no test drives it
+- Page: `closeGuard.sequence.test.ts`, `closeGuard.jobs.test.ts`, `closeGuard.test.ts`: 61 passed
+- Browser (Chromium, 100 %): `desktop-shell.spec.ts`, `project-model-desktop.spec.ts`, `project-model.spec.ts`:
+  11 passed, the forced case among them
+- Not run: a real pywebview or Tauri window; the 125 % and 200 % browser projects; the whole backend suite
+
+**Left as it was:** if the page does not acknowledge within 3 s and the user answers the native question with "Keep
+open", a later answer in the page is ignored by the shell, as before; the page has by then stopped its jobs and written
+its autosave. Closing that needs the shell to tell the page the request was withdrawn. Related, and open: BUG-053.
 
 ## UX-022 — after a menu-bar command, Delete removes the active dataset
 
@@ -10327,36 +10353,25 @@ gives focus back to its graph when a key closes it. Edit > Delete is unchanged. 
 `e2e/specs/menu-focus.spec.ts`.
 - [x] Set technique, from the status-bar chip and from Analyze, leaves focus on the chip (redesign step 6.3)
 
-## BUG-052 — a close pressed again just after Cancel is dropped
+## BUG-053 — an edit made while the window is closing is closed over without a question
 
-**Priority:** P2 — the close button appears to do nothing; no work is lost  
-**State:** Fixed 2026-12-26  
-**Found:** 2026-12-26, from intermittent failures of `frontend/e2e/specs/desktop-shell.spec.ts` "closing with
-unsaved changes: Cancel, then Save".
+**Priority:** P3 — needs an edit in the seconds between the answer and the window going away  
+**State:** Open: owner decision  
+**Found:** 2026-12-26, in the review of the numbered close requests (BUG-052).
 
-**Where:** `frontend/src/lib/closeGuard.ts`, `src/quantized/desktop_close_guard.py`, `src-tauri/src/close_guard.rs`.
+**What happens.** After Save or "Don't save" on the close question (or with nothing to ask), the page leaves before
+the shell closes the window: it stops running jobs (up to 10 s), fires the page-hide path (pop-out windows close, the
+recovery copy is stored, the session is marked ended) and waits for storage (up to 10 s). The page stays usable in that
+time. An edit made then is never asked about; the window closes over it. Whether the recovery copy then holds it was not
+checked.
+This is the behaviour before the numbering too, and BUG-052 did not change it.
 
-**Seen:** after Cancel, the page stayed busy until the shell's reply to "keep open" came back, but the shell was
-armed again as soon as it had that decision. A close request sent in between was acknowledged by the page and
-dropped. Forced by holding the `close_decision` response: the second question never appears.
+**Options.**
+- (a) Keep as it is.
+- (b) A non-interactive "Closing…" overlay from the choice until the shell closes, so no edit can land. **Recommended:**
+  it removes the case instead of answering it, and nothing irreversible is done on work that then changes.
+- (c) Check again before anything irreversible (before jobs are stopped and the page-hide path runs) and ask again if
+  the work changed. A check after those steps is not an option: Cancel on that question leaves the window open with
+  jobs stopped and pop-outs closed (it was tried in the BUG-052 branch and taken out for that reason).
 
-**Not the fix:** remembering the request in the page alone. The page cannot tell whether the shell saw the
-second close before or after "keep open". If before, the shell took the old "keep open" as the answer to the new
-request, and the page's second question would then be one the shell ignores.
-
-- [x] Number the close requests in both shells and honour only the answer to the newest one sent
-- [x] The page: one question at a time, a request seen during a delivery is asked next, once
-- [x] Forced tests for both orders in Python, Rust and the page; the browser test with the reply held
-
-**Done:** each `qz:close-requested` event carries `detail.seq`, strictly increasing; `close_decision` echoes it,
-and both guards ignore a decision that does not name the newest request sent (older, never sent, or no number:
-the route refuses a body without one). The page lets the question in hand cover a newer request until its
-decision is on the way, then remembers a later one and answers it after the delivery, reading the work again.
-After "Don't save", a further request about the same work within 5 s closes without a second question; work
-changed while the page was leaving is asked about. The acknowledgement,
-the 3 s timeout and the "not responding" question are unchanged. Interleavings, tests and what was not run:
-`plans/close_guard_sequence_2026-12-26.md`.
-
-**Left as it was:** if the page does not acknowledge within 3 s and the user answers the native question with
-"Keep open", a later answer in the page is ignored by the shell, as before; the page has by then stopped its jobs
-and written its autosave. Closing that needs the shell to tell the page the request was withdrawn.
+- [ ] Owner picks (a), (b) or (c)

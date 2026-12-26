@@ -323,8 +323,10 @@ Close requests are numbered. The shell's `qz:close-requested` event carries
 `detail.seq`, a strictly increasing integer, and `close_decision` takes
 `{"close": bool, "seq": int}`. The guard honours a decision only if `seq` is
 the newest number it sent: an older one, one it never sent, or a notice without
-a number is ignored, and the request stays held. The route refuses a body
-without `seq` (422) and tells the shell nothing. `close_ack` is not numbered.
+a number is ignored, and the request stays held. A request whose send to the
+page failed does not count as sent: the guard goes back to holding the request
+before it. The route refuses a body without `seq` (422) and tells the shell
+nothing. `close_ack` is not numbered.
 
 The one script each shell runs in the page dispatches that DOM event. It is
 constant apart from the request's number, an integer the shell formats itself;
