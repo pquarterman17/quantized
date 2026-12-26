@@ -45,6 +45,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Origin graphs: error bars that pass through open symbols are drawn; they were listed as left out. (#@@PR@@)
 - Origin graphs: on a page with a second X axis on the top or a second Y axis on the right, the lines, notes and shades of the upper layer stand where Origin draws them. (#@@PR@@)
 - Figure export: error bars no longer fade out on a curve that shares its graph with curves of many more points. (#@@PR@@)
+- Origin graphs: opening a graph again from the row of another of its layers asks before your row exclusions, formulas or corrections on its shared sheet are discarded. (#@@PR@@)
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.

@@ -239,7 +239,10 @@ export function runOriginFigureApply(
     const maskedHidden = overlay.metadata?.origin_masked_hidden as Record<string, number> | undefined;
     if (maskedHidden) toast(`${fig.name}: ${Object.entries(maskedHidden).map(([c, n]) => `${n} masked cell${n === 1 ? "" : "s"} of ${c}`).join(", ")} not drawn, as in Origin (the worksheet keeps the values)`, "info");
     const targetId = existing?.id ?? nextDatasetId();
-    const refreshed = originOverlayDataset(targetId, overlayName, overlay, overlaySource, entry.id, existing);
+    // one sheet for several layers: the row of ANY of them rebuilds it, so the discard question must know it from every row
+    const everyRow = !!(fig.layers_joined || y2Pair || topPair || hostedGroup || multiY);
+    const data = everyRow ? { ...overlay, metadata: { ...overlay.metadata, origin_overlay_panel: true } } : overlay;
+    const refreshed = originOverlayDataset(targetId, overlayName, data, overlaySource, entry.id, existing);
     if (existing) {
       set((s) => ({
         datasets: s.datasets.map((d) =>

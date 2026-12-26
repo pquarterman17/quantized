@@ -148,7 +148,9 @@ export function confirmOriginReapplyDiscard(
   const familyIds = new Set(figureLayerFamily(entry, all).map((member) => member.id));
   // B1: a window of stacked cross-book layers rebuilds EVERY layer's own
   // overlay (`origin_overlay_panel`, store/originApplyPanels.ts), not only the
-  // clicked one's, so an edit on any of them is about to be lost too. A plain
+  // clicked one's, so an edit on any of them is about to be lost too; one
+  // sheet shared by several layers (store/originApplyRun.ts) carries the same
+  // mark, being rebuilt from the row of each of them. A plain
   // clicked-layer overlay of a sibling layer is not rebuilt and never counts.
   const rebuilt = get().datasets.filter((d) => {
     const metadata = d.data.metadata ?? {};
