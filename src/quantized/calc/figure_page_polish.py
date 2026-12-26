@@ -23,6 +23,7 @@ from typing import Any
 from matplotlib import ticker as mticker
 
 from quantized.calc import figure_page_bands as fpb
+from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_frame import draw_panel_frame
 from quantized.calc.figure_origin_text import tick_of
 from quantized.calc.figure_page_labels import draw_page_labels
@@ -112,11 +113,24 @@ def thin_tick_labels(ax: Any) -> None:
         ticks = axis.get_major_ticks()
         size_px = float(ticks[0].label1.get_fontsize()) * ax.figure.dpi / 72.0 if ticks else 8.0
         gap = size_px * (GAP_EM_X if which == "x" else GAP_EM_Y)
-        zeros = [i for i, s in enumerate(spans) if abs(s[0]) <= _ZERO_TOL]
-        m, phase = kept_every([(s[1], s[2]) for s in spans], zeros[0] if zeros else None, gap)
-        if m == 1:
+        # Typed ticks come first: one goes only where it would lie on another typed one.
+        typed = [i for i, s in enumerate(spans) if is_typed(axis, s[0])]
+        # stacked numbers' boxes carry room the digits do not use (a fifth of an em)
+        slack = 0.0 if which == "x" else 0.2 * size_px
+        fixed: list[int] = []
+        for i in typed:
+            if not fixed or spans[i][1] >= spans[fixed[-1]][2] - slack:
+                fixed.append(i)
+        free = [
+            i for i, s in enumerate(spans) if i not in typed
+            and all(s[1] - spans[j][2] >= gap or spans[j][1] - s[2] >= gap for j in fixed)
+        ]
+        zeros = [k for k, i in enumerate(free) if abs(spans[i][0]) <= _ZERO_TOL]
+        m, phase = kept_every([spans[i][1:] for i in free], zeros[0] if zeros else None, gap)
+        keep = {*fixed, *free[phase::m]}
+        if len(keep) == len(spans):
             continue
-        hidden = {_ThinnedFormatter.key(s[0]) for i, s in enumerate(spans) if i % m != phase}
+        hidden = {_ThinnedFormatter.key(s[0]) for i, s in enumerate(spans) if i not in keep}
         axis.set_major_formatter(_ThinnedFormatter(axis.get_major_formatter(), hidden))
 
 

@@ -17,6 +17,13 @@ worksheet column the bars plot (``Book1`` ``A``, a numeric column 1 2 3) names n
 FIRST leaf of the X or the Y group, on a layer window that holds exactly one ``_cart_object``
 whose tree parses to its last byte. Anything else reads nothing (fail closed).
 
+**The custom display string (F-1700).** A Y or X axis whose numbers Origin writes in "Custom"
+display (``numFormat`` 6) keeps the format string in the same leaf, typed ``<len> <text>``, in one
+of three places, each set through Origin with a known string (``#%``, ``#.#%``): as the leaf's only
+value, ``<N> <N flags> <len> <text> 00 00``; right after the typed tick table (F-1701); and in a
+second layer's long leaf after the empty table, ``ff ff 03 00 <len> <text> 80 80 80``. Anything
+else reads nothing, and the import names the axis.
+
 Pure library: bytes in, names out.
 """
 
@@ -26,8 +33,9 @@ import struct
 from typing import Any
 
 from quantized.io.origin_project.opju_right_axis_range import cart_objects, parse_cart
+from quantized.io.origin_project.opju_special_ticks import typed_table
 
-__all__ = ["MAX_NAMES", "cart_tick_names", "leaf_tick_table"]
+__all__ = ["MAX_NAMES", "cart_custom_formats", "cart_tick_names", "leaf_tick_table"]
 
 MAX_NAMES = 50  # the typed-tick limit of the axis format (``MAX_CUSTOM_TICKS``)
 _MAX_LEN = 100
@@ -35,6 +43,7 @@ _MAX_LEN = 100
 _FLAGS_OF_TABLE_LEAF = bytes.fromhex("80 01 10")
 _TABLE_TAGS = (0x0A, 0x08)
 _VALUE_TAG = 0x23
+_LONG_HEAD, _LONG_TAIL = b"\xff\xff\x03\x00", b"\x80\x80\x80"  # round a second layer's string
 
 
 def leaf_tick_table(leaf: bytes) -> list[tuple[float, str]] | None:
@@ -84,3 +93,49 @@ def cart_tick_names(b: bytes, start: int, end: int) -> dict[str, Any]:
         if all(t.strip() and len(t) <= _MAX_LEN for t in texts):
             names[axis] = texts
     return {"tick_names": names} if names else {}
+
+
+def _string_at(leaf: bytes, at: int, tail: bytes) -> str | None:
+    """The ``<len> <text>`` at ``at`` when ``tail`` follows it, else ``None``."""
+    ln = leaf[at] if at < len(leaf) else 0
+    if not 0 < ln < 0x80 or leaf[at + 1 + ln : at + 1 + ln + len(tail)] != tail:
+        return None
+    try:
+        return leaf[at + 1 : at + 1 + ln].decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def leaf_custom_format(leaf: bytes) -> str | None:
+    """The custom display string of a leaf (module docstring), else ``None``."""
+    if len(leaf) < 6 or leaf[1] != 4:
+        return None
+    head = 3 + leaf[2]
+    short = _string_at(leaf, head, b"\x00\x00")
+    if short is not None and head + 1 + leaf[head] + 2 == len(leaf):
+        return short
+    table = typed_table(leaf)
+    if table is not None:
+        return _string_at(leaf, table[1], b"\x00")
+    found = [
+        text
+        for p in range(head, len(leaf))
+        if leaf.startswith(_LONG_HEAD, p)
+        and (text := _string_at(leaf, p + len(_LONG_HEAD), _LONG_TAIL)) is not None
+    ]
+    return found[0] if len(found) == 1 else None
+
+
+def cart_custom_formats(b: bytes, start: int, end: int) -> dict[str, str]:
+    """``{"y": "#%"}``: the custom display strings of the FIRST (bottom / left) side of each axis
+    of the layer window ``b[start:end)``; same one-object, fully-parsing rule as the names."""
+    objs = cart_objects(b, start, end)
+    cart = parse_cart(objs[0]) if len(objs) == 1 else None
+    if cart is None:
+        return {}
+    out: dict[str, str] = {}
+    for axis, (_group, leaves) in zip(("x", "y"), cart[1], strict=True):
+        text = leaf_custom_format(leaves[0])
+        if text is not None:
+            out[axis] = text
+    return out

@@ -25,7 +25,7 @@ const has = (f: OriginFigure, keys: readonly (keyof OriginFigure)[]): boolean =>
 export function mapsToHostX(host: OriginFigure, top: OriginFigure): boolean {
   const plain = (f: Loose): boolean => !f.x_scale_type && !f.axes_exchanged && !f.axis_scale_not_drawn?.some((a) => a.startsWith("x"));
   if (!plain(host) || !plain(top)) return false;
-  if (has(top, ["map", "ternary", "coordinates", "pie", "bar_categories", "stat_layer", "stat_box", "stat_brackets", "hist_bins", "bin_x", "tick_names", "marginal_strip", "ridge", "map_colorbar_of"])) return false;
+  if (has(top, ["map", "ternary", "coordinates", "pie", "bar_categories", "stat_layer", "stat_box", "stat_brackets", "hist_bins", "bin_x", "tick_names", "typed_ticks", "marginal_strip", "ridge", "map_colorbar_of"])) return false;
   if ((top.drawn_shapes?.length || top.data_marks?.length) && (host.y_scale_type || top.y_scale_type)) return false; // drawn on the left axis
   return (top.curves ?? []).every((c) => !c.vector && !c.histBins && (!c.plotType || XY_KINDS.has(c.plotType)));
 }

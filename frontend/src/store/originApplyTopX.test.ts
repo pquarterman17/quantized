@@ -135,7 +135,7 @@ it("every member of OriginFigure that holds an x is mapped, or belongs to a laye
   expect(members.length).toBeGreaterThan(60);
   const holds = members.filter(([, type]) => /\bx\d?\??\s*:|\bpts\b|axis\s*:\s*"x"/.test(type)).map(([name]) => name);
   const NOT_AN_X_OF_ITS_AXIS = ["tick_decimals"]; // { x?: digits }
-  const REFUSED = ["stat_brackets", "tick_names"]; // `mapsToHostX`
+  const REFUSED = ["stat_brackets", "tick_names", "typed_ticks"]; // `mapsToHostX`
   expect(holds.filter((n) => ![...MAPPED, ...NOT_AN_X_OF_ITS_AXIS, ...REFUSED].includes(n))).toEqual([]);
   expect(MAPPED.filter((n) => !holds.includes(n))).toEqual([]);
 });

@@ -21,18 +21,17 @@ draws no numbers on a top or right side of a plain layer, so hiding the other si
 the axis bare where Origin shows numbers. A layer whose axis records are not the 2D shape (twelve
 records, four side records carrying ``f7 ff``) reads nothing.
 
-**The number format (F-1150).** The same side record's byte 37 packs the label type in its low
-nibble (0 = numbers) and Origin's ``layer.x.label.numFormat`` in the high one: bits 4 to 6 hold
-``numFormat - 1`` (so a default axis, 0, is format 1) and bit 7 is set once the format has been
-edited in Origin. Format 6 is PERCENT (``-20%`` ... ``20%``: value times 100, then ``%``). Proof:
-a specimen set (``numFormat`` 0 to 9 set on one axis by COM, saved, the bytes diffed: byte 37
-reads ``0x80 | (n - 1) << 4``), Origin's own export of each (6 draws the percent labels, 5 the
-scientific ``-2E-1``) and a read-back of every layer of 35 projects (axis sides with a clear nibble
-read format 1 on 1,133 of 1,133; the nibbles 1, 3, 5 and 13 read formats 2, 4, 6 and 6 on 35, 3, 8
-and 3 sides, and the flag alone reads 1 on 29; the 4 exceptions are the non-numeric label type 7,
-whose low nibble is not 0 and whose number is another field). Only the
-primary sides (bottom for X, left for Y) are read; only percent is reported, as only percent has
-a counterpart on the screen (``AxisFormat.percent``).
+**The number format (F-1151, corrected by F-1700).** The same side record's byte 37 packs the
+label type in its low nibble (0 = numbers) and Origin's ``layer.x.label.numFormat`` in the high
+one: bits 4 to 6 hold ``numFormat - 1`` (a default axis, 0, is format 1) and bit 7 is set once
+the format has been edited. Format 6 is CUSTOM DISPLAY, not percent: what is drawn is the
+format string (``layer.y.label.custom$``, ``opju_cart_ticks``). PERCENT (``-20%`` ... ``20%``:
+value times 100, then ``%``) is format 6 AND the string ``#%``. Proof (Origin's own exports, one
+field at a time): ``#%`` draws percent, ``.1`` / ``.3`` / empty draw plain numbers under format
+6, and ``#%`` under format 1 draws plain numbers. The numbers at the right of a second layer
+follow that layer's ``layer.y2.label``, never its ``layer.y.label``. Only the primary sides
+(bottom for X, left for Y), and only while they show their numbers, are read; only percent is
+reported, as only percent has a counterpart on the screen (``AxisFormat.percent``).
 
 Pure library: bytes in, a dict out.
 """
@@ -98,11 +97,18 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
         )
 
     with heavy_imports("quantized.io.origin_project.opju_cart_ticks"):
-        from quantized.io.origin_project.opju_cart_ticks import cart_tick_names
+        from quantized.io.origin_project.opju_cart_ticks import (
+            cart_custom_formats,
+            cart_tick_names,
+        )
     with heavy_imports("quantized.io.origin_project.opju_ref_lines"):
         from quantized.io.origin_project.opju_ref_lines import layer_ref_lines
 
+    with heavy_imports("quantized.io.origin_project.opju_special_ticks"):
+        from quantized.io.origin_project.opju_special_ticks import cart_special_ticks
+
     recs = axis_records(b, start, end)
+    custom = cart_custom_formats(b, start, end)
     layer = authenticated_record(b, start - _ANCHOR_LEN)  # the layer record (fixed form only)
     wide = expand_sparse(b, start - _ANCHOR_LEN, SCALE_RECORD) if layer is not None else None
     look = {
@@ -112,12 +118,14 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     }
     return {
         **hidden_label_axes_of_records(recs),
-        **tick_number_formats_of_records(recs),
+        **tick_number_formats_of_records(recs, custom),
         **element_scale(wide),  # the size Origin draws the layer's symbols and lines at (F-1540)
         **with_box_lines(look, wide),  # the frame and the opposite lines draw sides too (F-1531)
         **tick_decimals_of_records(recs),
         **label_refs_of_records(recs),  # F-1321, resolved by apply_label_datasets
         **cart_tick_names(b, start, end),  # F-1470, the layer's own typed tick table
+        **cart_special_ticks(b, start, end),  # F-1701, resolved by apply_special_ticks
+        **({"_custom_display": custom} if custom else {}),  # ... which needs it
         **layer_ref_lines(b, start, end),  # F-1560, the reference lines the layer draws
     }
 
@@ -139,22 +147,38 @@ def hidden_label_axes_of_records(recs: list[bytes]) -> dict[str, list[str]]:
     return {"tick_labels_hidden": hidden} if hidden else {}
 
 
-_PERCENT = 6  # Origin's numFormat 6 (module docstring)
+_CUSTOM = 6  # Origin's numFormat 6, "Custom display" (module docstring)
+_PERCENT_PATTERN = "#%"  # the one custom string proven (and found) to be percent
 
 
-def tick_number_formats_of_records(recs: list[bytes]) -> dict[str, dict[str, str]]:
+def tick_number_formats_of_records(
+    recs: list[bytes], custom: dict[str, str]
+) -> dict[str, Any]:
     """``{"tick_number_format": {"y": "percent"}}`` for the axes whose primary side shows numbers
-    (label type 0) in Origin's Percent format, or ``{}`` (same 2D-shape test as the hidden
-    numbers; a non-numeric label type is never read)."""
+    (label type 0) in Origin's custom display with the percent string (``custom``, the layer's
+    ``cart_custom_formats``), and ``number_format_not_drawn`` (``x`` / ``y`` / ``top`` / ``right``)
+    for every other shown side in custom display, whose string is unread or not percent; else ``{}``
+    (same 2D-shape test as the hidden numbers)."""
     if len(recs) != _RECORDS:
         return {}
     # F-1172's ``0000`` sides are proven for the shown/hidden bits only (Origin's showLabels); the
     # number format of such a layer is not, so it stays unread here.
     if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
         return {}
-    out = {}
-    for axis, (primary, _other) in _SIDES.items():
-        code = recs[primary][37]
-        if code & 0x0F == 0 and ((code >> 4) & 7) + 1 == _PERCENT:
-            out[axis] = "percent"
-    return {"tick_number_format": out} if out else {}
+    out: dict[str, str] = {}
+    unread: list[str] = []
+    for axis, pair in _SIDES.items():
+        for i, side in zip(pair, (axis, {"x": "top", "y": "right"}[axis]), strict=True):
+            code = recs[i][37]
+            if not (recs[i][38] & LABEL_SHOWN_BITS and code & 0x0F == 0):
+                continue
+            if ((code >> 4) & 7) + 1 != _CUSTOM:
+                continue
+            if side == axis and custom.get(axis) == _PERCENT_PATTERN:
+                out[axis] = "percent"
+            else:
+                unread.append(side)
+    return {
+        **({"tick_number_format": out} if out else {}),
+        **({"number_format_not_drawn": unread} if unread else {}),
+    }
