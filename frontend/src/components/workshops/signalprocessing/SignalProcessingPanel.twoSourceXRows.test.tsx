@@ -72,9 +72,12 @@ describe("second worksheet: an X window in its own units", () => {
     expect(sentTo(0).time).toHaveLength(60);
     expect(screen.getByTestId("second-window-status")).toHaveTextContent("Second worksheet reference: X 10 – 20 eV · 21 of 80 rows read");
     expect(screen.getByTestId("first-window-status")).toHaveTextContent("whole sheet · 60 of 60 rows read");
-    createSignalMock.mockResolvedValue("out");
+    createSignalMock.mockImplementation(async () => { // as the real command: the output is added, so active
+      useApp.getState().addDataset({ id: "out", name: "out", data: SCAN.data });
+      return "out";
+    });
     fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
-    await waitFor(() => expect(useApp.getState().activeId).toBe("out"));
+    await waitFor(() => expect(useApp.getState()).toMatchObject({ activeId: "out", signalProcessingOpen: false }));
     const recipe = createSignalMock.mock.calls[0]![1] as { fitRange?: unknown; secondarySource: { fitRange: unknown } };
     expect(recipe.secondarySource.fitRange).toEqual({ x: [10, 20] });
     expect(recipe.fitRange).toBeUndefined();
@@ -116,9 +119,12 @@ describe("second worksheet: picked rows", () => {
     await waitFor(() => expect(sentTo(4).time).toEqual([3, 17, 25, 26, 40].map((i) => i * 0.5)));
     expect(sentTo(0).time).toHaveLength(60);
     expect(screen.getByTestId("second-window-status")).toHaveTextContent("Second worksheet reference: 5 picked rows · 5 of 80 rows read");
-    createSignalMock.mockResolvedValue("out");
+    createSignalMock.mockImplementation(async () => { // as the real command: the output is added, so active
+      useApp.getState().addDataset({ id: "out", name: "out", data: SCAN.data });
+      return "out";
+    });
     fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
-    await waitFor(() => expect(useApp.getState().activeId).toBe("out"));
+    await waitFor(() => expect(useApp.getState()).toMatchObject({ activeId: "out", signalProcessingOpen: false }));
     expect((createSignalMock.mock.calls[0]![1] as { secondarySource: { fitRange: unknown } }).secondarySource.fitRange).toEqual({ rowIds: [3, 17, 25, 26, 40] });
   });
 

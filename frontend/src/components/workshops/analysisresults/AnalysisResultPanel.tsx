@@ -168,8 +168,8 @@ export default function AnalysisResultPanel() {
     if (!source || !output?.analysisRecipe || busy) return;
     setBusy("rerun");
     try {
-      const id = await createSignalWorksheetFromApp(source.id, output.analysisRecipe);
-      if (id) setActive(id);
+      // The command makes its worksheet active; one picked before it finishes stays picked.
+      await createSignalWorksheetFromApp(source.id, output.analysisRecipe);
     } finally {
       setBusy(null);
     }
