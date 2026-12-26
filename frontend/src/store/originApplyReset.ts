@@ -9,9 +9,10 @@
 // entries of `axisLabelStyles` and `statMarks` no record wrote) stays over that same page. Over any other page it goes, and
 // the apply says so (`store/originPageHere.ts` has the rule for which window a page opens in). Lazy with the apply bodies.
 
+import type { OriginFigureEntry } from "../lib/originFigures";
 import type { PlotView } from "../lib/plotview";
 import { ownStatMarks, ownTitleStyles, type PageLayer } from "./originOwnMarks";
-import { listed, ownValueNames } from "./originPageHere";
+import { areOf, listed, ownValueNames } from "./originPageHere";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { newGraph } from "./windowDefaults";
@@ -33,9 +34,10 @@ export const USER_FIELDS = [
 const MERGED_FIELDS = ["annotations", "regionShades", "shapes", "refLines"] as const satisfies readonly (keyof PlotView)[];
 
 /** Rebind the focused window to `datasetId` and give it the view of a new plot of that sheet. `page`: the layers of the page being applied
- *  when the window already shows it (`store/originPageHere.pageHere`, read before anything changed the stage), else null. */
-export function startOriginView(set: SliceSet, get: SliceGet, datasetId: string, page: readonly PageLayer[] | null): void {
-  const lost = page ? [] : ownValueNames(get());
+ *  when the window already shows it (`store/originPageHere.pageHere`, read before anything changed the stage), else null. `asked`: the page
+ *  being applied, for a window that cannot say which one it shows. */
+export function startOriginView(set: SliceSet, get: SliceGet, datasetId: string, page: readonly PageLayer[] | null, asked: OriginFigureEntry): void {
+  const lost = page ? [] : ownValueNames(get(), asked);
   const was = get().focusedWindowId;
   get().setActive(datasetId);
   set((s) => {
@@ -50,5 +52,5 @@ export function startOriginView(set: SliceSet, get: SliceGet, datasetId: string,
     return { ...fresh, plotWindows: clearFocusedXBreaks(s.plotWindows, s.focusedWindowId) };
   });
   // a pinned window is left as it is: the page went to another one
-  if (lost.length && get().focusedWindowId === was) toast(`Your ${listed(lost)} on the graph that was here ${lost.length > 1 || lost[0].endsWith("s") ? "were" : "was"} taken off. Undo brings the graph back.`, "info");
+  if (lost.length && get().focusedWindowId === was) toast(`Your ${listed(lost)} on the graph that was here ${areOf(lost)} taken off. Undo brings the graph back.`, "info");
 }

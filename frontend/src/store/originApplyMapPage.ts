@@ -102,7 +102,7 @@ export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEn
   if (get().layoutMode !== "windows") {
     get().recordHistory(label);
     const page = pageHere(get(), entry) === "same" ? pageLayers(entry, get().originFigures) : null;
-    startOriginView(set, get, ds.id, page); // classic: the one stage shows the Map tab, its Plot tab starts plain
+    startOriginView(set, get, ds.id, page, entry); // classic: the one stage shows the Map tab, its Plot tab starts plain
     set({ stageTab: "map" });
     return true;
   }

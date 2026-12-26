@@ -53,6 +53,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin import: see-through symbols.** A faint, transparent symbol from Origin no longer gets a solid dark outline, so light grey points stay light. (#2096)
 - **Origin import: legend text.** A legend with a heading, a line under the entries (such as "P = 1 kN") or a two-line caption now shows the text typed in Origin instead of column names. A line that Origin draws under the entries appears above them. (#2096)
 - **Origin import: graph titles.** The title Origin shows above a graph in an `.opju` project now opens as the plot title, at its size beside the tick numbers. On a page of panels each panel has its own title above it, on screen and in the export: the page makes room, and a title that is too long is wrapped, made smaller or shortened (point at it to read it whole). A panel with no room for its title shows none. The export names the panels whose title was left off or shortened. A title that prints the name of a curve stays in the list of texts not shown. (#2096)
+- **Long graph titles on screen.** A graph title that wraps, typed or imported, gets the height it needs, so the X axis title below is no longer cut off in a narrow window. It takes at most half of the graph; past that its text gets smaller. A line break in a title is now kept on screen, as in the export. (#2096)
 - **Origin import: legends on pages of panels.** The rows stand in Origin's order, and a legend in the corner of its panel keeps that place. (#2096)
 
 ## [0.62.0-rc1] - 2026-12-25

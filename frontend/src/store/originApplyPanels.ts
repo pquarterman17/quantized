@@ -194,7 +194,7 @@ export function applySpatialPanels(
       };
     });
   }
-  startOriginView(set, get, entry.datasetId, page);
+  startOriginView(set, get, entry.datasetId, page, entry);
   const composition = spatialComposition(placed);
   // showAxisBox is the SINGLETON flag `useMultiPanelStage` reads for
   // every spatial panel (item 4) — Origin layers are boxed by default.

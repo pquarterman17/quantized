@@ -64,14 +64,16 @@ const WORDS = {
 } as const satisfies Partial<Record<keyof PlotView, string>>;
 
 /** What the focused window's plot holds that no apply writes, in words; empty when there is nothing. A value a new plot of the sheet starts
- *  with (the default graph template's too) is not the user's, nor is one the page the window names wrote. */
-export function ownValueNames(s: AppState): string[] {
+ *  with (the default graph template's too) is not the user's, nor is one the page the window names wrote. A window that names none may
+ *  show the page `asked` for: a value equal to what that page's records write is the page's, any other is the user's. */
+export function ownValueNames(s: AppState, asked?: OriginFigureEntry): string[] {
   const ds = s.datasets.find((d) => d.id === s.activeId);
   const pageId = s.plotWindows.find((w) => w.id === s.focusedWindowId)?.pageId;
-  const entry = s.originFigures.find((f) => f.id === pageId);
+  const named = s.originFigures.find((f) => f.id === pageId);
+  const entry = named ?? asked;
   const page = entry ? pageLayers(entry, s.originFigures) : [];
   type View = Pick<PlotView, keyof typeof WORDS>;
-  const own = (v: View): View => ({ ...v, axisLabelStyles: ownTitleStyles(v.axisLabelStyles, page), statMarks: ownStatMarks(v.statMarks, page, s.datasets) });
+  const own = (v: View): View => ({ ...v, axisLabelStyles: ownTitleStyles(v.axisLabelStyles, page), statMarks: ownStatMarks(v.statMarks, page, s.datasets, !named) });
   const plain = newGraph(ds, undefined, null);
   const seeded = own(templateSeeds.get(s.focusedWindowId ?? "")?.apply(plain, ds) ?? plain);
   const [mine, fresh] = [own(s), own(plain)];
@@ -79,6 +81,9 @@ export function ownValueNames(s: AppState): string[] {
   const keys = Object.keys(WORDS) as (keyof typeof WORDS)[];
   return [...new Set(keys.filter((k) => text(mine[k]) !== text(fresh[k]) && text(mine[k]) !== text(seeded[k])).map((k) => WORDS[k]))];
 }
+
+/** "was" for one of the names that say a single thing, else "were". */
+export const areOf = (names: readonly string[]): string => (names.length === 1 && ([WORDS.legendFont, WORDS.inset] as string[]).includes(names[0]) ? "was" : "were");
 
 /** "a", "a and b", "a, b and c". */
 export const listed = (names: readonly string[]): string => (names.length < 2 ? names.join() : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);

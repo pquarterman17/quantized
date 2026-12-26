@@ -9,8 +9,8 @@ export const CAP = 0.25;
 const MAX_LINES = 3;
 export const TITLE_LINE = 1.25;
 const GAP_EM = 0.35;
-const SCALES = [1, 0.9, 0.8, 0.7];
-const MIN_PX = 8;
+export const SCALES = [1, 0.9, 0.8, 0.7];
+export const MIN_PX = 8;
 const MIN_CHARS = 4;
 const PAD = 2;
 const ROW_TOL = 0.03;
@@ -45,7 +45,7 @@ export interface PlacedTitle {
 /** The width of `text` at `px`. */
 export type MeasureTitle = (text: string, px: number) => number;
 
-function wrap(text: string, room: number, px: number, measure: MeasureTitle): string[] {
+export function wrap(text: string, room: number, px: number, measure: MeasureTitle): string[] {
   const out: string[] = [];
   for (const part of text.split("\n")) {
     let cur = "";
@@ -61,7 +61,7 @@ function wrap(text: string, room: number, px: number, measure: MeasureTitle): st
   return out;
 }
 
-function shorten(line: string, room: number, px: number, measure: MeasureTitle): string {
+export function shorten(line: string, room: number, px: number, measure: MeasureTitle): string {
   let n = line.length;
   while (n > 0 && measure(`${line.slice(0, n).trimEnd()}…`, px) > room) n--;
   return `${line.slice(0, n).trimEnd()}…`;
