@@ -42,8 +42,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- **A plot title can have two lines.** While typing it on the graph, Shift+Enter starts a new line and Enter keeps the text; the box grows so a long title is seen whole. The Format panel's title field and the exported figure keep the line breaks. (#@@PR@@)
-- After a fit on a log axis, the count of hidden non-positive points counts your data only, not the fit, background or peak curves. (#@@PR@@)
+- **A plot title can have two lines.** While typing it on the graph, Shift+Enter starts a new line and Enter keeps the text; the box grows so a long title is seen whole. The Format panel's title field and the exported figure keep the line breaks. (#2107)
+- After a fit on a log axis, the count of hidden non-positive points counts your data only, not the fit, background or peak curves. (#2107)
 - Export figure: the preview shows a legend you moved or resized as the file has it. It could have other line breaks, width and text size. Clicking a legend, title or note in the preview now hits it where it is drawn. (#2104)
 - **Origin graphs: curves that were missing are drawn (#2101).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.
 - **Origin graphs: what is not drawn is named (#2101).** A message names each layer that could not be read, has more Y axes than the view can show, or holds only text labels, and each color map that could not be read. A color map on a page of panels no longer stops the other panels from opening; its panel says how to open it.
