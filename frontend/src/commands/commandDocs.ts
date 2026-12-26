@@ -57,7 +57,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   "new-project": { description: "Start an empty project." },
   "close-project": { description: "Return to the welcome screen." },
-  "open-workspace": { description: "Replace the current project with a previously saved Quantized project." },
+  "open-workspace": { description: "Open a saved project (replacing this one) or data files." },
   "open-workspace-safe": {
     description: "Replace the current project with a saved project, skipping its saved window layout.",
     keywords: "safe recovery layout skip windows corrupted crash",

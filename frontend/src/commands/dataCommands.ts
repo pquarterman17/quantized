@@ -40,33 +40,6 @@ function statsRun(s: StoreGet, which: "row" | "freq"): void {
 
 const loadFailed = (s: StoreGet) => () => s().setStatus("couldn't load the worksheet tools — try again", "danger");
 
-/** Data > Sort worksheet…: the header menu's dialog, on the active dataset. */
-async function sortWorksheetCommand(s: StoreGet): Promise<void> {
-  const ds = s().datasets.find((d) => d.id === s().activeId);
-  if (!ds) return;
-  try {
-    const [dialogs, text] = await Promise.all([
-      import("../components/Stage/worksheet/worksheetDialogs"),
-      import("../components/Stage/worksheet/textColumns"),
-    ]);
-    await dialogs.sortWorksheetDialog(ds, String(ds.data.metadata?.["x_column_name"] ?? "X"), text.worksheetTextColumns(ds.data, ds.pending));
-  } catch {
-    loadFailed(s)();
-  }
-}
-
-/** Data > Add column: append a blank column after the last data column (the header menu's "Add new column"). */
-async function addColumnCommand(s: StoreGet): Promise<void> {
-  const ds = s().datasets.find((d) => d.id === s().activeId);
-  if (!ds) return;
-  try {
-    const m = await import("../store/worksheetColumns");
-    m.insertColumn(ds.id, ds.data.labels.length); // clamped to the last base column
-  } catch {
-    loadFailed(s)();
-  }
-}
-
 /** Build the Data-group curated palette actions against the live store
  *  handle (`useApp.getState`) — store setters are stable, so callers build
  *  once. */
@@ -86,6 +59,7 @@ export function buildDataCommands(s: StoreGet): Action[] {
       group: "Data",
       section: "Import & query",
       label: "Find in project…",
+      shortcut: "⌘⇧F",
       run: () => s().setSearchOpen(true),
     },
     {
@@ -201,14 +175,14 @@ export function buildDataCommands(s: StoreGet): Action[] {
       group: "Data",
       section: "Rows & summary",
       label: "Sort…",
-      run: () => void sortWorksheetCommand(s),
+      run: () => void import("./worksheetDataCommands").then((m) => m.sortWorksheetCommand(s), loadFailed(s)),
     },
     {
       id: "add-column",
       group: "Data",
       section: "Rows & summary", // listed under Columns (appMenuPlacement.ts)
       label: "Add column",
-      run: () => void addColumnCommand(s),
+      run: () => void import("./worksheetDataCommands").then((m) => m.addColumnCommand(s), loadFailed(s)),
     },
     {
       id: "data-filter",
@@ -225,7 +199,7 @@ export function buildDataCommands(s: StoreGet): Action[] {
       label: "Merge selected datasets…",
       run: () => s().mergeSelected(),
     },
-    { id: "duplicate", group: "Data", section: "Combine & split", label: "Duplicate dataset", run: () => { const id = s().activeId; if (id) return s().duplicateDataset(id); } },
+    { id: "duplicate", group: "Data", section: "Combine & split", label: "Duplicate dataset", shortcut: "⌘D", run: () => { const sel = s().selectedIds; const id = sel.length === 1 ? sel[0] : s().activeId; if (id) return s().duplicateDataset(id); } },
     { id: "reimport", group: "Data", section: "Recalculation", label: "Re-import from source", run: () => { const id = s().activeId; if (id) void s().reimportDataset(id); } },
     { id: "split", group: "Data", section: "Combine & split", label: "Split by column value…", run: () => { const id = s().activeId; if (id) s().openSplitDialog(id); } },
   ];

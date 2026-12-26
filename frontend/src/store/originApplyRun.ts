@@ -140,7 +140,7 @@ export function runOriginFigureApply(
   // A window that holds what only the user can have made is left alone too when it cannot say which page it shows (a file saved before a
   // window named its page), and, on a Library open (`keepOwn`), when it shows another one: nothing is thrown away or carried onto this page.
   const here = opts?.newWindow ? "same" : pageHere(get(), entry);
-  const kept = here === "unknown" || (here === "other" && opts?.keepOwn) ? ownValueNames(get()) : [];
+  const kept = here === "unknown" || (here === "other" && opts?.keepOwn) ? ownValueNames(get(), entry) : [];
   if (kept.length) toast(`${figureLabel(entry)}: opened in its own window, so the graph that was here keeps your ${listed(kept)}.`, "info");
   if (opts?.newWindow || kept.length) {
     const s = get();
@@ -254,7 +254,7 @@ export function runOriginFigureApply(
       toast(`built overlay — ${overlay.labels.length} curves`, "ok");
     }
     if (targetId) {
-      startOriginView(set, get, targetId, page);
+      startOriginView(set, get, targetId, page, entry);
       const src = refreshed.data;
       const n = src?.labels.length ?? 0;
       const y2 = overlayY2Columns(src);
@@ -321,7 +321,7 @@ export function runOriginFigureApply(
         ...baseSel.yKeys,
         ...partnerSel.yKeys.filter((k) => !baseSel.yKeys.includes(k)),
       ];
-      startOriginView(set, get, entry.datasetId, page);
+      startOriginView(set, get, entry.datasetId, page, entry);
       set({
         ...ORIGIN_FIGURE_AXIS,
         ...(fig.second_y_pair ? { rowRange: bookWin.rowRange } : {}), // F-480: a split layer keeps its plot range
@@ -398,7 +398,7 @@ export function runOriginFigureApply(
   const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id);
   const category = statTextId ? null : stageCategoryDataset(set, get, fig, overlayName, familyIds, overlaySource, entry.id);
   const stageId = statTextId ?? category?.id ?? entry.datasetId;
-  startOriginView(set, get, stageId, page);
+  startOriginView(set, get, stageId, page, entry);
   // Decoded curve bindings (partial recall, 100% precision) select the
   // actually-plotted channels; without them the default view stands.
   const ds = get().datasets.find((d) => d.id === stageId);

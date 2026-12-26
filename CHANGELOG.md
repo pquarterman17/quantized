@@ -24,6 +24,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Analyze > Recent and suggested** lists your last five tools, the tools for the data's technique, and Set technique.
 - A menu row, Action bar button or command-search row that cannot act links to the step that fixes it, where one step does (Import data, Select a dataset, Open a graph). With several datasets, Select a dataset takes you to the Library to choose; it does not choose for you.
 - **A simpler start page:** Open, Import data, Sample data and your recent projects. The quick examples are now under Sample data; Paste and Import with options stay in the menus.
+- **More keyboard shortcuts.** F1 Help, Ctrl+E Export figure, Ctrl+Shift+E export the worksheet's data, Ctrl+D duplicate the selected dataset, Ctrl+A select every dataset, Ctrl+F find (in the worksheet you are in, otherwise in the whole project), Ctrl+Shift+F find in project, Ctrl+Shift+C Copy as…, and in the desktop app Ctrl+N New project (with unsaved work it asks Save, Don't save or Cancel first, and Undo brings the old project back). They do nothing while you type in a box or a cell. The browser's own help tab (F1) and Open File window (Ctrl+O) no longer appear over the app.
+- The keyboard shortcut sheet (press ?) can be searched by key or by action.
+- The "?" on a tool or panel opens a short explanation beside it, with "Full help" for the rest; Escape closes it, and so does Tab past its last button.
 
 ### Changed
 
@@ -33,6 +36,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Import problems are one card.** Files that cannot be imported are listed together with the reason for each, in place of notifications that went away. Each file offers what applies to it: Import with options…, Try as text (reads it as a delimited table and says what it noted, such as a decimal comma; nothing is added if it holds no numbers) or Skip. Hide (or Escape) collapses the card without answering it.
 - **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
 - **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
+- **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. With unsaved work it first asks Save, Don't save or Cancel, because it cannot know yet whether you will pick a project; a data file you then pick is added to the open project and replaces nothing. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
 
 ### Fixed
 
@@ -55,6 +59,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin import: see-through symbols.** A faint, transparent symbol from Origin no longer gets a solid dark outline, so light grey points stay light. (#2096)
 - **Origin import: legend text.** A legend with a heading, a line under the entries (such as "P = 1 kN") or a two-line caption now shows the text typed in Origin instead of column names. A line that Origin draws under the entries appears above them. (#2096)
 - **Origin import: graph titles.** The title Origin shows above a graph in an `.opju` project now opens as the plot title, at its size beside the tick numbers. On a page of panels each panel has its own title above it, on screen and in the export: the page makes room, and a title that is too long is wrapped, made smaller or shortened (point at it to read it whole). A panel with no room for its title shows none. The export names the panels whose title was left off or shortened. A title that prints the name of a curve stays in the list of texts not shown. (#2096)
+- **Long graph titles on screen.** A graph title that wraps, typed or imported, gets the height it needs, so the X axis title below is no longer cut off in a narrow window. It takes at most half of the graph; past that its text gets smaller. A line break in a title is now kept on screen, as in the export. (#2096)
 - **Origin import: legends on pages of panels.** The rows stand in Origin's order, and a legend in the corner of its panel keeps that place. (#2096)
 
 ## [0.62.0-rc1] - 2026-12-25

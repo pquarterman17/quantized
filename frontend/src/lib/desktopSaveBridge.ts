@@ -1,8 +1,8 @@
 // Project save + Recent Projects re-read wire calls - the lazy-only half of
 // lib/desktopBridge.ts (bundle diet slice 15). Only lazy modules call these
 // (store/workspaceIO.ts's Save/Save As, commands/recentProjectReopen.ts), while
-// the eager app needs only the shell check, the import picker, the project
-// open dialog and `pathState`, so the code moved here verbatim. Same rules as
+// the eager app needs only the shell check, the import picker and `pathState`
+// (the project open dialog's callers are lazy too), so the code moved here verbatim. Same rules as
 // the parent module: `null` = no usable bridge, `CANCELLED` = the user backed
 // out. desktopBridge.ts re-exports everything here with `export *`, so
 // importers and test mocks of "lib/desktopBridge" are unchanged, and Rollup
@@ -11,6 +11,47 @@
 
 import { api, bool, CANCELLED, str, type Cancelled, type OpenProjectResult, type SaveProjectResult } from "./desktopBridge";
 import { trackProjectWrite } from "./desktopLockBridge";
+
+/** Native "open project" dialog plus an in-process read of the chosen file
+ *  (quantized/desktop_bridge.py's `open_project_file` — kept off HTTP
+ *  entirely, see that module's doc). `null` = no usable bridge (fall back to
+ *  the browser `<input>` picker); `CANCELLED` = the user backed out of the
+ *  dialog, including a well-formed backend error (no window attached, a
+ *  directory instead of a file) — those degrade to "nothing happened" the
+ *  same way a picker cancel does, NOT to the browser fallback, matching
+ *  `openFiles`' identical error-vs-missing-bridge split. A path chosen but
+ *  unreadable (a genuine read failure after a real pick) reports `null`
+ *  instead: the browser picker can still open that same file from disk even
+ *  when the backend's own read failed, so falling back there is strictly
+ *  more useful than leaving the user stuck. `failed` is told before such a
+ *  `null`, with the picked path when it was the read that failed. An opened
+ *  project can be saved again without a dialog; with `append` it is read as
+ *  data, which is never written. */
+export async function openProject(
+  directory?: string,
+  failed?: (unreadable?: string) => void,
+  append?: boolean,
+  data = false, // also offer data files; a picked one comes back as `dataPath`, unread
+): Promise<OpenProjectResult | { dataPath: string } | Cancelled | null> {
+  const bridge = api();
+  if (!bridge?.open_project_file) return null;
+  try {
+    const out = await bridge.open_project_file(directory ?? "", append, data);
+    const dataPath = str(out.data_path);
+    if (dataPath !== null) return { dataPath };
+    const path = str(out.path);
+    if (path === null) return CANCELLED;
+    const content = str(out.content);
+    if (content === null) {
+      failed?.(path);
+      return null;
+    }
+    return { path, content };
+  } catch {
+    failed?.();
+    return null;
+  }
+}
 
 /** I2 (P0-3/P1-1): `saveProjectTo`'s distinct outcome when a supplied lock
  *  token was refused by `desktop_bridge.py`'s `write_project_file` (the

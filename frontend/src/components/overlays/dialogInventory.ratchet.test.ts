@@ -30,6 +30,8 @@ const OWN_FOCUS_CONTRACT: Record<string, string> = {
   "CommandPalette.tsx": "eager palette with its own Tab trap and opener restore",
   // Non-modal: takes focus and restores it (useOpenerRestore), traps nothing.
   "ToolWindowFrameBody.tsx": "non-modal workshop host",
+  // Non-modal popover: takes focus, Escape and Close return it to the "?" button.
+  "HelpPopover.tsx": "non-modal help popover",
 };
 
 const SURFACE = /role="(?:alert)?dialog"|qz-overlay-backdrop|"qzk-glass qz-dialog/;

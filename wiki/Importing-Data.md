@@ -12,7 +12,7 @@ drawing it.
 
 | Way | How |
 |---|---|
-| **Import dialog** | **File ▸ Import data…** (Ctrl/Cmd+O), the **Import data…** button on the welcome card, or the Library's import button. All of them are one command. |
+| **Import dialog** | **File ▸ Import data…** (Ctrl/Cmd+I), the **Import data…** button on the welcome card, or the Library's import button. All of them are one command. |
 | **Drag and drop** | Drop one or more files anywhere on the window (not only on the Library). |
 | **Paste** | **Edit ▸ Paste** (Ctrl/Cmd+V), or **Paste from clipboard** on the empty-project card. Copy a block from Excel or a text editor. |
 | **Several sheets of one book** | **File ▸ Import ▸ As sheets of one workbook…** |

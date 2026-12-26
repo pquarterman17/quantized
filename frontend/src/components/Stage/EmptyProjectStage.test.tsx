@@ -33,9 +33,11 @@ describe("EmptyProjectStage", () => {
   it("offers Open, Import data, Sample data and nothing else; the Import shortcut stays out of its name", () => {
     render(<EmptyProjectStage />);
     const imp = screen.getByRole("button", { name: "Import data…" });
-    expect(imp).toHaveAttribute("aria-keyshortcuts", expect.stringMatching(/^(Control|Meta)\+O$/));
-    expect(imp).toHaveTextContent(/(Ctrl\+|⌘)O/); // shown visibly (UX-Q: "Ctrl+O" off macOS)
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Open…", expect.stringContaining("Import data…"), "Sample data…"]);
+    expect(imp).toHaveAttribute("aria-keyshortcuts", expect.stringMatching(/^(Control|Meta)\+I$/));
+    expect(imp).toHaveTextContent(/(Ctrl\+|⌘)I/); // shown visibly (UX-Q: "Ctrl+I" off macOS)
+    const open = screen.getByRole("button", { name: "Open…" });
+    expect(open).toHaveAttribute("aria-keyshortcuts", expect.stringMatching(/^(Control|Meta)\+O$/)); // step 6.6: Ctrl+O is Open…
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringContaining("Open…"), expect.stringContaining("Import data…"), "Sample data…"]);
     expect(screen.queryByRole("region", { name: "Recent projects" })).toBeNull();
   });
 

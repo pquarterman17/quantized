@@ -131,10 +131,12 @@ describe("UX10-B menu model", () => {
   });
 
   it("every shortcut-sheet entry that has a command shows its one chord on that command's row", () => {
-    const hint = (id: string): string => find(all, all.find((x) => x.id === id)!.label)?.shortcutLabel ?? "";
+    // A row may carry a shorter name than the command (a flyout supplies the rest), so look by chord then.
+    const hint = (id: string): string => find(all, all.find((x) => x.id === id)!.label)?.shortcutLabel
+      ?? MENUS.flatMap((g) => walk(menu(g, all))).find((r) => r.shortcutLabel === fmt(all.find((x) => x.id === id)!.shortcut!))?.shortcutLabel ?? "";
     const sheet = new Map<string, string>(); // chord (windows form) -> command id
     const pairs: [string, string][] = [
-      ["⌘ O", "import"], ["⌘ S", "save-workspace-quick"], ["⌘ ⇧ S", "save-workspace"], ["⌘ N", "new-workbook"],
+      ["⌘ O", "open-workspace"], ["⌘ I", "import"], ["⌘ E", "export-figure"], ["⌘ ⇧ E", "export-worksheet"], ["⌘ D", "duplicate"], ["⌘ ⇧ F", "find-in-project"], ["⌘ A", "select-all-datasets"], ["⌘ ⇧ C", "copy-as"], ["⌘ S", "save-workspace-quick"], ["⌘ ⇧ S", "save-workspace"], ["⌘ N", "new-project"],
       ["⌘ J", "copy-figure"], ["F2", "rename-dataset"], ["⌘ ⇧ L", "theme"], ["⌘ Z", "history-undo"], ["⌘ ⇧ Z", "history-redo"], ["⌘ Y", "history-redo"], ["⌘ ,", "preferences"], ["⌘ [", "left"], ["⌘ B", "left"],
       ["⌘ ]", "right"], ["⌘ ⌥ B", "right"], ["⌘ R", "autoscale"], ["A", "autoscale"], ["⌥ ←", "view-back"], ["⌥ →", "view-forward"],
       ["F", "curvefit"], ["Y", "hysteresis"], ["P", "peaks"], ["⌘ ⇧ N", "window-new"], ["⌘ ⇧ D", "window-duplicate"],

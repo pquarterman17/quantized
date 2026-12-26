@@ -27,32 +27,7 @@ export { default as RichText } from "./RichText";
 export * from "./ButtonSelect";
 
 // ── Badge ───────────────────────────────────────────────────────────────────
-type Tone = "neutral" | "accent" | "ok" | "danger" | "warn";
-
-export function Badge({
-  children,
-  tone = "neutral",
-  className,
-}: {
-  children: ReactNode;
-  tone?: Tone;
-  className?: string;
-}) {
-  return (
-    <span
-      className={clsx(
-        "qz-badge",
-        tone === "accent" && "qz-accent",
-        tone === "ok" && "qz-ok",
-        tone === "danger" && "qz-danger",
-        tone === "warn" && "qz-warn",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
+export type Tone = "neutral" | "accent" | "ok" | "danger" | "warn";
 
 // ── StatusDot ───────────────────────────────────────────────────────────────
 export function StatusDot({ tone = "neutral", label }: { tone?: Tone; label?: ReactNode }) {
@@ -77,3 +52,6 @@ export function StatusDot({ tone = "neutral", label }: { tone?: Tone; label?: Re
     </span>
   );
 }
+
+// `Badge` live in ./Badge.ts: no eager module uses them.
+export * from "./Badge";

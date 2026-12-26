@@ -49,6 +49,8 @@ const MOVED_LISTS: readonly (readonly [string, string])[] = [
   ["Edit ▸ Undo history", "Edit ▸ History"],
   ["File ▸ Recent", "File ▸ Open recent"],
   ["File ▸ Manage recent", "File ▸ Open recent ▸ Remove from list, or Clear recent"],
+  ["Ctrl/Cmd+O for Import data", "Ctrl/Cmd+I (Ctrl/Cmd+O is Open…, which takes data files too)"],
+  ["Ctrl/Cmd+N for New workbook", "File ▸ New ▸ Workbook (Ctrl/Cmd+N is New project in the desktop app)"],
   ["Start page ▸ Add demo dataset", "Start page ▸ Sample data… (the old demo is in the command search)"],
   ["Library ▸ Try an example", "Start page ▸ Sample data… ▸ Quick examples"],
   ["Format panel ▸ Edit…", "Format panel ▸ Format curve…, Format axis… or Format legend…; the commonest settings are beside it, live"],
