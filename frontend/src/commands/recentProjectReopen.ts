@@ -36,7 +36,7 @@ async function pickProjectNear(
 ): Promise<OpenProjectResult | "cancelled" | "failed"> {
   const picked = await openProject(parentDirectory(path) || undefined);
   if (picked === CANCELLED) return "cancelled";
-  if (picked === null || "dataPath" in picked) {
+  if (picked === null || !("content" in picked)) {
     toast(`${name}: could not be reopened`, "danger");
     return "failed";
   }

@@ -5,15 +5,17 @@
 // fallback in the click's own task, exactly as before. The branch was already
 // asynchronous (it loaded the working-folder store before the native dialog),
 // so the order is unchanged: working folders, then the native dialog, then
-// the parse. A `CANCELLED` dialog is a no-op (never a picker fallback); a
+// the parse. Open… gets a picked project back unread, so the question about
+// unsaved work (`guarded`) comes before the read. A `CANCELLED` dialog is a no-op (never a picker fallback); a
 // missing bridge (`null`) falls back to the picker, saying why when the dialog
 // or the read of the picked file failed.
 
 import type { StoreGet } from "./exportActive";
-import { CANCELLED, openProject } from "./desktopBridge";
+import { CANCELLED, openProject, readPickedProject } from "./desktopBridge";
 import { declineProjectRead } from "./desktopLockBridge";
 import { baseName } from "./importEntry";
 import { currentViewport } from "./currentViewport";
+import type { Ticket } from "./saveGuard";
 import type { LoadedWorkspace } from "./workspace";
 import { beginOp, endOp } from "../store/pendingOps";
 import type { ProjectIdentity } from "../store/project";
@@ -25,8 +27,9 @@ export async function openNativeWorkspace(
   s: StoreGet,
   verb: string,
   label: string,
-  dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity) => void | Promise<void>,
+  dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity, accepted?: Ticket) => void | Promise<void>,
   viaPicker: () => void,
+  guarded: (open: (accepted?: Ticket) => void) => void = (open) => open(),
 ): Promise<void> {
   const native = await openProject(await dialogStartFolder(useWorkingPaths.getState().current), (unreadable) => {
     const what = unreadable ? `${baseName(unreadable)} could not be read` : "The Open dialog could not open";
@@ -43,13 +46,23 @@ export async function openNativeWorkspace(
     void s().importPaths([native.dataPath]);
     return;
   }
-  const op = beginOp(label);
-  void import("./openWorkspaceRun")
-    .then((run) => run.openNativeContent(op, label, verb, s().setStatus, native, currentViewport()))
-    .then((ws) => (ws ? dispatch(ws, { name: baseName(native.path), path: native.path }) : declineProjectRead(native.path)))
-    .catch((e: unknown) => {
-      endOp(op);
-      declineProjectRead(native.path);
-      s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
-    });
+  const failed = (path: string, op: ReturnType<typeof beginOp>, why: string): void => {
+    endOp(op);
+    declineProjectRead(path);
+    s().setStatus(`${verb} failed: ${why}`, "danger");
+  };
+  const load = (read: { path: string; content: string }, op: ReturnType<typeof beginOp>, accepted?: Ticket): void => {
+    void import("./openWorkspaceRun")
+      .then((run) => run.openNativeContent(op, label, verb, s().setStatus, read, currentViewport()))
+      .then((ws) => (ws ? dispatch(ws, { name: baseName(read.path), path: read.path }, accepted) : declineProjectRead(read.path)))
+      .catch((e: unknown) => failed(read.path, op, e instanceof Error ? e.message : "error"));
+  };
+  if (!("projectPath" in native)) return load(native, beginOp(label));
+  const path = native.projectPath;
+  guarded((accepted) => {
+    const op = beginOp(label);
+    void readPickedProject(path).then((read) =>
+      read ? load(read, op, accepted) : failed(path, op, `${baseName(path)} could not be read`),
+    );
+  });
 }

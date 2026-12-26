@@ -19,6 +19,7 @@ const ARGS: Record<string, readonly string[]> = {
   write_project_file: ["path", "content", "lock_token", "quick"],
   open_project_file: ["directory", "append"],
   read_project_file: ["path"],
+  open_picked_project: ["path"],
   probe_source: ["path"],
   grant_source_paths: ["paths"],
   project_lock_acquire: ["path"],

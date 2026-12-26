@@ -100,6 +100,7 @@ describe("request shapes", () => {
     ["open_project_file", ["/d", true], { directory: "/d", append: true }],
     ["open_project_file", ["/d", false, true], { directory: "/d", data: true }],
     ["read_project_file", ["/p"], { path: "/p" }],
+    ["open_picked_project", ["/p"], { path: "/p" }],
     ["probe_source", ["/p"], { path: "/p" }],
     ["grant_source_paths", [["/a", "/b"]], { paths: ["/a", "/b"] }],
     ["project_lock_acquire", ["/p"], { path: "/p" }],

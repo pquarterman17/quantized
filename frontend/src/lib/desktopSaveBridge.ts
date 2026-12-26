@@ -26,19 +26,22 @@ import { trackProjectWrite } from "./desktopLockBridge";
  *  more useful than leaving the user stuck. `failed` is told before such a
  *  `null`, with the picked path when it was the read that failed. An opened
  *  project can be saved again without a dialog; with `append` it is read as
- *  data, which is never written. */
+ *  data, which is never written. With `data` a picked project comes back as
+ *  `projectPath`, unread: `readPickedProject` reads it. */
 export async function openProject(
   directory?: string,
   failed?: (unreadable?: string) => void,
   append?: boolean,
   data = false, // also offer data files; a picked one comes back as `dataPath`, unread
-): Promise<OpenProjectResult | { dataPath: string } | Cancelled | null> {
+): Promise<OpenProjectResult | { dataPath: string } | { projectPath: string } | Cancelled | null> {
   const bridge = api();
   if (!bridge?.open_project_file) return null;
   try {
     const out = await bridge.open_project_file(directory ?? "", append, data);
     const dataPath = str(out.data_path);
     if (dataPath !== null) return { dataPath };
+    const projectPath = str(out.project_path);
+    if (projectPath !== null) return { projectPath };
     const path = str(out.path);
     if (path === null) return CANCELLED;
     const content = str(out.content);
@@ -49,6 +52,19 @@ export async function openProject(
     return { path, content };
   } catch {
     failed?.();
+    return null;
+  }
+}
+
+/** Read the project `openProject` returned unread (`projectPath`). `null` = it
+ *  could not be read. */
+export async function readPickedProject(path: string): Promise<OpenProjectResult | null> {
+  try {
+    const out = await api()?.open_picked_project?.(path);
+    const resolved = str(out?.path);
+    const content = str(out?.content);
+    return resolved === null || content === null ? null : { path: resolved, content };
+  } catch {
     return null;
   }
 }

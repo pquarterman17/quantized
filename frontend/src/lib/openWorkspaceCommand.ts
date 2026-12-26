@@ -77,14 +77,24 @@ export function openWorkspaceCommand(
   // lazily loaded replace half, bundle diet slice 17) reports as "<verb>
   // failed: …" exactly like a parse failure.
   dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity, accepted?: Ticket) => void | Promise<void>,
-  /** A replace, not an append: ask about unsaved work before the picker. */
+  /** A replace, not an append: ask about unsaved work once a project is picked. */
   replaces?: { skipsLayout?: boolean },
 ): () => void {
   const label = verb === "open" ? "Opening project…" : "Appending project…";
-  const pick = (accepted?: Ticket): void => {
-    const then = (ws: LoadedWorkspace, native?: ProjectIdentity) => dispatch(ws, native, accepted);
+  // A picked project replaces the open one: ask here, before it is read. A data file never gets this far.
+  // The ticket is this pick's alone; the commit asks again if the project changed since (lib/saveGuard).
+  const guarded = (open: (accepted?: Ticket) => void): void => {
+    if (!replaces || !maybeUnsaved(s())) return open();
+    // A question that cannot be shown reports like any failed open: nothing is replaced.
+    void import("./saveGuard")
+      .then((guard) => guard.askToLoseWork({ opening: true, ...replaces }))
+      .then((accepted) => accepted && open(accepted))
+      .catch(failed(s, verb));
+  };
+  const pick = (): void => {
     // Open… also takes data files (lib/openPicked); one project file opens directly, as it always has.
-    const openOne = (file: File) => openWorkspaceFile(s, verb, then, file);
+    const openOne = (file: File) =>
+      guarded((accepted) => openWorkspaceFile(s, verb, (ws) => dispatch(ws, undefined, accepted), file));
     const viaPicker = () =>
       openFilePicker((files) => {
         const data = verb === "open" && (files.length > 1 || isDataFile(files[0]?.name));
@@ -100,7 +110,7 @@ export function openWorkspaceCommand(
     // path any more than it records a Recent Projects entry (DEFECT A).
     // The desktop branch (bundle diet slice 34) loads with the working-folder store it reads first.
     void runLazy("Loading working folders…", () => import("./openWorkspaceNative"))
-      .then((module) => module.openNativeWorkspace(s, verb, label, then, viaPicker), onLoadFailure)
+      .then((module) => module.openNativeWorkspace(s, verb, label, dispatch, viaPicker, guarded), onLoadFailure)
       .catch(failed(s, verb));
   };
 
@@ -109,12 +119,7 @@ export function openWorkspaceCommand(
     // shared entry point prevents any Open/Append caller from forgetting the
     // preflight and avoids a second wrapper closure in the eager bundle.
     if (rejectIfImportRunning()) return;
-    // Nothing to lose: the picker opens in the click's own task, as before.
-    if (!replaces || !maybeUnsaved(s())) return pick();
-    // A question that cannot be shown reports like any failed open: nothing is replaced.
-    void import("./saveGuard")
-      .then((guard) => guard.askThenPick(replaces, pick))
-      .catch(failed(s, verb));
+    pick(); // in the click's own task: a browser picker needs the gesture
   };
 }
 
