@@ -13,7 +13,7 @@ from matplotlib.figure import Figure
 from quantized.app import create_app
 from quantized.calc import figure_layout as fl
 from quantized.calc.figure_render import render_scope
-from quantized.calc.figure_title_fit import FLOOR
+from quantized.calc.figure_title_fit import FLOOR, fit_titles
 from quantized.calc.figure_title_settle import seat_imported_title, text_on_text
 
 BOX = (0.2, 0.2, 0.7, 0.7)
@@ -93,3 +93,15 @@ def test_a_crowded_small_figure_is_solved_once_and_keeps_its_title_off_the_y_tit
     with render_scope():
         pairs, _ = text_on_text(figs[-1])
     assert not any(ax.title.get_text() in p and ax.yaxis.label.get_text() in p for p in pairs)
+
+
+def test_a_typed_line_break_stays_when_a_long_first_line_is_wrapped() -> None:
+    first = "Resistance of the cooled sample measured while the field was swept slowly upwards "
+    with render_scope():
+        fig = Figure(figsize=(6, 4), dpi=100)
+        FigureCanvasAgg(fig)
+        ax = fig.add_subplot()
+        ax.set_title(first + "and down\nsecond line, 300 K")
+        fit_titles(fig)
+        lines = ax.title.get_text().split("\n")
+    assert len(lines) == 3 and lines[-1] == "second line, 300 K"

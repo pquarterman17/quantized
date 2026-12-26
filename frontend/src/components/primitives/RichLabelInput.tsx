@@ -13,8 +13,9 @@
 // the empty token with the cursor placed inside the braces (unchanged
 // palette-click behaviour, reused as-is).
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { observeResize } from "../../lib/ownDocument";
 import { hasMarkup } from "../../lib/richtext";
 import { validateRichText } from "../../lib/richtextValidate";
 import RichText from "./RichText";
@@ -46,17 +47,19 @@ interface RichLabelInputProps {
   hint?: boolean;
   /** The text the markup checks and the preview read when the draft carries more than math (span tags, `lib/richSpans.ts`). */
   plainOf?: (draft: string) => string;
+  /** A text drawn with line breaks: Shift+Enter starts a line, Enter commits. A value that already holds a break gets this too. */
+  multiline?: boolean;
   /** A toolbar after the Ω button; `wrap` rewrites the selection (colour, size, font, underline spans). */
   extra?: (wrap: (build: (v: string, start: number, end: number) => { value: string; cursor: number }) => void) => ReactNode;
 }
 
 const RICH_LABEL_HINT = "Use $…$ for sub/superscripts, e.g. $T_{B}$";
 
-export default function RichLabelInput({ value, onCommit, placeholder, labelledBy, name, live = false, hint = false, plainOf, extra }: RichLabelInputProps) {
+export default function RichLabelInput({ value, onCommit, placeholder, labelledBy, name, live = false, hint = false, plainOf, extra, multiline }: RichLabelInputProps) {
   const previewId = useId();
   const [draft, setDraft] = useState(value);
   const [palette, setPalette] = useState<{ x: number; y: number } | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const omegaRef = useRef<HTMLButtonElement>(null);
 
   // Mirror store -> field when it changes elsewhere (dataset switch / reset). Resynced during render, not in an
@@ -110,6 +113,26 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
     setPalette({ x: r.left, y: r.bottom + 4 });
   };
 
+  // A one-line <input> silently drops a break, so such a text is a textarea.
+  const area = multiline || value.includes("\n") || draft.includes("\n");
+  const Field = area ? "textarea" : "input";
+  // As high as its text, wrapped lines included, at any width of the panel.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!area || !el) return;
+    const size = (): void => {
+      el.style.height = "auto";
+      if (el.scrollHeight) el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    size();
+    let width = el.clientWidth;
+    return observeResize(el, () => {
+      if (el.clientWidth !== width) {
+        width = el.clientWidth;
+        size();
+      }
+    });
+  }, [area, draft]);
   const plain = plainOf ? plainOf(draft) : draft;
   const check: { ok: boolean; error?: string } = hasMarkup(plain)
     ? validateRichText(plain)
@@ -120,10 +143,11 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
       {/* The span toolbar (colour, size, font, U) beside the input left a title field of ~90 px in the Axis dialog ("Wavelengt|");
           the input keeps at least 150 px and the buttons wrap to the next line instead. */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
-        <input
+        <Field
           ref={inputRef}
-          className="qz-input"
-          style={{ flex: "1 1 150px", minWidth: 0 }}
+          className={area ? "qz-input qzk-textarea" : "qz-input"}
+          rows={area ? 1 : undefined}
+          style={{ flex: "1 1 150px", minWidth: 0, ...(area ? { resize: "none" as const, overflow: "hidden" } : {}) }}
           value={draft}
           placeholder={placeholder}
           aria-labelledby={labelledBy}
@@ -137,7 +161,10 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
             if (!live) commit(draft);
           }}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return; // an input method's Enter picks its candidate
             if (e.key === "Enter") {
+              if (area && e.shiftKey) return void e.stopPropagation(); // the browser adds the line
+              if (area) e.preventDefault();
               commit(draft);
               return;
             }

@@ -25,6 +25,7 @@ from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_title_wrap import ELLIPSIS
 from quantized.calc.rich_spans import Run
 
 __all__ = ["RunsOverlay", "attach_runs"]
@@ -32,6 +33,7 @@ __all__ = ["RunsOverlay", "attach_runs"]
 _BASELINE_EM = 0.28  # the baseline sits this far below the middle of the line
 _UNDERLINE_EM = 0.12
 _RULE_EM = 0.07
+_LINE_EM = 1.2  # one row of a title with typed breaks
 
 
 def figure_of(artist: Artist) -> Any:
@@ -51,12 +53,50 @@ class RunsOverlay(Artist):
         self._anchor = anchor
         self._runs = runs
         self._base_pt = base_pt
+        self.reserve = base_pt
         self._edge_align = edge_align  # a plot title: starts / ends at the anchor's edge
         self._ink = anchor.get_color()
         self._weight = anchor.get_fontweight()
         self._style = anchor.get_fontstyle()
         self._family = anchor.get_fontfamily()
         self.set_in_layout(False)
+
+    def _rows(self) -> list[list[Run]]:
+        """What the anchor holds, line by line, in the runs' styles. Its lines are the typed
+        ones, broken at a space or cut with an ellipsis by the title fit, or (on a figure page)
+        with the last ones left out."""
+        chars = [(ch, run.st) for run in self._runs for ch in run.text]
+        rows: list[list[Run]] = []
+        at = 0
+
+        def add(row: list[Run], ch: str, st: Any) -> None:
+            if row and row[-1].st == st:
+                row[-1] = Run(row[-1].text + ch, st)
+            else:
+                row.append(Run(ch, st))
+
+        for line in self._anchor.get_text().split("\n"):
+            row: list[Run] = []
+            rows.append(row)
+            st = chars[min(at, len(chars) - 1)][1]
+            for want in line.strip():
+                while at < len(chars) and chars[at][0] != want and chars[at][0].isspace():
+                    at += 1
+                if at < len(chars) and chars[at][0] == want:
+                    st = chars[at][1]
+                    at += 1
+                elif want == ELLIPSIS:  # cut here: the rest of this word is not drawn
+                    while at < len(chars) and not chars[at][0].isspace():
+                        at += 1
+                elif want == "\\":  # an escape the label guard added
+                    continue
+                add(row, want, st)
+            # the break that ended this line (one only: a blank typed line is a line too)
+            while at < len(chars) and chars[at][0].isspace() and chars[at][0] != "\n":
+                at += 1
+            if at < len(chars) and chars[at][0] == "\n":
+                at += 1
+        return rows
 
     def _child(self, run: Run, rotation: float) -> Text:
         props = FontProperties(
@@ -81,16 +121,45 @@ class RunsOverlay(Artist):
         cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
         deg = float(self._anchor.get_rotation())
         cos, sin = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        if not any("\n" in r.text for r in self._runs):
+            self._draw_row(renderer, fig, self._runs, box, (cx, cy), (cos, sin), 1.0)
+            return
+        rows = self._rows()
+        scale = float(self._anchor.get_fontsize()) / self.reserve
+        px = fig.dpi / 72.0 * _LINE_EM * scale  # each row as high as its own largest run
+        highs = [
+            max((r.st.get("pt", self._base_pt) for r in row), default=self._base_pt) * px
+            for row in rows
+        ]
+        fit = min(1.0, box.height / sum(highs))
+        top = cy + sum(highs) * fit / 2
+        for row, high in zip(rows, highs, strict=True):
+            if row:
+                mid = (cx, top - high * fit / 2)
+                self._draw_row(renderer, fig, row, box, mid, (cos, sin), scale)
+            top -= high * fit
+
+    def _draw_row(
+        self, renderer: Any, fig: Any, runs: list[Run], box: Any,
+        mid: tuple[float, float], turn: tuple[float, float], scale: float,
+    ) -> None:
+        cx, cy = mid
+        cos, sin = turn
+        deg = float(self._anchor.get_rotation())
+        if scale != 1.0:  # the title fit made the title smaller: its runs with it
+            runs = [
+                Run(r.text, {**r.st, "pt": r.st.get("pt", self._base_pt) * scale}) for r in runs
+            ]
         px_per_pt = fig.dpi / 72.0
-        flat = [self._child(r, 0.0) for r in self._runs]
+        flat = [self._child(r, 0.0) for r in runs]
         widths = [c.get_window_extent(renderer).width for c in flat]
         total = sum(widths)
-        biggest = max(r.st.get("pt", self._base_pt) for r in self._runs) * px_per_pt
+        biggest = max(r.st.get("pt", self._base_pt) for r in runs) * px_per_pt
         x = -total / 2
         if self._edge_align:
             ha = self._anchor.get_horizontalalignment()
             x = {"left": -box.width / 2, "right": box.width / 2 - total}.get(ha, x)
-        for run, width in zip(self._runs, widths, strict=True):
+        for run, width in zip(runs, widths, strict=True):
             size_px = run.st.get("pt", self._base_pt) * px_per_pt
             base = -_BASELINE_EM * biggest
 
@@ -136,6 +205,7 @@ def attach_runs(
     else:
         reserve = sum(n * s for n, s in sizes) / sum(n for n, _ in sizes)
     overlay = overlay_type(anchor, runs, base, edge_align)
+    overlay.reserve = reserve  # the anchor's size before any title fit
     anchor.set_fontsize(reserve)
     anchor.set_alpha(0.0)
     fig = figure_of(anchor)

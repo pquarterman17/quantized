@@ -1,9 +1,10 @@
 // The status-bar chip, the "What is this?" row and the technique menu.
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GENERAL_TOOLS } from "../../lib/techniqueWorkflow";
+import { duplicateDatasetRun } from "../../store/duplicateDatasetRun";
 import { useTechniqueAsk } from "../../store/techniqueAsk";
 import { useApp } from "../../store/useApp";
 import TechniqueBanner from "./TechniqueBanner";
@@ -14,6 +15,7 @@ const load = (meta: Record<string, unknown> = {}) =>
   useApp.getState().addDataset({
     id: "d1",
     name: "loop.csv",
+    importedAt: "2026-12-25T00:00:00Z",
     data: { time: [1, 2], values: [[1], [2]], labels: ["Moment"], units: ["emu"], metadata: { x_column_name: "Field", x_column_unit: "Oe", ...meta } },
   });
 const meta = () => useApp.getState().datasets[0]!.data.metadata;
@@ -46,6 +48,19 @@ describe("What is this? banner", () => {
     view.rerender(<TechniqueBanner />);
     fireEvent.click(screen.getByRole("button", { name: "Something else" }));
     expect(meta()["technique_override"]).toBe("generic");
+  });
+});
+
+describe("what the app made itself", () => {
+  const banner = () => screen.queryByRole("region", { name: "What is this data?" });
+  it("asks about a file's data but not about its copy", () => {
+    load();
+    render(<TechniqueBanner />);
+    expect(banner()).not.toBeNull();
+    act(() => duplicateDatasetRun("d1", useApp.setState, useApp.getState));
+    const copy = useApp.getState().datasets[1]!;
+    act(() => useApp.getState().setActive(copy.id));
+    expect(banner()).toBeNull();
   });
 });
 

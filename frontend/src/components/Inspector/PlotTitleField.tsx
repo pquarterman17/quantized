@@ -21,6 +21,7 @@ export default function PlotTitleField() {
       <RichLabelInput
         value={richFor(rich, plotTitle) ?? plotTitle}
         name="Plot title"
+        multiline
         placeholder="(none)"
         onCommit={setPlotTitleSource}
         plainOf={stripSpans}

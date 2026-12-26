@@ -40,7 +40,7 @@ export default function SqliteQueryDialog() {
         max_rows: maxRows,
       });
       const base = path.split(/[\\/]/).pop()?.replace(EXTENSION, "") || "SQLite query";
-      addDataset({ id: nextDatasetId(), name: `${base} (query)`, data });
+      addDataset({ id: nextDatasetId(), name: `${base} (query)`, data, importedAt: new Date().toISOString() });
       setStatus(`loaded ${data.time.length} rows from SQLite`);
       close();
     } catch (reason) {

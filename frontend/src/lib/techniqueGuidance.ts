@@ -14,9 +14,10 @@ export function chipLabel(ds: Dataset): string {
 }
 
 /** What the banner offers, strongest first; empty means it does not ask. It asks
- *  only when nothing is recorded and the columns merely suggest a technique, never
- *  about a worksheet the app derived itself. */
+ *  only about data read from a file or pasted (`importedAt`, set by those paths
+ *  alone), when nothing is recorded and the columns merely suggest a technique.
+ *  A data set the app made (simulation, fit, copy, merge ...) is never asked about. */
 export function askCandidates(ds: Dataset | undefined): TechniqueSuggestion[] {
-  if (!ds || ds.pending || ds.derivedFrom || ds.analysisRecipe || effectiveTechnique(ds).source !== "none") return [];
+  if (!ds?.importedAt || ds.pending || ds.derivedFrom || ds.analysisRecipe || effectiveTechnique(ds).source !== "none") return [];
   return techniqueSuggestions(ds);
 }

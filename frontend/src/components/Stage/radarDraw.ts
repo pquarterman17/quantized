@@ -5,6 +5,7 @@
 import { dashOf } from "../../lib/dashList";
 import { figureFont, textSizes } from "../../lib/niceTicks";
 import { polarLineWidth } from "../../lib/polar";
+import { headTitle } from "../../lib/polarText";
 import { drawPolarMarker } from "../../lib/polarMarks";
 import { wrapName, radarRuns } from "../../lib/radarOptions";
 import type { RadarModel } from "../../lib/radarModel";
@@ -69,7 +70,8 @@ export function drawRadar(
   const lines = model.names.map((nm) => wrapName(nm));
   const legendOn = opts.showLegend !== false; // the plot's legend switch: off, the chart takes the room
   const legendW = legendOn ? Math.min(Math.max(...model.curves.map((c) => ctx.measureText(c.name).width), 0) + 34, Math.max(70, W * 0.3)) : 0;
-  const top = 52 + (opts.title ? t.title + 12 : 0), bottom = model.note ? t.note + 14 : 8;
+  const head = headTitle(ctx, opts.title, t.title, W, H);
+  const top = 52 + (opts.title ? head.band + 6 : 0), bottom = model.note ? t.note + 14 : 8;
   const rightRoom = legendW + 8;
   const areaW = W - rightRoom, areaH = H - top - bottom, cy = top + areaH / 2;
   let cx = areaW / 2;
@@ -112,10 +114,10 @@ export function drawRadar(
 
   if (opts.title) {
     ctx.fillStyle = ink;
-    ctx.font = figureFont(t.title);
+    ctx.font = figureFont(head.px);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(opts.title, lay.cx, 54, W - 16);
+    head.lines.forEach((line, i) => ctx.fillText(line, lay.cx, 54 + i * head.px * 1.25, W - 16));
   }
   // Web: a polygon per ring, a line per spoke.
   ctx.strokeStyle = grid;

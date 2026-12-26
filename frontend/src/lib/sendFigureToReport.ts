@@ -261,7 +261,7 @@ async function sendActivePlot(s: StoreGet, requirement?: SendRequirement): Promi
     toast("no dataset to send", "danger");
     return false;
   }
-  const choice = await askSendToReport(s, s().plotTitle, `${stemFromName(active.name)} figures`);
+  const choice = await askSendToReport(s, s().plotTitle.replace(/\s*\n\s*/g, " "), `${stemFromName(active.name)} figures`);
   if (!choice) return false;
   const { targetId, caption, opts, newReportName } = choice;
   // The same figure-named stem the quick Export uses (lib/exportTarget.ts), so the block's spec IS the export spec.

@@ -7,6 +7,7 @@ import { wrapWords } from "./canvasWrap";
 import { dashOf } from "../../lib/dashList";
 import { figureFont, textSizes } from "../../lib/niceTicks";
 import { polarLineWidth } from "../../lib/polar";
+import { headTitle } from "../../lib/polarText";
 import { drawPolarMarker } from "../../lib/polarMarks";
 import type { SmithModel } from "../../lib/smithModel";
 import { resolvePlotBg, seriesColor } from "../../lib/uplotOpts";
@@ -58,7 +59,8 @@ export function drawSmith(
     ctx.fillText(model.refusal, W / 2, H / 2, W - 16);
     return null;
   }
-  const top = 52 + (opts.title ? t.title + 12 : 0);
+  const head = headTitle(ctx, opts.title, t.title, W, H);
+  const top = 52 + (opts.title ? head.band + 6 : 0);
   // the caption, note and readout under the chart: broken into lines that fit the width, each block taking the room of its lines
   ctx.font = figureFont(t.tick);
   const capLines = wrapWords(ctx, model.caption, W - 16);
@@ -76,10 +78,10 @@ export function drawSmith(
 
   if (opts.title) {
     ctx.fillStyle = ink;
-    ctx.font = figureFont(t.title);
+    ctx.font = figureFont(head.px);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(opts.title, lay.cx, 54, W - 16);
+    head.lines.forEach((line, i) => ctx.fillText(line, lay.cx, 54 + i * head.px * 1.25, W - 16));
   }
   // Grid: circles of constant resistance (conductance), arcs of constant reactance (susceptance), the real axis, then the rim.
   ctx.strokeStyle = grid;

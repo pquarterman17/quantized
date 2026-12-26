@@ -24,7 +24,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
 - In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
 - File > Open project… is now **File > Open…**.
-- **Technique guidance.** The status bar names what the shown dataset is taken to be (XRD, Magnetometry, Reflectivity, Unknown and so on); press it for the tools that fit, the general tools, and to correct it. The correction is saved with the project. When an import does not say what the data is but its columns suggest a technique, a "What is this?" row asks; nothing is guessed for you.
+- **Technique guidance.** The status bar names what the shown dataset is taken to be (XRD, Magnetometry, Reflectivity, Unknown and so on); press it for the tools that fit, the general tools, and to correct it. The correction is saved with the project. When an import does not say what the data is but its columns suggest a technique, a "What is this?" row asks about data you imported or pasted, never about a data set the app made; nothing is guessed for you.
 - **Analyze > Recent and suggested** lists your last five tools, the tools for the data's technique, and Set technique.
 - A menu row, Action bar button or command-search row that cannot act links to the step that fixes it, where one step does (Import data, Select a dataset, Open a graph). With several datasets, Select a dataset takes you to the Library to choose; it does not choose for you.
 - **A simpler start page:** Open, Import data, Sample data and your recent projects. The quick examples are now under Sample data; Paste and Import with options stay in the menus.
@@ -51,6 +51,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **A plot title can have two lines.** While typing it on the graph, Shift+Enter starts a new line and Enter keeps the text; the box grows so a long title is seen whole. The Format panel's title field, the Export figure dialog, Smith and radar charts and the exported figure keep the line breaks. On export no line you typed is dropped: a title too large for the page is made smaller. Only a figure page panel with no room even for small text leaves out the last lines. (#2107)
+- After a fit on a log axis, the count of hidden non-positive points counts your data only, not the fit, background or peak curves. (#2107)
 - In the desktop app, pressing the window's close button again right after choosing Cancel on "Save changes?" now asks again. Before, that press could do nothing until you pressed close once more. One new rule: straight after "Don't save", a second close of the same unchanged project does not ask again. A few seconds later, after any change to the project, or after Cancel or Keep open, it asks.
 - Tick labels typed by hand in Origin (for example 0.5 to 2.5 written over the values 0.002 to 0.01) now show on imported graphs, on screen and in exports, over the axis's own ticks, so a zoomed axis keeps its numbers. Where quantized cannot draw them as Origin does, the import's list of what is missing names the axis (.opju projects). (#2103)
 - An exported figure with ticks you typed on a log axis no longer adds numbers on the small ticks between them; it now matches the screen. (#2103)

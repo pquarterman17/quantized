@@ -72,7 +72,7 @@ export async function simulateToLibrary(model: WsModel, presets: SldPreset[], gr
     values: res.r.map((v) => [v ?? Number.NaN]),
     labels: ["Reflectivity"],
     units: ["a.u."],
-    metadata: { ...Q_AXIS, source: "reflectivity-sim", radiation: model.radiation, layers: model.layers.length, repeats: model.repeats?.map((g) => g.count) ?? [], graded: model.layers.filter((l) => l.graded).length },
+    metadata: { ...Q_AXIS, source: "reflectivity-sim", technique: "reflectometry", radiation: model.radiation, layers: model.layers.length, repeats: model.repeats?.map((g) => g.count) ?? [], graded: model.layers.filter((l) => l.graded).length },
   };
   addModelOutput("reflectivity-sim", "reflectivity model", data, `simulated R(Q) — ${res.q.length} points`);
 }

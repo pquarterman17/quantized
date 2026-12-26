@@ -461,6 +461,15 @@ describe("runExportFigureCommand — MAIN #24 x_fmt/y_fmt wiring", () => {
     await runExportFigureCommand(useApp.getState);
     expect(vi.mocked(askParams).mock.calls[0][2]).toEqual({ confirmLabel: "Export" });
   });
+
+  it.each([["One\nTwo", true], ["One", false]])("asks for %j in a box that keeps its lines: %s", async (plotTitle, multiline) => {
+    vi.mocked(askParams).mockClear();
+    useApp.setState({ plotTitle });
+    await runExportFigureCommand(useApp.getState);
+    const field = vi.mocked(askParams).mock.calls[0][1].find((f) => f.key === "title");
+    expect(field?.default).toBe(plotTitle);
+    expect(!!field?.multiline).toBe(multiline);
+  });
 });
 
 describe("runExportFigureCommand — y2 (secondary axis) export parity", () => {

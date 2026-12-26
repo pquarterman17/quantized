@@ -115,7 +115,7 @@ export default function FigureBuilderView() {
             {/* Rich-text labels (GOTO #5): `$...$` math renders in the export
                 via matplotlib mathtext; Ω opens the symbol palette. */}
             <label className="qzk-field-lbl">Title</label>
-            <RichLabelInput live value={f.title} name="Figure title" placeholder="(none)" onCommit={f.setTitle} />
+            <RichLabelInput live multiline value={f.title} name="Figure title" placeholder="(none)" onCommit={f.setTitle} />
             <label className="qzk-field-lbl">X label</label>
             <RichLabelInput live value={f.xLabel} name="Figure X label" placeholder="auto" onCommit={f.setXLabel} />
             <label className="qzk-field-lbl">Y label</label>

@@ -107,3 +107,12 @@ describe("pasted text intake", () => {
     expect(parseTableText("'-ve\t'quoted'\n-1\tx")).toEqual([["-ve", "'quoted'"], ["-1", "x"]]);
   });
 });
+
+describe("pasted data is the user's", () => {
+  it("is marked as read from outside, so the app may ask what it is", async () => {
+    vi.mocked(guessImportSettings).mockResolvedValue({} as never);
+    vi.mocked(parseImportText).mockImplementation(async (t: string) => parse(t));
+    await run("Field\tMoment\n1\t2\n3\t4");
+    expect(added()[0]?.importedAt).toBeTruthy();
+  });
+});

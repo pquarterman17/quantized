@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { editorFrame, lineCount, MIN_BOX_W, moreFrame } from "./inPlaceText";
+import { editorFrame, MIN_BOX_W, moreFrame } from "./inPlaceText";
 
 const WIN = { left: 0, top: 0, width: 1000, height: 800 };
 
@@ -29,5 +29,19 @@ describe("editorFrame", () => {
     expect(m.left + 64).toBeLessThanOrEqual(696);
     expect(m.left).toBeGreaterThanOrEqual(204);
   });
-  it("counts lines", () => expect(lineCount("a\nb\nc")).toBe(3));
+  it("grows to what the typed text takes, never past the window", () => {
+    const at = { left: 100, top: 100, width: 40, height: 14 };
+    expect(editorFrame(at, "left", WIN, { width: 400, height: 70 })).toMatchObject({ width: 400, height: 70 });
+    const big = editorFrame(at, "left", WIN, { width: 9000, height: 9000 });
+    expect(big.width).toBeLessThanOrEqual(WIN.width - 8);
+    expect(big.height).toBeLessThanOrEqual(WIN.height - 8);
+  });
+});
+
+describe("moreFrame under or over a tall box", () => {
+  it("uses the button's own height, not the box's", () => {
+    const wide = { left: 4, top: 300, width: 990, height: 200 };
+    expect(moreFrame(wide, WIN, 64, 20).top).toBe(504);
+    expect(moreFrame({ ...wide, top: 590 }, WIN, 64, 20).top).toBe(566);
+  });
 });
