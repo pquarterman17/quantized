@@ -3,7 +3,7 @@
 The server stops quickly only when the last page SAYS it is closing. A socket
 that drops without saying so may belong to a tab the browser put to sleep,
 discarded or froze, or to a suspended computer, so the server then stays for a
-long time (24 h of awake time by default). It never stops while a job is queued
+long time (2 h of awake time by default). It never stops while a job is queued
 or running.
 
 Messages from a page (anything else is ignored):
@@ -35,7 +35,7 @@ from typing import Any
 __all__ = ["CLOSING", "IDLE_HOURS_ENV", "Connection", "Presence", "idle_seconds_from_env"]
 
 IDLE_HOURS_ENV = "QZ_AUTO_SHUTDOWN_IDLE_HOURS"
-DEFAULT_IDLE_HOURS = 24.0
+DEFAULT_IDLE_HOURS = 2.0  # the owner asked for a short wait
 SHORT_GRACE_S = 1.5  # a page refresh disconnects and reconnects within ~1 s
 # After the computer wakes, a sleeping tab gets at least this long to reconnect
 # (a hidden tab's timers can be held to once a minute).

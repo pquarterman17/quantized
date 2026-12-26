@@ -11,13 +11,13 @@ QZ_AUTO_SHUTDOWN=0 qz       # Windows PowerShell: $env:QZ_AUTO_SHUTDOWN = "0"; q
 qz --no-browser             # persistent / headless; never auto-exits
 ```
 
-A tab that goes away without closing (asleep, discarded, crashed, computer suspended) does not stop the server for 24 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`). The terminal says why it stops.
+A tab that goes away without closing (asleep, discarded, crashed, computer suspended) does not stop the server for 2 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`). The terminal says why it stops.
 
 Ctrl+C in the terminal stops any mode. Then open the printed `[qz] quantized -> ...` URL yourself.
 
 ## "Port 8000 is busy"
 
-If you did not pass `--port`, `qz` prints a note and picks a free port, so the full app and a standalone [[DiraCulator]] can run side by side. Use the URL it prints. Browser storage is per port, so the page on the other port starts with an empty autosave and recent list, and says so; nothing is lost. If the port is held by an earlier `qz` with no tab left (a tab that crashed or was closed after the browser discarded it keeps it for 24 hours), stop it with Ctrl+C in its window and relaunch. If you passed `--port N` explicitly and it is busy, `qz` errors instead; pick another port or stop the other program.
+If you did not pass `--port`, `qz` prints a note and picks a free port, so the full app and a standalone [[DiraCulator]] can run side by side. Use the URL it prints. Browser storage is per port, so the page on the other port starts with an empty autosave and recent list, and says so; nothing is lost. If the port is held by an earlier `qz` with no tab left (a tab that crashed or was closed after the browser discarded it keeps it for 2 hours), stop it with Ctrl+C in its window and relaunch. If you passed `--port N` explicitly and it is busy, `qz` errors instead; pick another port or stop the other program.
 
 ## "Missing or invalid API token" (401) or a locked page
 
