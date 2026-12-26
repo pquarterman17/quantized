@@ -19,7 +19,7 @@ export function normalizeCustomTicks(raw: unknown): CustomTicks | undefined {
   if (!c.at.every((v) => typeof v === "number" && Number.isFinite(v)) || new Set(c.at).size !== c.at.length) return undefined;
   const labels = c.labels;
   if (labels !== undefined && (!Array.isArray(labels) || labels.length > c.at.length || !labels.every((l) => typeof l === "string" && l.length <= 100))) return undefined;
-  return { at: [...c.at], ...(labels?.some((l) => l.trim()) ? { labels: [...labels] } : {}) };
+  return { at: [...c.at], ...(labels?.some((l) => l.trim()) ? { labels: [...labels] } : {}), ...(c.origin === true ? { origin: true } : {}) };
 }
 
 const GRID_DASHES = "dash dot dashdot dashdotdot shortdash shortdot shortdashdot";

@@ -36,6 +36,10 @@ const LABELS: Record<string, string> = {
   some_curve_colors: "some curve colors",
   some_curve_styles: "some curve styles",
   symbol_size: "symbol sizes",
+  typed_tick_labels_right: "tick labels typed by hand on the right axis (it shows its own numbers)",
+  typed_tick_labels_top: "tick labels typed by hand on the top axis (it shows its own numbers)",
+  typed_tick_labels_x: "tick labels typed by hand on the X axis (it shows its own numbers)",
+  typed_tick_labels_y: "tick labels typed by hand on the Y axis (it shows its own numbers)",
 };
 
 export function originFidelityLabel(code: string): string {

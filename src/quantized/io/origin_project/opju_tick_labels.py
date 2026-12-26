@@ -104,7 +104,11 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     with heavy_imports("quantized.io.origin_project.opju_ref_lines"):
         from quantized.io.origin_project.opju_ref_lines import layer_ref_lines
 
+    with heavy_imports("quantized.io.origin_project.opju_special_ticks"):
+        from quantized.io.origin_project.opju_special_ticks import cart_special_ticks
+
     recs = axis_records(b, start, end)
+    custom = cart_custom_formats(b, start, end)
     layer = authenticated_record(b, start - _ANCHOR_LEN)  # the layer record (fixed form only)
     wide = expand_sparse(b, start - _ANCHOR_LEN, SCALE_RECORD) if layer is not None else None
     look = {
@@ -114,12 +118,14 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     }
     return {
         **hidden_label_axes_of_records(recs),
-        **tick_number_formats_of_records(recs, cart_custom_formats(b, start, end)),
+        **tick_number_formats_of_records(recs, custom),
         **element_scale(wide),  # the size Origin draws the layer's symbols and lines at (F-1540)
         **with_box_lines(look, wide),  # the frame and the opposite lines draw sides too (F-1531)
         **tick_decimals_of_records(recs),
         **label_refs_of_records(recs),  # F-1321, resolved by apply_label_datasets
         **cart_tick_names(b, start, end),  # F-1470, the layer's own typed tick table
+        **cart_special_ticks(b, start, end),  # F-1701, resolved by apply_special_ticks
+        **({"_custom_display": custom} if custom else {}),  # ... which needs it
         **layer_ref_lines(b, start, end),  # F-1560, the reference lines the layer draws
     }
 
