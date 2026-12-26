@@ -141,8 +141,8 @@ export default function ParamDialog() {
           />
         ))}
         {fields.map((f) => f.preview && (
-          <p key={`sample-${f.key}`} className="qz-dialog-sample" role="status" aria-label="Sample" style={{ margin: 0 }}>
-            Sample: <code>{f.preview(coerceParams(values, fields))}</code>
+          <p key={`sample-${f.key}`} className="qz-dialog-sample" role="status" aria-label={f.previewPrefix === "" ? "Summary" : "Sample"} style={{ margin: 0, whiteSpace: "pre-line" }}>
+            {f.previewPrefix === "" ? f.preview(coerceParams(values, fields)) : <>Sample: <code>{f.preview(coerceParams(values, fields))}</code></>}
           </p>
         ))}
         <DialogFooter confirmLabel={confirmLabel ?? "OK"} onCancel={() => finish(null)} onConfirm={() => finish(coerceParams(values, fields))} />

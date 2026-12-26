@@ -74,6 +74,12 @@ beforeEach(() => {
   useApp.setState({ selectedIds: ids });
 });
 
+/** The dialog's live "what will be written" line, as the answers stand by default. */
+function summaryOf(call: number): string {
+  const fields = vi.mocked(askParams).mock.calls[call]![1];
+  return fields.find((f) => f.key === "what")!.preview!(Object.fromEntries(fields.map((f) => [f.key, f.default])));
+}
+
 describe("worksheet export and linked fit reports", () => {
   it("the light gate names the same producer as the report writer", () => {
     expect(REPORT_PRODUCER_ID).toBe(FIT_REPORT_PRODUCER.id);
@@ -85,13 +91,13 @@ describe("worksheet export and linked fit reports", () => {
     markStale(true);
     answers("Excel workbook (.xlsx)", null);
     await runExportWorksheet(useApp.getState);
-    const message = vi.mocked(askParams).mock.calls[0]![2]!.message!;
+    const message = summaryOf(0);
     expect(message).toContain('"src.csv — Linear fit report": linked fit report, out of date (the data changed since this fit).');
     expect(message).toContain('"frozen.csv": frozen snapshot, exported as saved.');
     expect(message).not.toContain('"a.csv"');
     markStale(false);
     await runExportWorksheet(useApp.getState);
-    expect(vi.mocked(askParams).mock.calls[2]![2]!.message).toContain("linked fit report, up to date");
+    expect(summaryOf(2)).toContain("linked fit report, up to date");
   });
 
   it("Cancel on the out-of-date dialog writes nothing and recalculates nothing", async () => {
@@ -201,7 +207,7 @@ describe("worksheet export and linked fit reports", () => {
     useApp.setState((s) => ({ datasets: s.datasets.filter((d) => d.id !== "src") }));
     answers("Excel workbook (.xlsx)", "Export saved revision");
     await runExportWorksheet(useApp.getState);
-    expect(vi.mocked(askParams).mock.calls[0]![2]!.message).toContain("out of date, its source is gone");
+    expect(summaryOf(0)).toContain("out of date, its source is gone");
     expect(stalePrompt()[0]![1][0]!.disabledOptions?.["Update report"]).toBe("the worksheet this fit was made on is gone");
   });
 

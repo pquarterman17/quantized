@@ -16,6 +16,8 @@ export interface ConfirmState {
   confirmLabel: string;
   danger: boolean;
   resolve: ((ok: boolean) => void) | null;
+  /** A third answer, beside Cancel and the confirm button (askKeepOrDiscard). */
+  alt: { label: string; run: () => void } | null;
   open: (
     title: string,
     message: string,
@@ -32,13 +34,14 @@ export const useConfirm = create<ConfirmState>((set, get) => ({
   confirmLabel: "OK",
   danger: false,
   resolve: null,
+  alt: null,
   open: (title, message, confirmLabel, danger, resolve) => {
     // A new question REPLACES a pending one; answer the old one "no" first
     // so its caller settles instead of awaiting forever (slice 8 review).
     get().resolve?.(false);
-    set({ title, message, confirmLabel, danger, resolve });
+    set({ title, message, confirmLabel, danger, resolve, alt: null });
   },
-  close: () => set({ title: null, message: "", confirmLabel: "OK", danger: false, resolve: null }),
+  close: () => set({ title: null, message: "", confirmLabel: "OK", danger: false, resolve: null, alt: null }),
 }));
 
 /** Open a confirm dialog; resolves true on confirm, false on cancel/backdrop/Esc.
@@ -60,6 +63,15 @@ export function askConfirm(
     };
     if (signal.aborted) dismiss();
     else signal.addEventListener("abort", dismiss, { once: true });
+  });
+}
+
+/** Unkept changes on the way out: [Cancel] [Discard] [Keep]. null = Cancel,
+ *  Escape or the backdrop: nothing is kept or thrown away. */
+export function askKeepOrDiscard(title: string, message: string): Promise<"keep" | "discard" | null> {
+  return new Promise((resolve) => {
+    useConfirm.getState().open(title, message, "Keep", false, (ok) => resolve(ok ? "keep" : null));
+    useConfirm.setState({ alt: { label: "Discard", run: () => resolve("discard") } });
   });
 }
 

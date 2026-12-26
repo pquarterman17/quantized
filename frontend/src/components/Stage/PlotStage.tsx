@@ -226,7 +226,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
 
   // (One-per-line -> wrapped: P3.3 needed two prop lines in the JSX below and
   // this file is on the 400-line component ceiling. Ten names: + onLimCrossed.)
-  const { resetView, smartScale, savePng, copyData, copyFigure, copyFigureSvg, snapshot, onRegionSelect, onRangeSelect, onLasso, onPick, onLimCrossed } =
+  const { resetView, smartScale, savePng, copyData, saveData, copyFigure, copyFigureSvg, snapshot, onRegionSelect, onRangeSelect, onLasso, onPick, onLimCrossed } =
     usePlotStageActions(plotRef, displayPayload, active, onRowsSelected, plotted);
 
   // Item 11 / MAIN #27 offset: the live-snapshot publish (see
@@ -360,7 +360,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         plotRef={plotRef}
         plotted={plotted}
         hidden={hidden}
-        actions={{ resetView, smartScale, savePng, copyData, copyFigure, copyFigureSvg, snapshot }}
+        actions={{ resetView, smartScale, savePng, copyData, saveData, copyFigure, copyFigureSvg, snapshot }}
         annotationMenu={annotationMenu}
         onCloseAnnotationMenu={closeAnnotationMenu}
         axisLabelMenu={axisLabelMenu}
@@ -384,7 +384,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         isDarkBg={isDarkBg}
         inkColor={inkColor}
         defaultTrace={catTrace}
-        actions={{ resetView, smartScale, savePng, copyData, copyFigure, copyFigureSvg, snapshot }}
+        actions={{ resetView, smartScale, savePng, copyData, saveData, copyFigure, copyFigureSvg, snapshot }}
         readout={readout}
         measurement={measurement}
         stats={statsSel}

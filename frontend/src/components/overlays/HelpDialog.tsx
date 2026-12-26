@@ -51,7 +51,7 @@ const commandHelpItem = (a: Action) => {
   const item = actionToHelpItem(a);
   return { ...item, meta: TREE_PATHS.get(a.id) ?? item.meta };
 };
-const COMMAND_HELP_ITEMS = CURATED_ACTIONS.filter((action) => action.description).map(commandHelpItem);
+const COMMAND_HELP_ITEMS = CURATED_ACTIONS.filter((action) => action.description && !action.retired).map(commandHelpItem);
 
 // The static part of the searchable index — every curated command, formats,
 // Origin tips, JMP tips, and Library topics. Registry-published commands (relink-sources,
@@ -140,7 +140,7 @@ export default function HelpDialog() {
     // `perEntity` commands are excluded: they name the user's DATA (one row per
     // recent project, with its absolute path as the description) rather than a
     // capability of the app. Caught in review — the first cut merged them.
-    const described = withHookDocs(menuCmds).filter((a) => a.description && !a.perEntity);
+    const described = withHookDocs(menuCmds).filter((a) => a.description && !a.perEntity && !a.retired);
     const merged = mergeSearchable(CURATED_ACTIONS, described);
     return merged.slice(CURATED_ACTIONS.length).map(commandHelpItem);
   }, [menuCmds]);

@@ -50,6 +50,7 @@ function exportAs(id: string, fmt: string, label: string, description: string, k
     description,
     keywords,
     paletteOnly: true,
+    retired: true, // a format choice of "Export figure…" (the Export button's menu runs these by id)
     // M1: the menu disables this while a Plots2 / polar-map view is shown (menuAvailability.ts); a
     // shortcut or the palette still arrives, and runExportFigureCommand refuses before its dialog.
     run: () =>

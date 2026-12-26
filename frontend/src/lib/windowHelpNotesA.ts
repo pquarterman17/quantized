@@ -224,9 +224,9 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
     id: "figurebuilder-publication-preview",
     window: "figurebuilder",
     windowTitle: "Figure builder",
-    topic: "Apply, Cancel and Close",
+    topic: "Apply and Cancel",
     detail:
-      "When editing a saved figure, Apply updates it (or creates and saves a new editable figure for a detached draft). Cancel closes the preview and, after you confirm, discards unpublished changes; Close closes the preview when there is nothing to discard.",
+      "When editing a saved figure, Apply updates it (or creates and saves a new editable figure for a detached draft). Cancel closes the window; with unpublished changes it first asks whether to keep them (Apply, then close) or discard them. Exporting does not apply them.",
   },
   {
     id: "figurebuilder-reference-line-patterns",

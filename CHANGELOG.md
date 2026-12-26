@@ -27,6 +27,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **More keyboard shortcuts.** F1 Help, Ctrl+E Export figure, Ctrl+Shift+E export the worksheet's data, Ctrl+D duplicate the selected dataset, Ctrl+A select every dataset, Ctrl+F find (in the worksheet you are in, otherwise in the whole project), Ctrl+Shift+F find in project, Ctrl+Shift+C Copy as…, and in the desktop app Ctrl+N New project (with unsaved work it asks Save, Don't save or Cancel first, and Undo brings the old project back). They do nothing while you type in a box or a cell. The browser's own help tab (F1) and Open File window (Ctrl+O) no longer appear over the app.
 - The keyboard shortcut sheet (press ?) can be searched by key or by action.
 - The "?" on a tool or panel opens a short explanation beside it, with "Full help" for the rest; Escape closes it, and so does Tab past its last button.
+- **Export figure again as PDF** (or whatever you used last): File menu, the Export button's arrow or the command search repeats the last export of that graph, with the graph as it is now, without any dialog. After an export from the Export figure window it reuses the format, style and resolution, and puts the legend where it is on screen.
+- The graph's curves can be saved as a CSV or TSV file exactly as plotted (Export data…), and the worksheet toolbar's Copy and Export buttons have menus.
 
 ### Changed
 
@@ -39,6 +41,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
 - **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
 - **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. It shows the file picker first. A data file you pick is added to the open project, with no question. If you pick a project and there is unsaved work, it then asks Save, Don't save or Cancel before replacing anything. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
+- **One "Export data…" dialog.** XRD CSV, HDF5, worksheet, consolidated CSV and waterfall data are now one dialog (File > Export data…, Ctrl+Shift+E): choose what (worksheet, active, selected or all datasets, the curves on the graph as plotted, or a waterfall stack), the format and the options; it says what will be written before you press Export. The old command names still work in the command search.
+- **"Export figure…" is the one name** for figure export (was also "Publication preview…" and "Export figure (quick dialog)…"). Formats are chosen in the window, or from the arrow beside the Export button. The File > Export submenu is grouped under Figure, Data and Project.
+- The Export figure window's buttons are always Cancel, Apply to plot, Export. Closing it with changes asks **Keep these changes on the graph?** (Cancel, Discard, Keep).
 
 ### Fixed
 
