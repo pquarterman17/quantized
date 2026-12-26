@@ -165,7 +165,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-051 | P3 | Project round trip and recovery | Known limits left by the project round-trip audit: a fourth waiting recovery session ends protection of one of the first three without a message, a few damaged list entries are still dropped silently, and an unresolved source link is written back even into a different folder | — | **Open** 2026-12-25: known, not fixed |
 | BUG-052 | P3 | Desktop close guard | A close pressed again while the answer "keep open" is still being delivered to the shell is acknowledged and dropped: the window stays open with no question and the close must be pressed once more | — | **Fixed** 2026-12-26: close requests are numbered in the page and both shells, and the shells honour only the answer to the request they hold (`plans/close_guard_sequence_2026-12-26.md`) |
 | UX-022 | P2 | Menu bar | After a menu-bar command, keyboard focus falls to the page, so a following Delete moves the active dataset to the Trash | — | **Fixed** 2026-12-26: menus and the palette return focus; the Delete key acts only in the Library or on a graph / worksheet selection |
-| BUG-053 | P3 | Desktop close | An edit made while the window is closing (the page may take up to about 20 s to stop jobs and store the recovery copy) is closed over without a question | — | **Open** 2026-12-26: owner decision (three options; a "Closing…" overlay is recommended) |
+| BUG-053 | P3 | Desktop close | An edit made while the window is closing (the page may take up to about 20 s to stop jobs and store the recovery copy) is closed over without a question | — | **Fixed** 2026-12-26: a "Closing…" cover over every window from the choice until the decision reaches the shell (`frontend/src/lib/closingOverlay.ts`) |
 
 ---
 
@@ -10361,7 +10361,7 @@ gives focus back to its graph when a key closes it. Edit > Delete is unchanged. 
 ## BUG-053 — an edit made while the window is closing is closed over without a question
 
 **Priority:** P3 — needs an edit in the seconds between the answer and the window going away  
-**State:** Open: owner decision  
+**State:** Fixed 2026-12-26 (branch `claude/fix-closing-overlay`), option (b)  
 **Found:** 2026-12-26, in the review of the numbered close requests (BUG-052).
 
 **What happens.** After Save or "Don't save" on the close question (or with nothing to ask), the page leaves before
@@ -10379,4 +10379,21 @@ This is the behaviour before the numbering too, and BUG-052 did not change it.
   the work changed. A check after those steps is not an option: Cancel on that question leaves the window open with
   jobs stopped and pop-outs closed (it was tried in the BUG-052 branch and taken out for that reason).
 
-- [ ] Owner picks (a), (b) or (c)
+- [x] Owner picks (a), (b) or (c): **(b)**, 2026-12-26
+
+**Done.** `leave()` raises a cover over every window of the app and lowers it in a `finally`, so it goes however
+leaving ends (delivered, not delivered, an error, the guard disposed). The page goes `inert` as behind a dialog
+(`lib/modalInert.ts`) and input is swallowed at each window's capture phase. The protocol and its timing are
+unchanged. Decisions made on the way:
+- It comes down when the reply to the decision arrives, not when the window goes: the shell does not say whether it
+  took the decision (a stale number, the native "Keep open"), so a cover that stayed could stick over a live window.
+  Both shells have the decision before they reply; an edit would have to fit between the reply and the window going.
+- A decision that never gets a reply would leave it up: after 45 s it shows "Go back to the app", which only lowers
+  it (nothing is closed or discarded).
+- It is imported statically by the lazy close guard (not a second lazy chunk), so it is up in the same task as the
+  answer and cannot fail to load. Eager bundle: 795.7 kB before and after.
+- Not covered: work already under way that writes to the project by itself (a file still importing, say).
+
+Run: `lib/closeGuard.overlay.test.ts` (new), `e2e/specs/desktop-close-overlay.spec.ts` (new), and the browser specs
+`desktop-shell`, `project-model-desktop`, `modal-inert`, `popout-keys` (Chromium, 100 %). The real pywebview and
+Tauri windows were not driven.

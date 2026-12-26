@@ -49,6 +49,9 @@ export interface FakeShell {
   decisions: CloseDecision[];
   /** The number of the request the shell holds; null when it holds none. */
   held: () => number | null;
+  /** The native "Keep open": the shell drops the request and is armed again,
+   *  without telling the page. */
+  keepOpen: () => void;
   origin: string;
   /** Requests seen so far, answered or not. */
   requests: DialogRequest[];
@@ -129,6 +132,7 @@ export async function startFakeShell(configDir: string): Promise<FakeShell> {
     notices,
     decisions,
     held: () => held,
+    keepOpen: () => void (held = null),
     requestClose: async (page) => {
       const seq = ++closeRequests;
       held = seq; // taken when the request is decided, as the shells do

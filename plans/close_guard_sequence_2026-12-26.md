@@ -54,8 +54,8 @@ open", and in the "before" order the shell had already used the old "keep open" 
   work is always asked about. Cancel, Keep open, a failed Save or a failure to ask takes the answer back for
   good. "Close anyway" about a running job is not such an answer.
 - **Leaving is what it was.** `leave()` stops the jobs, fires the page-hide path, waits for storage and sends
-  `close`; apart from the number it is the function on `main`. It asks nothing (see BUG-053 for an edit made
-  while leaving).
+  `close`; apart from the number and the "Closing…" cover (BUG-053) it is the function on `main`. It asks nothing:
+  the cover keeps the user from editing until the decision's reply.
 - **Unchanged:** `close_ack` (not numbered: it only says the page is alive), the 3 s deadline (a repeat in the
   wait does not postpone it), the native question and its override, disarm on dispose, `PageGone`.
 
@@ -114,7 +114,7 @@ often the page ran its leave path (jobs stopped, page-hide fired).
 | 7 | req 1, Don't save, `close 1` sent, **req 2 at S first** | ignores `close 1`, holds 2 | remembers 2; same work, so `close 2`, no question | closes; leaves: 2 |
 | 8 | as 7, but req 2 reaches P only after the reply | holds 2 | idle; first request after, same work: `close 2`, no question | closes; leaves: 2 |
 | 9 | as 7 or 8, but the work changed after Don't save | holds 2 | asks about the new work | answer honoured |
-| 9a | Don't save or Save, page leaving, the work is edited (with or without a second press) | holds the newest | not asked: `close` for the newest | closes, as before the numbering (BUG-053, open) |
+| 9a | Don't save or Save, page leaving, the work is edited (with or without a second press) | holds the newest | not asked: `close` for the newest | closes; the edit cannot be made by the user (BUG-053: the page is covered) |
 | 9b | Don't save, but the window stayed (`close 1` not delivered, or the native "Keep open" of row 17 came first); close pressed again, same work | holds 2 | within 5 s of the reply: as row 8, once. Later: asks "Save changes?" | answer honoured |
 | 9c | as 7, but request 2 finds a job running: asked about the job only; Keep open | armed | answer taken back | the next press asks "Save changes?" about the same work |
 | 9d | as 7 or 8 (request 2 arrived in time), and the jobs query or the leave for request 2 takes any time | holds 2 | same as 7 / 8: settled when 2 was taken up | closes, no question |
@@ -212,9 +212,10 @@ save again, as long as the project is unchanged: the work is read again at that 
 Also as before: a `close_decision` request that never gets any reply (no error either) leaves the page waiting,
 acknowledging further requests and showing nothing. `postJSON` has no timeout; not changed here.
 
-An edit made while the page is leaving is closed over without a question, as before the numbering (row 9a). A
-version of this change asked again at the end of `leave()`; it was taken out, because Cancel on that question
-left the window open with jobs stopped and pop-outs closed. Logged as an open owner decision: BUG-053.
+An edit made while the page is leaving would be closed over without a question (row 9a). Asking again at the end of
+`leave()` was tried and taken out, because Cancel on that question left the window open with jobs stopped and
+pop-outs closed. Since BUG-053 the page is covered while leaving, so the user cannot make one; work already under
+way that writes to the project by itself still can.
 
 ## What each test proves
 

@@ -51,6 +51,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Closing the desktop app can no longer lose a last-second edit.** After you answer "Save changes?", a "Closing…" notice covers the app until the window goes.
 - **A plot title can have two lines.** While typing it on the graph, Shift+Enter starts a new line and Enter keeps the text; the box grows so a long title is seen whole. The Format panel's title field, the Export figure dialog, Smith and radar charts and the exported figure keep the line breaks. On export no line you typed is dropped: a title too large for the page is made smaller. Only a figure page panel with no room even for small text leaves out the last lines. (#2107)
 - After a fit on a log axis, the count of hidden non-positive points counts your data only, not the fit, background or peak curves. (#2107)
 - In the desktop app, pressing the window's close button again right after choosing Cancel on "Save changes?" now asks again. Before, that press could do nothing until you pressed close once more. One new rule: straight after "Don't save", a second close of the same unchanged project does not ask again. A few seconds later, after any change to the project, or after Cancel or Keep open, it asks.

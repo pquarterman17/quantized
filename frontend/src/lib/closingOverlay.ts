@@ -77,7 +77,7 @@ export function createClosingOverlay(): ClosingOverlay {
     if (!box || !message) return;
     message.textContent =
       "Closing is taking longer than expected. If you go back, the window may still close, and changes made after that may be lost.";
-    button = add(box, "button", "qz-btn qz-primary", "Go back to the app");
+    button = add(box, "button", "", "Go back to the app");
     button.type = "button";
     button.addEventListener("click", lower);
     button.focus();

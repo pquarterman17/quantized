@@ -28,6 +28,7 @@
 /* The desktop window on its way out (lib/closingOverlay.ts): over toasts and
    menus. !important: modalInert stamps its own z-index on open backdrops. */
 .qz-closing { z-index: 2200 !important; }
+.qz-closing button { padding: 4px 12px; background: var(--primary-bg); color: var(--primary-fg); border: 1px solid var(--primary-border); border-radius: var(--radius); font: inherit; }
 
 /* ── centered glass dialog panel ── */
 .qz-dialog {
