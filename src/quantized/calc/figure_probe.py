@@ -20,8 +20,9 @@ import copy
 from typing import Any
 
 import numpy as np
-from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
+
+from quantized.calc.figure_layout_canvas import LayoutCanvas
 
 __all__ = ["probe_of"]
 
@@ -44,7 +45,7 @@ def _share_arrays(fig: Figure) -> dict[int, Any]:
 def probe_of(fig: Figure) -> Figure:
     """A copy of ``fig`` that shares its big arrays and draws no data; raises if it cannot copy."""
     probe = copy.deepcopy(fig, _share_arrays(fig))
-    FigureCanvasAgg(probe)
+    LayoutCanvas(probe)  # only measured: its text is placed, not painted
     for ax in probe.axes:
         for art in (*ax.lines, *ax.collections, *ax.images, *ax.patches):
             art._qz_shown = art.get_visible()  # type: ignore[attr-defined]  # what the real figure draws (the legend fit asks)
