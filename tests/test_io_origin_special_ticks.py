@@ -251,3 +251,67 @@ def test_the_export_route_keeps_the_importer_mark_of_a_typed_list() -> None:
     custom = {"at": [10.0], "labels": ["a"], "origin": True}
     spec = TickFormatSpec.model_validate({"custom": custom})
     assert spec.model_dump(exclude_none=True)["custom"] == custom
+
+
+def _page_labels(at: list[float], limits: tuple[float, float], inches: float) -> list[str]:
+    """The numbers of a small panel's Y axis after the page's thinning."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from matplotlib.ticker import MultipleLocator
+
+    from quantized.calc.axis_typed_overlay import apply_typed_overlay
+    from quantized.calc.figure_page_polish import thin_tick_labels
+
+    fig = Figure(figsize=(3, inches), dpi=100)
+    FigureCanvasAgg(fig)
+    ax = fig.add_subplot()
+    ax.set_ylim(*limits)
+    ax.yaxis.set_major_locator(MultipleLocator(20))
+    ax.tick_params(labelsize=10)
+    apply_typed_overlay(ax.yaxis, at, [f"{v:g}" for v in at], "linear", lambda v: True)
+    fig.canvas.draw()
+    thin_tick_labels(ax)
+    fig.canvas.draw()
+    return [t.get_text() for t in ax.get_yticklabels() if t.get_text()]
+
+
+def test_page_thinning_keeps_the_typed_numbers_before_the_automatic_ones() -> None:
+    assert _page_labels([5, 30, 50, 70, 90], (0, 100), 1.0) == ["5", "30", "50", "70", "90"]
+
+
+def test_the_crowding_pass_keeps_the_typed_numbers_before_the_automatic_ones() -> None:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from matplotlib.ticker import MultipleLocator
+
+    from quantized.calc.axis_typed_overlay import apply_typed_overlay
+    from quantized.calc.figure_tick_crowd import crowd_axis
+
+    fig = Figure(figsize=(3, 1.0), dpi=100)
+    FigureCanvasAgg(fig)
+    ax = fig.add_subplot()
+    ax.set_ylim(0, 100)
+    ax.yaxis.set_major_locator(MultipleLocator(10))
+    ax.tick_params(labelsize=10)
+    at = [25.0, 45.0, 85.0]
+    apply_typed_overlay(ax.yaxis, at, ["25", "45", "85"], "linear", lambda v: True)
+    fig.canvas.draw()
+    crowd_axis(fig, ax, ax.yaxis, False, fig.canvas.get_renderer())  # type: ignore[attr-defined]
+    shown = [t.get_text() for t in ax.get_yticklabels() if t.get_visible() and t.get_text()]
+    assert {"25", "45", "85"} <= set(shown)
+    assert len(shown) < 11  # the crowded automatic ones were thinned
+
+
+def test_the_markup_of_a_log_number_takes_no_room_beside_a_typed_one() -> None:
+    from quantized.calc.axis_typed_overlay import crowded_labels
+
+    items = [(22.0, "5", True), (48.0, "$\\mathdefault{10}$", False)]
+    assert crowded_labels(items, 8.5, False) == set()
+
+
+def test_two_typed_numbers_stacked_may_share_the_room_their_digits_do_not_use() -> None:
+    from quantized.calc.axis_typed_overlay import crowded_labels
+
+    near = [(0.0, "0.93", True), (10.0, "1.0", True)]  # 10 apart, a line of 12
+    assert crowded_labels(near, 12.0, True) == set()
+    assert crowded_labels([(0.0, "0.93", True), (9.0, "1.0", True)], 12.0, True) == {1}

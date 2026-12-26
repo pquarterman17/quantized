@@ -10,15 +10,21 @@ Pure layer: matplotlib only.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
 from matplotlib.ticker import Formatter, Locator, MaxNLocator
 
-__all__ = ["apply_typed_overlay", "crowded_labels"]
+__all__ = ["TYPED_TICKS", "apply_typed_overlay", "crowded_labels", "is_typed"]
+
+#: The mark on an axis: the values that carry a typed text. A later pass that thins labels keeps
+#: these first (``figure_tick_crowd``, ``figure_page_polish``).
+TYPED_TICKS = "_qz_typed_ticks"
 
 _CHAR_EM = 0.55  # a character beside the next, in font sizes (stacked labels take one line)
 _PAD_EM = 0.25  # the room an automatic number keeps from a typed one
+_STACKED_SPARE_EM = 0.2  # a line's box has this much its digits do not use: typed pairs share it
 _MAX_TICKS = 1000
 
 
@@ -26,14 +32,22 @@ def _near(a: float, b: float, span: float) -> bool:
     return abs(a - b) <= span * 1e-9
 
 
+def _drawn_chars(text: str) -> int:
+    """How many characters ``text`` draws: mathtext markup (a log axis' numbers) takes no room."""
+    if len(text) > 1 and text.startswith("$") and text.endswith("$"):
+        text = re.sub(r"\\math[a-z]+|[${}^_]", "", text).replace("\\times", "x")
+    return len(text)
+
+
 def crowded_labels(
     items: Sequence[tuple[float, str, bool]], font: float, vertical: bool
 ) -> set[int]:
-    """The labels to leave out, by index, of ``(position, text, typed)``: a typed one that runs into
-    the typed one before it, and an automatic one that runs into a typed one."""
+    """The labels to leave out, by index, of ``(position, text, typed)`` in value order: a
+    typed one that runs into the typed one before it, and an automatic one that runs into a typed
+    one."""
 
     def size(text: str) -> float:
-        return font if vertical else _CHAR_EM * font * len(text)
+        return font if vertical else _CHAR_EM * font * _drawn_chars(text)
 
     kept: list[tuple[float, str]] = []
 
@@ -42,15 +56,21 @@ def crowded_labels(
         return any(abs(p - pos) < (size(t) + size(text)) / 2 + pad for p, t in kept)
 
     out: set[int] = set()
-    order = sorted(range(len(items)), key=lambda i: items[i][0])
+    order = range(len(items))  # by axis value: screen and export pixels run opposite ways up
     for i in order:
         if items[i][2] and items[i][1]:
-            if hits(i, 0.0):
+            if hits(i, -_STACKED_SPARE_EM * font if vertical else 0.0):
                 out.add(i)
             else:
                 kept.append((items[i][0], items[i][1]))
     out.update(i for i in order if not items[i][2] and items[i][1] and hits(i, _PAD_EM * font))
     return out
+
+
+def is_typed(axis: Any, value: float) -> bool:
+    """``value`` is a tick of ``axis`` that carries a typed text."""
+    lo, hi = axis.get_view_interval()
+    return any(_near(value, t, abs(float(hi - lo))) for t in getattr(axis, TYPED_TICKS, ()))
 
 
 class _Typed:
@@ -159,5 +179,6 @@ def apply_typed_overlay(
 ) -> None:
     """Lay the typed entries over the majors ``axis`` has now."""
     typed = _Typed(at, labels, ok)
+    setattr(axis, TYPED_TICKS, tuple(v for v, lab in typed.entries if lab))
     axis.set_major_locator(_OverlayLocator(axis.get_major_locator(), typed, scale == "linear"))
     axis.set_major_formatter(_OverlayFormatter(axis.get_major_formatter(), typed))

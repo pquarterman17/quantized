@@ -24,6 +24,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any, NamedTuple
 
+from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_page_bands import BandPlan
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
 from quantized.calc.figure_page_panel_labels import panel_label
@@ -447,7 +448,7 @@ def hide_touching_ticks(fig: Any) -> None:
         return
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
-    items: list[tuple[int, Any, Any]] = []
+    items: list[tuple[int, Any, Any, bool]] = []
     own: dict[Any, list[Any]] = {}  # each further axis belongs to the panel drawn before it
     current = None
     for o in fig.axes:
@@ -468,14 +469,15 @@ def hide_touching_ticks(fig: Any) -> None:
                         continue
                     for lab in (tick.label1, tick.label2):
                         if lab.get_visible() and lab.get_text().strip():
-                            items.append((k, lab, lab.get_window_extent(renderer)))
-    spots = {(k, _spot(e)) for k, _, e in items}
+                            typed = is_typed(axis, float(tick.get_loc()))
+                            items.append((k, lab, lab.get_window_extent(renderer), typed))
+    spots = {(k, _spot(e)) for k, _, e, _ in items}
     for a in range(len(items)):
         for b in range(a + 1, len(items)):
-            (ka, _la, ba), (kb, lb, bb) = items[a], items[b]
+            (ka, _la, ba, ta), (kb, lb, bb, tb) = items[a], items[b]
             if ka != kb and lb.get_visible() and _la.get_visible():
                 if _spot(ba) != _spot(bb) and (kb, _spot(ba)) in spots:
                     continue  # the later panel has a number there itself: its own corner
                 ox, oy = _hit(ba, bb)
                 if ox > 0.5 and oy > 0.5:
-                    lb.set_visible(False)
+                    (_la if tb and not ta else lb).set_visible(False)  # a typed number stays
