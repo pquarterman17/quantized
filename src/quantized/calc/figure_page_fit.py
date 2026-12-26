@@ -24,7 +24,9 @@ from typing import Any
 from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_legend_placed import by_rule
+from quantized.calc.figure_legend_row import reflow
 from quantized.calc.figure_page_bands import ellipsize
+from quantized.calc.figure_reduction import LEAST_LEGEND_PT, least_share, reduction
 from quantized.calc.figure_title_gap import min_labelpad_pt
 
 __all__ = ["MIN_SCALE", "fit_legends", "fit_page", "fit_titles"]
@@ -107,12 +109,13 @@ def _tuck(
     left = need - (pad - float(axis.labelpad)) * px_pt
     thick = box.max[out] - box.min[out]
     if left > 0 and thick > 0:  # at its tick labels and still over: smaller, never cut
-        scale = max(MIN_SCALE, (thick - left) / thick)
+        least = least_share(axis.figure, size, MIN_SCALE)
+        scale = max(least, (thick - left) / thick)
         for _ in range(2):  # a smaller title needs a smaller gap: it gives some room back
             axis.label.set_fontsize(size * scale)
             axis.labelpad = max(min_labelpad_pt(axis), pad - need / px_pt)
             left = need - (pad - float(axis.labelpad)) * px_pt
-            scale = max(MIN_SCALE, scale * (thick - max(left, 0.0)) / thick if left > 0 else scale)
+            scale = max(least, scale * (thick - max(left, 0.0)) / thick if left > 0 else scale)
 
 
 def fit_titles(fig: Any, axes: Sequence[Any]) -> None:
@@ -138,7 +141,8 @@ def fit_titles(fig: Any, axes: Sequence[Any]) -> None:
             if have > room:
                 size = float(label.get_fontsize())
                 # a shade under the exact ratio: glyph widths do not scale exactly with the size
-                label.set_fontsize(size * max(MIN_SCALE, 0.99 * max(room, 0.0) / have))
+                least = least_share(fig, size, MIN_SCALE)
+                label.set_fontsize(size * max(least, 0.99 * max(room, 0.0) / have))
                 # mathtext is not cut inside its markup
                 for chars in range(0 if "$" in text else len(text) - 1, _MIN_TITLE_CHARS - 1, -1):
                     if length() <= room:
@@ -149,24 +153,41 @@ def fit_titles(fig: Any, axes: Sequence[Any]) -> None:
 
 def fit_legends(fig: Any) -> None:
     """Move every legend that starts inside its frame and runs over it back inside: left and up, but
-    never past the frame's other side. One placed outside on purpose starts outside and stays."""
+    never past the frame's other side. One placed outside on purpose starts outside and stays (on a
+    page drawn smaller: has its middle outside)."""
     renderer = fig.canvas.get_renderer()
     gap = _GAP_PT * fig.dpi / 72.0
+    small = reduction(fig) < 1.0
     for ax in fig.axes:
+        rise = 0.0
         legend = ax.get_legend()
         if legend is None or not legend.get_visible() or by_rule(legend):
             continue  # a placed one keeps to its frame by its own rule
         box, frame = legend.get_window_extent(renderer), ax.get_window_extent(renderer)
         starts_inside = frame.x0 - 1 <= box.x0 < frame.x1 and frame.y0 < box.y1 <= frame.y1 + 1
+        if small and frame.contains((box.x0 + box.x1) / 2.0, (box.y0 + box.y1) / 2.0):
+            starts_inside = True  # one held by its right side runs over the left one
         if not starts_inside:
             continue
         room = frame.width - 2 * gap
-        if box.width > room > 0:  # wider than its frame: smaller letters, not over the axis
+        if small and box.width > room > 0 and legend.get_texts():  # line samples and title as well
+            legend._fontsize = size = float(legend.get_texts()[0].get_fontsize())
+            share = max(least_share(fig, size, MIN_SCALE, LEAST_LEGEND_PT), room / box.width)
+            reflow(legend, size * share, int(legend._ncols))
+            if not legend.get_title().get_text():
+                legend._legend_title_box.set_visible(False)  # no empty line over the names
+            legend._legend_box.set_offset(legend._findoffset)  # the new box, at the old place
+            top = box.y1
+            box = legend.get_window_extent(renderer)
+            rise = max(0.0, min(top, frame.y1) - box.y1)  # smaller, it hangs where it hung
+        elif box.width > room > 0:  # wider than its frame: smaller letters, not over the axis
             for text in legend.get_texts():
-                text.set_fontsize(float(text.get_fontsize()) * max(MIN_SCALE, room / box.width))
+                size = float(text.get_fontsize())
+                least = least_share(fig, size, MIN_SCALE, LEAST_LEGEND_PT)
+                text.set_fontsize(size * max(least, room / box.width))
             box = legend.get_window_extent(renderer)
         left = max(min(0.0, frame.x1 - gap - box.x1), min(0.0, frame.x0 - box.x0))
-        up = min(max(0.0, frame.y0 + gap - box.y0), max(0.0, frame.y1 - box.y1))
+        up = max(rise, min(max(0.0, frame.y0 + gap - box.y0), max(0.0, frame.y1 - box.y1)))
         if left or up:
             at = ((box.x0 + left - frame.x0) / frame.width, (box.y0 + up - frame.y0) / frame.height)
             legend.set_bbox_to_anchor((0, 0, 1, 1), transform=ax.transAxes)

@@ -17,6 +17,8 @@ from typing import Any
 
 from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_reduction import least_share
+
 __all__ = ["MIN_SCALE", "keep_notes_on_page"]
 
 #: The smallest share of its size a note is drawn at to stay on the page (the title fit's floor).
@@ -89,8 +91,9 @@ def keep_notes_on_page(fig: Any) -> int:
                 continue
             size = float(note.get_fontsize())
             others = _others(fig, note, renderer)
+            least = least_share(fig, size, MIN_SCALE)
             for step in range(_STEPS + 1):
-                k = 1.0 - step * (1.0 - MIN_SCALE) / _STEPS
+                k = 1.0 - step * (1.0 - least) / _STEPS
                 note.set_fontsize(size * k)
                 box = note.get_window_extent(renderer)
                 dx, dy = _shift(box, page)
@@ -101,7 +104,7 @@ def keep_notes_on_page(fig: Any) -> int:
                     break
                 note.xyann = (x0, y0)  # try the next size from where Origin put it
             else:  # never clear at the floor: the least overlap is the page edge's, so stay on it
-                note.set_fontsize(size * MIN_SCALE)
+                note.set_fontsize(size * least)
                 box = note.get_window_extent(renderer)
                 dx, dy = _shift(box, page)
                 x0, y0 = note.xyann

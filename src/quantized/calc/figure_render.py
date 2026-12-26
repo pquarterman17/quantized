@@ -86,6 +86,7 @@ from quantized.calc.figure_page_label_guard import even_numbers
 from quantized.calc.figure_peak_labels import place_marked_peak_labels
 from quantized.calc.figure_polar_labels import rethin_radius_labels
 from quantized.calc.figure_probe import probe_of
+from quantized.calc.figure_reduction import reduced_kwargs
 from quantized.calc.figure_ring_fit import fit_ring_numbers
 from quantized.calc.figure_script_fonts import add_script_fonts
 from quantized.calc.figure_svg_fonts import add_generic_family
@@ -344,6 +345,7 @@ def savefig_bytes(
     if callable(settle):
         settle()
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
+    kwargs = reduced_kwargs(fig, fmt, kwargs)  # a page laid out wider and drawn smaller
     settle_legends(fig)  # a legend above its frame or in a place of its own, on the final frame
     seat_curves_under_notes(fig)  # last: a right axis' curve does not strike a note through
     pages = pdf_page_sink.get()

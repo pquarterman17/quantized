@@ -27,6 +27,7 @@ from quantized.calc.figure_legend_spot import Box, free_spot
 from quantized.calc.figure_legend_texts import axes_texts
 from quantized.calc.figure_origin_text import fixed_pt
 from quantized.calc.figure_page_label_numbers import clear_of_numbers, tick_number_boxes
+from quantized.calc.figure_reduction import reduction
 
 __all__ = ["clear_labels_of_titles", "clear_page_label", "draw_page_labels", "page_label_xy"]
 
@@ -136,7 +137,9 @@ def clear_labels_of_titles(fig: Any, *, again: bool = False) -> None:
     touches the axis title of ANY panel, not only its own frame's edge, stands over its own frame
     (``clear_page_label``'s ``avoid``). The titles' boxes are the real measured text boxes, in page
     fractions with a top-left origin; the screen measures the same boxes in pixels. ``again``
-    (the page guard, after numbers have moved): a label never moves onto another label."""
+    (the page guard, after numbers have moved): a label never moves onto another label. A label the
+    rule would put on another panel's frame, or on a page drawn smaller high above its own, takes
+    the nearest free spot beside the frames."""
     labels = fig.__dict__.get("_qz_page_labels")  # kept: the page guard asks again
     if not labels:
         return
@@ -159,6 +162,8 @@ def clear_labels_of_titles(fig: Any, *, again: bool = False) -> None:
                 )
             )
     numbers = tick_number_boxes(fig, renderer)  # every panel's tick numbers, measured
+    frames = [_px(ax, renderer) for ax in fig.axes if ax.get_visible() and ax.axison]
+    small = reduction(fig) < 1.0  # there a label seldom has to go over a whole title
     late: list[Any] = []
     for t, rect, w, h, band, gap in labels:
         x, y_up = t.get_position()
@@ -175,20 +180,52 @@ def clear_labels_of_titles(fig: Any, *, again: bool = False) -> None:
                 x2, y2 = x3, y3  # over its own frame, as for a label on a title
         if again and any(boxes_meet((x2, y2, w, h), o) for o in others):
             x2, y2 = x, 1.0 - y_up  # it stays rather than land on a label it was clear of
+        there = (x2 * fig.bbox.width, (1.0 - y2 - h) * fig.bbox.height)
+        moved = (*there, there[0] + w * fig.bbox.width, there[1] + h * fig.bbox.height)
+        own = ((x2 - x) * fig.bbox.width, (1.0 - y2 - y_up) * fig.bbox.height)
+        far = small and y2 < rect[1] - 2.0 * h - gap and y2 < 1.0 - y_up - 0.5 * h
+        if any(own) and (far or _strays(moved, own, rect, frames, fig)):
+            late.append(t)  # where it stood, then the nearest free spot
+            continue
         if (x2, y2) != (x, 1.0 - y_up):
             t.set_position((x2, 1.0 - y2))
         if x2 < 0.0 or y2 < 0.0 or x2 + w > 1.0 or y2 + h > 1.0:
             late.append(t)
     if late:
-        _back_on_page(fig, late, renderer)
+        _back_on_page(fig, late, renderer, frames)
 
 
-def _back_on_page(fig: Any, late: Sequence[Any], renderer: Any) -> None:
+def _strays(
+    box: Box, by: tuple[float, float], rect: Sequence[float], frames: Sequence[Box], fig: Any
+) -> bool:
+    """Whether a label moved ``by`` (px) to ``box`` stands on a panel's frame it was clear of, not
+    its own (``rect``, page fractions, top-left origin): there it would name the wrong panel."""
+    dx, dy = by
+    before = (box[0] - dx, box[1] - dy, box[2] - dx, box[3] - dy)
+    left, bottom = rect[0] * fig.bbox.width, (1.0 - rect[1] - rect[3]) * fig.bbox.height
+
+    def on(b: Box, f: Box) -> bool:
+        return b[0] < f[2] and f[0] < b[2] and b[1] < f[3] and f[1] < b[3]
+
+    return any(
+        on(box, f) and not on(before, f)
+        for f in frames
+        if abs(f[0] - left) > 1.0 or abs(f[1] - bottom) > 1.0
+    )
+
+
+def _back_on_page(
+    fig: Any, late: Sequence[Any], renderer: Any, frames: Sequence[Box] = ()
+) -> None:
     """The export's frames keep less page margin than Origin's: a label past the edge of the page
     comes back onto it (the screen reserves that margin instead, ``framedLabelOutsets.ts``), to
-    the nearest spot that covers no number, factor, title, legend or other label."""
+    the nearest spot that covers no number, factor, title, legend or other label, and no plot
+    (``frames``) unless it stood on one or nothing else is free."""
     taken = [b for ax in fig.axes for b in axes_texts(ax, renderer)]
     taken += [b for b, t in ((_px(t, renderer), t) for t in fig.texts) if t not in late]
+    small = reduction(fig) < 1.0
+    if small:
+        taken += [_px(t, renderer) for ax in fig.axes for t in ax.texts if t.get_visible()]
     for ax in fig.axes:
         legend = ax.get_legend()
         if legend is not None and legend.get_visible():
@@ -198,7 +235,7 @@ def _back_on_page(fig: Any, late: Sequence[Any], renderer: Any) -> None:
     for t in late:
         box = _px(t, renderer)
         size = (box[2] - box[0], box[3] - box[1])
-        x, y, _ = free_spot((box[0], box[1]), size, page, taken, (), gap)
+        x, y, _ = free_spot((box[0], box[1]), size, page, taken, frames, gap, small)
         at = t.get_position()
         t.set_position((at[0] + (x - box[0]) / page[2], at[1] + (y - box[1]) / page[3]))
         taken.append((x, y, x + size[0], y + size[1]))

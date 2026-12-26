@@ -20,14 +20,15 @@ Pure layer: no fastapi / pydantic imports.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, NamedTuple
 
 from quantized.calc.figure_page_bands import BandPlan
-from quantized.calc.figure_page_label_guard import number_notes, title_note
 from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
+from quantized.calc.figure_page_left_out import left_out_note
 from quantized.calc.figure_page_panel_labels import panel_label
+from quantized.calc.figure_reduction import reduction
 
 __all__ = ["fit_auto_rects", "fitted_panels", "page_text_notes", "text_issues"]
 
@@ -272,8 +273,16 @@ def fitted_panels(panels: Sequence[Any], draw: Callable[[Sequence[Any]], Any]) -
     ]
 
 
-def page_text_notes(fig: Any, panels: Sequence[Any], label_format: str) -> list[str]:
-    """:func:`text_issues` for the finished page, panels named by their letter (or number)."""
+def page_text_notes(
+    fig: Any,
+    panels: Sequence[Any],
+    label_format: str,
+    width: float | None = None,
+    fits_at: Callable[[], float | None] | None = None,
+    given: Mapping[Any, tuple[str, int]] | None = None,
+) -> list[str]:
+    """:func:`text_issues` for the finished page, panels named by their letter (or number), after
+    what the page made smaller or left out (:func:`left_out_note`, which takes the last three)."""
     held = getattr(fig, "qz_page_axes", None)
     if not held or len(held[0]) != len(panels):
         return []
@@ -283,10 +292,9 @@ def page_text_notes(fig: Any, panels: Sequence[Any], label_format: str) -> list[
     ]
     names = [n if n else str(i + 1) for i, n in enumerate(names)]
     return [
-        *plan_notes(getattr(fig, "qz_band_plan", None), names),
-        *number_notes(fig, held[0], names),
+        *_smaller_note(fig),
+        *left_out_note(fig, held[0], names, width, fits_at, given),
         *_title_note(fig, names, panels),
-        *title_note(fig, held[0], names),
         *text_issues(fig, held[0], names, _skipped(panels)),
     ]
 
@@ -337,26 +345,13 @@ def tighten_text(
     return fig
 
 
-def plan_notes(plan: Any, names: Sequence[str]) -> list[str]:
-    """What the band rule (``figure_page_bands``) took away to fit the page: shrunk text, tick
-    numbers and axis titles left off a panel, each said with the panel's name."""
-    if plan is None:
+def _smaller_note(fig: Any) -> list[str]:
+    """That the page's text was made smaller to fit it (``figure_page_plan``, the band rule)."""
+    plan = getattr(fig, "qz_band_plan", None)
+    share = reduction(fig) * (plan.scale if plan is not None else 1.0)
+    if share >= 1.0:
         return []
-    notes: list[str] = []
-    if plan.scale < 1.0:
-        notes.append(
-            f"The text of this page was made smaller ({round(plan.scale * 100)} %) so the numbers "
-            "and titles fit between the panels. Making the panels smaller or moving them apart "
-            "keeps the full size."
-        )
-    for i, name in enumerate(names[: len(plan.x_drop)]):
-        for axis, drop in (("X", plan.x_drop[i]), ("Y", plan.y_drop[i])):
-            if drop & 1 and not drop & 2:  # fpb.DROP_TICKS (DROP_TITLE: guard.title_note)
-                notes.append(
-                    f"Panel {name}: the {axis} axis numbers were left off, there was no room "
-                    "beside the panel. Move the panels apart or make them smaller to show them."
-                )
-    return notes
+    return [f"The text of this page was made smaller ({round(share * 100)} %) so that it fits."]
 
 
 def text_issues(

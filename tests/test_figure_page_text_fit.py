@@ -160,11 +160,11 @@ def test_default_boxes_on_a_90_mm_page_with_multipliers_are_clean() -> None:
 
 
 def test_the_reported_page_was_colliding_before_and_is_not_now() -> None:
-    """Three panels, the first with a right axis, free placement: a placed page (the saved-page
-    case, no flag) still collides or clips -- and says so; the same boxes marked default do not."""
+    """Three panels, the first with a right axis, free placement: on a placed page (the saved-page
+    case, no flag) the text gives way, and it says so; the boxes marked default move instead."""
     placed, rows = _panels(3, 3, auto=False)
     seen_placed, notes = _render(placed, rows, 3)
-    assert any("panel (a)" in n and "edge" in n for n in notes) or _problems(seen_placed)
+    assert any("made smaller" in n for n in notes) and _problems(seen_placed) == []
     fitted, rows = _panels(3, 3, auto=True)
     seen_fitted, _ = _render(fitted, rows, 3)
     assert _problems(seen_fitted) == []
@@ -172,7 +172,7 @@ def test_the_reported_page_was_colliding_before_and_is_not_now() -> None:
 
 def test_a_placed_panel_never_moves_and_the_page_says_what_ran_off() -> None:
     panels, rows = _panels(3, 3, auto=False)
-    seen, notes = _render(panels, rows, 3)
+    seen, notes = _render(panels, rows, 3, width_in=2.0, height_in=1.0)
     drawn = [p for p in seen["pos"]]
     want = [(x, 1 - y - h, w, h) for x, y, w, h in (p.page_rect for p in panels if p.page_rect)]
     for rect in want:  # every placed frame stands exactly where it was put (twin axes share it)

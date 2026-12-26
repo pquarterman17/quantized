@@ -24,6 +24,7 @@ import pytest
 
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc.figure_page import PagePanel, render_figure_page
+from quantized.calc.figure_page_settle import settle_page_figure
 
 FX: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures" / "wire" / "panel_band_scale.json").read_text(
@@ -230,7 +231,7 @@ def _settled(panels: list[PagePanel], w: float, h: float) -> Any:
                 bands=bands,
             )
 
-        return fpb.settle_page_figure(build(), build, ordered, w, h)
+        return settle_page_figure(build(), build, ordered, w, h)
 
 
 def _fonts_and_markers(

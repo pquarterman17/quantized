@@ -58,7 +58,11 @@ def set_holes(text: Any, keep: Sequence[Any], renderer: Any) -> Callable[[], Non
         verts += [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
         codes += [Path.MOVETO, Path.LINETO, Path.LINETO, Path.LINETO, Path.CLOSEPOLY]
     on, old = text.get_clip_on(), text._clippath
-    text.set_clip_path(Path(verts, codes), IdentityTransform())
+    clip = Path(verts, codes)
+    # Agg keeps the last clip mask by the path's address: one that is freed and followed by another
+    # at the same address would clip with the old holes (a tick mark hidden, or not, at random)
+    fig.__dict__.setdefault("_qz_hole_paths", []).append(clip)
+    text.set_clip_path(clip, IdentityTransform())
     text.set_clip_on(True)
 
     def restore() -> None:

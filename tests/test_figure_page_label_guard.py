@@ -11,8 +11,8 @@ from quantized.calc.figure_page_label_guard import (
     even_numbers,
     even_step,
     guard_page_labels,
-    title_note,
 )
+from quantized.calc.figure_page_left_out import left_out_note
 
 matplotlib = pytest.importorskip("matplotlib")
 
@@ -88,8 +88,9 @@ def test_a_title_left_out_is_named() -> None:
     fig.canvas.draw()
     guard_page_labels(fig)
     assert _touching(fig) == []
-    assert title_note(fig, fig.qz_page_axes[0], ["a", "b"]) == [
-        'Left out at this size: y title "Magnetization (emu)" (panel b). A wider page shows it.'
+    assert left_out_note(fig, fig.qz_page_axes[0], ["a", "b"]) == [
+        "1 axis title (y of panel b) and the numbers of 1 axis (y of panel b) left out at this "
+        "size. A larger page has more room."
     ]
 
 
@@ -100,7 +101,7 @@ def test_a_title_the_band_rule_took_comes_back_where_it_fits() -> None:
     fig.canvas.draw()
     guard_page_labels(fig)
     assert " ".join(ax.get_ylabel().split()) == "Power (kW)"
-    assert title_note(fig, fig.qz_page_axes[0], ["a", "b"]) == []
+    assert left_out_note(fig, fig.qz_page_axes[0], ["a", "b"]) == []
 
 
 @pytest.mark.parametrize(

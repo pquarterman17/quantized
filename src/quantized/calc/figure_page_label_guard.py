@@ -18,7 +18,9 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_page_labels import clear_labels_of_titles
+from quantized.calc.figure_page_left_out import title_shown, title_wanted
 from quantized.calc.figure_page_note_clear import move_notes_clear
+from quantized.calc.figure_reduction import reduction
 from quantized.calc.figure_tick_crowd import is_numbers
 from quantized.calc.figure_title_gap import min_labelpad_pt
 
@@ -27,14 +29,11 @@ __all__ = [
     "even_numbers",
     "even_step",
     "guard_page_labels",
-    "number_notes",
-    "title_note",
 ]
 
 SMALL = 0.85  # the least a crowded axis' numbers are taken to, against their size
 _CLOSE_PT = 1.0  # the pad of numbers moved up to their ticks
 _TOUCH_PX = 0.5
-_TITLE_CHARS = 40
 
 Box = Any  # a matplotlib Bbox
 
@@ -164,30 +163,11 @@ def _other_texts(fig: Any, but: Any, renderer: Any) -> list[Box]:
     ]
 
 
-def _shown(fig: Any, which: str, text: str) -> bool:
-    """Whether some panel's ``which`` title reads ``text``: that quantity is on the page."""
-    for ax in fig.axes:
-        label = getattr(ax, f"{which}axis").label
-        said = " ".join(str(label.get_text()).split())
-        if ax.get_visible() and label.get_visible() and said == " ".join(text.split()):
-            return True
-    return False
-
-
-def _wanted(axis: Any) -> str:
-    """The title ``axis`` should show and does not, or ""."""
-    label = axis.label
-    text = str(label.get_text())
-    if not text.strip():
-        return str(getattr(axis, "_qz_title", ""))
-    return "" if label.get_visible() else text
-
-
 def _try_title(fig: Any, axis: Any, which: str, frames: Sequence[Box], renderer: Any) -> None:
     """Put a left-out title back at the number size, on one line or two, where it touches no
     frame and no text; else leave it out (and remember it)."""
-    text = _wanted(axis)
-    if not text or _shown(fig, which, text):
+    text = title_wanted(axis)
+    if not text or title_shown(fig, which, text):
         return
     label = axis.label
     ticks = axis.get_ticklabels()
@@ -272,7 +252,8 @@ def _clear_of_text(
     stand where none stood before: a page note on a number or title moves where it can, else the
     numbers under it give (all of them only on a saved axis) and a title under it, or under
     another panel's number, is left out. Names are never dropped, and a page where nothing was
-    saved keeps its notes as they were."""
+    saved keeps its notes as they were. On a page drawn smaller no title
+    gives, and no axis all of its numbers."""
     axes = [
         (ax, which, axis)
         for ax in fig.qz_page_axes[0]  # insets too
@@ -286,7 +267,9 @@ def _clear_of_text(
     def shown(label: Any) -> bool:
         return bool(label.get_visible() and label.get_text().strip())
 
-    if not any(getattr(axis, "_qz_saved", False) for _, _, axis in axes):
+    reduced = reduction(fig) < 1.0  # its text stands nearer to its anchor than it was placed for
+    any_saved = any(getattr(axis, "_qz_saved", False) for _, _, axis in axes)
+    if not reduced and not any_saved:
         return
     fig.canvas.draw()
     clear_labels_of_titles(fig, again=True)  # again: titles and numbers have moved
@@ -298,16 +281,21 @@ def _clear_of_text(
     texts = [
         t.get_window_extent(renderer)
         for _, _, axis in axes
-        for t in (*numbers_of(axis), axis.label)
+        for t in (*(_numbers(axis) if reduced else numbers_of(axis)), axis.label)
         if shown(t)
     ]
     stuck = move_notes_clear(fig, texts, frames, renderer) if texts else []
+    if not reduced and not any_saved:
+        return
     for ax, which, axis in axes:
         if stuck and numbers_of(axis):
-            saved = getattr(axis, "_qz_saved", False)  # else they were always there: keep some
+            # else they were always there: keep some
+            saved = not reduced and getattr(axis, "_qz_saved", False)
             if _fit_numbers(axis, which, stuck, renderer, keep=not saved):
                 dropped.append((ax, which))
             _even(axis)
+    if reduced:
+        return
     fig.canvas.draw()  # a title follows the numbers that are left
     for ax, which, axis in axes:
         label = axis.label
@@ -326,33 +314,3 @@ def _clear_of_text(
             label.set_text("")
             others = [b for p, b in zip(panels, frames, strict=True) if p is not ax]
             _try_title(fig, axis, which, others, renderer)
-
-
-def number_notes(fig: Any, axes: Sequence[Any], names: Sequence[str]) -> list[str]:
-    """The axes whose numbers the guard left off, one sentence each."""
-    return [
-        f"Panel {names[i]}: the {which.upper()} axis numbers were left off, there was no room "
-        "beside the panel. Move the panels apart or make them smaller to show them."
-        for ax, which in getattr(fig, "qz_guard_numbers", ())
-        for i, own in enumerate(axes[: len(names)])
-        if own is ax
-    ]
-
-
-def title_note(fig: Any, axes: Sequence[Any], names: Sequence[str]) -> list[str]:
-    """One line naming every axis title the finished page does not show, or nothing."""
-    found: dict[tuple[str, str], list[str]] = {}
-    for ax, name in zip(axes, names, strict=False):
-        for which in ("y", "x"):
-            text = " ".join(_wanted(getattr(ax, f"{which}axis")).split())
-            if text and not _shown(fig, which, text):
-                if len(text) > _TITLE_CHARS:
-                    text = text[: _TITLE_CHARS - 1] + "…"
-                found.setdefault((which, text), []).append(name)
-    if not found:
-        return []
-    said = ", ".join(
-        f'{which} title "{text}" (panel{"s" if len(at) > 1 else ""} {", ".join(at)})'
-        for (which, text), at in found.items()
-    )
-    return [f"Left out at this size: {said}. A wider page shows it."]

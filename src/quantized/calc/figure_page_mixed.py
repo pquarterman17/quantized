@@ -1,7 +1,7 @@
 """The all-panels band pass for a MIXED page (some panels pinned at a rect, the rest in grid cells).
 
 A free page (every panel pinned) measures every panel against fixed rects and shrinks the bands
-where a gap cannot hold them (``figure_page_bands.settle_page_figure``). A mixed page used to skip
+where a gap cannot hold them (``figure_page_settle.settle_page_figure``). A mixed page used to skip
 that pass for ALL its panels, so a pinned panel -- which by default stands exactly at its cell's
 rect, in the same row and column as the cells beside it -- never got the title share or the band
 scale its neighbours needed. Here every panel takes part: a pinned panel's frame is its page rect, a

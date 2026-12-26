@@ -45,7 +45,6 @@ from quantized.calc.figure_page_band_drop import (
 )
 from quantized.calc.figure_page_band_drop import MIN_TITLE_CHARS as MIN_TITLE_CHARS
 from quantized.calc.figure_page_layout import rect_inside
-from quantized.calc.figure_page_shared_x import plan_leaving_shared_x, shares_x_below
 from quantized.calc.figure_title_gap import min_labelpad_pt, shrink_y_axis
 
 BAND_FLOOR = 0.65
@@ -237,11 +236,12 @@ def framed_band_plan(
     rects_at: RectsAt,
     k: float = EXPORT_K,
     clip: bool = False,
+    floor: float = BAND_FLOOR,
 ) -> BandPlan | None:
     """The plan for a page, or ``None`` when every gap holds its bands and every title fits its
     space.
 
-    The LARGEST scale step (down from 1, never under ``BAND_FLOOR``) at which every pair fits in
+    The LARGEST scale step (down from 1, never under ``floor``) at which every pair fits in
     the layout AT THAT scale; only if the floor still fails, tick labels are dropped first and
     then titles, from the floor's own layout. ``clip`` shortens a title that outgrows its own
     panel (the screen's canvas clips a title; matplotlib does not, so the export passes False).
@@ -254,8 +254,8 @@ def framed_band_plan(
     fit = _evaluate(frames, rects_at, 1.0, x_drop, y_drop, k)
     if fit is None:
         return None
-    while (fit.bands or fit.titles) and scale > BAND_FLOOR + 1e-9:
-        scale = max(BAND_FLOOR, round(scale - BAND_STEP, 2))
+    while (fit.bands or fit.titles) and scale > floor + 1e-9:
+        scale = max(floor, round(scale - BAND_STEP, 2))
         fit = _evaluate(frames, rects_at, scale, x_drop, y_drop, k)
         assert fit is not None
     x_fit = [1.0] * n
@@ -465,34 +465,3 @@ def scale_page_axes(
         x = (dropped, plan.x_chars[idx])
         y = (plan.y_drop[idx], plan.y_chars[idx])
         scale_axes(ax, plan.scale, x, y, frame_px, markers, plan.title_fit(idx))
-
-
-def settle_page_figure(
-    fig: Any, rebuild: Callable[..., Any], ordered: Sequence[Any], w_in: float, h_in: float
-) -> Any:
-    """``fig`` itself when its gaps hold their bands (or it is not a free-placement page), else the
-    figure ``rebuild(bands=plan)`` draws at the plan's scale. ``ordered`` are the page's panels in
-    axes order. The frame rects are the page rects, fixed in inches: unlike the screen, the layout
-    does not grow when the bands shrink, so the rule's layout is constant here."""
-    px = _PX_PER_IN
-    rects: list[Rect | None] = [
-        None
-        if p.page_rect is None
-        else (
-            p.page_rect[0] * w_in * px,
-            p.page_rect[1] * h_in * px,
-            p.page_rect[2] * w_in * px,
-            p.page_rect[3] * h_in * px,
-        )
-        for p in ordered
-    ]
-    measured = measure_page(fig, rects)
-    if measured is None:
-        return fig
-    frames, fixed = measured
-    axes, insets = fig.qz_page_axes
-    zero, none = (0,) * len(frames), (None,) * len(frames)
-    shared, same = shares_x_below(axes, fixed, insets), BandPlan(1.0, zero, zero, none, none)
-    plan_for = partial(framed_band_plan, rects_at=lambda _: fixed)
-    plan = plan_leaving_shared_x(plan_for, frames, shared, same)
-    return rebuild(bands=plan) if plan else fig
