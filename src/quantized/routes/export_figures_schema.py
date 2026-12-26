@@ -376,6 +376,8 @@ class CustomTicksSpec(BaseModel):
 
     at: list[float] = Field(min_length=1, max_length=50)
     labels: list[Annotated[str, Field(max_length=100)]] | None = Field(default=None, max_length=50)
+    # Typed on single ticks in Origin (F-1701): over the automatic majors, not in their place.
+    origin: bool | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class TickFormatSpec(BaseModel):

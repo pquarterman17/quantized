@@ -22,6 +22,7 @@ export const JOINS = new Set([
   "x_from", "x_to", "x_log", "y_from", "y_to", "y_log", "x_step", "y_step", "x_scale_type", "y_scale_type", "axis_scale_not_drawn",
   "scale_marks_not_drawn", "x_title", "y_title", "y2_title", "x_title_hidden", "y_title_hidden", "y2_title_hidden", "x_title_auto",
   "y_title_auto", "y2_title_auto", "text_pt", "axis_sides", "tick_sides", "tick_marks", "tick_decimals", "tick_label_divide", "minor_ticks",
+  "tick_number_format", "typed_ticks", "typed_ticks_not_drawn", "number_format_not_drawn",
   "tick_labels_hidden", "curves", "curve_sheet_notes", "curve_sheet_omitted", "annotations", "annotation_marks", "page_notes",
   "region_shades", "ref_lines", "ref_lines_not_drawn", "drawn_shapes", "drawn_shapes_refused", "show_legend", "legend_labels",
   "legend_unlisted", "legend_order", "legend_above", "legend_columns", "legend_boxes", "legend_title", "legend_pos", "plot_title", "data_marks",
@@ -99,6 +100,8 @@ function axesOf(parts: Loose[]): Loose {
   // an automatic X title names the X of the layer that shows it, not of every layer on the frame
   const auto = base.x_title ? -1 : parts.findIndex((p) => !p.x_title_hidden);
   if (auto > 0 && parts[auto].curves?.length) base.x_title_curve = parts.slice(0, auto).reduce((n, p) => n + (p.curves?.length ?? 0), 0);
+  // labels typed on single ticks, whichever layer holds the table
+  base.typed_ticks ??= parts.find((p) => p.typed_ticks)?.typed_ticks;
   const hidden = ["x", "y"].filter((a) => parts.every((p) => p.tick_labels_hidden?.includes(a)));
   base.tick_labels_hidden = hidden.length ? hidden : undefined;
   if (parts.every((p) => p.axis_sides)) base.axis_sides = [...new Set(parts.flatMap((p) => p.axis_sides!))];

@@ -125,6 +125,8 @@ export interface AxisGrid {
 export interface CustomTicks {
   at: number[];
   labels?: string[];
+  /** set by an applied Origin graph (F-1701), so the next one drops it; a list the user edits loses it */
+  origin?: boolean;
 }
 
 /** At most this many custom ticks (a typed list, not a data column). */

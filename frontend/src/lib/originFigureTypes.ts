@@ -191,6 +191,10 @@ export interface OriginFigure {
   stat_label_prefix?: string;
   /** F-1321: the names an axis takes from a worksheet dataset it does not plot, at the tick positions 1, 2, 3 ... (`x` / `y`). */
   tick_names?: { x?: string[]; y?: string[] };
+  /** Labels the author typed on single ticks, as the app's typed ticks (F-1701). */
+  typed_ticks?: { x?: { at: number[]; labels: string[] }; y?: { at: number[]; labels: string[] } };
+  typed_ticks_not_drawn?: string[];
+  number_format_not_drawn?: string[];
   /** "comments" when the page groups its plots by the Comments row: a run of equal comments is one group (F-388). */
   stat_group_row?: "comments";
   /** True when the page shows its TOP labels with the Comments row: the header band over the frame (F-1302, F-1480). */

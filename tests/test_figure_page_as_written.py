@@ -151,7 +151,7 @@ def test_a_title_cut_short_is_named() -> None:
     ]
 
 
-def test_a_title_that_the_edge_cut_moves_or_takes_two_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_title_that_the_edge_cut_is_kept_whole(monkeypatch: pytest.MonkeyPatch) -> None:
     """A low frame at the top of the page: its Y title is longer than the frame, and the page's
     top edge went through it."""
     panels = [

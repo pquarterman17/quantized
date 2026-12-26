@@ -26,6 +26,7 @@ from typing import Any, NamedTuple
 
 import numpy as np
 
+from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_page_bands import BandPlan
 from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_judge import touching_panels
@@ -458,7 +459,7 @@ def hide_touching_ticks(fig: Any) -> None:
         return
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
-    items: list[tuple[int, Any, Any]] = []
+    items: list[tuple[int, Any, Any, bool]] = []
     own: dict[Any, list[Any]] = {}  # each further axis belongs to the panel drawn before it
     current = None
     for o in fig.axes:
@@ -478,16 +479,17 @@ def hide_touching_ticks(fig: Any) -> None:
                         continue
                     for lab in (tick.label1, tick.label2):
                         if lab.get_visible() and lab.get_text().strip():
-                            items.append((k, lab, lab.get_window_extent(renderer)))
-    spots = {(k, _spot(e)) for k, _, e in items}
-    ends = np.array([e.extents for *_, e in items]).reshape(-1, 4)
-    for a, (ka, la, ba) in enumerate(items):
+                            typed = is_typed(axis, float(tick.get_loc()))
+                            items.append((k, lab, lab.get_window_extent(renderer), typed))
+    spots = {(k, _spot(e)) for k, _, e, _ in items}
+    ends = np.array([e.extents for _, _, e, _ in items]).reshape(-1, 4)
+    for a, (ka, la, ba, ta) in enumerate(items):
         rest = ends[a + 1 :]
         over = np.minimum(rest[:, 2:], ends[a, 2:]) - np.maximum(rest[:, :2], ends[a, :2])
         for b in np.flatnonzero((over > 0.5).all(axis=1)) + a + 1:
-            kb, lb, bb = items[b]
+            kb, lb, bb, tb = items[b]
             if ka == kb or not lb.get_visible() or not la.get_visible():
                 continue
             if _spot(ba) != _spot(bb) and (kb, _spot(ba)) in spots:
                 continue  # the later panel has a number there itself: its own corner
-            lb.set_visible(False)
+            (la if tb and not ta else lb).set_visible(False)  # a typed number stays

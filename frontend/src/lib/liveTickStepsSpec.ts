@@ -12,6 +12,7 @@
 import { flagKind, xFlagTime } from "./columnTimeKinds";
 import type { FigureSpec } from "./api/figures";
 import { drawnCanvas } from "./liveTickSteps";
+import { automaticTicks } from "./typedTickOverlay";
 
 /** What the canvas drew, as an export asks about it. */
 export interface LiveTickSteps {
@@ -49,8 +50,11 @@ export function readLiveTickSteps(windowId: string | null | undefined): LiveTick
   if (!windowId || drawnCanvas?.windowId !== windowId) return null;
   const { axes } = drawnCanvas;
   // uPlot's axis defaults name the scales: "x" on the first, "y" on the second.
-  const [xAt, yAt, y2At] = ["x", "y", "y2"].map((k) => axes.find((a) => a.scale === k)?._splits);
-  return { windowId, x: drawnIncrement(xAt), y: drawnIncrement(yAt), y2: drawnIncrement(y2At), xAt, yAt, y2At, xLabels: axes[0]?._values };
+  const drawn = ["x", "y", "y2"].map((k) => axes.find((a) => a.scale === k));
+  const [xAt, yAt, y2At] = drawn.map((a) => a?._splits);
+  // An Origin author's typed ticks lie between the automatic ones and say nothing about their increment.
+  const [x, y, y2] = drawn.map((a) => drawnIncrement(automaticTicks(a?.splits) ?? a?._splits));
+  return { windowId, x, y, y2, xAt, yAt, y2At, xLabels: axes[0]?._values };
 }
 
 /** The hints for an export of window `windowId` showing `document`: its

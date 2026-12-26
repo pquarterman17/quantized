@@ -240,6 +240,14 @@ const listOf = (s: string): string[] => (s.trim() === "" ? [] : s.split(",").map
  *  backslash) written `\,` (`\\`), so "1,000" survives a reopen. */
 export const joinLabels = (labels: readonly string[]): string => labels.map((l) => l.replace(/[\\,]/g, (c) => `\\${c}`)).join(", ");
 
+/** The typed ticks an Apply writes. A list the importer set (`origin`, drawn over the automatic ticks) stays the importer's
+ *  while neither field was edited; an edited one is the user's, and replaces every major. */
+function customOf(d: { tickAt: string; tickLabels: string }, base: AxisFormat, at: number[], labels: string[]): Pick<AxisFormat, "custom"> {
+  const was = base.custom;
+  if (was?.origin && d.tickAt === was.at.join(", ") && d.tickLabels === joinLabels(was.labels ?? [])) return { custom: was };
+  return at.length ? { custom: { at, ...(labels.some((l) => l !== "") ? { labels } : {}) } } : {};
+}
+
 /** `joinLabels`' inverse. */
 export function splitLabels(s: string): string[] {
   if (s.trim() === "") return [];
@@ -425,7 +433,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(size !== null ? { size } : {}),
     ...(d.scale === "ln" ? { base: "e" as const } : d.scale === "log2" ? { base: "2" as const } : {}),
     ...(prob ? { prob } : {}),
-    ...(at.length ? { custom: { at, ...(labels.some((l) => l !== "") ? { labels } : {}) } } : {}),
+    ...customOf(d, base, at, labels),
     ...(cross !== null ? { cross } : {}),
     ...(num(d.anchor) !== null ? { anchor: num(d.anchor) as number } : {}),
     ...(breaks ? { breaks } : {}),

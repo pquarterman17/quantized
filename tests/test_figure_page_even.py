@@ -101,6 +101,26 @@ def test_a_very_short_axis_is_thinned_from_its_zero() -> None:
     assert len({round(b - a, 9) for a, b in zip(shown, shown[1:], strict=False)}) == 1
 
 
+def _type(ax: Any, *values: float) -> None:
+    ax.yaxis._qz_typed_ticks = values
+
+
+def test_a_number_typed_for_its_tick_is_never_evened_away() -> None:
+    ax = _axis([1, 2, 3, 4])
+    _type(ax, 3)
+    _block(ax, 2)
+    _hide(ax, 1)
+    even_numbers(ax.figure)
+    assert _shown(ax) == [1, 3, 4]
+
+
+def test_on_a_short_axis_the_automatic_numbers_go_before_the_typed_ones() -> None:
+    ax = _axis([0, 1, 2, 3, 4, 5, 6, 7, 8], high=0.2)
+    _type(ax, 1, 7)
+    even_numbers(ax.figure)
+    assert {1, 7} <= set(_shown(ax)) and len(_shown(ax)) < 9
+
+
 def test_names_are_never_dropped() -> None:
     ax = _axis([0, 1, 2, 3, 4])
     ax.set_yticks([0, 1, 2, 3, 4], labels=["a", "b", "c", "d", "e"])

@@ -39,7 +39,7 @@ _BY_TREATMENT: dict[str, str] = {
         x_title_curve""",
     SCALE: "y_from y_to y_step y_log",
     TITLE: """y_title y2_title y_title_hidden y2_title_hidden y_title_auto y2_title_auto""",
-    PRIMARY_Y: "minor_ticks tick_decimals tick_number_format tick_names",
+    PRIMARY_Y: "minor_ticks tick_decimals tick_number_format tick_names typed_ticks",
     SIDES: "tick_label_divide text_pt",
     CURVES: "curves legend_labels legend_unlisted legend_order n_curves curve_sheet_notes",
     HOST: "legend_title legend_above legend_columns plot_title page_notes",
@@ -50,7 +50,8 @@ _BY_TREATMENT: dict[str, str] = {
         map_plot_not_decoded map_scale_not_decoded marker_scale_not_decoded pie_marks_not_decoded
         axis_scale_not_drawn scale_marks_not_drawn marker_encoding_not_decoded
         histogram_bins_not_decoded script_objects_not_drawn ref_lines_not_drawn
-        point_looks_not_drawn legend_unmatched layers_not_read""",
+        point_looks_not_drawn legend_unmatched layers_not_read typed_ticks_not_drawn
+        number_format_not_drawn""",
     SET: "layer second_y second_y_unread",
     ALL_ATTACHED: "legend_boxes bar_layout",
     REFUSE: """axes_exchanged bar_categories bin_x bin_y box_look coordinates hist_bins hist_side
@@ -283,7 +284,9 @@ def _own_side(
         auto, factor = fig.get("y2_title_auto"), divide.get("right", divide.get("left"))
         new.update(y_from=scale["from"], y_to=scale["to"], y_step=scale["step"])
         new["y_log"] = scale["log"]
-        for key in ("minor_ticks", "tick_decimals", "tick_number_format", "tick_names"):
+        for key in (
+            "minor_ticks", "tick_decimals", "tick_number_format", "tick_names", "typed_ticks"
+        ):
             if key in new:  # only the first axis was read
                 own = {k: v for k, v in (new.pop(key) or {}).items() if k != "y"}
                 if own:

@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.axis_typed_overlay import is_typed
 from quantized.calc.figure_page_frames import same_frame
 from quantized.calc.figure_page_judge import page_texts
 from quantized.calc.figure_text_ink import Ink
@@ -27,7 +28,6 @@ __all__ = ["even_axis", "even_numbers", "even_step"]
 # the box is half as tall again as its digits
 _APART_EM = (0.2, -0.35)
 _BY_EVENING = "_qz_evened"  # a number this module left off: not one the crowding took
-_TYPED = "_qz_typed_ticks"  # ticks with a text typed for them
 
 
 def even_step(shown: Sequence[int], keep: int | None = None) -> list[int]:
@@ -119,15 +119,15 @@ def even_axis(axis: Any) -> None:
         key=lambda t: float(t.get_loc()),
     )
     zero = next((i for i, t in enumerate(ticks) if abs(float(t.get_loc())) <= tol), None)
-    typed = bool(getattr(axis, _TYPED, ()))
+    typed = {i for i, t in enumerate(ticks) if is_typed(axis, float(t.get_loc()))}
     for side in ("label1", "label2"):
         labels = [getattr(t, side) for t in ticks]
         shown = [i for i, t in enumerate(labels) if _shown(t)]
         if not is_numbers([labels[i] for i in shown]):
             continue  # names are never dropped for the look of the step
         if len(even_step(shown)) < len(shown):
-            shown = _closed(axis, labels, shown, zero, typed)
-        _parted(axis, labels, shown, zero)
+            shown = _closed(axis, labels, shown, zero, bool(typed))
+        _parted(axis, labels, shown, zero, typed)
 
 
 def _closed(
@@ -154,13 +154,21 @@ def _closed(
     return kept
 
 
-def _parted(axis: Any, labels: Sequence[Any], shown: list[int], zero: int | None) -> None:
-    """A short axis whose own numbers lie on each other: every second one, then every fourth."""
+def _parted(
+    axis: Any, labels: Sequence[Any], shown: list[int], zero: int | None, typed: set[int]
+) -> None:
+    """A short axis whose own numbers lie on each other: every second one, then every fourth. With
+    ``typed`` ones among them, first the automatic ones that lie on those."""
     if len(shown) < 2:
         return
     along = 0 if axis.axis_name == "x" else 1
     least = min(_least_gap(axis, labels), 0.0)
-    kept = list(shown)
+    kept = [
+        i
+        for i in shown
+        if i in typed
+        or all(min(_gaps([labels[i], labels[j]], along)) >= least for j in shown if j in typed)
+    ]
     while len(kept) > 1 and min(_gaps([labels[i] for i in kept], along)) < least:
         kept = kept[kept.index(zero) % 2 if zero in kept else 0 :: 2]
     for i in shown:
