@@ -26,6 +26,8 @@ import { turnedOf } from "../../lib/uplotOrient";
 import { useApp } from "../../store/useApp";
 import { editPlotTitle, editTopTitle, topTitleBox } from "../../store/inPlaceTitles";
 import { isHtml } from "../../lib/ownDocument";
+import Icon from "../primitives/Icon";
+import { PLUS } from "../../lib/glyphPaths";
 
 const AxisGestures = lazyRegion(() => import("./AxisGestures"), "Axis gestures");
 
@@ -148,7 +150,7 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
     >
       {children}
       {axisPlots && <AxisGestures plots={axisPlots} />}
-      {adding && <div className="qzk-graph-drop-add" aria-hidden="true">+ Add as curves</div>}
+      {adding && <div className="qzk-graph-drop-add" aria-hidden="true"><span><Icon d={PLUS} /> Add as curves</span></div>}
       {depth > 0 && (
         <div className="qzk-axis-drop-zones" aria-hidden="true">
           <div className={`qzk-axis-zone x${zone === (turned ? "y" : "x") ? " active" : ""}`} />

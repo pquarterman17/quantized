@@ -49,6 +49,9 @@ import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { Badge } from "../primitives";
 import { IconButton } from "../primitives/IconButton";
+import Icon from "../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../lib/glyphPaths";
+import { COPY, TRASH } from "../../lib/glyphPathsPanels";
 
 interface Props {
   dataset: Dataset;
@@ -349,7 +352,7 @@ export default function DatasetRow({
                       moveDataset(d.id, -1);
                     }}
                   >
-                    ▲
+                    <Icon d={ARROW_UP} />
                   </IconButton>
                   <IconButton
                     label="Move down"
@@ -359,7 +362,7 @@ export default function DatasetRow({
                       moveDataset(d.id, 1);
                     }}
                   >
-                    ▼
+                    <Icon d={ARROW_DOWN} />
                   </IconButton>
                 </>
               )}
@@ -370,7 +373,7 @@ export default function DatasetRow({
                   void duplicateDataset(d.id);
                 }}
               >
-                ⧉
+                <Icon d={COPY} />
               </IconButton>
               <IconButton
                 description="Delete"
@@ -380,7 +383,7 @@ export default function DatasetRow({
                   requestDatasetRemoval([d.id]);
                 }}
               >
-                ✕
+                <Icon d={TRASH} />
               </IconButton>
             </span>
           </div>

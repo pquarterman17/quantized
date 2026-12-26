@@ -18,6 +18,9 @@ import { effectiveLimits, outside as outsideLimits } from "./reflWsLimits";
 import { layerColorVar, layerKind, tiedKey } from "./layerLook";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP, CHEVRON_DOWN, MINUS, PLUS } from "../../../lib/glyphPaths";
+import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 
 const GradedLayerEditor = lazyRegion(() => import("../reflectivity/GradedLayerEditor"), "Graded layer");
 
@@ -175,7 +178,7 @@ export default function LayerRow({
             )}
             {hasFixed && (
               <button type="button" className="qzk-ws-chev" aria-expanded={fixedOpen} aria-label={`Sliders for the fixed values of ${layer.name}`} data-tip="Fixed values" data-tip-desc="Show sliders for the values the fit leaves alone." onClick={(e) => { e.stopPropagation(); setFixedOpen((o) => !o); }}>
-                {fixedOpen ? "▴" : "▾"}
+                {fixedOpen ? <Icon d={CHEVRON_UP} /> : <Icon d={CHEVRON_DOWN} />}
               </button>
             )}
           </span>
@@ -229,7 +232,7 @@ export default function LayerRow({
                   disabled={index <= 1}
                   onClick={() => edits.move(layer.id, index - 1)}
                 >
-                  ▲
+                  <Icon d={ARROW_UP} />
                 </IconButton>
                 <IconButton
                   label={`Move ${layer.name} down`}
@@ -237,7 +240,7 @@ export default function LayerRow({
                   disabled={index >= count - 2}
                   onClick={() => edits.move(layer.id, index + 1)}
                 >
-                  ▼
+                  <Icon d={ARROW_DOWN} />
                 </IconButton>
               </span>
               {allowGraded && <IconButton
@@ -253,12 +256,12 @@ export default function LayerRow({
           )}
           {index < count - 1 && (
             <IconButton className="qzk-ws-a-add" label={`Add a layer after ${layer.name}`} description="Add a layer below" onClick={() => edits.add(layer.id)}>
-              +
+              <Icon d={PLUS} />
             </IconButton>
           )}
           {!end && (
             <IconButton className="qzk-ws-a-remove" label={`Remove ${layer.name}`} description="Remove layer" disabled={count <= 2} onClick={() => edits.remove(layer.id)}>
-              ✕
+              <Icon d={MINUS} />
             </IconButton>
           )}
           </span>}

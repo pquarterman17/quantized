@@ -10,6 +10,9 @@ import { backgroundDropped, freeCount, freeParamWarning } from "./peakDefaults";
 import { MODEL_BACKGROUNDS, MODEL_SHAPES, type ModelBackground, type ModelShape } from "./peakModelParams";
 import type { FitEngine } from "./useModelFit";
 import type { PeakWizardState } from "./usePeakWizard";
+import Icon from "../../primitives/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
+import { RESET } from "../../../lib/glyphPathsPanels";
 
 const faint = { color: "var(--text-faint)" } as const;
 
@@ -92,7 +95,7 @@ export default function ModelSetupView({ w }: { w: PeakWizardState }) {
                         title="remove this peak from the model (its parameter rows go; later peaks keep their edits)"
                         onClick={() => w.removeModelPeak(i)}
                       >
-                        ×
+                        <Icon d={MINUS} />
                       </Button>
                     </td>
                   </tr>
@@ -125,7 +128,7 @@ export default function ModelSetupView({ w }: { w: PeakWizardState }) {
               {m.fwhmShared ? "Unshare FWHM" : "Share FWHM across peaks"}
             </Button>
             <Button size="sm" variant="ghost" title="discard edits, back to the seeded defaults" onClick={m.resetSetup}>
-              ↺ Defaults
+              <span><Icon d={RESET} /> Defaults</span>
             </Button>
           </div>
           <ModelParamTable model={m} />

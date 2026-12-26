@@ -8,6 +8,8 @@ import clsx from "clsx";
 import type { ConvertEntry, FilePreview, FormatInfo } from "../../../lib/api/convertQuick";
 import { columnText, folderOf, joinPath, type QcFile, type RowStatus } from "./quickConvertModel";
 import { fmtInt } from "../../../lib/locale";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, MINUS } from "../../../lib/glyphPaths";
 
 interface Props {
   file: QcFile;
@@ -40,7 +42,7 @@ export default function FileRow({ file, preview, entry, status, formats, outDir,
           aria-label={`${open ? "Hide" : "Show"} details for ${file.name}`}
           onClick={() => setOpen(!open)}
         >
-          {open ? "▾" : "▸"}
+          {open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}
         </button>
         <span className="qzk-qc-name" title={file.staged ? file.name : file.path}>
           <strong>{file.name}</strong>
@@ -65,7 +67,7 @@ export default function FileRow({ file, preview, entry, status, formats, outDir,
           disabled={locked}
           onClick={onRemove}
         >
-          ✕
+          <Icon d={MINUS} />
         </button>
       </div>
       {status.detail && (

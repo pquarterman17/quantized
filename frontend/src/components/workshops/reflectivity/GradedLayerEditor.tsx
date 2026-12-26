@@ -19,6 +19,8 @@ import {
   SPLINE_METHODS,
   type GradedProfile,
 } from "./reflGraded";
+import Icon from "../../primitives/Icon";
+import { RESET } from "../../../lib/glyphPathsPanels";
 
 /** `g` with `key` set, or removed when `v` is undefined. */
 function withList(g: GradedProfile, key: "isld" | "positions", v: number[] | undefined): GradedProfile {
@@ -107,7 +109,7 @@ export default function GradedLayerEditor({ layer, graded, onChange }: EditorPro
           disabled={graded.positions == null}
           onClick={() => onChange(withList(graded, "positions", undefined))}
         >
-          ↺
+          <Icon d={RESET} />
         </IconButton>
       </GradedListField>
       {problem && (

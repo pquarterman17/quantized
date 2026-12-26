@@ -5,6 +5,8 @@ import ToolFooter, { type ToolPrimary } from "../../overlays/ToolFooter";
 import { Button } from "../../primitives";
 import { fitRunningBlock } from "./peakNavGate";
 import { WIZARD_STEPS, type PeakWizardState } from "./usePeakWizard";
+import Icon from "../../primitives/Icon";
+import { ARROW_LEFT, ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 /** Step ④'s run: the classic engine's fit, or the model engine's (cancellable). */
 function fitStep(w: PeakWizardState): { fitted: boolean; run: ToolPrimary } {
@@ -29,7 +31,7 @@ export default function PeakWizardFooter({ w, nextBlock, onDone }: {
 }) {
   const last = w.step === WIZARD_STEPS.length - 1;
   const fit = w.step === 3 ? fitStep(w) : null;
-  const next: ToolPrimary = { label: "Next →", run: w.next, disabledReason: nextBlock };
+  const next: ToolPrimary = { label: "Next", run: w.next, disabledReason: nextBlock };
   const integrate = w.recipe.report.mode === "integrate";
   const report: ToolPrimary = {
     label: "Add to report",
@@ -45,14 +47,14 @@ export default function PeakWizardFooter({ w, nextBlock, onDone }: {
     <ToolFooter primary={primary}>
       {w.step > 0 && (
         <Button size="sm" disabled={back !== null} title={back ?? undefined} onClick={w.back}>
-          ← Back
+          <span><Icon d={ARROW_LEFT} /> Back</span>
         </Button>
       )}
       {fit?.fitted && <Button size="sm" disabled={fit.run.busy || !!fit.run.disabledReason} onClick={fit.run.run}>Refit</Button>}
       {/* Not fitted yet: moving on stays possible (the integrate-only report needs no fit). */}
       {fit && !fit.fitted && (
         <Button size="sm" disabled={nextBlock !== null} title={nextBlock ?? undefined} onClick={w.next}>
-          Next →
+          <span>Next <Icon d={ARROW_RIGHT} /></span>
         </Button>
       )}
       {last && <Button size="sm" onClick={onDone}>Done</Button>}

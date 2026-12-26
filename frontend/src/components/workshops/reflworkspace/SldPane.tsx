@@ -20,6 +20,9 @@ import { anglePanel, constantAngle, sldChips, sldPanel, type WsPlotInput } from 
 import type { StripPair } from "./useReflWsStrip";
 import PlotBox from "./PlotBox";
 import "./reflWsPanes.css";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
+import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 
 export interface SldPaneProps {
   input: WsPlotInput | null;
@@ -94,7 +97,7 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
         )}
         {angle && flatAngle === undefined && (
           <button type="button" className="qzk-wsp-angle qzk-wsp-angle-btn" aria-expanded={angleOpen} aria-label="Magnetisation angle along the depth" title={`Show the magnetisation angle along the depth.${same ? ` ${same}` : ""}`} onClick={() => setAngleOpen((o) => !o)}>
-            angle {angleOpen ? "▴" : "▾"}
+            angle {angleOpen ? <Icon d={CHEVRON_UP} /> : <Icon d={CHEVRON_DOWN} />}
           </button>
         )}
         {magnetic && (

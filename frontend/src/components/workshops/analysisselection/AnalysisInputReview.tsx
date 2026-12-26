@@ -16,6 +16,8 @@ import NamedRangeInput from "../namedranges/NamedRangeInput";
 import RowRangeFields from "./RowRangeFields";
 import "./analysisInputReview.css";
 import { useCurveRows } from "../../../store/useCurveRows";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {
   toolId: string;
@@ -110,7 +112,7 @@ export default function AnalysisInputReview({ toolId, singleY = false, allowFact
     <section className="qzk-analysis-input-review" aria-label="Review analysis inputs">
       <button type="button" className="qzk-analysis-input-review-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <span>{summary}</span>
-        <span>{errors.length ? `${errors.length} blocked` : open ? "▾" : "▸"}</span>
+        <span>{errors.length ? `${errors.length} blocked` : open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
       </button>
       {offered && offered.was === undefined && policy.rowRange === "narrow" && !selection.items[0]?.rowRange && offered.to < (datasets.find((d) => d.id === firstId)?.data.time.length ?? 0) && (
         // A range set elsewhere (the worksheet's "Use as row range") that this fit is not using: offered, never applied silently.

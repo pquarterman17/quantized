@@ -23,6 +23,8 @@ import { williamsonHallInWindow, williamsonHallWindowProblem } from "../../../li
 import AddToReportButton from "../windowreport/AddToReportButton";
 import { useWilliamsonHall } from "./useWilliamsonHall";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
+import Icon from "../../primitives/Icon";
+import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const WilliamsonHallPresetBar = lazyRegion(() => import("./WilliamsonHallPresetBar"), "Presets");
 const WilliamsonHallBatchSection = lazy(() => import("./WilliamsonHallBatchSection"));
@@ -124,12 +126,12 @@ export default function WilliamsonHallSection() {
             onChange={(v) => updateRow(i, { fwhm: Number(v) || 0 })}
           />
           <IconButton label="Remove peak" disabled={rows.length <= 2} onClick={() => removeRow(i)}>
-            ✕
+            <Icon d={MINUS} />
           </IconButton>
         </div>
       ))}
       <Button size="sm" style={{ marginTop: 6 }} onClick={addRow}>
-        + Add peak
+        <span><Icon d={PLUS} /> Add peak</span>
       </Button>
 
       {/* Which loaded peaks enter the fit: a 2θ window, blank = every peak. The saved result records it. */}

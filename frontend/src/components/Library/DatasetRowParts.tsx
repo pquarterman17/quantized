@@ -30,6 +30,9 @@ import { splitNameTail } from "../../lib/nameSplit";
 import { EXTENSION } from "../../lib/nameTail";
 import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 import { useApp } from "../../store/useApp";
+import Icon from "../primitives/Icon";
+import { DOT, MINUS } from "../../lib/glyphPaths";
+import { MORE } from "../../lib/glyphPathsPanels";
 
 interface ControlsProps {
   dataset: Dataset;
@@ -66,7 +69,7 @@ export function DatasetRowControls({ dataset: d, stale, onRecalc, sheetNumber, o
           onOpenMenu(e.currentTarget);
         }}
       >
-        ⋯
+        <Icon d={MORE} />
       </button>
       {stale && (
         <span
@@ -77,7 +80,7 @@ export function DatasetRowControls({ dataset: d, stale, onRecalc, sheetNumber, o
             onRecalc();
           }}
         >
-          ●
+          <Icon d={DOT} solid />
         </span>
       )}
       <RecomputedMark spec={d.fitSpec} stale={stale} />
@@ -219,7 +222,7 @@ export function DatasetRowTags({ dataset: d, compact, draft, onDraft, onFilterTa
               removeDatasetTag(d.id, t);
             }}
           >
-            ×
+            <Icon d={MINUS} />
           </button>
         </span>
       ))}

@@ -15,6 +15,8 @@ import { useColumnKinds } from "./useColumnKinds";
 import { findCells, replaceCells, type FindCell, type FindOptions } from "../../../lib/worksheetFind";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP, CLOSE } from "../../../lib/glyphPaths";
 
 export interface FindSelection {
   rows: ReadonlySet<number>;
@@ -179,15 +181,15 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
         <input type="checkbox" aria-label="Replace inside numbers (edits digits)" checked={insideNumbers} onChange={(e) => setInsideNumbers(e.target.checked)} /> Replace inside numbers (edits digits)
       </label>
       <span className="qzk-ds-meta" aria-live="polite">{query || wholeCell ? plural(hits.length, "match") : ""}{inHidden > 0 ? ` (${inHidden} more in hidden column${inHidden === 1 ? "" : "s"})` : ""}{textCells > 0 ? ` — ${textCells} text cell${textCells === 1 ? "" : "s"} not searched` : ""}</span>
-      <Button size="sm" aria-label="Find previous" disabled={!hits.length} onClick={() => step(-1)}>↑</Button>
-      <Button size="sm" aria-label="Find next" disabled={!hits.length} onClick={() => step(1)}>↓</Button>
+      <Button size="sm" aria-label="Find previous" disabled={!hits.length} onClick={() => step(-1)}><Icon d={ARROW_UP} /></Button>
+      <Button size="sm" aria-label="Find next" disabled={!hits.length} onClick={() => step(1)}><Icon d={ARROW_DOWN} /></Button>
       {replace && (
         <>
           <Button size="sm" disabled={!at} onClick={() => at && apply([at], true)}>Replace</Button>
           <Button size="sm" disabled={!hits.length} onClick={() => apply(hits, false)}>Replace all</Button>
         </>
       )}
-      <Button variant="ghost" size="sm" aria-label="Close find" onClick={onClose}>×</Button>
+      <Button variant="ghost" size="sm" aria-label="Close find" onClick={onClose}><Icon d={CLOSE} /></Button>
       <span role="status" className="qzk-ds-meta" style={{ flexBasis: "100%", color: "var(--text-faint)" }}>{note}</span>
     </div>
   );

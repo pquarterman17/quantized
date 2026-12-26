@@ -13,6 +13,8 @@ import type { DataStruct } from "../../../lib/types";
 import { useLevelOrder } from "../../../store/levelOrder";
 import LevelNameCell from "./LevelNameCell";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../../lib/glyphPaths";
 
 // Review round LOW 9: two levels may legitimately share a display label
 // (`cat_levels {0: ["A", "A"]}` is not corrupt — a Recode can merge names
@@ -74,7 +76,7 @@ export default function LevelOrderTable({
               disabled={i === 0}
               onClick={() => moveUp(code)}
             >
-              ▲
+              <Icon d={ARROW_UP} />
             </Button>
             <Button
               type="button" size="sm"
@@ -82,7 +84,7 @@ export default function LevelOrderTable({
               disabled={i === draft.length - 1}
               onClick={() => moveDown(code)}
             >
-              ▼
+              <Icon d={ARROW_DOWN} />
             </Button>
           </div>,
         ];

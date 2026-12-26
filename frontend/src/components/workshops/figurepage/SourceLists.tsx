@@ -4,6 +4,8 @@
 import type { PanelSource } from "../../../lib/figurepageActions";
 import { DATASET_DND } from "../../Library/dnd";
 import { PANEL_SOURCE_MIME } from "./SlotGrid";
+import Icon from "../../primitives/Icon";
+import { MENU } from "../../../lib/glyphPathsPanels";
 
 const SOURCE_GLYPH: Record<PanelSource["kind"], string> = { figure: "◇ ", figdoc: "▣ ", window: "□ ", block: "▦ " };
 
@@ -78,7 +80,7 @@ export function DatasetSourceList({ sources, onPick }: { sources: { id: string; 
               title="Click to assign (opens a graph window for it if none shows it), or drag onto a slot"
               style={{ ...SOURCE_ROW, flexShrink: 0, color: "inherit", textAlign: "left", font: "inherit", fontSize: 12 }}
             >
-              {"\u2261 "}
+              <Icon d={MENU} />
               {d.name}
             </button>
           ))}

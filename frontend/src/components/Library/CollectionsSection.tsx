@@ -18,6 +18,9 @@ import type { LibraryHierarchy, LibraryNode } from "../../lib/libraryHierarchy";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, GEAR } from "../../lib/glyphPaths";
+import { PENCIL, TRASH } from "../../lib/glyphPathsPanels";
 
 interface Props {
   hierarchy: LibraryHierarchy;
@@ -89,7 +92,7 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
                 title={c.query ? `query: ${c.query}` : "empty query — matches everything"}
                 onClick={() => toggle(c.id)}
               >
-                <span className="qzk-group-caret">{open ? "▾" : "▸"}</span>
+                <span className="qzk-group-caret">{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
                 <span className="qzk-group-name">⊙ {c.name}</span>
                 <span className="qzk-group-count">{members.length}</span>
               </button>
@@ -101,7 +104,7 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
                     .then((p) => { if (p && String(p.name).trim()) renameCollection(c.id, String(p.name)); });
                 }}
               >
-                ✎
+                <Icon d={PENCIL} />
               </Button>
               <Button variant="ghost" size="sm"
                 aria-label="Edit filter"
@@ -112,14 +115,14 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
                   ], { confirmLabel: "Apply" }).then((p) => { if (p) updateCollectionQuery(c.id, String(p.query)); });
                 }}
               >
-                ⚙
+                <Icon d={GEAR} />
               </Button>
               <Button variant="ghost" size="sm"
                 aria-label="Delete collection"
                 title="Delete Collection (its members are untouched — L0.48)"
                 onClick={() => removeRowSafely(containerRef.current, () => removeCollection(c.id))}
               >
-                ×
+                <Icon d={TRASH} />
               </Button>
             </div>
             {open &&

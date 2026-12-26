@@ -9,6 +9,8 @@ import type { BoxStats } from "../../lib/api/rsm";
 import { fmt } from "./mapRender";
 import { integrateTitle, previewTitle, type CollapseAxes } from "./roiAxisNames";
 import { sparklinePoints, SPARK_H, SPARK_W } from "./roiBarLayout";
+import Icon from "../primitives/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 export interface CommitBarProps {
   preview: RoiProfile | null;
@@ -61,7 +63,7 @@ export default function MapRoiCommitBar(props: CommitBarProps) {
           </button>
         </div>
         <button className="qzk-chip-reset" title={removeLabel} aria-label={removeLabel} onClick={onRemove}>
-          ✕
+          <Icon d={CLOSE} />
         </button>
       </div>
       <svg className="qzk-roi-sparkline" width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`}>
@@ -110,7 +112,7 @@ export default function MapRoiCommitBar(props: CommitBarProps) {
           <span>N</span>
           <strong>{apiStats.n_points}</strong>
           <button aria-label="Clear stats" className="qzk-chip-reset" title="Clear" onClick={onClearStats}>
-            ×
+            <Icon d={CLOSE} />
           </button>
         </div>
       )}

@@ -4,6 +4,8 @@
 
 import { useId } from "react";
 
+import { CHECK, CHEVRON_RIGHT, DOT } from "../../lib/glyphPaths";
+import Icon from "../primitives/Icon";
 import { fixFor, offerFix, type DisabledFix } from "../../store/disabledFix";
 import type { ContextMenuItem } from "./contextMenuTypes";
 
@@ -86,7 +88,7 @@ export default function ContextMenuRow({ item, gutter, banner, group, buttonRef,
     >
       {gutter && (
         <span className="qzk-ctx-gutter" aria-hidden="true">
-          {state ? (leaf?.radio ? "●" : "✓") : ""}
+          {state && <Icon d={leaf?.radio ? DOT : CHECK} solid={leaf?.radio} />}
         </span>
       )}
       <span className="qzk-ctx-text">
@@ -107,7 +109,7 @@ export default function ContextMenuRow({ item, gutter, banner, group, buttonRef,
       )}
       {sub && (
         <span className="qzk-ctx-arrow" aria-hidden="true">
-          ›
+          <Icon d={CHEVRON_RIGHT} />
         </span>
       )}
     </button>

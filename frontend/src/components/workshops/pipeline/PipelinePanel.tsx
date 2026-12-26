@@ -25,6 +25,9 @@ import ProposedPipelineResult from "./ProposedPipelineResult";
 import type { PipelineEditPreview as EditPreview } from "./pipelineEditPreview";
 import { usePipeline, type StepStatus } from "./usePipeline";
 import { fmtInt } from "../../../lib/locale";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP, MINUS, PLUS } from "../../../lib/glyphPaths";
+import { COPY } from "../../../lib/glyphPathsPanels";
 
 const TONE: Record<StepStatus, "ok" | "warn" | "danger"> = {
   ok: "ok",
@@ -172,10 +175,10 @@ export default function PipelinePanel() {
                   </span>
                   {log && <StatusDot tone={TONE[log.status]} label={log.status} />}
                   <span style={{ flex: 1 }} />
-                  <Button aria-label="Move up" disabled={p.running || index === 0} variant="ghost" size="sm" title="move up" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_up"); }}>↑</Button>
-                  <Button aria-label="Move down" disabled={p.running || index === p.steps.length - 1} variant="ghost" size="sm" title="move down" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_down"); }}>↓</Button>
-                  <Button aria-label="Duplicate step" disabled={p.running} variant="ghost" size="sm" title="duplicate step" onClick={(e) => { e.stopPropagation(); p.duplicateStep(s.id); }}>⧉</Button>
-                  <Button aria-label="Delete step" disabled={p.running} variant="ghost" size="sm" title="delete step" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "remove"); }}>×</Button>
+                  <Button aria-label="Move up" disabled={p.running || index === 0} variant="ghost" size="sm" title="move up" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_up"); }}><Icon d={ARROW_UP} /></Button>
+                  <Button aria-label="Move down" disabled={p.running || index === p.steps.length - 1} variant="ghost" size="sm" title="move down" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_down"); }}><Icon d={ARROW_DOWN} /></Button>
+                  <Button aria-label="Duplicate step" disabled={p.running} variant="ghost" size="sm" title="duplicate step" onClick={(e) => { e.stopPropagation(); p.duplicateStep(s.id); }}><Icon d={COPY} /></Button>
+                  <Button aria-label="Delete step" disabled={p.running} variant="ghost" size="sm" title="delete step" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "remove"); }}><Icon d={MINUS} /></Button>
                 </div>
                 {(review.issue || log?.note) && (
                   <div className={`qzk-step-note${review.state === "invalid" ? " qzk-step-note-danger" : ""}`}>
@@ -243,7 +246,7 @@ export default function PipelinePanel() {
             }
           }}
         >
-          + Step
+          <span><Icon d={PLUS} /> Step</span>
         </Button>
       </div>
       {addError && (

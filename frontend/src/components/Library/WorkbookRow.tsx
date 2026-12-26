@@ -34,6 +34,9 @@ import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import ContextMenu from "../overlays/ContextMenu";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
+import { MORE } from "../../lib/glyphPathsPanels";
 
 interface Props {
   node: Extract<LibraryNode, { kind: "workbook" }>;
@@ -112,7 +115,7 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
           openMenuAt(e.currentTarget);
         }}
       >
-        ⋯
+        <Icon d={MORE} />
       </button>
       {/* L0.5: the disclosure caret is the ONLY expand/collapse gesture and
        *  must never select or open — both click and double-click stop here. */}
@@ -127,7 +130,7 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
         }}
         onDoubleClick={(e) => e.stopPropagation()}
       >
-        {hasChildren ? (expanded ? "▾" : "▸") : "·"}
+        {hasChildren ? (expanded ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />) : "·"}
       </span>
       <span className="qzk-add-slot">
         <span className="qzk-workbook-icon" aria-hidden="true" title={LIBRARY_NODE_LABEL.workbook}>

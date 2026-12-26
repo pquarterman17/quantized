@@ -8,6 +8,9 @@ import { effectiveChannels } from "../../../lib/plotdata";
 import { useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button, Select } from "../../primitives";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
+import { CHEVRON_LEFT } from "../../../lib/glyphPathsPanels";
 
 export default function ColumnSwitcher() {
   const setOpen = useApp((s) => s.setColumnSwitcherOpen);
@@ -46,7 +49,7 @@ export default function ColumnSwitcher() {
         <>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <Button aria-label="Previous channel" onClick={() => step(-1)} title="Previous channel (wraps)">
-              ◀
+              <Icon d={CHEVRON_LEFT} />
             </Button>
             <Select
               style={{ flex: 1 }}
@@ -59,7 +62,7 @@ export default function ColumnSwitcher() {
               ]}
             />
             <Button aria-label="Next channel" onClick={() => step(1)} title="Next channel (wraps)">
-              ▶
+              <Icon d={CHEVRON_RIGHT} />
             </Button>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>

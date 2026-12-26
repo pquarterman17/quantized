@@ -20,6 +20,8 @@ import FitPreviewControls from "./FitPreviewControls";
 import type { FitPreviewInput } from "./useFitPreview";
 import { useFitPreview } from "./useFitPreview";
 import TieFields from "./TieFields";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export interface FitParamsSectionProps {
   rows: FitParamRow[];
@@ -45,7 +47,7 @@ export default function FitParamsSection({ rows, setRow, reset, preview, note }:
         title="Set starting values and bounds instead of using the model's defaults"
         aria-expanded={open}
       >
-        {open ? "▾" : "▸"} Start values & bounds{previewOn && preview ? " · preview on" : ""}
+        {open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />} Start values & bounds{previewOn && preview ? " · preview on" : ""}
       </Button>
       {note && <div className="qzk-helptext" style={{ marginTop: 4 }}>{note}</div>}
       {open && (

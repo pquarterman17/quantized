@@ -23,6 +23,8 @@ import { closeFromChrome } from "./chromeActions";
 import { popOutIdOf, popOutRef } from "./popOutRef";
 import { focusTitleBarSoon } from "./useLayoutKeyboard";
 import { windowMenuItems } from "./windowMenuItems";
+import Icon from "../../primitives/Icon";
+import { MORE } from "../../../lib/glyphPathsPanels";
 
 /** Title bars whose right-click is this menu; a tool window's own frame keeps the menu it has. */
 const OWN_BARS = ".qzk-wl-title, .qzk-plotwin-titlebar";
@@ -103,7 +105,7 @@ export default function DockButtons({ refId, slot, title, marker = true }: { ref
           setAt(shut ? null : { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 2 });
         }}
       >
-        <span aria-hidden="true">⋯</span>
+        <span aria-hidden="true"><Icon d={MORE} /></span>
       </button>
       {at && <ContextMenu x={at.x} y={at.y} items={items()} ariaLabel={`${title} window menu`} help={{ label: "windows", query: "graph window" }} returnFocus={btn.current ?? (ownerDoc(null).activeElement as HTMLElement | null)} onClose={() => setAt(null)} />}
     </span>

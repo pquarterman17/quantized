@@ -20,6 +20,8 @@ import { sansRows, useSansActions } from "./useSansActions";
 import { notSmeared, resolutionWarnings, smearChip } from "./sansResolution";
 import { detachedNote } from "./sansOutput";
 import type { SansState } from "./useSans";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 export default function SansResults({ s }: { s: SansState }) {
   const run = s.run;
@@ -112,7 +114,7 @@ export default function SansResults({ s }: { s: SansState }) {
       )}
       <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
         <Button size="sm" disabled={!!s.addDisabledReason} title={s.addDisabledReason ?? "Add the plotted curve as a worksheet, to graph and export"} onClick={s.addToLibrary}>
-          → Library
+          <span><Icon d={ARROW_RIGHT} /> Library</span>
         </Button>
         <Button size="sm" title="Add the worksheet (once) and open an editable figure of it: data as points with error bars, the fit as a line" onClick={actions.openFigure}>
           Open as figure

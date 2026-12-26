@@ -27,6 +27,8 @@ import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
 import { IconButton } from "../primitives/IconButton";
+import Icon from "../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../lib/glyphPaths";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");
 const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
@@ -351,7 +353,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                       move(i, dir as -1 | 1);
                     }}
                   >
-                    {dir === up ? "▲" : "▼"}
+                    {dir === up ? <Icon d={ARROW_UP} /> : <Icon d={ARROW_DOWN} />}
                   </IconButton>
                 ))}
               </span>

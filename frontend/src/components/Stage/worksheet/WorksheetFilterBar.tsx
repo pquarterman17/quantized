@@ -14,6 +14,9 @@ import FilterChips from "./FilterChips";
 import FilterCondition from "./FilterCondition";
 import { type FilterList, type SheetFilter } from "./useSheetFilter";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { PLUS } from "../../../lib/glyphPaths";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 export interface WorksheetFilterBarProps {
   ds: Dataset;
@@ -94,7 +97,7 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
       )}
       {!open && (
         <Button type="button" title="Add a condition on a column." onClick={() => setOpen({ kind: "add" })}>
-          + condition
+          <span><Icon d={PLUS} /> condition</span>
         </Button>
       )}
       {total > 0 && (
@@ -104,7 +107,7 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
       )}
       {canExtract && (
         <Button onClick={onExtract}>
-          Extract →
+          <span>Extract <Icon d={ARROW_RIGHT} /></span>
         </Button>
       )}
       <span className="qzk-ds-meta" data-filter-status style={{ color: "var(--text-faint)" }}>

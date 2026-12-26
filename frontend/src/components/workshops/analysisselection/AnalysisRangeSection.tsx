@@ -21,6 +21,8 @@ import { focusRangeTool } from "./rangeEdgeLines";
 import { useAnalysisRange, type RangeOptions } from "./useAnalysisRange";
 import { listenEachDocument } from "../../../lib/focusedDoc";
 import { isElement } from "../../../lib/ownDocument";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const box = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 } as const;
 const note = { color: "var(--text-faint)", fontSize: "var(--font-size-sm)" } as const;
@@ -183,7 +185,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         style={{ background: "none", border: "none", padding: 0, display: "flex", gap: 6, color: "var(--text)", font: "inherit", textAlign: "left" }}
         data-testid={testId ?? `${toolId}-range`}>
-        <span aria-hidden>{open ? "▾" : "▸"}</span>
+        <span aria-hidden>{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
         <span>{headline}</span>
       </button>
       {r.problem && <div role="alert" style={{ ...note, color: "var(--danger)" }}>{r.problem}</div>}

@@ -28,6 +28,8 @@ import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
 import { isDeleteKey } from "../../lib/deleteKey";
 import type { PageInfo } from "../../lib/libraryPagesViews";
 import { togglePage } from "./usePageRows";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, LOCATE } from "../../lib/glyphPaths";
 
 /** A genuine text-editing control, whose Delete/Backspace/Enter/arrows are
  *  native editing keys no row or table handler may touch. Mirrors
@@ -231,7 +233,7 @@ export default function DetailsRow({
             onClick={(event) => { event.stopPropagation(); togglePage(node); }}
             onDoubleClick={(event) => event.stopPropagation()}
           >
-            {page.expanded ? "▾" : "▸"}
+            {page.expanded ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}
           </button>
         )}
         <span className="qzk-ds-icon" aria-hidden="true" title={libraryNodeLabel(node)}>
@@ -289,7 +291,7 @@ export default function DetailsRow({
           >
             {/* Compact glyph at narrow container widths, full text at ≥300px —
              *  the accessible name lives on the button either way. */}
-            <span className="qzk-reveal-glyph" aria-hidden="true">⌖</span>
+            <span className="qzk-reveal-glyph" aria-hidden="true"><Icon d={LOCATE} /></span>
             <span className="qzk-reveal-text">Show in Library</span>
           </button>
         </td>

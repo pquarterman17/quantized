@@ -52,6 +52,8 @@ import { statInsetRefusalOf } from "./statInsetDomain";
 import { INSET_MODE } from "../../lib/plotToolbarDefs";
 import ToolbarIcon from "./ToolbarIcons";
 import StatTrayToggle, { TRAY_OPEN_SHARE, trayStartsOpen, useTrayRowCap } from "./StatTrayToggle";
+import Icon from "../primitives/Icon";
+import { DOWNLOAD, GRID } from "../../lib/glyphPathsPanels";
 
 const MODE_OPTIONS: { value: StatMode; label: string }[] = [
   { value: "box", label: "Box" },
@@ -227,7 +229,7 @@ export default function StatStage() {
           title="Back to a cartesian plot"
           onClick={() => setStatMode(false)}
         >
-          ▦
+          <Icon d={GRID} />
         </button>}
         {/* The flat plot's own toolbar entry (`INSET_MODE`): the palette's "Magnifier inset" is the same switch. */}
         <button
@@ -356,7 +358,7 @@ export default function StatStage() {
               : "Export this graph: opens the Export figure dialog (format, style, DPI)"
           }
         >
-          ⤓ Export
+          <span><Icon d={DOWNLOAD} /> Export</span>
         </Button>
       </div>
 

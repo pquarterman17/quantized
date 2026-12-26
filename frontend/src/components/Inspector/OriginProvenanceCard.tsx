@@ -25,6 +25,9 @@ import { useApp } from "../../store/useApp";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import OriginWorksheetLosses from "./OriginWorksheetLosses";
+import Icon from "../primitives/Icon";
+import { WARNING } from "../../lib/glyphPaths";
+import { COPY } from "../../lib/glyphPathsPanels";
 
 const FitSessions = lazyRegion(() => import("./OriginFitSessions"), "Origin fits");
 
@@ -178,7 +181,7 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
           role="note"
           style={{ marginBottom: 10, fontSize: "var(--font-size-sm)", color: "var(--text-faint)", lineHeight: 1.4 }}
         >
-          <span style={{ color: "var(--accent)" }}>⚠</span> No worksheet data — {unavailable}
+          <span style={{ color: "var(--accent)" }}><Icon d={WARNING} /></span> No worksheet data — {unavailable}
         </div>
       )}
       {xUnrecovered && (
@@ -190,7 +193,7 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
             lineHeight: 1.4,
           }}
         >
-          <span style={{ color: "var(--accent)" }}>⚠</span> X axis shows the row index —{" "}
+          <span style={{ color: "var(--accent)" }}><Icon d={WARNING} /></span> X axis shows the row index —{" "}
           {xUnconfirmed ? (
             <>
               {xUnconfirmed}. Every decoded column is kept as a Y series.
@@ -307,7 +310,7 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
 
       {rawLog && (
         <Button size="sm" onClick={() => void copyLog()} style={{ marginTop: 6 }}>
-          ⧉ Copy results log
+          <span><Icon d={COPY} /> Copy results log</span>
         </Button>
       )}
 

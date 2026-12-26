@@ -24,6 +24,9 @@ import * as GLYPHS from "../../lib/glyphs";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { IconButton } from "../primitives/IconButton";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
+import { BOX_PICK } from "../../lib/glyphPathsPanels";
 
 /** The saved-preview ToolWindow renders only after the "▣" button is clicked,
  *  and nothing else in the entry graph imported it — so a static import here
@@ -148,7 +151,7 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
             onClick={(e) => { e.stopPropagation(); page.onToggle(); }}
             onDoubleClick={(e) => e.stopPropagation()}
           >
-            {page.expanded ? "▾" : "▸"}
+            {page.expanded ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}
           </span>
         )}
         <Anchor
@@ -224,7 +227,7 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
               aria-pressed={showSavedPreview}
               onClick={() => setShowSavedPreview((shown) => !shown)}
             >
-              ▣
+              <Icon d={BOX_PICK} />
             </IconButton>
           )}
           {needsReview > 0 && (

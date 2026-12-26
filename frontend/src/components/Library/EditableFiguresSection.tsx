@@ -14,6 +14,9 @@ import { askConfirm } from "../overlays/ConfirmDialog";
 import FigurePdfTick from "./FigurePdfTick";
 import { warmFigureLifecycle } from "../../store/figureLifecycleLazy";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
+import { COPY, PENCIL, PRINT, TRASH } from "../../lib/glyphPathsPanels";
 
 // Open, rename, duplicate, delete and preview-in-place run in the figure lifecycle bodies; start their load (bundle diet slice 36).
 void warmFigureLifecycle();
@@ -34,7 +37,7 @@ export default function EditableFiguresSection() {
   return (
     <div className="qzk-lib-group">
       <button className="qzk-group-head" onClick={() => setCollapsed((value) => !value)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qzk-group-name">Editable figures</span>
         <span className="qzk-group-count">{documents.length}</span>
       </button>
@@ -84,7 +87,7 @@ export default function EditableFiguresSection() {
               disabled={previewDisabled}
               onClick={() => previewInPlace(document.id)}
             >
-              ⎙
+              <Icon d={PRINT} />
             </Button>
             <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24 }}
@@ -102,7 +105,7 @@ export default function EditableFiguresSection() {
                 );
               }}
             >
-              ✎
+              <Icon d={PENCIL} />
             </Button>
             <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24 }}
@@ -110,7 +113,7 @@ export default function EditableFiguresSection() {
               title="duplicate editable figure"
               onClick={() => duplicate(document.id)}
             >
-              ⧉
+              <Icon d={COPY} />
             </Button>
             <Button variant="ghost" size="sm"
               style={{ minHeight: 24, minWidth: 24, marginLeft: 6 }}
@@ -140,7 +143,7 @@ export default function EditableFiguresSection() {
                 });
               }}
             >
-              ×
+              <Icon d={TRASH} />
             </Button>
           </div>
         );

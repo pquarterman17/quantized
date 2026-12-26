@@ -11,6 +11,8 @@ import type { ContextMenuItem } from "../overlays/contextMenuTypes";
 import BarIcon from "./BarIcon";
 import type { BarButtonSpec, BarControl, BarMenuSpec } from "./barTypes";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 /** Marks a control the toolbar's arrow keys visit (./useBarRoving). */
 export const BAR_STOP = { "data-bar-stop": "" };
@@ -107,7 +109,7 @@ export function BarMenu({ spec, caretOnly = false }: { spec: BarMenuSpec; caretO
         }}
       >
         {!caretOnly && <Face glyph={glyph} text={text} />}
-        <span className="qzk-bar-caret" aria-hidden="true">▾</span>
+        <span className="qzk-bar-caret" aria-hidden="true"><Icon d={CHEVRON_DOWN} /></span>
       </Button>
       <Reason id={reasonId} off={off} />
       {open && <ContextMenu x={open.x} y={open.y} items={open.items} ariaLabel={name} onClose={() => setOpen(null)} />}

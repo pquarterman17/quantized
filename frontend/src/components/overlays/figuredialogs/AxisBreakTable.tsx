@@ -9,6 +9,8 @@ import { MAX_AXIS_BREAKS } from "../../../lib/axisFormat";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import type { AxisId } from "../../../store/figureDialogs";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 const COLUMNS: { key: keyof BreakRowDraft; label: string; tip?: string; look?: boolean }[] = [
   { key: "from", label: "From" },
@@ -71,7 +73,7 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
                   </td>
                 ))}
                 <td>
-                  <Button type="button" aria-label={`${name} Remove break ${i + 1}`} disabled={!!why} onClick={() => set("breakRows", rows.length > 1 ? rows.filter((_r, j) => j !== i) : [emptyBreakRow()])}>×</Button>
+                  <Button type="button" aria-label={`${name} Remove break ${i + 1}`} disabled={!!why} onClick={() => set("breakRows", rows.length > 1 ? rows.filter((_r, j) => j !== i) : [emptyBreakRow()])}><Icon d={MINUS} /></Button>
                 </td>
               </tr>
             ))}

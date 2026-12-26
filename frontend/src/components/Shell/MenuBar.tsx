@@ -11,6 +11,8 @@ import {
 } from "../../store/commands";
 import { useApp } from "../../store/useApp";
 import { MENUBAR_ACCESS_EVENT } from "../../lib/menubarAccess";
+import Icon from "../primitives/Icon";
+import { SEARCH } from "../../lib/glyphPaths";
 
 const IS_MAC = isMacPlatform();
 const MENUS = [
@@ -254,7 +256,7 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
         data-tip={PALETTE_LABEL}
         data-tip-key={format(PALETTE_SHORTCUT)}
       >
-        <span aria-hidden="true">⌕</span>
+        <span aria-hidden="true"><Icon d={SEARCH} /></span>
         <span>Search…</span>
         <span className="qz-shortcut">{format(PALETTE_SHORTCUT)}</span>
       </button>

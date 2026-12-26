@@ -11,6 +11,8 @@ import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { matrixMenuItems } from "./matrixMenu";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 // a colour picture has the stage of its own (PictureStage) and only a 2 x 2 placeholder under it: no matrix bar for it
 export const isMatrix = (d: Dataset | undefined): d is Dataset =>
@@ -46,7 +48,7 @@ export default function MapMatrixBar({ datasetId, tabs }: { datasetId: string | 
         {standing ? standing.standing.text : "Matrix"}
       </span>
       <Button type="button" variant="ghost" size="sm" style={{ flexShrink: 0 }} aria-haspopup="menu" title="Update from the worksheet, X and Y, size, conversions" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.top }); }}>
-        Matrix ▾
+        <span>Matrix <Icon d={CHEVRON_DOWN} /></span>
       </Button>
       {menu && <ContextMenu x={menu.x} y={menu.y} items={matrixMenuItems(ds.id, standing?.standing ?? null)} help={{ label: "matrices", query: "map operations" }} onClose={() => setMenu(null)} />}
     </div>

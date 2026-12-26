@@ -10,6 +10,8 @@ import { useMemo, useState } from "react";
 import type { ResponseScreeningResult } from "../../../lib/api/statsTestsScreen";
 import { fmtNum } from "../../../lib/format";
 import type { ResultTable } from "../../../lib/statsTestsResults";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../../lib/glyphPaths";
 
 const W = 460;
 const PAD = { l: 8, r: 36, t: 10, b: 28 };
@@ -115,7 +117,7 @@ export function SortableTable({ table }: { table: ResultTable }) {
             <th key={c} aria-sort={sort?.col === i ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
               <button type="button" className="qz-linkbtn" style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "default" }}
                 onClick={() => setSort((s) => (s?.col === i ? { col: i, dir: s.dir === 1 ? -1 : 1 } : { col: i, dir: 1 }))}>
-                {c}{sort?.col === i ? (sort.dir === 1 ? " ▲" : " ▼") : ""}
+                {c}{sort?.col === i ? (sort.dir === 1 ? <Icon d={ARROW_UP} /> : <Icon d={ARROW_DOWN} />) : ""}
               </button>
             </th>
           ))}

@@ -17,6 +17,8 @@ import SmallUPlot from "../SmallUPlot";
 import { OutOfDateNote, WorkbenchMessage, WorkbenchProgress } from "../workbench/WorkbenchParts";
 import { posteriorRequest, posteriorStruct } from "./posterior";
 import { usePosterior } from "./usePosterior";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const show = (v: number | null | undefined, digits = 5) => (v == null ? "—" : String(Number(v.toPrecision(digits))));
 
@@ -72,7 +74,7 @@ export default function PosteriorSection({ active, model, result, fitData, stale
   return (
     <div style={{ marginTop: 8 }}>
       <Button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Sample the parameters' posterior distribution (MCMC)">
-        {open ? "▾" : "▸"} Posterior sample (MCMC)
+        {open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />} Posterior sample (MCMC)
       </Button>
       {open && (
         <div style={{ marginTop: 6 }}>

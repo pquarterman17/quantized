@@ -7,6 +7,8 @@ import type { SeriesRamp } from "../../../lib/seriesRamp";
 import { Select } from "../../primitives";
 import { SHAPE_OPTIONS } from "./curve/SymbolShapePicker";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../lib/glyphPaths";
 
 type Key = "colors" | "dashes" | "symbols";
 const DASH_OPTS = LIST_DASHES.map((d) => ({ value: d, label: d.replace(/^short/, "short ").replace("dashdotdot", "dash dot dot").replace("dashdot", "dash dot") }));
@@ -47,9 +49,9 @@ function Rows({ k, title, list, set, hint }: { k: Key; title: string; list: stri
             {k === "colors" && <input type="color" aria-label={`${title} ${i + 1}`} value={v} onChange={(e) => edit(i, e.target.value)} />}
             {k === "dashes" && <Select options={DASH_OPTS} aria-label={`${title} ${i + 1}`} value={v} onChange={(e) => edit(i, e.target.value)} />}
             {k === "symbols" && <Select options={SHAPE_OPTIONS} aria-label={`${title} ${i + 1}`} value={v} onChange={(e) => edit(i, e.target.value)} />}
-            <Button type="button" variant="ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
-            <Button type="button" variant="ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}>↓</Button>
-            <Button type="button" variant="ghost" aria-label={`Remove ${title.toLowerCase()} ${i + 1}`} onClick={() => set(list.filter((_, j) => j !== i))}>×</Button>
+            <Button type="button" variant="ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon d={ARROW_UP} /></Button>
+            <Button type="button" variant="ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}><Icon d={ARROW_DOWN} /></Button>
+            <Button type="button" variant="ghost" aria-label={`Remove ${title.toLowerCase()} ${i + 1}`} onClick={() => set(list.filter((_, j) => j !== i))}><Icon d={MINUS} /></Button>
           </li>
         ))}
       </ol>

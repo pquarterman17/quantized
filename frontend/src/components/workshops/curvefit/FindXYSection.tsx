@@ -14,6 +14,8 @@ import { fmtNum as fmt } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
 import { findXYTable } from "./findXYTable";
 import { useFindXY, type FindXYTarget } from "./useFindXY";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 interface Props {
   target: FindXYTarget;
@@ -39,7 +41,7 @@ export default function FindXYSection({ target }: Props) {
           aria-label="find Y at this X"
         />
         <Button size="sm" disabled={s.busy} onClick={() => void s.findY()}>
-          → Y
+          <span><Icon d={ARROW_RIGHT} /> Y</span>
         </Button>
         <span style={{ color: "var(--text-faint)" }}>·</span>
         <NumberField
@@ -50,7 +52,7 @@ export default function FindXYSection({ target }: Props) {
           aria-label="find X at this Y"
         />
         <Button size="sm" disabled={s.busy} onClick={() => void s.findX()}>
-          → X
+          <span><Icon d={ARROW_RIGHT} /> X</span>
         </Button>
       </div>
       {s.error && (

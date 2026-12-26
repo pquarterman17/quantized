@@ -11,6 +11,9 @@ import RunOptions from "./RunOptions";
 import type { DreamEstimate } from "./useDreamEstimate";
 import type { ReflWsRun } from "./useReflWsRun";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
+import { CHEVRON_UP } from "../../../lib/glyphPathsPanels";
 
 export default function ReflWsHeader({
   hosted,
@@ -78,7 +81,7 @@ export default function ReflWsHeader({
                 title="How the fit starts, how long it may run, and whether to estimate the uncertainty."
                 onClick={toggle}
               >
-                {open ? "▴" : "▾"}
+                {open ? <Icon d={CHEVRON_UP} /> : <Icon d={CHEVRON_DOWN} />}
               </Button>
             </span>
           </>

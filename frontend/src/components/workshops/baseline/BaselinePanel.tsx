@@ -26,6 +26,8 @@ import BaselineBatchSection from "./BaselineBatchSection";
 import BaselineByLevel from "./BaselineByLevel";
 import { ANCHOR_INTERPOLATIONS, BASELINE_METHODS, type BaselineMethod } from "./baselineMethods";
 import { useBaseline, type BaselineParams } from "./useBaseline";
+import Icon from "../../primitives/Icon";
+import { MARQUEE } from "../../../lib/glyphPathsPanels";
 
 // Named settings: the shared preset bar, lazy.
 const BaselinePresetBar = lazyRegion(() => import("./BaselinePresetBar"), "Presets");
@@ -181,7 +183,7 @@ function BaselinePanelBody() {
           onClick={pickRegion}
           style={{ marginTop: 10, width: "100%" }}
         >
-          ⬚ Pick range on plot
+          <span><Icon d={MARQUEE} /> Pick range on plot</span>
         </Button>
       )}
 

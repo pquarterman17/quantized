@@ -5,6 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
 import { observeResize } from "../../../lib/ownDocument";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_RIGHT } from "../../../lib/glyphPaths";
+import { CHEVRON_LEFT } from "../../../lib/glyphPathsPanels";
 
 export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, idPrefix, labels, disabled }: {
   tabs: readonly T[];
@@ -64,7 +67,7 @@ export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, i
   };
   return (
     <div className="qz-ptabs">
-      {more[0] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs left" tabIndex={-1} onClick={() => by(-1)}>‹</button>}
+      {more[0] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs left" tabIndex={-1} onClick={() => by(-1)}><Icon d={CHEVRON_LEFT} /></button>}
       <div ref={row} role="tablist" aria-label={label} className="qz-ptabs-row" onScroll={measure} onKeyDown={(e) => onTabListKeyDown(e, true)}>
         {tabs.map((t) => (
           <button
@@ -84,7 +87,7 @@ export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, i
           </button>
         ))}
       </div>
-      {more[1] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs right" tabIndex={-1} onClick={() => by(1)}>›</button>}
+      {more[1] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs right" tabIndex={-1} onClick={() => by(1)}><Icon d={CHEVRON_RIGHT} /></button>}
     </div>
   );
 }

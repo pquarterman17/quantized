@@ -12,6 +12,8 @@ import clsx from "clsx";
 
 import { Z } from "../../lib/layers";
 import { ownerDoc, ownerWin } from "../../lib/ownDocument";
+import Icon from "./Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
 
 export interface IconOption {
   value: string;
@@ -178,7 +180,7 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
       >
         <span className="qz-iconsel-pic" aria-hidden="true">{current?.icon}</span>
         <span className="qz-iconsel-name">{current?.label ?? value}</span>
-        <span className="qz-iconsel-caret" aria-hidden="true">▾</span>
+        <span className="qz-iconsel-caret" aria-hidden="true"><Icon d={CHEVRON_DOWN} /></span>
       </button>
       {open &&
         createPortal(

@@ -18,6 +18,8 @@ import { retryAutosaveRestoreNow } from "../../autosaveStartupRestore";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { CHECKING_DRIVE, statusTitle } from "../../lib/statusLine";
 import { useOfflineLabel } from "./useOfflineLabel";
+import Icon from "../primitives/Icon";
+import { CLOSE, WARNING } from "../../lib/glyphPaths";
 
 /** Clock time of the last successful autosave, or "" when there isn't one. */
 function savedAtLabel(savedAt: number | null): string {
@@ -144,7 +146,7 @@ export default function StatusBar() {
                 aria-label={`Cancel ${o.label}`}
                 onClick={o.cancel}
               >
-                ✕
+                <Icon d={CLOSE} />
               </button>
             ))}
           </>
@@ -167,7 +169,7 @@ export default function StatusBar() {
           style={{ color: "var(--danger, #d33)" }}
           title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save to save manually.`}
         >
-          {isAutosaveSizeError(health.error) ? "⚠ autosave failing — project too large" : "⚠ autosave failing"}
+          {isAutosaveSizeError(health.error) ? <span><Icon d={WARNING} /> autosave failing — project too large</span> : <span><Icon d={WARNING} /> autosave failing</span>}
         </span>
       ) : health.paused ? (
         // Paused on purpose (another tab holds the slot / opened as a copy):
@@ -187,7 +189,7 @@ export default function StatusBar() {
           title={health.restoreError}
           onClick={() => retryAutosaveRestoreNow() || void runLazy("Loading restore prompt…", () => import("../../lib/lateRestore")).then((m) => m.reofferLateRestore(), onLoadFailure)}
         >
-          {health.restoreKept ? "⚠ unsaved work kept — Replace or Discard" : "⚠ unsaved work not restored"}
+          {health.restoreKept ? <span><Icon d={WARNING} /> unsaved work kept — Replace or Discard</span> : <span><Icon d={WARNING} /> unsaved work not restored</span>}
         </button>
       ) : saved ? (
         <span style={{ color: "var(--text-faint)" }}>saved</span>

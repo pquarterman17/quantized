@@ -12,6 +12,8 @@ import HelpButton from "../../primitives/HelpButton";
 import RepeatDrift from "./RepeatDrift";
 import type { RepeatEdits } from "./repeatEdits";
 import type { WsLayer, WsRepeat } from "./reflWsTypes";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../../lib/glyphPaths";
 
 export default function RepeatBar({
   idPrefix,
@@ -100,10 +102,10 @@ export default function RepeatBar({
         <RepeatDrift group={group} edits={edits} />
         <span className="qzk-ws-rbar-btns">
           <Button size="sm" title="Move the whole group up one row" disabled={!span || span.first <= 1} onClick={() => span && edits.moveGroup(group.id, span.first - 1)}>
-            Group ▲
+            <span>Group <Icon d={ARROW_UP} /></span>
           </Button>
           <Button size="sm" title="Move the whole group down one row" disabled={!span || span.last >= layers.length - 2} onClick={() => span && edits.moveGroup(group.id, span.first + 1)}>
-            Group ▼
+            <span>Group <Icon d={ARROW_DOWN} /></span>
           </Button>
           <Button size="sm" title="Keep the layers as plain rows and drop the repeat" onClick={() => edits.ungroup(group.id)}>
             Ungroup

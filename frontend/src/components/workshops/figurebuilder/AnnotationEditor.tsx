@@ -7,6 +7,8 @@ import { Select } from "../../primitives";
 import AnnotationLookFields from "./AnnotationLookFields";
 import PropertyNumberField from "./PropertyNumberField";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { PLUS } from "../../../lib/glyphPaths";
 
 type Annotation = NonNullable<FigureOverrides["annotations"]>[number];
 type AnnotationFrame = NonNullable<Annotation["frame"]>;
@@ -177,7 +179,7 @@ export default function AnnotationEditor({
           setAnnY("");
         }}
       >
-        + Add
+        <span><Icon d={PLUS} /> Add</span>
       </Button>
     </div>
   );

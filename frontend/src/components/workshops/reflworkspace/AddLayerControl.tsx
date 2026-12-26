@@ -8,6 +8,8 @@ import { Button } from "../../primitives";
 import type { SldPreset } from "../../../lib/types";
 import { fromSlabsText } from "./reflWsFromLegacy";
 import type { WsModel } from "./reflWsTypes";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, PLUS } from "../../../lib/glyphPaths";
 
 export interface SlabsLoad {
   radiation: "xray" | "neutron";
@@ -51,7 +53,7 @@ export default function AddLayerControl({ onAddLayer, onSuperlattice, slabs }: {
     return (
       <>
         <Button size="sm" onClick={onAddLayer} title="Add a layer after the selected one (before the substrate if none is)">
-          + Add layer
+          <span><Icon d={PLUS} /> Add layer</span>
         </Button>
         {file}
         {note}
@@ -65,7 +67,7 @@ export default function AddLayerControl({ onAddLayer, onSuperlattice, slabs }: {
   return (
     <span className="qzk-ws-addmenu" onKeyDown={(e) => e.key === "Escape" && open && (e.stopPropagation(), setOpen(false))}>
       <Button size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title="Add a layer, or a repeated stack of layers, after the selected one (before the substrate if none is)">
-        + Add layer ▾
+        <span><Icon d={PLUS} /> Add layer <Icon d={CHEVRON_DOWN} /></span>
       </Button>
       {open && (
         <span className="qzk-ws-menu" role="menu" aria-label="Add">

@@ -13,6 +13,8 @@ import { fmtNum } from "../../../lib/format";
 import { valueErrCells } from "../../../lib/valueErrCells";
 import { DERIVED, type BatchSort, type BatchTableRow, type SortKey, type ValueErr } from "./peakBatchRows";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP } from "../../../lib/glyphPaths";
 
 const faint = { color: "var(--text-faint)" } as const;
 const mono = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
@@ -118,7 +120,7 @@ export default function PeakBatchTable({ rows, sort, onSort }: {
                 {c.key ? (
                   <Button type="button" variant="ghost" size="sm" onClick={() => onSort(c.key!)}>
                     {c.label}
-                    {sort?.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}
+                    {sort?.key === c.key ? (sort.dir === "asc" ? <Icon d={ARROW_UP} /> : <Icon d={ARROW_DOWN} />) : ""}
                   </Button>
                 ) : (
                   c.label

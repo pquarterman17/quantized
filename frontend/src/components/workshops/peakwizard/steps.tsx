@@ -22,6 +22,8 @@ import { prominenceFloor } from "./peakDefaults";
 import StepFindAdvanced from "./StepFindAdvanced";
 import { clamped, faint, Num } from "./stepFields";
 import type { PeakWizardState } from "./usePeakWizard";
+import Icon from "../../primitives/Icon";
+import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 export { StepRangeBaseline } from "./StepRangeBaseline";
 
@@ -101,7 +103,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
                       title={c.manual ? "remove manual peak" : "remove"}
                       onClick={() => w.removePeak(i)}
                     >
-                      ×
+                      <Icon d={MINUS} />
                     </Button>
                   </td>
                 </tr>
@@ -120,7 +122,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
             setManualX(null);
           }}
         >
-          + Add
+          <span><Icon d={PLUS} /> Add</span>
         </Button>
       </div>
     </>

@@ -20,6 +20,8 @@ import {
   WAVELENGTHS,
   type CalculatorsState,
 } from "./useCalculators";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 /** 1/e penetration depth (cm) → a human-friendly cm / mm / µm string. */
 function depthStr(cm: number): string {
@@ -115,7 +117,7 @@ export default function SldTab({ c }: { c: CalculatorsState }) {
           onClick={c.sendFormulaToCrystal}
           title="Use this formula in the Crystal tab (cell volume + theoretical density)"
         >
-          → Crystal
+          <span><Icon d={ARROW_RIGHT} /> Crystal</span>
         </Button>
       </div>
 
@@ -197,7 +199,7 @@ export default function SldTab({ c }: { c: CalculatorsState }) {
               onClick={() => sendToReflectivity(r.neutron.sld_real, "neutron")}
               title="Add this neutron SLD as a layer in the reflectivity workshop"
             >
-              → Reflectivity (n)
+              <span><Icon d={ARROW_RIGHT} /> Reflectivity (n)</span>
             </Button>
             <Button
               variant="ghost"
@@ -205,7 +207,7 @@ export default function SldTab({ c }: { c: CalculatorsState }) {
               onClick={() => sendToReflectivity(r.xray.sld_real, "X-ray")}
               title="Add this X-ray SLD as a layer in the reflectivity workshop"
             >
-              → Reflectivity (x)
+              <span><Icon d={ARROW_RIGHT} /> Reflectivity (x)</span>
             </Button>
           </div>
         </>

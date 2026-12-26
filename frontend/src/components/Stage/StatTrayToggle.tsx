@@ -5,6 +5,9 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { Button } from "../primitives";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
+import { CHEVRON_UP } from "../../lib/glyphPathsPanels";
 
 export { useTrayRowCap } from "./useTrayRowCap"; // the tray's cap lands on a row boundary (the one import the stage takes)
 
@@ -26,7 +29,7 @@ export default function StatTrayToggle({ open, onToggle, onShortStage }: { open:
   return (
     <span ref={ref} style={{ display: "contents" }}>
     <Button size="sm" aria-expanded={open} aria-label={`${open ? "Fewer" : "More"} statistics plot options`} title={open ? "Fold the options away" : "Show every option of this graph"} onClick={onToggle}>
-      {open ? "Fewer ▴" : "More ▾"}
+      {open ? <span>Fewer <Icon d={CHEVRON_UP} /></span> : <span>More <Icon d={CHEVRON_DOWN} /></span>}
     </Button>
     </span>
   );

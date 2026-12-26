@@ -11,6 +11,8 @@ import type { AnalysisInputs } from "../../../lib/analysisInputs";
 import AnalysisInputSummary from "./AnalysisInputSummary";
 import type { ReviewRow } from "./statsInputReviewRows";
 import "./analysisInputReview.css";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 interface Props {
   inputs: AnalysisInputs | null;
@@ -24,7 +26,7 @@ export default function StatsInputReview({ inputs, rows }: Props) {
     <section className="qzk-analysis-input-review" aria-label="Review analysis inputs">
       <button type="button" className="qzk-analysis-input-review-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <span>Review inputs</span>
-        <span>{blocked ? "blocked" : open ? "▾" : "▸"}</span>
+        <span>{blocked ? "blocked" : open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
       </button>
       {open && (
         <div className="qzk-analysis-input-review-body">

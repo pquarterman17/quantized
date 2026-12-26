@@ -35,6 +35,9 @@ import { ACCENT_SWATCHES } from "../../store/accentSwatches";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
+import { MORE } from "../../lib/glyphPathsPanels";
 
 interface Props {
   folder: FolderNode;
@@ -163,7 +166,7 @@ export default function FolderRow({ folder, depth, count, expanded, hintNode, on
           openMenuAt(e.currentTarget);
         }}
       >
-        ⋯
+        <Icon d={MORE} />
       </button>
       {/* L0.25: the caret is the ONLY expand/collapse click target — it
        *  toggles without selecting or opening (stopPropagation on both). */}
@@ -179,7 +182,7 @@ export default function FolderRow({ folder, depth, count, expanded, hintNode, on
         }}
         onDoubleClick={(e) => e.stopPropagation()}
       >
-        {expanded ? "▾" : "▸"}
+        {expanded ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}
       </span>
       {/* UX-R3: a distinct per-kind glyph, matching WorkbookRow's own
        *  `qzk-workbook-icon` — the tree's items were otherwise "similarly

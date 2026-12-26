@@ -11,6 +11,8 @@ import type { FitYByXKind, FitYByXLevelResult } from "./useFitYByX";
 import BivariateView from "./BivariateView";
 import ContingencyView from "./ContingencyView";
 import OnewayView from "./OnewayView";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 export default function FitYByXLevelSection({
   result,
@@ -44,7 +46,7 @@ export default function FitYByXLevelSection({
           font: "inherit",
         }}
       >
-        <span aria-hidden>{open ? "▾" : "▸"}</span>
+        <span aria-hidden>{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
         <strong>{result.label}</strong>
         <span className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
           n={result.n}

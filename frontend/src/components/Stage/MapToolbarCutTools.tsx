@@ -5,6 +5,8 @@
 
 import type { MapToolbarProps } from "./MapToolbar";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { BOX_PICK, HATCH, HLINE, SECTOR, VLINE } from "../../lib/glyphPathsPanels";
 
 type CutToolsProps = Pick<
   MapToolbarProps,
@@ -27,7 +29,7 @@ export default function MapToolbarCutTools({
           title="H-cut: click the map → intensity vs the horizontal axis at that height (width averages a swath)"
           onClick={() => onSetCutMode(cutMode === "h" ? "off" : "h")}
         >
-          ─
+          <Icon d={HLINE} />
         </Button>
       )}
       {gridable && (
@@ -38,7 +40,7 @@ export default function MapToolbarCutTools({
           title="V-cut: click the map → intensity vs the vertical axis at that position"
           onClick={() => onSetCutMode(cutMode === "v" ? "off" : "v")}
         >
-          │
+          <Icon d={VLINE} />
         </Button>
       )}
       <Button variant="bare"
@@ -68,7 +70,7 @@ export default function MapToolbarCutTools({
         title="Integration box — drag on the map to draw one; drag inside to move it, edges/corners to resize; its own floating bar previews the profile and commits ∫ / Stats"
         onClick={onToggleRoi}
       >
-        ▣
+        <Icon d={BOX_PICK} />
       </Button>
       <Button variant="bare"
         aria-label="Angled cut"
@@ -77,7 +79,7 @@ export default function MapToolbarCutTools({
         title="Angled line cut (ruler) — drag along the cut direction to draw; endpoint handles set length and angle, side handles set width; radial / transverse-about-a-peak actions live in the RSM panel"
         onClick={onToggleRuler}
       >
-        ▨
+        <Icon d={HATCH} />
       </Button>
       {qAvailable && (
         <Button variant="bare"
@@ -88,7 +90,7 @@ export default function MapToolbarCutTools({
           title="Sector wedge: drag the q/φ handles to resize, drag inside to rotate — Radial/Azimuthal commit from the floating bar; the panel's Sector card is still the exact-value entry point"
           onClick={onToggleWedge}
         >
-          ◔
+          <Icon d={SECTOR} />
         </Button>
       )}
       {gridable && (

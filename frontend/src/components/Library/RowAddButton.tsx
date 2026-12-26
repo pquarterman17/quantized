@@ -7,6 +7,8 @@ import { addToCurrentGraph, addToGraphBlock } from "../../lib/addToGraph";
 import { stateNow } from "../../store/importNow";
 import { useApp, type AppState } from "../../store/useApp";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { PLUS } from "../../lib/glyphPaths";
 
 interface Props {
   /** The datasets this row stands for. */
@@ -34,7 +36,7 @@ export default function RowAddButton({ ids, name, tabIndex }: Props) {
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      +
+      <Icon d={PLUS} />
     </Button>
   );
 }

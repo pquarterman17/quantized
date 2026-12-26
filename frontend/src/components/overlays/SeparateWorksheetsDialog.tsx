@@ -24,6 +24,8 @@ import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { DialogSurface } from "./DialogSurface";
+import Icon from "../primitives/Icon";
+import { ARROW_RIGHT } from "../../lib/glyphPathsPanels";
 
 export default function SeparateWorksheetsDialog() {
   const plan = useApp((s) => s.separatePreview);
@@ -131,7 +133,7 @@ export default function SeparateWorksheetsDialog() {
             plan.items.map((item) => (
               <div key={item.key} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                 <span>
-                  <span aria-hidden="true">{item.action === "move" ? "→" : "·"}</span> {item.name}
+                  <span aria-hidden="true">{item.action === "move" ? <Icon d={ARROW_RIGHT} /> : "·"}</span> {item.name}
                 </span>
                 <span className="qzk-ds-meta">{item.reason}</span>
               </div>

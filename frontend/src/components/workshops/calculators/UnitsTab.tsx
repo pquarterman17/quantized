@@ -15,6 +15,8 @@ import { fmtNum } from "../../../lib/format";
 import PhotonEnergyPanel from "./PhotonEnergyPanel";
 import { CopyButton } from "./shared";
 import { QUICK_PAIRS, type CalculatorsState } from "./useCalculators";
+import Icon from "../../primitives/Icon";
+import { SWAP } from "../../../lib/glyphPathsPanels";
 
 export default function UnitsTab({ c }: { c: CalculatorsState }) {
   const cats = c.unitCategories ?? [];
@@ -65,7 +67,7 @@ export default function UnitsTab({ c }: { c: CalculatorsState }) {
               title="swap from/to"
               onClick={c.swapUnits}
             >
-              ⇄
+              <Icon d={SWAP} />
             </Button>
             {activeCat ? (
               <Select

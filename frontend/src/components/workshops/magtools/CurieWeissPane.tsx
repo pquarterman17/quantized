@@ -9,6 +9,8 @@ import AddToReportButton from "../windowreport/AddToReportButton";
 import CurieWeissBatch from "./CurieWeissBatch";
 import { useCurieWeiss } from "./useCurieWeiss";
 import type { CurieWeissBasisChoice } from "./curieWeissData";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const BASIS_OPTIONS = [
   { value: "auto", label: "Auto-detect from unit" },
@@ -85,7 +87,7 @@ export default function CurieWeissPane() {
       </label>
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} disabledReason={c.problem ?? (c.busy && "Still working; wait for it to finish.")} onClick={() => void c.fit()}>
-          {c.busy ? "Fitting…" : "Create Curie–Weiss fit →"}
+          {c.busy ? "Fitting…" : <span>Create Curie–Weiss fit <Icon d={ARROW_RIGHT} /></span>}
         </Button>
       </div>
       {c.problem && !c.onOutput && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.problem}</div>}

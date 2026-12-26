@@ -26,6 +26,9 @@ import { dockFits } from "./map3dDockFit";
 import { useMap3dPanelOpen } from "./useMap3dPanelOpen";
 import { isHtml, listen, ownerDoc } from "../../lib/ownDocument";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN } from "../../lib/glyphPaths";
+import { DOWNLOAD, NEW_WINDOW } from "../../lib/glyphPathsPanels";
 
 // The static 3-D view panel is a lazy chunk, fetched on first open.
 const Map3dPanel = lazyRegion(() => import("./Map3dPanel"), "3-D view");
@@ -320,10 +323,10 @@ export default function MapToolbar(props: MapToolbarProps) {
         showPolygon={boxDrawable && !!onTogglePolygon}
       />
       <Button variant="bare" aria-label="Map operations" className="qzk-tool-btn" title="Map operations: crop, flip, rotate, level, map math" onClick={() => { useAnalysisExtras.getState().show("map-ops"); closeMenu(); }}>
-        ⊞
+        <Icon d={NEW_WINDOW} />
       </Button>
       <span className="qzk-tool-sep" />
-      <Button variant="bare" aria-label="Export map" className="qzk-tool-btn" title="Export map (PDF, SVG or PNG)…" onClick={onExport}>⤓</Button>
+      <Button variant="bare" aria-label="Export map" className="qzk-tool-btn" title="Export map (PDF, SVG or PNG)…" onClick={onExport}><Icon d={DOWNLOAD} /></Button>
       {onReport && <Button variant="bare" aria-label="Add map to report" className="qzk-tool-btn" title="Add this map to a report as a labelled snapshot…" onClick={onReport}>+rpt</Button>}
     </>
   );
@@ -344,7 +347,7 @@ export default function MapToolbar(props: MapToolbarProps) {
       {compact ? (
         <>
           <Button variant="bare" type="button" data-map-menu="" className="qzk-tool-btn qzk-map-menu-btn" aria-expanded={open} aria-controls={menuId} title="Map tools: channels, colormap, cuts, export" onClick={() => setMenu((v) => !v)}>
-            Map tools ▾
+            <span>Map tools <Icon d={CHEVRON_DOWN} /></span>
           </Button>
           {open && (
             <div id={menuId} role="toolbar" aria-label="Map tools" className="qzk-glass qzk-map-menu" style={{ maxWidth: Math.max(160, (size?.w ?? 320) - 16), maxHeight: Math.max(120, (size?.h ?? 240) - 56) }}>

@@ -39,7 +39,7 @@ function Well({ label, value, fallback, off, onChange }: { label: string; value?
         value={hexOf(value, fallback)} onChange={(e) => onChange(e.target.value)} style={swatch}
       />
       {value && value !== NONE && !off && (
-        <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} aria-label={`${label}: series colour`}>×</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} aria-label={`${label}: series colour`}><span className="qzk-auto-chip">Auto</span></Button>
       )}
     </>
   );

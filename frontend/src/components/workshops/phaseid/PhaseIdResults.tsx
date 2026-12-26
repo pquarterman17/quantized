@@ -9,6 +9,8 @@ import { overlayGroups, stickLabel, togglePhaseSticks } from "../../../store/pha
 import { useApp } from "../../../store/useApp";
 import { Badge, Button } from "../../primitives";
 import type { PhaseIdAnswer } from "./usePhaseIdentify";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const TONE: Readonly<Record<PhaseConfidence, "ok" | "warn" | "neutral">> = {
   supported: "ok", tentative: "neutral", ambiguous: "warn", cannot_discriminate: "warn",
@@ -123,7 +125,7 @@ function CandidateRow({ c, wavelength }: { c: XrdMatchCandidate; wavelength: num
       <tr>
         <td>
           <Button variant="bare" type="button" className="qz-phid-name" aria-expanded={open} title="Show its matched lines" onClick={() => setOpen((v) => !v)}>
-            <span className="qz-phid-caret" aria-hidden="true">{open ? "▾" : "▸"}</span>
+            <span className="qz-phid-caret" aria-hidden="true">{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
             {candidateName(c)}{c.orientation ? ` ${c.orientation}` : ""}
           </Button>
         </td>

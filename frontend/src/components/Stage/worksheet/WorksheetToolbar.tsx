@@ -25,6 +25,9 @@ import { FORMULA_HELP } from "./formulaHelp";
 import type { BlockOpsApi } from "./useWorksheetBlockOps";
 import { useWorksheetToolbarFit } from "./worksheetToolbarOverflow";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN } from "../../../lib/glyphPaths";
+import { COPY, DOWNLOAD, MORE } from "../../../lib/glyphPathsPanels";
 
 export interface WorksheetToolbarProps {
   formula: string;
@@ -188,10 +191,10 @@ export default function WorksheetToolbar({
             Σ Stats
           </button>
           <Button onClick={onCopy} title="Copy visible rows to clipboard (TSV)">
-            ⧉ Copy
+            <span><Icon d={COPY} /> Copy</span>
           </Button>
           <Button onClick={onExport} title="Save this worksheet (or its selected rows) as CSV, TSV or Excel, with Long Name and Units rows">
-            ⇩ Export…
+            <span><Icon d={DOWNLOAD} /> Export…</span>
           </Button>
         </>
       ),
@@ -214,7 +217,7 @@ export default function WorksheetToolbar({
       node: (
         <>
           <Button onClick={blockOps.copyBlock} title="Copy the selected block (no header, pastes back cleanly)">
-            ⧉ Block
+            <span><Icon d={COPY} /> Block</span>
           </Button>
           <Button onClick={blockOps.cutBlock} title="Copy the selected block, then blank it (⌘X)">
             Cut
@@ -223,7 +226,7 @@ export default function WorksheetToolbar({
             Paste
           </Button>
           <Button onClick={blockOps.fillDown} title="Copy the top selected row down the rest of the selection">
-            Fill ↓
+            <span>Fill <Icon d={ARROW_DOWN} /></span>
           </Button>
           <Button onClick={blockOps.clearBlock} title="Blank every selected cell (undoable)">
             Clear cells
@@ -354,7 +357,7 @@ export default function WorksheetToolbar({
           setOptsFlyout(r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 });
         }}
       >
-        ⋯
+        <Icon d={MORE} />
       </Button>
       {optsFlyout && <ContextMenu x={optsFlyout.x} y={optsFlyout.y} items={overflowItems} onClose={() => setOptsFlyout(null)} />}
     </div>

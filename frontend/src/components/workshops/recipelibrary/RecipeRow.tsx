@@ -25,6 +25,8 @@ import { RecipeDetails } from "./RecipeDetails";
 import RecipeRowActions from "./RecipeRowActions";
 import { renameRecipe, type ActionResult } from "./recipeActions";
 import { fmtWhen } from "../../../lib/locale";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT, PLUS, STAR } from "../../../lib/glyphPaths";
 
 /** The row's identity in the list. Also its React key, so a rename that
  *  changes the id necessarily REMOUNTS the row -- which is why focus
@@ -199,7 +201,7 @@ export function RecipeRow({
         title={row.favorite ? "Remove from favorites" : "Add to favorites"}
         onClick={() => { setFavorite(row.ref, !row.favorite); refresh(); }}
       >
-        {row.favorite ? "★" : "☆"}
+        <Icon d={STAR} solid={row.favorite} />
       </button>
       <div className="qz-recipe-library-main">
         <div className="qz-recipe-library-title">
@@ -294,7 +296,7 @@ export function RecipeRow({
             title={`Edit tags for ${row.name}`}
             onClick={openTagEditor}
           >
-            {row.tags.length ? row.tags.map((tag) => `#${tag}`).join("  ") : "+ Add tags"}
+            {row.tags.length ? row.tags.map((tag) => `#${tag}`).join("  ") : <span><Icon d={PLUS} /> Add tags</span>}
           </button>
         )}
         <button
@@ -317,7 +319,7 @@ export function RecipeRow({
           // -- it only shows or hides a read of what is already loaded.
           onClick={() => setDetailsOpen((v) => !v)}
         >
-          <span aria-hidden="true">{detailsOpen ? "▾" : "▸"}</span> Details
+          <span aria-hidden="true">{detailsOpen ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span> Details
         </button>
       </div>
       <RecipeRowActions row={row} onChanged={refresh} onResult={onResult}

@@ -10,6 +10,9 @@ import PhasePresetPicker from "../../structures/PhasePresetPicker";
 import { Button, Card, Field, ROW, resultLine } from "../shared";
 import StackResults from "./StackResults";
 import { useFilmStack } from "./useFilmStack";
+import Icon from "../../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP, MINUS } from "../../../../lib/glyphPaths";
+import { ARROW_RIGHT } from "../../../../lib/glyphPathsPanels";
 
 const CELL = { padding: "2px 4px" } as const;
 
@@ -60,13 +63,13 @@ export default function FilmStackTab() {
                 ))}
                 <td style={CELL}>
                   <Button size="sm" variant="ghost" aria-label={`move layer ${i + 1} down`} disabled={i === 0} onClick={() => s.moveLayer(l.id, -1)}>
-                    ↓
+                    <Icon d={ARROW_DOWN} />
                   </Button>
                   <Button size="sm" variant="ghost" aria-label={`move layer ${i + 1} up`} disabled={i === s.layers.length - 1} onClick={() => s.moveLayer(l.id, 1)}>
-                    ↑
+                    <Icon d={ARROW_UP} />
                   </Button>
                   <Button size="sm" variant="ghost" aria-label={`remove layer ${i + 1}`} onClick={() => s.removeLayer(l.id)}>
-                    ×
+                    <Icon d={MINUS} />
                   </Button>
                 </td>
               </tr>
@@ -84,7 +87,7 @@ export default function FilmStackTab() {
             Evaluate stack
           </Button>
           <Button size="sm" onClick={() => void s.sendToReflectivity()}>
-            → Reflectivity
+            <span><Icon d={ARROW_RIGHT} /> Reflectivity</span>
           </Button>
         </div>
         <div className="qzk-helptext" style={{ marginTop: 6 }}>

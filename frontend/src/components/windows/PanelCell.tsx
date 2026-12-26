@@ -65,6 +65,9 @@ import PanelLegendSelect from "./PanelLegendSelect";
 import type { PanelLegendMode } from "../../store/panelWindowLegend";
 import { usePlotPayload } from "../Stage/usePlotPayload";
 import { observeResize } from "../../lib/ownDocument";
+import Icon from "../primitives/Icon";
+import { MINUS } from "../../lib/glyphPaths";
+import { DOWNLOAD } from "../../lib/glyphPathsPanels";
 
 export interface PanelCellProps {
   dataset: Dataset;
@@ -229,7 +232,7 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
               void runLazy("Preparing the export…", () => import("./panelWindowExport")).then((m) => m.runExportPanelWindowCommand(useApp.getState, windowId), onLoadFailure);
             }}
           >
-            {"⤓"}
+            <Icon d={DOWNLOAD} />
           </button>
         )}
         <button
@@ -242,7 +245,7 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
             removePanelCell(windowId, index);
           }}
         >
-          {"×"}
+          <Icon d={MINUS} />
         </button>
       </div>
       <div className="qzk-panel-cell-body" data-cell-key={cell?.key} ref={(el) => { bodyRef.current = el; if (el) (el as CellBody).qzPlotRef = plotRef; }} onDoubleClick={cell ? onDoubleClick : undefined}>

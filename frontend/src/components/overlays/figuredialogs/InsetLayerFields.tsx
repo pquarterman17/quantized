@@ -13,6 +13,8 @@ import { primaryChannel } from "../../../lib/plotdataExtras";
 import type { Dataset, LinkedCurve } from "../../../lib/types";
 import CurveSourcePicker, { type CurveBinding } from "./CurveSourcePicker";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 function curveText(c: LinkedCurve, byId: Map<string, Dataset>): string {
   const ds = byId.get(c.datasetId);
@@ -84,7 +86,7 @@ export default function InsetLayerFields({
           <li key={`${c.datasetId}-${c.xKey}-${c.yKey}-${i}`} style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <span style={{ flex: 1 }}>{curveText(c, byId)}</span>
             <Button type="button" aria-label={`Remove curve ${i + 1}`}
-              onClick={() => onChange({ curves: draft.curves.filter((_, k) => k !== i) })}>✕</Button>
+              onClick={() => onChange({ curves: draft.curves.filter((_, k) => k !== i) })}><Icon d={MINUS} /></Button>
           </li>
         ))}
       </ol>

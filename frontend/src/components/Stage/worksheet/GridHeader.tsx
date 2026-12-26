@@ -53,6 +53,8 @@ import HiddenColumnsMarker from "./HiddenColumnsMarker";
 import type { TextColumnLayout } from "./textColumns";
 import type { ColumnAria } from "../../../lib/worksheetColumnView";
 import { columnDragSource, columnReorderTarget } from "./columnDrag";
+import Icon from "../../primitives/Icon";
+import { WARNING } from "../../../lib/glyphPaths";
 
 /** The `col` the corner "#" cell reports through `onHeaderContext` (-1 is the X column). */
 export const CORNER_COL = -2;
@@ -287,7 +289,7 @@ Mirror: ${mirrors[c].detail}` : "")}
           {dayUnit(c) && <DayNumberMark unit={dayUnit(c)!} />}
           {!mirrors?.[c] && formulaErrors?.[data.labels[c]] && (
             <span className="qzk-formula-err" title={`Formula error: ${formulaErrors[data.labels[c]]}`}>
-              ⚠
+              <Icon d={WARNING} />
             </span>
           )}
           {(() => {

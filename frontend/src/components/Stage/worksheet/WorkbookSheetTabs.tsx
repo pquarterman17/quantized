@@ -10,6 +10,8 @@ import { useApp } from "../../../store/useApp";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { askParams } from "../../overlays/ParamDialog";
 import { EXTENSION } from "../../../lib/nameTail";
+import Icon from "../../primitives/Icon";
+import { PLUS } from "../../../lib/glyphPaths";
 
 const actions = () => runLazy("Loading sheets…", () => import("../../../store/sheetActions"));
 
@@ -60,7 +62,7 @@ export default function WorkbookSheetTabs({ sheets, datasetId }: { sheets: Datas
         );
       })}
       <button type="button" className="qzk-sheet-tab" aria-label="Add sheet" title="Add a blank sheet to this workbook" onClick={() => void actions().then((m) => m.addSheet(datasetId))}>
-        +
+        <Icon d={PLUS} />
       </button>
       {menu && <ContextMenu x={menu.x} y={menu.y} items={itemsFor(menu.at)} help={{ label: "workbook sheets", query: "library workbooks" }} onClose={() => setMenu(null)} />}
     </div>

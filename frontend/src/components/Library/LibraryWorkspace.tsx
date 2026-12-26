@@ -17,6 +17,8 @@ import LibraryDetails from "./LibraryDetails";
 import { openLibraryNode, opensInStage } from "./libraryOpen";
 import { deriveSelectedKey } from "./librarySelectedKey";
 import { useLibraryHierarchyModel } from "./useLibraryHierarchyRows";
+import Icon from "../primitives/Icon";
+import { ARROW_LEFT } from "../../lib/glyphPathsPanels";
 
 const LAYOUTS: { id: LibraryBrowserLayout; label: string }[] = [
   { id: "table", label: "Table" },
@@ -113,7 +115,7 @@ export default function LibraryWorkspace({ onClose }: { onClose?: () => void }) 
           </select>
         </div>
         <button type="button" className="qzk-library-return" onClick={close} title="Return to the unchanged active graph (Esc)">
-          ← Back to plot <kbd>Esc</kbd>
+          <span><Icon d={ARROW_LEFT} /> Back to plot</span> <kbd>Esc</kbd>
         </button>
       </header>
       {table ? (

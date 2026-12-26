@@ -19,6 +19,8 @@ import { analysisBatchRuntime } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import "../analysisselection/analysisInputReview.css";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 type RowStatus = "ready" | "loads on run" | "running" | "completed" | "failed" | "cancelled";
 interface DisplayRow { id: string; name: string; status: RowStatus; detail: string | null }
@@ -149,7 +151,7 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
     <button type="button" className="qzk-analysis-input-review-toggle" aria-expanded={expanded}
       onClick={() => setExpanded((value) => !value)}>
       <span><strong>Compare selected worksheets</strong> · {lastRows?.length ?? selected.length} selected</span>
-      <span>{expanded ? "▾" : "▸"}</span>
+      <span>{expanded ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
     </button>
     {expanded && <div className="qzk-analysis-input-review-body">
       <StatusChips label="Batch settings" chips={[

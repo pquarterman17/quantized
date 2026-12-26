@@ -27,6 +27,8 @@ import ChannelsFilterBar from "./ChannelsFilterBar";
 import { pickSeriesYError } from "../../store/pickSeriesYError";
 import { useWaterfallReveal } from "./useWaterfallReveal";
 import { IconButton } from "../primitives/IconButton";
+import Icon from "../primitives/Icon";
+import { MORE } from "../../lib/glyphPathsPanels";
 
 /** Above this many columns the card switches to one compact line per channel. */
 const COMPACT_ABOVE = 12;
@@ -295,7 +297,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
                   description="Y axis, modeling type and error column"
                   onClick={() => setOpen((o) => { const n = new Set(o); if (!n.delete(i)) n.add(i); return n; })}
                 >
-                  ⋯
+                  <Icon d={MORE} />
                 </IconButton>
               )}
             </div>

@@ -9,6 +9,8 @@ import { useRef, useState } from "react";
 
 import { renameLevel } from "../../../store/levelRename";
 import { Button } from "../../primitives/ButtonSelect";
+import Icon from "../../primitives/Icon";
+import { PENCIL } from "../../../lib/glyphPathsPanels";
 
 export default function LevelNameCell({
   datasetId,
@@ -74,7 +76,7 @@ export default function LevelNameCell({
         title="Rename this level everywhere it is shown."
         onClick={start}
       >
-        ✎
+        <Icon d={PENCIL} />
       </Button>
     </span>
   );

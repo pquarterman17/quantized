@@ -21,6 +21,9 @@ import {
   type SeriesMode,
 } from "./canonicalSeries";
 import PropertyNumberField from "./PropertyNumberField";
+import Icon from "../../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP, DOT } from "../../../lib/glyphPaths";
+import { RING } from "../../../lib/glyphPathsPanels";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -70,11 +73,11 @@ export default function SeriesPropertiesPanel({
                 aria-pressed={!hidden}
                 onClick={() => onHiddenChange(channel, !hidden)}
               >
-                {hidden ? "○" : "●"}
+                {hidden ? <Icon d={RING} /> : <Icon d={DOT} solid />}
               </button>
               <span className="qz-v" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
               <IconButton description="Move up" label={`Move series ${i + 1} up`} disabled={i === 0} onClick={() => onMove(channel, -1)}>
-                {"↑"}
+                <Icon d={ARROW_UP} />
               </IconButton>
               <IconButton
                 description="Move down"
@@ -82,7 +85,7 @@ export default function SeriesPropertiesPanel({
                 disabled={i === channels.length - 1}
                 onClick={() => onMove(channel, 1)}
               >
-                {"↓"}
+                <Icon d={ARROW_DOWN} />
               </IconButton>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>

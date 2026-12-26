@@ -8,6 +8,8 @@ import { Button } from "../../primitives";
 import { mapSnapshotsIn, resultChartsIn, isOutOfDate, statusNote, tableBlockOf, type BlockStatus, type PageBlock } from "../../../lib/pageBlock";
 import { liveTableLayers } from "../../../store/pageTableLayers";
 import type { PageBlocks } from "./usePageBlocks";
+import Icon from "../../primitives/Icon";
+import { GRID, HALF, SIDEBAR } from "../../../lib/glyphPathsPanels";
 
 const ROW: React.CSSProperties = { padding: "3px 6px", borderRadius: 4, border: "1px solid var(--border)", background: "var(--surface-1)", fontSize: 12, textAlign: "left", font: "inherit", color: "inherit", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
 
@@ -24,17 +26,17 @@ export function PageBlockSources({ onAdd }: { onAdd: (b: PageBlock) => void }) {
       {maps.length + charts.length + tables.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)" }}>(add a map or a result chart to a report, or a results table to a graph)</div>}
       {maps.map((m, i) => (
         <button key={`m${i}`} type="button" style={ROW} onClick={() => onAdd(m)} title={`Map snapshot taken ${m.source.at}, revision ${m.source.revision}`}>
-          {"\u25A6 "}{m.name}
+          <Icon d={GRID} />{m.name}
         </button>
       ))}
       {charts.map((c, i) => (
         <button key={`c${i}`} type="button" style={ROW} onClick={() => onAdd(c)} title={`Result chart taken ${c.source.at}: drawn as a vector panel from its own data`}>
-          {"\u25E9 "}{c.name}
+          <Icon d={HALF} />{c.name}
         </button>
       ))}
       {tables.map((t) => (
         <button key={t.key} type="button" style={ROW} onClick={() => onAdd(tableBlockOf(t.windowId, t.windowName, t.layer, new Date()))} title="Values table: a snapshot of this table layer's cells">
-          {"\u25A4 "}{t.windowName} table
+          <span><Icon d={SIDEBAR} /> {t.windowName} table</span>
         </button>
       ))}
     </>

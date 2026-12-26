@@ -16,6 +16,8 @@ import { activeRecodePreview, useRecode } from "../../../store/recode";
 import { useApp } from "../../../store/useApp";
 import { WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import RecodeMappingTable from "./RecodeMappingTable";
+import Icon from "../../primitives/Icon";
+import { TRASH } from "../../../lib/glyphPathsPanels";
 
 export default function RecodePanel() {
   const open = useRecode((s) => s.open);
@@ -135,7 +137,7 @@ export default function RecodePanel() {
                     Apply
                   </Button>
                   <Button aria-label="Delete mapping" size="sm" variant="danger" onClick={() => deleteMapping(m.id)} title="Delete this saved mapping">
-                    ×
+                    <Icon d={TRASH} />
                   </Button>
                 </span>
               </div>

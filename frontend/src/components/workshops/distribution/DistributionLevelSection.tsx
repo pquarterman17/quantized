@@ -13,6 +13,8 @@ import { StatusDot } from "../../primitives";
 import BoxStrip from "./BoxStrip";
 import HistogramStrip, { HIST_GUTTER } from "./HistogramStrip";
 import type { DistributionLevelResult } from "./useDistribution";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
 
 const STAT_FIELDS: { key: string; label: string }[] = [
   { key: "N", label: "N" },
@@ -46,7 +48,7 @@ export default function DistributionLevelSection({ result, xTitle }: { result: D
           font: "inherit",
         }}
       >
-        <span aria-hidden>{open ? "▾" : "▸"}</span>
+        <span aria-hidden>{open ? <Icon d={CHEVRON_DOWN} /> : <Icon d={CHEVRON_RIGHT} />}</span>
         <strong>{result.label}</strong>
         <span className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
           n={result.n}

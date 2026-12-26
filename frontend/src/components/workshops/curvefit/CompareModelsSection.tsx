@@ -11,6 +11,8 @@ import type { CustomFitModel } from "../../../lib/fitmodels";
 import { fmtNum as fmt } from "../../../lib/format";
 import { OutOfDateNote, WorkbenchMessage } from "../workbench/WorkbenchParts";
 import { CUSTOM_PREFIX, useCompareModels } from "./useCompareModels";
+import Icon from "../../primitives/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 interface Props {
   /** Picker options (registry models and saved custom equations). */
@@ -37,7 +39,7 @@ export default function CompareModelsSection({ options, groups = [], current, cu
           <span key={v} className="qzk-ds-meta" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
             {labelOf(v)}
             <IconButton label={`Remove ${labelOf(v)}`} onClick={() => s.remove(v)}>
-              ×
+              <Icon d={MINUS} />
             </IconButton>
           </span>
         ))}

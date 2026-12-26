@@ -12,6 +12,8 @@ import type { LetterCase, MetaChange } from "../../../lib/metadataCleanup";
 import { pathId, pathLabel } from "../../../lib/metadataKeys";
 import { WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import type { MetaFactorsState } from "./useMetaFactors";
+import Icon from "../../primitives/Icon";
+import { MINUS } from "../../../lib/glyphPaths";
 
 const gap = { marginTop: 8 };
 const faint = { marginTop: 4, color: "var(--text-faint)" };
@@ -171,7 +173,7 @@ export default function CleanupSection({ m }: { m: MetaFactorsState }) {
             <li key={`${r.kind}${r.i}`}>
               {r.text}{" "}
               <Button type="button" aria-label={`Remove rule: ${r.text}`} onClick={() => m.removeRule(r.kind, r.i)}>
-                ✕
+                <Icon d={MINUS} />
               </Button>
             </li>
           ))}

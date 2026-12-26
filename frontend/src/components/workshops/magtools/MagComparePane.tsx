@@ -1,6 +1,8 @@
 import { Button } from "../../primitives";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { useMagSeriesCompare } from "./useMagSeriesCompare";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 export default function MagComparePane() {
   const c = useMagSeriesCompare();
@@ -11,7 +13,7 @@ export default function MagComparePane() {
       </div>
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} disabledReason={c.problem ?? (c.busy && "Still working; wait for it to finish.")} onClick={() => void c.compare()}>
-          {c.busy ? "Comparing…" : `Create comparison of ${c.count} worksheet${c.count === 1 ? "" : "s"} →`}
+          {c.busy ? "Comparing…" : <span>Create comparison of {c.count} worksheet{c.count === 1 ? "" : "s"} <Icon d={ARROW_RIGHT} /></span>}
         </Button>
       </div>
       {/* beside a result the selection is the result itself: "select at least two" would contradict the line under it */}

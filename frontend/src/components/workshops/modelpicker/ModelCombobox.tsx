@@ -12,6 +12,8 @@ import ModelPopover from "./ModelPopover";
 import { RECENT_GROUP, readRecents, subscribeRecents } from "../../../lib/fitModelPicker";
 import type { ModelGroup, ModelOption } from "../../../lib/fitModelCatalog";
 import { searchModels } from "../../../lib/fitModelSearch";
+import Icon from "../../primitives/Icon";
+import { CHEVRON_DOWN } from "../../../lib/glyphPaths";
 
 const PAGE = 8;
 const recentsKey = () => readRecents().join("\n"); // a primitive: a stable snapshot
@@ -118,7 +120,7 @@ export default function ModelCombobox({ label, groups, value, onChange, placehol
         }}
       >
         <span className="qz-model-trigger-name">{current?.label ?? placeholder}</span>
-        <span aria-hidden="true">▾</span>
+        <span aria-hidden="true"><Icon d={CHEVRON_DOWN} /></span>
       </button>
       {open && (
         <ModelPopover

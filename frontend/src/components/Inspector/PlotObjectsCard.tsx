@@ -22,6 +22,9 @@ import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import { duplicateAnnotation } from "../Stage/annotationShapeActions";
 import { shapeNoun } from "../../lib/shapeNoun";
+import Icon from "../primitives/Icon";
+import { ARROW_DOWN, ARROW_UP, DOT, GEAR } from "../../lib/glyphPaths";
+import { COPY, RING, TRASH } from "../../lib/glyphPathsPanels";
 
 function openSeriesProperties(doc: Document, channel: number, boxLabel?: string): void {
   const row = doc.getElementById(`series-style-${channel}`) as HTMLDetailsElement | null;
@@ -225,14 +228,14 @@ export default function PlotObjectsCard() {
             aria-label={`${hidden.includes(channel) ? "Show" : "Hide"} ${active.data.labels[channel]}`}
             aria-pressed={!hidden.includes(channel)}
             onClick={() => toggleHidden(channel)}
-          >{hidden.includes(channel) ? "○" : "●"}</button>
+          >{hidden.includes(channel) ? <Icon d={RING} /> : <Icon d={DOT} solid />}</button>
           <span className="qz-v" title={curveName(channel)} style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
             {active.data.labels[channel] ?? `Channel ${channel + 1}`}
           </span>
-          <IconButton label={`Move ${curveName(channel)} up`} description="Move up" disabled={i === 0} onClick={() => moveCurve(channel, -1)}>↑</IconButton>
-          <IconButton label={`Move ${curveName(channel)} down`} description="Move down" disabled={i === channels.length - 1} onClick={() => moveCurve(channel, 1)}>↓</IconButton>
+          <IconButton label={`Move ${curveName(channel)} up`} description="Move up" disabled={i === 0} onClick={() => moveCurve(channel, -1)}><Icon d={ARROW_UP} /></IconButton>
+          <IconButton label={`Move ${curveName(channel)} down`} description="Move down" disabled={i === channels.length - 1} onClick={() => moveCurve(channel, 1)}><Icon d={ARROW_DOWN} /></IconButton>
           <Button size="sm" aria-label={`${curveName(channel)} on ${y2Keys?.includes(channel) ? "Y2" : "Y"} axis`} title="Toggle the curve between the Y and Y2 axes" onClick={() => toggleCurveAxis(channel)}>{y2Keys?.includes(channel) ? "Y2" : "Y"}</Button>
-          <IconButton label={`${curveName(channel)} properties`} description="Properties" onClick={(e) => openSeriesProperties(e.currentTarget.ownerDocument, channel, statBox ? active.data.labels[channel] : undefined)}>⚙</IconButton>
+          <IconButton label={`${curveName(channel)} properties`} description="Properties" onClick={(e) => openSeriesProperties(e.currentTarget.ownerDocument, channel, statBox ? active.data.labels[channel] : undefined)}><Icon d={GEAR} /></IconButton>
         </div>
       ))}
 
@@ -251,9 +254,9 @@ export default function PlotObjectsCard() {
             onClick={() => { setSelection(new Set([annotationKey(a.id)])); setSelectedShapeId(null); setSelectedAnnotationId(a.id); }}
             style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", textAlign: "left" }}
           >{a.text}</button>
-          <IconButton label={`Duplicate annotation ${ai + 1}`} description="Duplicate" onClick={() => duplicateAnnotation(a)}>⧉</IconButton>
-          <IconButton label={`Annotation ${ai + 1} properties`} description="Properties" onClick={() => { setSelectedAnnotationId(a.id); setStatus("Annotation selected; edit it in Annotations below"); }}>⚙</IconButton>
-          <IconButton label={`Delete annotation ${ai + 1}`} description="Delete" onClick={() => removeAnnotation(a.id, true)}>×</IconButton>
+          <IconButton label={`Duplicate annotation ${ai + 1}`} description="Duplicate" onClick={() => duplicateAnnotation(a)}><Icon d={COPY} /></IconButton>
+          <IconButton label={`Annotation ${ai + 1} properties`} description="Properties" onClick={() => { setSelectedAnnotationId(a.id); setStatus("Annotation selected; edit it in Annotations below"); }}><Icon d={GEAR} /></IconButton>
+          <IconButton label={`Delete annotation ${ai + 1}`} description="Delete" onClick={() => removeAnnotation(a.id, true)}><Icon d={TRASH} /></IconButton>
         </div>
       ))}
 
@@ -272,9 +275,9 @@ export default function PlotObjectsCard() {
             onClick={() => { setSelection(new Set([shapeKey(shape.id)])); setSelectedAnnotationId(null); setSelectedShapeId(shape.id); }}
             style={{ flex: 1, textAlign: "left" }}
           >{shapeNoun(shape.kind)}</button>
-          <IconButton label={`Duplicate shape ${si + 1}`} description="Duplicate" onClick={() => { const { id: _id, ...copy } = shape; addShape(copy); }}>⧉</IconButton>
-          <IconButton label={`Shape ${si + 1} properties`} description="Properties" onClick={() => { setSelectedShapeId(shape.id); setStatus("Shape selected; edit it in Shapes below"); }}>⚙</IconButton>
-          <IconButton label={`Delete shape ${si + 1}`} description="Delete" onClick={() => removeShape(shape.id, true)}>×</IconButton>
+          <IconButton label={`Duplicate shape ${si + 1}`} description="Duplicate" onClick={() => { const { id: _id, ...copy } = shape; addShape(copy); }}><Icon d={COPY} /></IconButton>
+          <IconButton label={`Shape ${si + 1} properties`} description="Properties" onClick={() => { setSelectedShapeId(shape.id); setStatus("Shape selected; edit it in Shapes below"); }}><Icon d={GEAR} /></IconButton>
+          <IconButton label={`Delete shape ${si + 1}`} description="Delete" onClick={() => removeShape(shape.id, true)}><Icon d={TRASH} /></IconButton>
         </div>
       ))}
     </Card>

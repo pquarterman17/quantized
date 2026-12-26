@@ -9,6 +9,8 @@ import type { RefLine } from "../../../lib/types";
 import SmallUPlot from "../SmallUPlot";
 import type { Frame } from "./mapFrames";
 import type { BandGeometry } from "./reflMapModel";
+import Icon from "../../primitives/Icon";
+import { CLOSE } from "../../../lib/glyphPaths";
 
 const LOOKS = [{ index: 0, width: 1, step: true }, { index: 1, width: 2, step: true }];
 const fmt = (v: number): string => (Math.abs(v) >= 1e5 ? v.toExponential(2) : Number(v.toPrecision(3)).toString());
@@ -56,7 +58,7 @@ export default function StripPlot({ frame, angle, geo, view, onClose }: {
         {angle.included
           ? <span className="qzk-rm-faint" title="Counts per second in the band and the background taken off them; a channel with no counts sits on the bottom of the axis.">signal {fmt(angle.signal ?? 0)} counts/s, background {fmt(angle.background ?? 0)} counts/s</span>
           : <span className="qzk-rm-warn">Left out: {angle.reason}</span>}
-        <button type="button" className="qzk-rm-x" aria-label="Close the strip plot" title="Close this graph." onClick={onClose}>✕</button>
+        <button type="button" className="qzk-rm-x" aria-label="Close the strip plot" title="Close this graph." onClick={onClose}><Icon d={CLOSE} /></button>
       </div>
       <SmallUPlot payload={payload} yLog yRange={yRange} compact label="Counts across the detector at one sample angle" height={160} xRange={view} shades={shades} refLines={lines} looks={LOOKS} />
     </section>

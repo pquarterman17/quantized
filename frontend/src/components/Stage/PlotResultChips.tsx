@@ -19,6 +19,9 @@ import type { GadgetChipState } from "./useGadgetChip";
 import GadgetMeasureChip from "./GadgetMeasureChip";
 import { gadgetChipShown, resultChipsVisible } from "./resultChipsVisible";
 import { useChipsRaise } from "./useChipsRaise";
+import Icon from "../primitives/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
+import { ARROW_RIGHT } from "../../lib/glyphPathsPanels";
 
 const GadgetFftOptions = lazy(() => import("./GadgetFftOptions"));
 
@@ -50,7 +53,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
             {fmtNum(integral.xlo)}–{fmtNum(integral.xhi)}
           </span>
           <button aria-label="Clear integral" className="qzk-chip-reset" title="Clear" onClick={onClearIntegral}>
-            ×
+            <Icon d={CLOSE} />
           </button>
         </div>
       )}
@@ -62,7 +65,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
           <span className="lbl">FWHM</span>
           <span className="v">{fmtNum(fwhm.fwhm)}</span>
           <button aria-label="Clear FWHM" className="qzk-chip-reset" title="Clear" onClick={onClearFwhm}>
-            ×
+            <Icon d={CLOSE} />
           </button>
         </div>
       )}
@@ -151,7 +154,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
               }
               onClick={gadget.commit}
             >
-              {gadget.mode === "fft" ? "→ Spectrum" : "Commit"}
+              {gadget.mode === "fft" ? <span><Icon d={ARROW_RIGHT} /> Spectrum</span> : "Commit"}
             </Button>
           )}
           {(gadget.mode === "fit" || gadget.mode === "integrate" || gadget.mode === "stats") && (
@@ -172,7 +175,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
             </Button>
           )}
           <button aria-label="Clear result" className="qzk-chip-reset" title="Clear" onClick={gadget.dismiss}>
-            ×
+            <Icon d={CLOSE} />
           </button>
         </div>
       )}

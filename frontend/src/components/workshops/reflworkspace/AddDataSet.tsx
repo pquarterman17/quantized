@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { Button } from "../../primitives";
 import type { LibraryGroup } from "./reflWsGroups";
+import Icon from "../../primitives/Icon";
+import { PLUS } from "../../../lib/glyphPaths";
 
 export default function AddDataSet({ groups, full, onPick }: { groups: LibraryGroup[]; full: boolean; onPick: (g: LibraryGroup) => void }) {
   const [open, setOpen] = useState(false);
@@ -13,7 +15,7 @@ export default function AddDataSet({ groups, full, onPick }: { groups: LibraryGr
   return (
     <div className="qzk-wsd-add">
       <Button size="sm" disabled={full || none} aria-expanded={open} title={why} onClick={() => setOpen(!open)}>
-        + Data set
+        <span><Icon d={PLUS} /> Data set</span>
       </Button>
       {open && !full && !none && (
         <div className="qzk-wsd-addlist" role="menu" aria-label="Add a data set">

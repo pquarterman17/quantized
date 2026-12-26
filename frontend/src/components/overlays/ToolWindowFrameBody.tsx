@@ -45,6 +45,8 @@ import { useToolWindowDrag } from "./useToolWindowDrag";
 import { escapeRunIn } from "./toolFooterRegistry";
 import { useToolWindowMenu } from "./useToolWindowMenu";
 import { openHelpTopic } from "../../store/help";
+import Icon from "../primitives/Icon";
+import { CLOSE } from "../../lib/glyphPaths";
 
 export interface ToolWindowProps {
   /** Stable identity for the persisted-layout registry (store/toolwindows.ts)
@@ -322,7 +324,7 @@ export default function FrameBody({
             onClick={closeNow}
           >
             {/* Decorative: the accessible name is the aria-label above. */}
-            <span aria-hidden="true">✕</span>
+            <span aria-hidden="true"><Icon d={CLOSE} /></span>
           </button>
         )}
       </div>

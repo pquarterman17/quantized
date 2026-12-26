@@ -12,6 +12,8 @@ import HelpButton from "../../primitives/HelpButton";
 import { IconButton } from "../../primitives/IconButton";
 import { fromLegacy } from "./reflWsFromLegacy";
 import type { Radiation, WsLayer } from "./reflWsTypes";
+import Icon from "../../primitives/Icon";
+import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 interface Line {
   key: number;
@@ -83,14 +85,14 @@ export default function SuperlatticeForm({
             <BufferedNumberField className="qzk-ws-num" aria-label={`Thickness of layer ${i + 1} of the period`} value={l.thickness} min={0.1} required width={56} onValue={(v) => v !== undefined && patch(l.key, { thickness: v })} />
             <BufferedNumberField className="qzk-ws-num" aria-label={`Roughness of layer ${i + 1} of the period`} value={l.roughness} min={0} required width={48} onValue={(v) => v !== undefined && patch(l.key, { roughness: v })} />
             <IconButton label={`Remove layer ${i + 1} of the period`} description="Remove this layer from the period" disabled={lines.length <= 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
-              ✕
+              <Icon d={MINUS} />
             </IconButton>
           </div>
         ))}
       </div>
       <div className="qzk-ws-sform-foot">
         <Button size="sm" onClick={() => setLines((ls) => [...ls, { key: Math.max(0, ...ls.map((x) => x.key)) + 1, material: ls[ls.length - 1]?.material ?? a, thickness: 20, roughness: 3 }])}>
-          + Layer in the period
+          <span><Icon d={PLUS} /> Layer in the period</span>
         </Button>
         <label className="qzk-ws-sform-count">
           Repeat

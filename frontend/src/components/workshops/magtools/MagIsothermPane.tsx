@@ -4,6 +4,8 @@ import { SegmentedControl } from "../../primitives/SegmentedControl";
 import type { IsothermView } from "../../../store/magIsothermRun";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import type { MagIsothermState } from "./useMagIsotherms";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const grid = { display: "grid", gridTemplateColumns: "1fr auto", gap: "6px 10px", alignItems: "center", marginTop: 8 } as const;
 
@@ -47,7 +49,7 @@ export default function MagIsothermPane({ s }: { s: MagIsothermState }) {
       </div>
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={s.busy || s.problem !== null} disabledReason={s.problem ?? (s.busy && "Still working; wait for it to finish.")} onClick={() => void s.run()}>
-          {s.busy ? "Working…" : `Create ${entropy ? "ΔS_M(T)" : "Arrott"} worksheet from ${s.count} isotherm${s.count === 1 ? "" : "s"} →`}
+          {s.busy ? "Working…" : <span>Create {entropy ? "ΔS_M(T)" : "Arrott"} worksheet from {s.count} isotherm{s.count === 1 ? "" : "s"} <Icon d={ARROW_RIGHT} /></span>}
         </Button>
       </div>
       {s.problem && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{s.problem}</div>}

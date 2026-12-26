@@ -27,6 +27,9 @@ import { buildPageSpecFromDocument } from "../workshops/figurepage/panelResolve"
 import { askConfirm } from "../overlays/ConfirmDialog";
 import type { PageDocument } from "../../lib/pageDocument";
 import { Button } from "../primitives/ButtonSelect";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
+import { COPY, DOWNLOAD, PENCIL, TRASH } from "../../lib/glyphPathsPanels";
 
 async function exportSavedPage(page: PageDocument): Promise<void> {
   const s = useApp.getState();
@@ -82,7 +85,7 @@ export default function PagesSection() {
   return (
     <div className="qzk-lib-group">
       <button className="qzk-group-head" onClick={() => setCollapsed((value) => !value)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qzk-group-name">Saved pages</span>
         <span className="qzk-group-count">{pages.length}</span>
       </button>
@@ -120,7 +123,7 @@ export default function PagesSection() {
               );
             }}
           >
-            ✎
+            <Icon d={PENCIL} />
           </Button>
           <Button variant="ghost" size="sm"
             style={{ minHeight: 24, minWidth: 24 }}
@@ -128,7 +131,7 @@ export default function PagesSection() {
             title="duplicate saved page"
             onClick={() => duplicate(page.id)}
           >
-            ⧉
+            <Icon d={COPY} />
           </Button>
           <Button variant="ghost" size="sm"
             style={{ minHeight: 24, minWidth: 24 }}
@@ -136,7 +139,7 @@ export default function PagesSection() {
             title={`export "${page.name}" without reopening it`}
             onClick={() => void exportSavedPage(page)}
           >
-            ⤓
+            <Icon d={DOWNLOAD} />
           </Button>
           <Button variant="ghost" size="sm"
             style={{ minHeight: 24, minWidth: 24, marginLeft: 6 }}
@@ -153,7 +156,7 @@ export default function PagesSection() {
               });
             }}
           >
-            ×
+            <Icon d={TRASH} />
           </Button>
         </div>
       ))}

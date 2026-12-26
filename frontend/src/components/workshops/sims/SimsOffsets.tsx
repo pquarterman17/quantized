@@ -10,6 +10,8 @@ import { effectiveChannels } from "../../../lib/plotdata";
 import { canvasGroupCol } from "../../../lib/plotGroupSplit";
 import { Button } from "../../primitives";
 import { useApp } from "../../../store/useApp";
+import Icon from "../../primitives/Icon";
+import { MINUS, PLUS } from "../../../lib/glyphPaths";
 
 const faint = { color: "var(--text-faint)" } as const;
 const mono = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", minWidth: 56, textAlign: "right" } as const;
@@ -69,13 +71,13 @@ export default function SimsOffsets() {
               {active.data.labels[ch] || `column ${ch + 1}`}
             </span>
             <Button size="sm" aria-label={`${active.data.labels[ch]} one decade down`} disabled={offsets[i] <= -MAX_DECADES} onClick={() => set(ch, offsets[i] - 1)}>
-              −
+              <Icon d={MINUS} />
             </Button>
             <span className="qzk-ds-meta" style={mono} aria-label={`${active.data.labels[ch]} offset`}>
               {offsets[i] ? logOffsetSuffix(offsets[i]).trim() : "×1"}
             </span>
             <Button size="sm" aria-label={`${active.data.labels[ch]} one decade up`} disabled={offsets[i] >= MAX_DECADES} onClick={() => set(ch, offsets[i] + 1)}>
-              +
+              <Icon d={PLUS} />
             </Button>
           </div>
         ))}

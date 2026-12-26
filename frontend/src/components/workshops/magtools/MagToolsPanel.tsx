@@ -37,6 +37,8 @@ import MagBackgroundBatch from "./MagBackgroundBatch";
 import NormalizationPane from "./NormalizationPane";
 import { useMagNormalization } from "./useMagNormalization";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const BG_MODE_OPTS: { value: MagBgMode; label: string }[] = [
   { value: "auto", label: "Auto-detect" },
@@ -170,7 +172,7 @@ function MagToolsBody() {
               disabled={!m.active || m.busy || !m.bgPath} disabledReason={!m.active ? "Select a dataset first." : m.busy ? "Still working; wait for it to finish." : !m.bgPath && "Choose a background file."}
               onClick={() => void m.subtractBackground()}
             >
-              {m.busy ? "Working…" : "Subtract background →"}
+              {m.busy ? "Working…" : <span>Subtract background <Icon d={ARROW_RIGHT} /></span>}
             </Button>
           </div>
           {m.fitStale && (

@@ -14,6 +14,8 @@ import { PAWLEY_CENTERING_OPTIONS, PAWLEY_TIE_OPTIONS } from "./pawleyOptions";
 import { PawleyBatch } from "./ReductionBatchSections";
 import { type PawleyCentering, usePawley } from "./usePawley";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const PawleyPresetBar = lazyRegion(() => import("./PawleyPresetBar"), "Presets");
 
@@ -147,7 +149,7 @@ export default function PawleySection() {
             ]}
           />
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-            <Button size="sm" onClick={s.toLibrary} disabled={!!s.addDisabledReason} title={s.addDisabledReason ?? undefined}>→ Library</Button>
+            <Button size="sm" onClick={s.toLibrary} disabled={!!s.addDisabledReason} title={s.addDisabledReason ?? undefined}><span><Icon d={ARROW_RIGHT} /> Library</span></Button>
             <AddToReportButton disabled={!s.reportSource} build={() => s.reportSource?.() ?? null} />
             <Button size="sm" disabled={!!s.referenceLinesBlockedReason}
               title={s.referenceLinesBlockedReason ?? "Add calculated reflection positions as vertical lines on the current graph."}

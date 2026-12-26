@@ -7,6 +7,9 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { browseFolder, type BrowseEntry } from "../../../lib/api/convertQuick";
 import { Button } from "../../primitives";
 import { plainError, sizeText } from "./quickConvertModel";
+import Icon from "../../primitives/Icon";
+import { ARROW_UP, CHEVRON_RIGHT } from "../../../lib/glyphPaths";
+import { CHECKED, UNCHECKED } from "../../../lib/glyphPathsPanels";
 
 interface Props {
   mode: "files" | "folder";
@@ -74,7 +77,7 @@ export default function PathChooser({ mode, start, onPick, onCancel }: Props) {
         }}
       >
         <Button size="sm" type="button" disabled={!here?.parent} onClick={() => here?.parent && void go(here.parent)} aria-label="Up one folder">
-          ↑ Up
+          <span><Icon d={ARROW_UP} /> Up</span>
         </Button>
         <Button size="sm" type="button" variant="ghost" onClick={() => void go("")}>
           Home
@@ -102,7 +105,7 @@ export default function PathChooser({ mode, start, onPick, onCancel }: Props) {
                 if (!e.is_dir && mode === "files") onPick([e.path]);
               }}
             >
-              <span aria-hidden="true">{e.is_dir ? "▸" : chosen.includes(e.path) ? "☑" : "☐"}</span>
+              <span aria-hidden="true">{e.is_dir ? <Icon d={CHEVRON_RIGHT} /> : chosen.includes(e.path) ? <Icon d={CHECKED} /> : <Icon d={UNCHECKED} />}</span>
               <span className="qzk-qc-entry-name">{e.name}</span>
               <span className="qzk-qc-dim">{e.is_dir ? "folder" : sizeText(e.size)}</span>
             </button>

@@ -24,6 +24,8 @@ import { Button } from "../primitives";
 import ShapeCoordField from "./ShapeCoordField";
 import Card from "../primitives/Card";
 import { shapeNoun } from "../../lib/shapeNoun";
+import Icon from "../primitives/Icon";
+import { TRASH } from "../../lib/glyphPathsPanels";
 
 const KIND_GLYPH: Record<string, string> = { arrow: "↗", line: "╱", rect: "▭", ellipse: "◯", slope: "◿", distance: "⟷", angle: "∠", scalebar: "⊣" };
 
@@ -95,7 +97,7 @@ export default function ShapesCard() {
                 }}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
-                ✕
+                <Icon d={TRASH} />
               </IconButton>
             </span>
             {/* Editable x1/y1 → x2/y2 (GUI_INTERACTION #3 sub-item 4) — the

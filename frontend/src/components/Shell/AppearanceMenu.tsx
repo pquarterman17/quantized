@@ -17,6 +17,8 @@ import { useEffect, useRef, useState } from "react";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { lazyRegion, useRegionLoaded } from "../../lib/lazyRegion";
 import { toast } from "../../store/toasts";
+import Icon from "../primitives/Icon";
+import { GEAR } from "../../lib/glyphPaths";
 
 const Panel = lazyRegion(() => import("./AppearancePanel"), "Appearance");
 
@@ -66,7 +68,7 @@ export default function AppearanceMenu() {
         data-tip-desc="Theme, accent, density and series palette"
         onClick={() => setOpen((o) => !o)}
       >
-        ⚙
+        <Icon d={GEAR} />
       </button>
       {open && (ready || Panel.loaded()) && <Panel onClose={() => setOpen(false)} />}
     </div>

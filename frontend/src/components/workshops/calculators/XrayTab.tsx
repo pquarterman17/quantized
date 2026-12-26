@@ -22,6 +22,8 @@ import {
 } from "./useCalculators";
 import { CoDepositionCard, WeightAtomicCard } from "./CompositionCards";
 import { Card, CopyButton, ROW, dual, resultLine, useCard, withTouch } from "./shared";
+import Icon from "../../primitives/Icon";
+import { ARROW_RIGHT } from "../../../lib/glyphPathsPanels";
 
 const NEUTRON_QUANTITIES: { value: string; label: string; unit: string }[] = [
   { value: "wavelength", label: "λ — wavelength", unit: "Å" },
@@ -118,7 +120,7 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
               <NumberField aria-label="or from E (photon energy, keV)" value={fromEnergy} width={72} onChange={onFromEnergyChange} />
               <span style={{ color: "var(--text-faint)" }}>keV</span>
               <Button variant="ghost" size="sm" disabled={energyBusy} onClick={() => void applyEnergyAsWavelength()}>
-                → λ
+                <span><Icon d={ARROW_RIGHT} /> λ</span>
               </Button>
             </div>
             {energyError && <div className="qzk-ds-meta" style={{ color: "var(--danger)" }}>{energyError}</div>}

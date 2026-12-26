@@ -5,6 +5,8 @@
 // count can exceed the names listed).
 
 import { UNVERIFIED_KIND, type BookLoss } from "../../lib/originWorksheetFidelity";
+import Icon from "../primitives/Icon";
+import { WARNING } from "../../lib/glyphPaths";
 
 function ColumnList({ loss }: { loss: BookLoss }) {
   const more = loss.count - loss.columns.length;
@@ -39,7 +41,7 @@ function LossList({ losses }: { losses: BookLoss[] }) {
       style={{ marginBottom: 10, fontSize: "var(--font-size-sm)", lineHeight: 1.4 }}
     >
       <div style={{ color: "var(--text-faint)", marginBottom: 2 }}>
-        <span style={{ color: "var(--accent)" }}>⚠</span> Not fully imported from this worksheet
+        <span style={{ color: "var(--accent)" }}><Icon d={WARNING} /></span> Not fully imported from this worksheet
       </div>
       {losses.map((loss) => (
         <div key={loss.kind} style={{ color: "var(--text-dim)", paddingLeft: 14 }}>

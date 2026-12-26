@@ -15,6 +15,9 @@ import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import { askParams } from "../overlays/ParamDialog";
 import { nodeNote } from "../../lib/glyphs";
+import Icon from "../primitives/Icon";
+import { CHEVRON_DOWN, CHEVRON_RIGHT } from "../../lib/glyphPaths";
+import { MORE } from "../../lib/glyphPathsPanels";
 
 const actions = () => runLazy("Loading notes…", () => import("../../store/projectNotesRun"));
 
@@ -66,7 +69,7 @@ export default function NotesSection({ query = "" }: { query?: string }) {
   return (
     <div className="qzk-lib-group" data-testid="notes-group">
       <button className="qzk-group-head" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
-        <span className="qzk-group-caret">{collapsed ? "▸" : "▾"}</span>
+        <span className="qzk-group-caret">{collapsed ? <Icon d={CHEVRON_RIGHT} /> : <Icon d={CHEVRON_DOWN} />}</span>
         <span className="qz-icon-glyph" aria-hidden="true">{nodeNote}</span>
         <span className="qzk-group-name">Notes</span>
         <span className="qzk-group-count">{shown.length}</span>
@@ -100,7 +103,7 @@ export default function NotesSection({ query = "" }: { query?: string }) {
                 className="qzk-menu-btn"
                 aria-label={`Note menu: ${n.name}`}
                 onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.bottom, note: n }); }}
-              >⋯</button>
+              ><Icon d={MORE} /></button>
             </div>
           ))}
         </div>
