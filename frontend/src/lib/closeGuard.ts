@@ -15,9 +15,8 @@
 //
 // "Don't save" is an answer about the work as it then was (the document and
 // its dirty revision), and the page has left by the time its decision is sent.
-// If the
-// shell ignored that decision for a newer request, "Save changes?" again about
-// the same work would be a question after the fact. So that answer also
+// If the shell ignored that decision for a newer request, "Save changes?"
+// again about the same work would be a question after the fact. So that answer also
 // answers every request that arrives while such a close is being delivered,
 // and otherwise the first request that arrives within HELD_REQUEST_WINDOW_MS
 // of the reply, once. Whether it does is settled when the request is taken up

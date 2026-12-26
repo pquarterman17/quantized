@@ -17,6 +17,17 @@ import "../store/moreActionsReady";
 
 vi.mock("../useWorkspaceAutosave", () => ({ autosaveBusy: () => false }));
 
+/** The question cannot be shown (as when its code does not load). */
+const dialog = vi.hoisted(() => ({ fails: false }));
+vi.mock("../components/overlays/UnsavedCloseDialog", async (original) => {
+  const real = await original<typeof import("../components/overlays/UnsavedCloseDialog")>();
+  const openUnsavedCloseDialog: typeof real.openUnsavedCloseDialog = (options) => {
+    if (dialog.fails) throw new Error("Failed to fetch dynamically imported module");
+    return real.openUnsavedCloseDialog(options);
+  };
+  return { ...real, openUnsavedCloseDialog };
+});
+
 const CONVERT: RunningJob = { id: "c1", status: "running", progress: 7 / 40, label: "Convert files", total: 40, unit: "files" };
 const SENTENCE = "Convert files is still running (7 of 40 files). Closing stops it.";
 
@@ -41,6 +52,7 @@ beforeEach(() => {
   listFails = false;
   sent = [];
   held = null;
+  dialog.fails = false;
   localStorage.clear();
   setAutosaveBackend(memoryBackend());
   useApp.setState(useApp.getInitialState(), true);
@@ -177,6 +189,34 @@ describe("closing while a job runs", () => {
     if (when === "during") await requestClose();
     await act(async () => held!.open());
     // "after": the page has the reply and is idle.
+    if (when === "after") await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+    if (when === "after") await requestClose();
+    expect(await text()).toContain("Save changes to a.dwk?"); // the work is unchanged
+    expect(sent).toEqual(["decision true", "decision false"]);
+  });
+
+  // As above, but the job question for the newer request cannot be shown: the
+  // page says so and stays open, and that too takes "Don't save" back.
+  it.each(["after", "during"])("a question that cannot be shown takes back an earlier Don't save: asked again, pressed %s the keep-open's delivery", async (when) => {
+    jobs = [];
+    dirty();
+    await requestClose();
+    expect(await text()).toContain("Save changes to a.dwk?");
+    holdReply();
+    await press("Don't save");
+    await said(["decision true"]);
+    await requestClose(); // the newer request, while that close is on its way
+    jobs = [{ ...CONVERT }];
+    dialog.fails = true;
+    const closing = held!;
+    holdReply(); // for the keep-open that follows
+    await act(async () => closing.open());
+    await said(["decision true", "decision false"]);
+    expect(useToasts.getState().toasts.map((t) => t.msg).join(" ")).toContain("Could not ask about unsaved changes");
+    dialog.fails = false;
+    jobs = [];
+    if (when === "during") await requestClose();
+    await act(async () => held!.open());
     if (when === "after") await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
     if (when === "after") await requestClose();
     expect(await text()).toContain("Save changes to a.dwk?"); // the work is unchanged

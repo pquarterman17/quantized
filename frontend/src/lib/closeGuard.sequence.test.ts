@@ -519,6 +519,23 @@ describe("Don't save and a slow page", () => {
     expect(shell.sent).toHaveLength(2);
   });
 
+  it("the window starts at the reply to the close, not at the answer or the send", async () => {
+    await pressClose();
+    await question();
+    shell.reply = gate();
+    await press("Don't save");
+    await seen(1);
+    shell.phase = "armed"; // a window that stayed open all the same
+    now += 6_000; // the reply is slow: longer than the window
+    shell.reply.open();
+    await settle();
+    now += 4_999;
+    await pressClose();
+    await seen(2);
+    expect(shell.sent[1]).toEqual({ close: true, seq: 2 });
+    expect(questions()).toHaveLength(0);
+  });
+
   it("a request arriving after the window is asked about the same unchanged work", async () => {
     await discardedAndStillOpen();
     now += 5_001;
