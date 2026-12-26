@@ -449,9 +449,13 @@ test("an import toast never covers the plot stage", async ({ page }) => {
       ([lc, rc]) => (window as unknown as QzHarness).__qz.useApp.setState({ leftCollapsed: lc, rightCollapsed: rc }),
       [c.lc, c.rc],
     );
+    // THIS import's toast, not the last one's: an earlier "imported 1 file" can still be up when the Library row
+    // appears, and this import's toast follows the row (after the first plot is read). Waiting on the earlier one
+    // measured the new one mid slide-in, 6 px low. So mark what is up now and look for one that is not marked.
+    await page.locator(".qzk-toast").evaluateAll((els) => els.forEach((e) => e.setAttribute("data-e2e-earlier", "")));
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(files[i]));
     await waitForDatasetCount(page, i + 2);
-    const toast = page.locator(".qzk-toast", { hasText: "imported 1 file" }).last();
+    const toast = page.locator(".qzk-toast:not([data-e2e-earlier])", { hasText: "imported 1 file" });
     await expect(toast).toBeVisible();
     await toast.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished))); // the slide-in
     const where = `${c.size.width}x${c.size.height}${c.lc ? " no library" : ""}${c.rc ? " no inspector" : ""}`;
