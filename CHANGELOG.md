@@ -80,6 +80,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Long graph titles on screen.** A graph title that wraps, typed or imported, gets the height it needs, so the X axis title below is no longer cut off in a narrow window. It takes at most half of the graph; past that its text gets smaller. A line break in a title is now kept on screen, as in the export. (#2096)
 - **Origin import: legends on pages of panels.** The rows stand in Origin's order, and a legend in the corner of its panel keeps that place. (#2096)
 - **Delete no longer removes data by surprise.** After a menu or command-search command, the keyboard goes back to where you were (the graph, the worksheet or the Library row) instead of to the page. A safety change: the Delete and Backspace keys now remove datasets only while the Library has the keyboard. On a graph, a worksheet or the Format panel they remove only the selected object or cells, and anywhere else they remove nothing and say so. After you type a note on a graph and press Enter, the keyboard is back on that graph, so Delete removes the note you just made. Edit > Delete works as before.
+- Signal processing: if you picked another worksheet just as a new one was being made (Create worksheet, or Rerun as new on a result), the app could jump back to the new one, and your next tool ran on it. Your pick now stays.
 
 ## [0.62.0-rc1] - 2026-12-25
 
