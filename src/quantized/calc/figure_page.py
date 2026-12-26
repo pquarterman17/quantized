@@ -365,6 +365,7 @@ def render_figure_page(
 
     def build(*, seat: bool = True, **over: Any) -> Any:
         fig = raw_build(**over)
+        fig.qz_panel_page = True  # figure_title_typed: a title may take a third of its panel
         fig.qz_band_plan = over.get("bands")  # what the band rule had to take away (text_fit notes)
         if shared_axes and not free_placement and (link_x or link_y):
             share_inner_axes(fig, rows, cols, link_x, link_y)

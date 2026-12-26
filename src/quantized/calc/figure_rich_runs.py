@@ -25,6 +25,7 @@ from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_title_wrap import ELLIPSIS
 from quantized.calc.rich_spans import Run
 
 __all__ = ["RunsOverlay", "attach_runs"]
@@ -61,30 +62,40 @@ class RunsOverlay(Artist):
         self.set_in_layout(False)
 
     def _rows(self) -> list[list[Run]]:
-        """The runs of each line of a title with typed breaks: the anchor's lines (typed, or
-        broken at a space by the title fit) hold the same words in the same order."""
+        """What the anchor holds, line by line, in the runs' styles. Its lines are the typed
+        ones, broken at a space or cut with an ellipsis by the title fit, or (on a figure page)
+        with the last ones left out."""
         chars = [(ch, run.st) for run in self._runs for ch in run.text]
         rows: list[list[Run]] = []
         at = 0
+
+        def add(row: list[Run], ch: str, st: Any) -> None:
+            if row and row[-1].st == st:
+                row[-1] = Run(row[-1].text + ch, st)
+            else:
+                row.append(Run(ch, st))
+
         for line in self._anchor.get_text().split("\n"):
-            while at < len(chars) and chars[at][0].isspace():
-                at += 1
             row: list[Run] = []
-            left, inside = len(line.split()), False
-            while at < len(chars):
-                ch, st = chars[at]
-                if ch.isspace() and inside:
-                    inside = False
-                    left -= 1
-                    if left <= 0 or ch == "\n":
-                        break
-                inside = inside or not ch.isspace()
-                if row and row[-1].st == st:
-                    row[-1] = Run(row[-1].text + ch, st)
-                else:
-                    row.append(Run(ch, st))
-                at += 1
             rows.append(row)
+            st = chars[min(at, len(chars) - 1)][1]
+            for want in line.strip():
+                while at < len(chars) and chars[at][0] != want and chars[at][0].isspace():
+                    at += 1
+                if at < len(chars) and chars[at][0] == want:
+                    st = chars[at][1]
+                    at += 1
+                elif want == ELLIPSIS:  # cut here: the rest of this word is not drawn
+                    while at < len(chars) and not chars[at][0].isspace():
+                        at += 1
+                elif want == "\\":  # an escape the label guard added
+                    continue
+                add(row, want, st)
+            # the break that ended this line (one only: a blank typed line is a line too)
+            while at < len(chars) and chars[at][0].isspace() and chars[at][0] != "\n":
+                at += 1
+            if at < len(chars) and chars[at][0] == "\n":
+                at += 1
         return rows
 
     def _child(self, run: Run, rotation: float) -> Text:

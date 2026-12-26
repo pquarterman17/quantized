@@ -32,28 +32,10 @@ export function runCss(st: RunStyle | undefined): Record<string, string> {
   };
 }
 
-/** `src` with the tags that are open at a line break closed before it and opened again after it: every line's
- *  tags close in that line (what a note line and `stripSpans` of one line need). Unclosed tags: `src` as it is. */
-function closeAtBreaks(src: string): string {
-  const open: { tag: string; whole: string }[] = [];
-  const out = src.replace(/<(\/?)(color|size|font|u)(?:=[^<>]*)?>|\r?\n/g, (whole: string, close?: string, tag?: string) => {
-    if (tag === undefined) return `${[...open].reverse().map((o) => `</${o.tag}>`).join("")}\n${open.map((o) => o.whole).join("")}`;
-    if (close) {
-      if (open[open.length - 1]?.tag === tag) open.pop();
-    } else if (hasSpans(`${whole}x</${tag}>`)) open.push({ tag, whole });
-    return whole;
-  });
-  if (open.length) return src;
-  let tidy = out;
-  for (let was = ""; was !== tidy; ) [was, tidy] = [tidy, tidy.replace(/<(color|size|font|u)(?:=[^<>]*)?><\/\1>/g, "")];
-  return tidy;
-}
-
 /** A note's source as the field holds it (`\n` for a break, per line) back to the plain text and the span source to store. */
 export function splitNoteSource(src: string): { text: string; rich: string | undefined } {
-  const lines = closeAtBreaks(src);
-  const text = lines.split(LINES).map(stripSpans).join("\n");
-  return { text, rich: lines.split(LINES).some(hasSpans) ? lines : undefined };
+  const text = src.split(LINES).map(stripSpans).join("\n");
+  return { text, rich: src.split(LINES).some(hasSpans) ? src : undefined };
 }
 
 /** The AST of one note line: its span version when `richLine` is given, else the shared label parse (null = plain). */

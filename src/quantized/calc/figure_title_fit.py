@@ -33,7 +33,7 @@ from matplotlib.figure import Figure
 from matplotlib.text import Text
 
 from quantized.calc.figure_title_score import managed, score, title_artists
-from quantized.calc.figure_title_typed import fit_typed
+from quantized.calc.figure_title_typed import fit_typed, lift_clear, lift_title, panel_high
 from quantized.calc.figure_title_wrap import cut_end, wrap_lines, wrap_title
 
 __all__ = ["FLOOR", "MAX_LINES", "MIN_PT", "SCALES", "fit_titles", "single_frame", "wrap_title"]
@@ -188,7 +188,27 @@ def _fit_typed(c: _Ctx) -> bool:
         sc, ok = _trial(c, text, size / c.size0)
         return ok and sc == 0
 
-    return fit_typed(c.fig, c.rend, c.lab, c.room, measure_at, trial)
+    def clean() -> bool:  # the test every title gets first
+        return score(c.fig, c.rend, c.ax, c.lab, c.page) == 0
+
+    letters = [t for t in title_artists(c.ax)[3:] if t.get_text().strip() and t is not c.lab]
+
+    def lift() -> float:  # over a panel letter on the title's line, never onto it
+        return lift_clear(c.fig, c.rend, c.ax, letters) if c.lab is c.ax.title else 0.0
+
+    page = getattr(c.fig, "qz_panel_page", False)
+    room = c.room
+    if page:  # a tall title can collapse the layout: the frame's width with a one-letter title
+        text = c.lab.get_text()
+        c.lab.set_text("x")
+        c.fig.canvas.draw()
+        room = max(room, float(c.ax.get_window_extent(c.rend).width))
+        c.lab.set_text(text)
+        c.fig.canvas.draw()
+    high = panel_high(c.fig, c.ax)
+    return fit_typed(
+        c.fig, c.rend, c.lab, [room], high, measure_at, clean, trial, drop_lines=page, lift=lift
+    )
 
 
 def _scales(c: _Ctx) -> list[float]:
@@ -267,6 +287,10 @@ def _state(fig: Figure) -> dict[tuple[int, int], tuple[str, float]]:
 
 def _positions(fig: Figure) -> list[tuple[float, float, float, float]]:
     return [tuple(ax.get_position().bounds) for ax in fig.axes]  # type: ignore[misc,unused-ignore]
+
+
+def _lift_op(ai: int, inches: float) -> Any:
+    return lambda fig: lift_title(fig, fig.axes[ai], inches)
 
 
 def _label_op(ai: int, k: int, text: str, size: float) -> Any:
@@ -389,11 +413,15 @@ def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
             # a polar plot: its caption (the X title), and a plot title with typed line breaks
             if ax.name == "polar" and k != 0 and (k == 1 or "\n" not in lab.get_text()):
                 continue
+            if k > 2 and "\n" in ax.title.get_text():
+                continue  # a panel letter keeps its size and place: the typed title avoids it
             if lab.get_text().strip() and lab.get_visible():
                 _fit_one(_context(fig, rend, ai, k, page, base, can_room))
     _alike(fig, rend, page, base, can_room)
     after, pos_after = _state(fig), _positions(fig)
     ops: list[Any] = [_label_op(ai, k, *v) for (ai, k), v in after.items() if v != before[ai, k]]
+    lifts = [float(getattr(ax.title, "_qz_lift", 0.0)) for ax in fig.axes]
+    ops += [_lift_op(ai, up) for ai, up in enumerate(lifts) if up]  # over a panel letter
     if not managed(fig):
         ops += [
             _position_op(i, b)
