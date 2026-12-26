@@ -50,7 +50,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | merged (PR #2092). Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
-| 6.5 Format tab order | in review (branch `claude/redesign-format-order`): one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Reviewed on `claude/reviewed-redesign-format-order`. Left: not seen in a real desktop window; choices are still remembered per stage tab; a selected curve's settings are in its Series style card, which the panel scrolls to, not at the top |
+| 6.5 Format tab order | in this pull request: one fixed card order, Axes and Plot objects open, a Legend card, one heading in the panel layout. Left: a selected curve's settings are the Series style card the panel scrolls to, not at the top; in the window layout the curve-only cards still show for a map window; not seen in a real desktop window, Firefox or WebKit |
 | 6.6 Shortcuts, Help, Preferences | merged (PR #2097). Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
 | 6.7 Icons | not started |
 
