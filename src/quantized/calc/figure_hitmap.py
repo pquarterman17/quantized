@@ -33,13 +33,12 @@ collector.
 
 from __future__ import annotations
 
-import base64
 import math
 from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_hitmap_breaks import x_break_fields, y_break_fields
-from quantized.calc.figure_render import check_raster_size, savefig_bytes
+from quantized.calc.figure_hitmap_save import saved_and_drawn
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["collect_map", "collect_facet_map"]
@@ -113,7 +112,7 @@ def collect_map(
     y_scale: str,
     transparent: bool = False,
 ) -> dict[str, Any]:
-    """Draw at ``dpi`` and harvest artist extents in image-pixel coords.
+    """Save at ``dpi`` as an export does, then harvest artist extents in image-pixel coords.
     ``series_artists`` is ``figure.draw_series_axes``'s return value (one
     artist per series, in order -- a ``Line2D`` normally, a
     ``PathCollection`` for a colour-mapped-scatter series) rather than
@@ -151,12 +150,9 @@ def collect_map(
     ``transparent`` renders the preview PNG on a transparent canvas, as the
     export does for the same request (publication-figures audit #4: the
     preview must show what Export writes)."""
-    w_in, h_in = fig.get_size_inches()
-    check_raster_size(w_in, h_in, dpi)
-    fig.set_dpi(dpi)
-    fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    width, height = fig.canvas.get_width_height()
+    # Taken before the save, which may add artists of its own: "ann:<i>" counts the request's.
+    texts, decor = list(ax.texts), [*ax.lines, *ax.patches]
+    image, renderer, width, height = saved_and_drawn(fig, dpi, transparent=transparent)
     # Computed HERE (fix round 5, V1), not after the harvest loop below --
     # `add_series` needs it to clip against. Numerically identical to
     # computing it after: the renderer/canvas state this reads from doesn't
@@ -235,7 +231,7 @@ def collect_map(
         add_series(f"series:{i}", artist)
     # A measurement shape's label (figure_measure_shapes, gid "shape:<i>:label")
     # is part of the shape, not an annotation: it must not shift "ann:<i>".
-    for i, txt in enumerate(t for t in ax.texts if not str(t.get_gid()).endswith(":label")):
+    for i, txt in enumerate(t for t in texts if not str(t.get_gid()).endswith(":label")):
         add(f"ann:{i}", txt)
     # Decor objects identify themselves by matplotlib ``gid`` rather than by
     # position: reference lines share ``ax.lines`` with the series (and a
@@ -247,7 +243,7 @@ def collect_map(
     # is skipped. Without these the client can render a reference line or a
     # shape into the preview and have no hit target to open its property
     # panel from.
-    for artist in [*ax.lines, *ax.patches]:
+    for artist in decor:
         gid = artist.get_gid()
         if isinstance(gid, str) and gid.startswith(("refline:", "shape:")):
             add_decor(gid, artist)
@@ -255,11 +251,9 @@ def collect_map(
     # `axes_px` was already computed above (fix round 5, V1) so `add_series`
     # could clip against it -- reused here verbatim, not recomputed.
     return {
-        "image": base64.b64encode(
-            savefig_bytes(fig, "png", dpi=dpi, transparent=transparent)
-        ).decode("ascii"),
-        "width": int(width),
-        "height": int(height),
+        "image": image,
+        "width": width,
+        "height": height,
         "elements": elements,
         "axes": {
             **axes_px,
@@ -307,7 +301,7 @@ def collect_facet_map(
     xlabel_artist: Any | None = None,
     ylabel_artist: Any | None = None,
 ) -> dict[str, Any]:
-    """Draw at ``dpi`` and harvest EVERY panel's pixel geometry (FU-facet-
+    """Save at ``dpi`` as an export does, then harvest EVERY panel's pixel geometry (FU-facet-
     hitmap). ``panels`` is ``(ax, series_artists)`` per panel, in panel
     order -- ``series_artists`` is ``figure_facets.draw_facet_grid``'s own
     return value (one artist per series, in that panel's order), exactly
@@ -375,12 +369,7 @@ def collect_facet_map(
     round earlier (J2, fix round 3) -- an unharvested-but-real artist is a
     docs bug, not a scope decision, and gets fixed the same way every
     time it's found."""
-    w_in, h_in = fig.get_size_inches()
-    check_raster_size(w_in, h_in, dpi)
-    fig.set_dpi(dpi)
-    fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    width, height = fig.canvas.get_width_height()
+    image, renderer, width, height = saved_and_drawn(fig, dpi)
 
     elements: list[dict[str, Any]] = []
     panel_infos: list[dict[str, Any]] = []
@@ -486,9 +475,9 @@ def collect_facet_map(
         })
 
     return {
-        "image": base64.b64encode(savefig_bytes(fig, "png", dpi=dpi)).decode("ascii"),
-        "width": int(width),
-        "height": int(height),
+        "image": image,
+        "width": width,
+        "height": height,
         "elements": elements,
         "panels": panel_infos,
     }

@@ -57,7 +57,9 @@ export function useGlobalShortcuts(): void {
     const onKey = (e: KeyboardEvent) => {
       // Ctrl+Backspace repeats, Ctrl+Shift+Backspace reopens: claimed before the Delete / Backspace branch below.
       if (handleRepeatKey(e)) return;
-      // Delete / Backspace removes the selected dataset(s) — but never while the
+      // Delete / Backspace removes the Library's selection, or the object / cells
+      // selected on a graph or worksheet (lib/deleteSelection `deleteByKey` decides
+      // by where focus is; from <body> it removes nothing) — but never while the
       // user is typing in a field (rename, tag, filter, formula, dialog input),
       // and never when a closer handler already consumed the keystroke.
       //

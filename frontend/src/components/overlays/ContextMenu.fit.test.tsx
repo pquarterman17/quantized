@@ -67,4 +67,20 @@ describe("ContextMenu fits a short window", () => {
     document.body.dispatchEvent(new Event("scroll"));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it("a scroll in a region the menu was not opened over leaves it open; one under it closes it", () => {
+    // A right-click that selects a shape makes the Format panel scroll to its card: the menu just opened must stay.
+    stubMenuHeight(400, 300);
+    const onClose = vi.fn();
+    render(<ContextMenu x={100} y={300} onClose={onClose} items={[{ label: "One", run: vi.fn() }]} />);
+    const region = (left: number) => {
+      const el = document.body.appendChild(document.createElement("div"));
+      el.getBoundingClientRect = () => new DOMRect(left, 0, 300, 600);
+      return el;
+    };
+    region(900).dispatchEvent(new Event("scroll"));
+    expect(onClose).not.toHaveBeenCalled();
+    region(0).dispatchEvent(new Event("scroll"));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

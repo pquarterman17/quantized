@@ -163,7 +163,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Fixed** 2026-12-25: an early guard cancels the default and hands the file to the handler |
 | BUG-050 | P3 | Curve fit models | Known limits left by the fit-model audit: bounded exponential fits can stop short and report converged, Approach to Saturation is often marked not converged at the right answer, a 4-parameter logistic without an upper plateau has no interval, and a piecewise segment with fewer than two X values is not found | — | **Open** 2026-12-25: measured, not fixed |
 | BUG-051 | P3 | Project round trip and recovery | Known limits left by the project round-trip audit: a fourth waiting recovery session ends protection of one of the first three without a message, a few damaged list entries are still dropped silently, and an unresolved source link is written back even into a different folder | — | **Open** 2026-12-25: known, not fixed |
-| UX-022 | P2 | Menu bar | After a menu-bar command, keyboard focus falls to the page, so a following Delete moves the active dataset to the Trash | — | **Open** 2026-12-25: found in the review of redesign step 6.3; fixed only for Set technique |
+| UX-022 | P2 | Menu bar | After a menu-bar command, keyboard focus falls to the page, so a following Delete moves the active dataset to the Trash | — | **Fixed** 2026-12-26: menus and the palette return focus; the Delete key acts only in the Library or on a graph / worksheet selection |
 
 ---
 
@@ -10279,11 +10279,20 @@ own drag.
 ## UX-022 — after a menu-bar command, Delete removes the active dataset
 
 **Priority:** P2 — a slip of the keyboard removes data (it goes to the Trash, with an Undo notice)  
-**State:** Open  
+**State:** Fixed 2026-12-26  
 **Found:** 2026-12-25, in the review of redesign step 6.3.
 
 **Repro:** import a file, open Plot from the keyboard, choose Grid lines, press Delete. Focus is on the page body after
 the menu closes, and the page-level Delete moves the active dataset to the Trash.
 
-- [ ] Return focus to the control that had it before the menu opened (or to the graph), for every menu-bar item
+- [x] Return focus to the control that had it before the menu opened (or to the graph), for every menu-bar item
+
+**Done:** `lib/focusReturn.ts` is the one rule (menu bar, right-click and toolbar menus, command palette): back to
+where focus was, else the graph, worksheet or Library row, never `<body>`; restored before the command runs, so a
+dialog it opens keeps focus and returns there. The technique chip's special case is gone. The Delete key
+(`deleteByKey`, `lib/deleteSelection.ts`) removes datasets only from the Library, and on a graph or worksheet only
+the selected object or cells (the Format panel counts: it names the selected object). The type-in-place text box
+gives focus back to its graph when a key closes it. Edit > Delete is unchanged. Tests: `lib/focusReturn.test.tsx`,
+`useGlobalShortcuts.deleteTarget.test.ts`, `components/overlays/InPlaceTextEditor.test.tsx`,
+`e2e/specs/menu-focus.spec.ts`.
 - [x] Set technique, from the status-bar chip and from Analyze, leaves focus on the chip (redesign step 6.3)
