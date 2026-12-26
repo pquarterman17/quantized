@@ -30,6 +30,7 @@ import { nextDatasetId } from "../store/useApp";
 // 2026-09-29) once components and App.tsx needed them too; re-exported here
 // so the command modules and fileCommands.test.ts keep their import path.
 import { onLoadFailure, runLazy } from "../lib/runLazy";
+import { lastFigureExport } from "../lib/exportAgain";
 import { openAnimationExport } from "../store/animationExportOpen";
 export { onLoadFailure, runLazy };
 
@@ -250,6 +251,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "figure-builder",
       paletteOnly: true,
+      retired: true,
       group: "Plot",
       section: "Export",
       label: "Publication preview…",
@@ -275,6 +277,17 @@ export function buildFileCommands(s: StoreGet): Action[] {
       run: () => figureView((m) => m.runExportFigureView(s)),
     },
     {
+      // Repeats this graph's last figure export (lib/exportAgain.ts): no dialog, and the toast names the file.
+      id: "export-figure-again",
+      group: "Plot",
+      section: "Export",
+      label: "Export figure again",
+      labelFn: () => { const last = lastFigureExport(s()); return last ? `Export figure again as ${last.fmt.toUpperCase()}` : "Export figure again"; },
+      disabled: () => !lastFigureExport(s()),
+      disabledReason: "Export this graph's figure once first",
+      run: () => { const last = lastFigureExport(s()); if (last) void runLazy("Exporting figure…", async () => last.run()); },
+    },
+    {
       // Owner decision 2026-11-25: Export animation lives under File > Export beside the other
       // figure exports. Same window as the Recipe library button (store/animationExportOpen.ts).
       id: "export-animation",
@@ -286,6 +299,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "export-figure-quick",
       paletteOnly: true,
+      retired: true,
       group: "Plot",
       section: "Export",
       label: "Quick export figure…",

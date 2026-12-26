@@ -82,8 +82,9 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   "export-figure": {
     description: "Open the export view: a large, true-size preview with named journal presets, then save as PDF, SVG, PNG, TIFF or EPS.",
-    keywords: "pdf svg eps png tiff vector raster image save publication preview journal preset aps nature thesis slide poster",
+    keywords: "publication preview figure builder quick export dialog save as pdf svg png image pdf svg eps png tiff vector raster image save publication preview journal preset aps nature thesis slide poster",
   },
+  "export-figure-again": { description: "Repeat this graph's last figure export, in the same format and settings, on the graph as it is now.", keywords: "export again repeat last figure" },
   "export-figure-quick": {
     description: "Export the current graph or composed page straight from a settings dialog, without the preview.",
     keywords: "quick export figure pdf svg eps png tiff dialog power user",

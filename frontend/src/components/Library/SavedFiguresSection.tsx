@@ -63,7 +63,7 @@ export default function SavedFiguresSection() {
                 disabled={!ok}
                 title={
                   ok
-                    ? `open publication figure "${d.name}"${d.live ? "" : " (frozen data)"} in Publication Preview`
+                    ? `open publication figure "${d.name}"${d.live ? "" : " (frozen data)"} in Export figure`
                     : unavailableReason
                 }
                 onClick={() => openFigureDoc(d.id)}

@@ -15,8 +15,12 @@ test("Data exports, Log scale and Normalize are reachable from the menus", async
   await waitForDatasetCount(page, 1);
   await page.locator("[data-ds-id]").first().click();
 
+  await page.getByRole("menuitem", { name: "File", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Export data…" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
   for (const [menu, flyout, items] of [
-    ["File", "Export data", ["XRD CSV", "HDF5", "Consolidated CSV"]],
+    ["File", "Export", ["Origin script (.ogs)", "Convert files…"]],
     ["Plot", "Axes", ["Format axes…", "Link X axis with…"]],
     ["Analyze", "Signal processing", ["Smooth…", "Normalize…", "FFT filter…"]],
   ] as const) {

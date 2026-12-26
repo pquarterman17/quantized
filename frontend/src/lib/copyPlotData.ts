@@ -11,6 +11,7 @@
 import { upgradeOverlaysForExport } from "../store/fitOverlayUpgrade";
 import { useApp } from "../store/useApp";
 import { copyText, payloadToTSV } from "./clipboard";
+import { csvBlob } from "./csvCell";
 import { saveBlob } from "./download";
 import type { PlotPayload } from "./plotdata";
 
@@ -91,7 +92,7 @@ export async function savePlotData(payload: PlotPayload, latest: () => PlotPaylo
     const { tsv, omitted } = await plotDataTSV(payload, latest);
     // Every cell of the TSV is free of tabs and already guarded against formulas; CSV only needs quoting.
     const text = fmt === "tsv" ? tsv : tsv.split("\n").map((line) => line.split("\t").map((c) => (/[",\r]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n");
-    saveBlob(new Blob([`${text}\n`], { type: fmt === "tsv" ? "text/tab-separated-values" : "text/csv" }), filename);
+    saveBlob(fmt === "tsv" ? new Blob([`${text}\n`], { type: "text/tab-separated-values" }) : csvBlob(`${text}\n`), filename);
     const note = omitted.length ? `; left out ${omitted.join(", ")} (only its display curve was available)` : "";
     setStatus(`exported ${filename}${note}`);
   } catch (e) {

@@ -152,8 +152,8 @@ describe("Publication Preview role cues", () => {
   it("names the surface and explains that it does not edit the Stage plot", () => {
     render(<FigureBuilderView />);
 
-    expect(screen.getByRole("region", { name: "Publication preview" })).toBeInTheDocument();
-    expect(screen.getByRole("note", { name: "Publication preview behavior" })).toHaveTextContent(
+    expect(screen.getByRole("region", { name: "Export figure" })).toBeInTheDocument();
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent(
       "do not change the editable Stage plot",
     );
   });
@@ -166,7 +166,7 @@ describe("Publication Preview role cues", () => {
 
     render(<FigureBuilderView />);
 
-    expect(screen.getByRole("region", { name: "Publication preview (frozen data)" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Export figure (frozen data)" })).toBeInTheDocument();
   });
 
   it("labels a canonical draft and exposes Apply/Cancel", () => {
@@ -179,9 +179,9 @@ describe("Publication Preview role cues", () => {
       canApply: true,
     } as unknown as ReturnType<typeof useFigureBuilder>);
     render(<FigureBuilderView />);
-    expect(screen.getByRole("region", { name: /Publication preview.*Device figure.*modified/ })).toBeInTheDocument();
-    expect(screen.getByRole("note", { name: "Publication preview behavior" })).toHaveTextContent("Apply updates this figure");
-    expect(screen.getByRole("note", { name: "Publication preview behavior" })).toHaveTextContent(
+    expect(screen.getByRole("region", { name: /Export figure.*Device figure.*modified/ })).toBeInTheDocument();
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent("Apply updates this figure");
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent(
       "Cancel closes the preview and discards the unpublished changes after you confirm",
     );
     expect(screen.getByRole("button", { name: "Apply to plot" })).toBeEnabled();
@@ -235,14 +235,13 @@ describe("Publication Preview role cues", () => {
     expect(row.closest("[style*='sticky']")).not.toBe(screen.getByTestId("figure-preview-pane").closest("[style*='sticky']"));
   });
 
-  it("says Close, not Cancel, when nothing would be discarded", () => {
+  it("always says Cancel, whether or not there are changes (no button relabels itself)", () => {
     vi.mocked(useFigureBuilder).mockReturnValue({
       ...figureState, canonical: true, documentName: "Device figure", publicationTarget: "window", dirty: false,
     } as unknown as ReturnType<typeof useFigureBuilder>);
     render(<FigureBuilderView />);
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(cancelPublicationPreview).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
   it("disables Export with the drift reason when the graph changed under preview edits", () => {
@@ -279,12 +278,12 @@ describe("Publication Preview role cues", () => {
     } as unknown as ReturnType<typeof useFigureBuilder>);
     render(<FigureBuilderView />);
 
-    expect(screen.getByRole("note", { name: "Publication preview behavior" })).toHaveTextContent(
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent(
       "Apply creates and saves an editable figure",
     );
     // The button is "Close" (not dirty), so the note must not promise a Cancel.
-    expect(screen.getByRole("note", { name: "Publication preview behavior" })).not.toHaveTextContent("Cancel");
-    expect(screen.getByRole("note", { name: "Publication preview behavior" })).toHaveTextContent("Close closes the preview");
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).not.toHaveTextContent("Cancel");
+    expect(screen.getByRole("note", { name: "Export figure behavior" })).toHaveTextContent("Close closes the preview");
     expect(screen.getByRole("button", { name: "Create Editable Figure" })).toBeEnabled();
   });
 

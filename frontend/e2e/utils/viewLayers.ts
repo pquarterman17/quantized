@@ -11,6 +11,7 @@ import { fixturePath } from "./fixtures";
 import { gotoApp, waitForDatasetCount } from "./harness";
 import { runPaletteCommand } from "./palette";
 import { pickModel } from "./pickModel";
+import { openFormatDialog } from "./exportView";
 
 export type View = "single" | "stack" | "breakx" | "breaky" | "facet" | "grid";
 
@@ -179,7 +180,7 @@ export interface ExportLayers { path: string; body: Record<string, unknown>; url
 /** The figure request "Quick export figure" posts for the view on show (the app's own request: nothing is clicked in a
  *  browser pane; the file's download is ignored), with each layer and the panel it rides. */
 export async function exportRequest(page: Page): Promise<ExportLayers> {
-  await runPaletteCommand(page, "Quick export figure…");
+  await openFormatDialog(page);
   const dialog = page.getByRole("dialog", { name: "Export figure" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Format").selectOption("png");

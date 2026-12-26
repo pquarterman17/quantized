@@ -61,7 +61,7 @@ export function createReportsFigureDocsRun(set: SliceSet, get: SliceGet): Report
       });
     },
     openFigureDraft: (doc) => {
-      if (get().figurePublicationSession) { toast("finish or cancel the current Publication Preview first", "danger"); set({ status: "finish or cancel the current Publication Preview first" }); return; } if (!doc || !docRenderable(doc, new Set(get().datasets.map((dataset) => dataset.id)))) return;
+      if (get().figurePublicationSession) { toast("finish or cancel the open Export figure window first", "danger"); set({ status: "finish or cancel the open Export figure window first" }); return; } if (!doc || !docRenderable(doc, new Set(get().datasets.map((dataset) => dataset.id)))) return;
       if (doc.live && doc.datasetId) get().setActive(doc.datasetId);
       set({ figureDocSeed: doc, figureBuilderOpen: true });
     },

@@ -18,6 +18,8 @@ export interface DialogFooterProps {
   loading?: boolean;
   /** Reset to defaults, Help. */
   tertiary?: ReactNode;
+  /** A second action, between Cancel and the primary one. */
+  secondary?: ReactNode;
 }
 
 export function DialogFooter(p: DialogFooterProps) {
@@ -30,6 +32,7 @@ export function DialogFooter(p: DialogFooterProps) {
           {p.cancelLabel ?? "Cancel"}
         </Button>
       )}
+      {p.secondary}
       {/* A destructive confirm keeps the flexible gap BETWEEN Cancel and the action (GUI_INTERACTION #17). */}
       {p.destructive && <span className="qz-dialog-footer-gap" data-testid="destructive-gap" aria-hidden="true" />}
       <Button

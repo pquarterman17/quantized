@@ -34,7 +34,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 3.3 Context menus | merged (PR #2078). Left from section 5: Import into this folder…, Sort by, Outside right in the legend's Position list, and the 14-row cap for a docked window's menu |
 | 3.4 Project model | merged (PR #2094): New > Project, Close project, Save / Don't save / Cancel before New, Open, Open recent, Close and a dropped project, restore notice, saved versus autosaved, first-Save naming where there is no picker. Left: Open… taking data files and Ctrl+O / Ctrl+I / Ctrl+N (step 6.6), Delete all… kept rather than replaced by Close project, Save as… still does not ask a name where there is no picker |
 | 3.5 Delete model | merged (PR #2044) |
-| 3.6 Export | not started as a step; PR #2067 made one Export data group |
+| 3.6 Export | in review (branch `claude/redesign-export`). Left: Export map stays its own dialog; no Copy menu on the map bar; "again" is kept per graph for the session only |
 | 4.1 Action bar | merged (PR #2052) |
 | 4.2 Window title bar | merged (PR #2052) |
 | 4.3 Status bar | merged (PR #2052) |
@@ -761,3 +761,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
   Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
   values" in the popovers.
+- 2026-12-26 **Step 3.6**: one Export data… dialog (old data ids open it on their preset); "Export figure…" the one
+  name, with the old figure ids still runnable but no longer listed; Export figure again; File > Export grouped
+  Figure / Data / Project; shared footer and [Cancel] [Discard] [Keep] prompt in the Export figure window. Decisions:
+  Ctrl+Shift+E opens Export data on the worksheet (what it did before); the waterfall choice opens the waterfall
+  tool (offsets and 3-D stay there); the format rows of the Export button keep the settings-only dialog.

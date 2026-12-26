@@ -6139,7 +6139,7 @@ describe("useApp graph windows — item 9 (Origin figures / figure docs into new
     expect(s.activeId).toBe("d1"); // setActive never fired
     expect(s.figureDocSeed).toBeNull(); // the seed side effect never fired either
     expect(s.figurePublicationSession).toMatchObject({ target: "new-editable" }); // untouched
-    expect(s.status).toContain("finish or cancel the current Publication Preview");
+    expect(s.status).toContain("finish or cancel the open Export figure window");
     expect(useToasts.getState().toasts.some((t) => t.kind === "danger")).toBe(true);
   });
 });

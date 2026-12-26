@@ -112,7 +112,7 @@ const DIALOGS: [string, (page: Page) => Locator][] = [
   ["Reflectometry workspace…", (page) => page.locator("input.qzk-ws-num:visible")],
   ["Import with options…", tool("importwizard")],
   ["Export figure…", tool("figurebuilder")],
-  ["Export worksheet…", dialog("Export worksheet")],
+  ["Export data…", dialog("Export data")],
   ["Preferences…", dialog("Preferences")],
   ["Keyboard shortcuts", dialog("Keyboard & mouse shortcuts")],
   ["Delete all…", dialog("Delete everything?", "alertdialog")],
