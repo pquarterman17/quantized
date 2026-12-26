@@ -19,6 +19,7 @@ from matplotlib.figure import Figure
 from matplotlib.text import Text
 from matplotlib.transforms import ScaledTranslation
 
+from quantized.calc.figure_title_score import title_artists
 from quantized.calc.figure_title_wrap import ELLIPSIS, cut_end, wrap_lines, wrap_title
 
 __all__ = [
@@ -26,10 +27,13 @@ __all__ = [
     "MIN_TYPED_PT",
     "PAGE_SHARE",
     "fit_typed",
+    "letters_of",
     "lift_clear",
     "lift_title",
     "panel_high",
+    "settle_lifts",
     "size_typed_titles",
+    "typed_room",
 ]
 
 PAGE_SHARE = 1 / 3  # the most of the page (or panel) height a typed title takes
@@ -39,6 +43,9 @@ SHORT = 5  # a word this short is not left on a line of its own
 MIN_TYPED_PT = 6.0  # below this a line is cut rather than shrunk
 MIN_MATH_PT = 2.0  # a math line cannot be cut, so it may shrink past that
 STEP = 0.92
+NARROW = 0.75  # a frame narrower than this share of the page around it is no measure for a line
+KEPT = 0.86  # the share of its height a frame keeps when the lifts are measured again
+PAGE_AIR = 3.0  # points a line broken to the page's width stays off its edges
 
 Measure = Callable[[str], float]
 
@@ -51,6 +58,46 @@ def panel_high(fig: Figure, ax: Any) -> float:
     else:
         share = len(spec.rowspan) / spec.get_gridspec().nrows
     return float(fig.bbox.height * share * PAGE_SHARE)
+
+
+def typed_room(fig: Figure, rend: Any, ax: Any, room: float) -> float:
+    """The width a typed line of ``ax``'s title is broken to: ``room`` (its frame's width), but
+    in a frame much narrower than the page (a polar plot, a wide legend beside it) the width the
+    page has around the frame's middle, where the title is centred."""
+    box = ax.get_window_extent(rend)
+    middle = (box.x0 + box.x1) / 2
+    free = 2 * min(middle, fig.bbox.width - middle) - 2 * PAGE_AIR * fig.dpi / 72
+    return float(free if room < NARROW * free else room)
+
+
+def settle_lifts(fig: Figure, rend: Any, typed: Sequence[int]) -> None:
+    """Measure the lifts of the ``typed`` axes' titles again: the fit of a later title can move
+    an earlier panel's frame, and its letter with it. Left as it was where the new lifts would
+    cost a frame more than a seventh of its height, or a frame is hardly taller than its letter
+    (a page with no room to give)."""
+
+    def heights() -> list[float]:
+        return [float(ax.get_window_extent(rend).height) for ax in fig.axes]
+
+    axes = [fig.axes[ai] for ai in typed]
+    old = [float(getattr(ax.title, "_qz_lift", 0.0)) for ax in axes]
+    had = heights()
+    line = max(t.get_window_extent(rend).height for ax in axes for t in letters_of(ax))
+    if min(had) < 2 * line:
+        return
+    new = [lift_clear(fig, rend, ax, letters_of(ax)) / fig.dpi for ax in axes]
+    if all(abs(a - b) * fig.dpi <= 0.5 for a, b in zip(old, new, strict=True)):
+        return
+    fig.canvas.draw()
+    if any(now < KEPT * was for now, was in zip(heights(), had, strict=True)):
+        for ax, up in zip(axes, old, strict=True):
+            lift_title(fig, ax, up)
+        fig.canvas.draw()
+
+
+def letters_of(ax: Any) -> list[Text]:
+    """The panel letters of ``ax`` on the title's line."""
+    return [t for t in title_artists(ax)[3:] if t.get_text().strip()]
 
 
 def lift_title(fig: Figure, ax: Any, inches: float) -> None:
@@ -199,6 +246,7 @@ def fit_typed(
                 best = best[0], size
                 if within(room):
                     break
+    show(*best)  # its own lift, not that of the size tried last
     trial(*best)
     return True
 
