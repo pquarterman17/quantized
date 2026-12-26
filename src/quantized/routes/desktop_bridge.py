@@ -65,6 +65,18 @@ class SaveDialogBody(DirectoryBody):
     suggested_name: str = ""
 
 
+class FigureBody(BridgeBody):
+    fmt: str = "pdf"
+    name: str = ""
+    graph: str = ""
+    project_path: str = ""
+    source_path: str = ""
+
+
+class WriteFigureArgs(FigureBody):
+    picked: bool = False
+
+
 class PathBody(BridgeBody):
     path: str
 
@@ -129,6 +141,32 @@ def open_picked_project(body: PathBody, api: Bridge) -> JSONResponse:
 @router.post("/forget_picked_project")
 def forget_picked_project(api: Bridge) -> dict[str, Any]:
     return api.forget_picked_project()
+
+
+# -- figure export ------------------------------------------------------------
+
+
+@router.post("/pick_figure_file")
+async def pick_figure_file(body: FigureBody, api: Bridge) -> dict[str, Any]:
+    return await run_dialog(
+        lambda: api.pick_figure_file(
+            body.fmt, body.name, body.graph, body.project_path, body.source_path
+        )
+    )
+
+
+@router.post("/write_figure")
+async def write_figure(
+    args: Annotated[str, Form()], content: Annotated[UploadFile, File()], api: Bridge
+) -> dict[str, Any]:
+    """Multipart: ``args`` JSON (:class:`WriteFigureArgs`, no destination) and
+    ``content``, the rendered figure's bytes."""
+    parsed = parse_args(WriteFigureArgs, args)
+
+    def work() -> dict[str, Any]:
+        return api.write_figure(content.file.read(), **parsed.model_dump())
+
+    return await run_in_threadpool(work)
 
 
 # -- paths --------------------------------------------------------------------

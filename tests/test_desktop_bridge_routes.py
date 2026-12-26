@@ -57,8 +57,15 @@ DIALOGS = {
     "save_file_dialog",
     "open_project_file",
     "pick_pack_destination",
+    "pick_figure_file",
 }
-MULTIPART = {"write_project_file", "pack_preview", "pack_start", "copy_figure_clipboard"}
+MULTIPART = {
+    "write_project_file",
+    "write_figure",
+    "pack_preview",
+    "pack_start",
+    "copy_figure_clipboard",
+}
 
 
 class Desk:
@@ -122,6 +129,12 @@ def _request(name: str, path: str) -> dict[str, Any]:
     """A well-formed request naming ``path`` in every string argument."""
     if name == "write_project_file":
         return _multipart({"path": path, "lock_token": path}, _workspace(path))
+    if name == "write_figure":
+        args = {"fmt": "pdf", "name": path, "graph": path, "project_path": path}
+        return _multipart({**args, "source_path": path, "picked": True}, b"%PDF-" + path.encode())
+    if name == "pick_figure_file":
+        args = {"fmt": "pdf", "name": path, "graph": path}
+        return {"json": {**args, "project_path": path, "source_path": path}}
     if name == "copy_figure_clipboard":
         return {"files": {"png": ("f.png", path.encode()), "svg": ("f.svg", b"")}}
     if name == "pack_preview":

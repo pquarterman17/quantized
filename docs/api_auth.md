@@ -293,7 +293,28 @@ read or wrote (SHA-256, `desktop_file_identity.py`).
 `write_project_file` refuses with the same text. A Save dialog the person just
 answered allows one write attempt, whatever its result.
 
-`write_project_file`, `pack_preview` and `pack_start` are multipart: an `args` JSON part and
+**Figure export** (`desktop_bridge_figure.py`). `write_figure` takes the
+rendered bytes, a format, a title and which project and data file the graph is
+about; it takes no destination. The invariants:
+
+- A figure is written only into a folder this process already learned from the
+  person: that of this graph's earlier export in the same project, else that of
+  a project whose write grant it holds, else (a project never saved) that of a
+  data file it holds a read grant for. With none, nothing is written and the
+  page is told a Save dialog is needed.
+- Without a Save dialog a write only creates a new file. It never replaces one.
+- A file is replaced only when the person's own Save dialog (`pick_figure_file`)
+  confirmed that name; the answer is good for one write of that format. A file
+  imported from is never replaced.
+- Only the figure formats are written, under their own extension, and only
+  bytes that start like one.
+- A written figure carries no grant. The memory of export folders is not
+  persisted.
+
+This is the one place where a grant on a file (the project, a data file) lets
+new files be created beside it.
+
+`write_project_file`, `write_figure` (its `content` is the figure), `pack_preview` and `pack_start` are multipart: an `args` JSON part and
 a `content` file part (send it with a filename).
 
 | Attacker | Result |

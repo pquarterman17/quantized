@@ -2150,6 +2150,26 @@
         "title": "Body_upload_template_api_import_template_upload_post",
         "type": "object"
       },
+      "Body_write_figure_api_desktop_write_figure_post": {
+        "properties": {
+          "args": {
+            "title": "Args",
+            "type": "string"
+          },
+          "content": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "args",
+          "content"
+        ],
+        "title": "Body_write_figure_api_desktop_write_figure_post",
+        "type": "object"
+      },
       "Body_write_project_file_api_desktop_write_project_file_post": {
         "properties": {
           "args": {
@@ -10560,6 +10580,38 @@
           "figures"
         ],
         "title": "FigureBatchRequest",
+        "type": "object"
+      },
+      "FigureBody": {
+        "additionalProperties": false,
+        "properties": {
+          "fmt": {
+            "default": "pdf",
+            "title": "Fmt",
+            "type": "string"
+          },
+          "graph": {
+            "default": "",
+            "title": "Graph",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "project_path": {
+            "default": "",
+            "title": "Project Path",
+            "type": "string"
+          },
+          "source_path": {
+            "default": "",
+            "title": "Source Path",
+            "type": "string"
+          }
+        },
+        "title": "FigureBody",
         "type": "object"
       },
       "FigureEncoding": {
@@ -46055,6 +46107,49 @@
         ]
       }
     },
+    "/api/desktop/pick_figure_file": {
+      "post": {
+        "operationId": "pick_figure_file_api_desktop_pick_figure_file_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pick Figure File Api Desktop Pick Figure File Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Figure File",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
     "/api/desktop/pick_files": {
       "post": {
         "operationId": "pick_files_api_desktop_pick_files_post",
@@ -46678,6 +46773,50 @@
           }
         },
         "summary": "Close Guard",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/write_figure": {
+      "post": {
+        "description": "Multipart: ``args`` JSON (:class:`WriteFigureArgs`, no destination) and\n``content``, the rendered figure's bytes.",
+        "operationId": "write_figure_api_desktop_write_figure_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_write_figure_api_desktop_write_figure_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Write Figure Api Desktop Write Figure Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Figure",
         "tags": [
           "desktop"
         ]

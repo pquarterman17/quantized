@@ -150,6 +150,7 @@ from quantized import desktop_project_open as project_open
 from quantized.desktop_bridge_clipboard import DesktopClipboardBridge
 from quantized.desktop_bridge_dialogs import DesktopDialogBridge
 from quantized.desktop_bridge_exit import DesktopExitBridge
+from quantized.desktop_bridge_figure import DesktopFigureBridge
 from quantized.desktop_bridge_pack import DesktopPackBridge
 from quantized.desktop_consent import (
     consented_path,
@@ -183,7 +184,11 @@ _MAX_CONSECUTIVE_CONTENDED_SOFT_SUCCESSES = 2
 
 
 class DesktopApi(
-    DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge, DesktopExitBridge
+    DesktopDialogBridge,
+    DesktopPackBridge,
+    DesktopClipboardBridge,
+    DesktopExitBridge,
+    DesktopFigureBridge,
 ):
     """The bridge object the ``/api/desktop`` routes call.
 
@@ -201,6 +206,7 @@ class DesktopApi(
 
     def __init__(self, *, shell: str = "pywebview", window: Any = None) -> None:
         DesktopPackBridge.__init__(self)
+        DesktopFigureBridge.__init__(self)
         # "tauri" with a `desktop_shell_channel.ShellWindow` in the sidecar.
         self._shell = shell
         self._window: Any = window
