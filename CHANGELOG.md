@@ -42,6 +42,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Signal processing: if you picked another worksheet just as a new one was being made (Create worksheet, or Rerun as new on a result), the app could jump back to the new one, and your next tool ran on it. Your pick now stays.
 - The small bar of axis controls no longer stays on top of a curve in the middle of the plot when there is a clear place for it.
 - Export figure: the preview shows a legend you moved or resized as the file has it. It could have other line breaks, width and text size. Clicking a legend, title or note in the preview now hits it where it is drawn. (#2104)
 - **Origin graphs: curves that were missing are drawn (#2101).** Layers that share one frame and the same axes show all their curves, where only the last layer showed before. Function plots, an X column plotted as Y, a column plotted against two X columns, layers with two minor ticks on Y, and fit curves on sheets that were not recognised are also drawn.

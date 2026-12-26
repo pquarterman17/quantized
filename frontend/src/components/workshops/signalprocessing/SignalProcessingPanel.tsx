@@ -73,7 +73,6 @@ export default function SignalProcessingPanel() {
   const workbooks = useApp((s) => s.workbooks);
   const activeId = useApp((s) => s.activeId);
   const plotChannels = useApp((s) => s.yKeys);
-  const setActive = useApp((s) => s.setActive);
   const setStatus = useApp((s) => s.setStatus);
   const active = datasets.find((dataset) => dataset.id === activeId) ?? null;
   const available = useMemo(() => active ? measuredChannels(active) : [], [active]);
@@ -231,8 +230,7 @@ export default function SignalProcessingPanel() {
       const id = recipe ? await createSignalWorksheetFromApp(active.id, recipe, signal, true) : null;
       if (id) {
         void import("./presetAdapter").then((m) => m.recordSignalRun(settings, spectralSettings)).catch(() => undefined); // last used: a successful Create only
-        setActive(id);
-        close();
+        close(); // the command made the worksheet active; one picked since then stays
       }
     });
   };
