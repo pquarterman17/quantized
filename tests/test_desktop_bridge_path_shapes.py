@@ -322,13 +322,13 @@ def test_write_project_file_handles_a_near_max_length_filename_component(tmp_pat
 # === Special characters legal in a filename ================================
 
 
-SPECIAL_NAMES = [
-    "run#1.csv",
-    "50%-anneal.csv",
-    "what?.csv",
-    " leading-space.csv",
-    "trailing-space.csv ",
-    "embedded\nnewline.csv",  # legal on POSIX (illegal on Windows -- see skip below)
+SPECIAL_NAMES = [  # project names: the save dialog refuses any other ending
+    "run#1.dwk",
+    "50%-anneal.dwk",
+    "what?.dwk",
+    " leading-space.dwk",
+    "trailing-space .dwk",
+    "embedded\nnewline.dwk",  # legal on POSIX (illegal on Windows -- see skip below)
 ]
 
 

@@ -259,17 +259,18 @@ def test_arima_likelihood_is_not_frozen_by_the_filter_shortcut() -> None:
     exact.ssm.tolerance = 0
     want = exact.loglike([*est[:-1], 1.0]) - 49 * 0.5 * np.log(est[-1])
     assert res["loglik"] == pytest.approx(want, abs=0.01)
-    assert res["loglik"] > -90.0
+    assert res["loglik"] > -100.0
 
 
 def test_arima_fit_does_not_depend_on_the_last_bit_of_the_data() -> None:
     """The same series with its last bits changed: in about 1 of 12 the good fit's
-    filter broke down and a likelihood 37 units worse was reported instead."""
+    filter broke down and a likelihood 37 units worse (about -120) was reported
+    instead. The good fits lie on a flat ridge, -94 to -80 depending on the platform."""
     y = np.cumsum(1000.0 + np.random.default_rng(2021).standard_normal(50))
     rng = np.random.default_rng(1)
     for _ in range(12):
         nudged = y * (1.0 + np.finfo(float).eps * rng.integers(-2, 3, y.size))
-        assert fit_arima(nudged, (2, 1, 2), steps=0)["loglik"] > -90.0
+        assert fit_arima(nudged, (2, 1, 2), steps=0)["loglik"] > -100.0
 
 
 @pytest.mark.parametrize(("span", "dist"), [(1e5, "weibull"), (1e5, "exponential")])

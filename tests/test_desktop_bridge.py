@@ -1561,9 +1561,9 @@ def test_write_refuses_an_alias_spelling_of_a_payload_declared_source(tmp_path: 
 
 @pytest.mark.skipif(os.name == "nt", reason="symlink creation needs privileges on Windows")
 def test_write_refuses_a_symlinked_payload_declared_source(tmp_path: Path) -> None:
-    raw = tmp_path / "raw.csv"
+    raw = tmp_path / "raw.json"  # a name the save dialog lets through
     raw.write_text("T,M\n", encoding="utf-8")
-    link = tmp_path / "link.csv"
+    link = tmp_path / "link.json"
     link.symlink_to(raw)
     api = DesktopApi()
     path = _grant_write(api, raw)

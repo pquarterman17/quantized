@@ -167,6 +167,23 @@ def test_case_7_constant_data_are_not_a_failed_fit(value: float) -> None:
     assert out["exitFlag"] == 1 and out["warnings"] == []
 
 
+@pytest.mark.parametrize("value", [7.43e-10, 7.85e-9, 6.43e-7, 5.64e-14, -3.1e5])
+@pytest.mark.parametrize("x_max", [1.0, 10.0, 300.0])
+def test_constant_data_are_not_called_too_far_from_zero(value: float, x_max: float) -> None:
+    """The span of a constant curve is rounding noise: measured against it, any
+    rebuilt curve looked wrong and the fit said that X was too far from zero."""
+
+    def parabola(xx: Arr, p: Arr) -> Arr:
+        return p[0] * xx**2 + p[1] * xx + p[2]
+
+    x = np.linspace(0, x_max, 41)
+    y = np.full(41, value)
+    for model, start in ((_line, [0.0, value]), (parabola, [0.0, 0.0, value])):
+        out = curve_fit(x, y, model, start)
+        assert out["warnings"] == [] and "xCenter" not in out
+        assert_allclose(out["params"][-1], value, rtol=1e-9)
+
+
 @pytest.mark.xfail(strict=True, reason="BUG-047: needs its own design, see fit_scaling_design.md")
 def test_case_8_inseparable_parameters_are_named() -> None:
     spec, x = FIT_MODELS["ExpDecay1"], np.linspace(0.1, 10, 60)
