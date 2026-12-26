@@ -24,32 +24,59 @@ import { trackProjectWrite } from "./desktopLockBridge";
  *  instead: the browser picker can still open that same file from disk even
  *  when the backend's own read failed, so falling back there is strictly
  *  more useful than leaving the user stuck. `failed` is told before such a
- *  `null`, with the picked path when it was the read that failed. An opened
+ *  `null`, with the picked path and the bridge's reason when it was the read
+ *  that failed. An opened
  *  project can be saved again without a dialog; with `append` it is read as
- *  data, which is never written. */
+ *  data, which is never written. With `data` a picked project comes back as
+ *  `projectPath`, unread: `readPickedProject` reads it. */
 export async function openProject(
   directory?: string,
-  failed?: (unreadable?: string) => void,
+  failed?: (unreadable?: string, why?: string | null) => void,
   append?: boolean,
   data = false, // also offer data files; a picked one comes back as `dataPath`, unread
-): Promise<OpenProjectResult | { dataPath: string } | Cancelled | null> {
+): Promise<OpenProjectResult | { dataPath: string } | { projectPath: string } | Cancelled | null> {
   const bridge = api();
   if (!bridge?.open_project_file) return null;
   try {
     const out = await bridge.open_project_file(directory ?? "", append, data);
     const dataPath = str(out.data_path);
     if (dataPath !== null) return { dataPath };
+    const projectPath = str(out.project_path);
+    if (projectPath !== null) return { projectPath };
     const path = str(out.path);
     if (path === null) return CANCELLED;
     const content = str(out.content);
     if (content === null) {
-      failed?.(path);
+      failed?.(path, str(out.error));
       return null;
     }
     return { path, content };
   } catch {
     failed?.();
     return null;
+  }
+}
+
+/** Read the project `openProject` returned unread (`projectPath`). `error` =
+ *  it could not be read, with the bridge's reason when it gave one. */
+export async function readPickedProject(path: string): Promise<OpenProjectResult | { error: string | null }> {
+  try {
+    const out = await api()?.open_picked_project?.(path);
+    const resolved = str(out?.path);
+    const content = str(out?.content);
+    return resolved === null || content === null ? { error: str(out?.error) } : { path: resolved, content };
+  } catch {
+    return { error: null };
+  }
+}
+
+/** Drop the pick the person declined, so the bridge will not read it. Best
+ *  effort: the next Open dialog drops it too. */
+export async function forgetPickedProject(): Promise<void> {
+  try {
+    await api()?.forget_picked_project?.();
+  } catch {
+    // Nothing to tell: nothing was opened either way.
   }
 }
 

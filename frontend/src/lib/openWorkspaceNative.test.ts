@@ -49,7 +49,7 @@ describe("the working folder is on a share that does not answer", () => {
     expect(api.open_project_file).not.toHaveBeenCalled();
     answer();
     await opening;
-    expect(api.open_project_file).toHaveBeenCalledWith("", undefined);
+    expect(api.open_project_file).toHaveBeenCalledWith("", undefined, true);
   });
 
   it("Import does the same", async () => {
@@ -74,11 +74,29 @@ describe("the Open dialog fails", () => {
     expect(useToasts.getState().toasts).toHaveLength(1);
   });
 
-  it("names a picked file that could not be read", async () => {
-    setShell({ path_status: async () => ({ state: "ok" }), open_project_file: async () => ({ path: "/net/proj/run.dwk", error: "denied" }) });
+  const PICKED = "/net/proj/run.dwk";
+  const retry = "Choose the file with the basic file picker instead.";
+  it.each([
+    ["the bridge's reason", { path: PICKED, error: "denied" }, `run.dwk could not be read (denied). ${retry}`],
+    ["no reason", { path: PICKED }, `run.dwk could not be read. ${retry}`],
+  ])("names a picked project that could not be read, with %s, and offers the basic picker", async (_name, reply, said) => {
+    setShell({
+      path_status: async () => ({ state: "ok" }),
+      open_project_file: async () => ({ path: null, project_path: PICKED }),
+      open_picked_project: async () => reply,
+      forget_picked_project: async () => ({ ok: true }),
+    });
     const viaPicker = vi.fn();
     await open(viaPicker);
-    expect(useApp.getState().status).toBe("run.dwk could not be read. Choose the file with the basic file picker instead.");
+    await vi.waitFor(() => expect(useApp.getState().status).toBe(said), { timeout: 8000 });
+    expect(viaPicker).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the reason for an appended file that could not be read", async () => {
+    setShell({ path_status: async () => ({ state: "ok" }), open_project_file: async () => ({ path: PICKED, error: "denied" }) });
+    const viaPicker = vi.fn();
+    await openNativeWorkspace(useApp.getState, "append", "Appending workspace…", vi.fn(), viaPicker);
+    expect(useApp.getState().status).toBe(`run.dwk could not be read (denied). ${retry}`);
     expect(viaPicker).toHaveBeenCalledTimes(1);
   });
 
@@ -91,11 +109,32 @@ describe("the Open dialog fails", () => {
   });
 });
 
+describe("a declined pick", () => {
+  it("is not dropped when a newer Open replaced it: the bridge holds the newer pick", async () => {
+    let drops = 0;
+    setShell({
+      path_status: async () => ({ state: "ok" }),
+      open_project_file: async () => ({ path: null, project_path: "/net/proj/run.dwk" }),
+      forget_picked_project: async () => ({ ok: true, n: ++drops }),
+    });
+    const declines: (() => void)[] = [];
+    const hold = (_open: unknown, declined?: () => void) => void declines.push(declined!);
+    const pick = () => openNativeWorkspace(useApp.getState, "open", "Opening workspace…", vi.fn(), vi.fn(), hold);
+    await pick();
+    await pick();
+    declines[0]!(); // the older question, answered "Cancel" by the newer one
+    declines[1]!();
+    await vi.waitFor(() => expect(drops).toBeGreaterThan(0), { timeout: 8000 });
+    await vi.dynamicImportSettled();
+    expect(drops).toBe(1);
+  });
+});
+
 describe("appending a workspace", () => {
   it("reads the file as data, so the bridge grants no write to it", async () => {
     const open_project_file = vi.fn(async (_directory?: string, _append?: boolean) => ({ path: null }));
     setShell({ path_status: async () => ({ state: "ok" }), open_project_file });
     await openNativeWorkspace(useApp.getState, "append", "Appending workspace…", vi.fn(), vi.fn());
-    expect(open_project_file).toHaveBeenCalledWith(FOLDER, true);
+    expect(open_project_file).toHaveBeenCalledWith(FOLDER, true, undefined);
   });
 });
