@@ -15,6 +15,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { observeResize } from "../../lib/ownDocument";
 import { hasMarkup } from "../../lib/richtext";
 import { validateRichText } from "../../lib/richtextValidate";
 import RichText from "./RichText";
@@ -124,16 +125,13 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
       if (el.scrollHeight) el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
     };
     size();
-    if (typeof ResizeObserver === "undefined") return;
     let width = el.clientWidth;
-    const watch = new ResizeObserver(() => {
+    return observeResize(el, () => {
       if (el.clientWidth !== width) {
         width = el.clientWidth;
         size();
       }
     });
-    watch.observe(el);
-    return () => watch.disconnect();
   }, [area, draft]);
   const plain = plainOf ? plainOf(draft) : draft;
   const check: { ok: boolean; error?: string } = hasMarkup(plain)
