@@ -4,6 +4,16 @@
       "kind": "figure_look_changed",
       "contains": "Graph3/L1: tick_number.y 'percent' -> None",
       "reason": "F-1700: numFormat 6 is Custom display, and this axis' custom string is not #% (.1). Origin's own export of the page (COM, Origin.Application, a copy) writes 0.0 ... 1.0."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph3/L1:",
+      "reason": "The Y axis is in Origin's custom number format (.1), which the app does not draw: the import now names it in the list of what is missing."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "custom_number_format_y",
+      "reason": "The Y axis is in Origin's custom number format (.1), which the app does not draw: the import now names it in the list of what is missing."
     }
   ],
   "public:mobilebandwidth_Artifacts/plots/Figure_10.opju": [
@@ -11,6 +21,16 @@
       "kind": "figure_look_changed",
       "contains": "Graph3/L1: tick_number.y 'percent' -> None",
       "reason": "F-1700: numFormat 6 is Custom display, and this axis' custom string is not #% (.1). Origin's own export of the page (COM, Origin.Application, a copy) writes 0.0 ... 1.0."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph3/L1:",
+      "reason": "The Y axis is in Origin's custom number format (.1), which the app does not draw: the import now names it in the list of what is missing."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "custom_number_format_y",
+      "reason": "The Y axis is in Origin's custom number format (.1), which the app does not draw: the import now names it in the list of what is missing."
     }
   ],
   "public:mobilebandwidth_Artifacts/plots/Figure_14.opju": [
@@ -18,6 +38,16 @@
       "kind": "figure_look_changed",
       "contains": "Graph4/L1: tick_number.y 'percent' -> None",
       "reason": "F-1700: numFormat 6 is Custom display, and this axis' custom string is not #% (a typed tick table). Origin's own export of the page (COM, Origin.Application, a copy) writes the typed labels 0.5 ... 2.5."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph4/L1:",
+      "reason": "The Y axis is in Origin's custom number format (.2), which the app does not draw: the import now names it in the list of what is missing."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "custom_number_format_y",
+      "reason": "The Y axis is in Origin's custom number format (.2), which the app does not draw: the import now names it in the list of what is missing."
     }
   ],
   "public:mobilebandwidth_Artifacts/plots/Figure_16.opju": [
@@ -25,6 +55,16 @@
       "kind": "figure_look_changed",
       "contains": "Graph4/L1: tick_number.y 'percent' -> None",
       "reason": "F-1700: numFormat 6 is Custom display, and this axis' custom string is not #% (a typed tick table). Origin's own export of the page (COM, Origin.Application, a copy) writes the typed labels 0.5 ... 2.5."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph4/L1:",
+      "reason": "The Y axis is in Origin's custom number format (.2), which the app does not draw: the import now names it in the list of what is missing."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "custom_number_format_y",
+      "reason": "The Y axis is in Origin's custom number format (.2), which the app does not draw: the import now names it in the list of what is missing."
     }
   ],
   "public:mobilebandwidth_Artifacts/plots/Figure_17.opju": [
@@ -32,6 +72,16 @@
       "kind": "figure_look_changed",
       "contains": "Graph4/L1: tick_number.y 'percent' -> None",
       "reason": "F-1700: numFormat 6 is Custom display, and this axis' custom string is not #% (a typed tick table). Origin's own export of the page (COM, Origin.Application, a copy) writes the typed labels 0.5 ... 2.5."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph4/L1:",
+      "reason": "The Y axis is in Origin's custom number format (.2), which the app does not draw: the import now names it in the list of what is missing."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "custom_number_format_y",
+      "reason": "The Y axis is in Origin's custom number format (.2), which the app does not draw: the import now names it in the list of what is missing."
     }
   ],
   "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
